@@ -1,0 +1,73 @@
+# @social-apis/threads
+
+Cliente no oficial de Threads: lo usa la API (`apps/api`) bajo `/api/threads` y la web importa sus tipos desde `@social-apis/threads/api-types`.
+
+| Fichero | Contenido |
+|---|---|
+| `src/queries.ts` | Consultas GraphQL persistidas (`doc_id` y *provided variables*) |
+| `src/fetch.ts` | Peticiones a Threads y gestión del token `lsd` |
+| `src/map.ts` | Conversión de las respuestas de Threads al JSON simplificado |
+| `src/routes.ts` | Router Hono con los endpoints |
+| `src/types.ts` | Tipos de las respuestas de Threads |
+| `src/api-types.ts` | Tipos del JSON que devuelven los endpoints |
+
+## Endpoints
+
+| Endpoint | Descripción |
+|---|---|
+| `GET /api/threads/users?userName=zuck` | Perfil por nombre de usuario |
+| `GET /api/threads/users/:userId` | Perfil por ID |
+| `GET /api/threads/users/:userId/threads` | Pestaña «Hilos» |
+| `GET /api/threads/users/:userId/replies` | Pestaña «Respuestas»: respuestas del usuario con el post al que responden |
+| `GET /api/threads/users/:userId/media` | Pestaña «Multimedia»: hilos con foto o vídeo |
+| `GET /api/threads/users/:userId/reposts` | Pestaña «Reposts»: hilos reposteados y cuándo |
+| `GET /api/threads/users/:userId/interests` | Temas que el usuario muestra en su perfil |
+| `GET /api/threads/users/:userId/links` | Enlaces de la bio |
+| `GET /api/threads/posts/:idOrCode` | Un post, por ID o por el código de su URL (`/@user/post/DhJACmWiP3Y`) |
+| `GET /api/threads/posts/:idOrCode/replies` | Respuestas a un post |
+| `GET /api/threads/posts/:idOrCode/parents` | Posts por encima de una respuesta, de la raíz al padre directo |
+| `GET /api/threads/posts/:idOrCode/related` | Hilos relacionados de otros autores |
+| `GET /api/threads/search?q=` | Búsqueda de hilos por palabra clave |
+| `GET /api/threads/search/users?q=` | Búsqueda de perfiles |
+| `GET /api/threads/tags/:tag` | Página de un tag, como `threads.com/tag/otan`: contadores de hilos y hilos destacados |
+| `GET /api/threads/tags/:tag/profiles` | Perfiles relacionados con el tag (pestaña «Perfiles») |
+
+Sin sesión iniciada Threads solo devuelve la primera página de cada lista: no hay paginación.
+
+Todos los endpoints devuelven un JSON simplificado. Con `?raw=1` devuelven la respuesta GraphQL de Threads tal cual.
+
+Los posts tienen siempre el mismo formato (abajo, dentro de `threads`). Según el endpoint llevan además:
+- `in_reply_to` (búsquedas, tags, relacionados, pestaña «Respuestas»): el post al que responde, si es una respuesta.
+- `continuation` (pestañas «Hilos» y «Multimedia», respuestas a un post): los posts encadenados debajo en el mismo hilo.
+
+```jsonc
+// GET /api/threads/tags/otan
+{
+  "tag": "otan",
+  "url": "https://www.threads.com/tag/otan",
+  "total_threads": "682K",   // null si Threads no lo muestra (p. ej. tags con tildes o ñ)
+  "recent_threads": "1.1K",
+  "is_valid": true,
+  "is_sensitive": false,
+  "threads": [{
+    "id": "…", "code": "…", "url": "https://www.threads.com/@user/post/…",
+    "text": "…", "created_at": "2025-12-10T16:09:24.000Z", "language": null,
+    "author": { "id": "…", "username": "…", "is_verified": false, "profile_pic_url": "…" },
+    "likes": 1011, "replies": 648, "reposts": 177, "quotes": 4, "shares": 197,
+    "media": [{ "type": "image" | "video", "url": "…", "thumbnail_url": "…", "width": 1920, "height": 1080 }],
+    "link": { "url": "…", "title": "…", "image_url": "…" } | null,
+    "in_reply_to": { /* el post al que responde, mismo formato */ } | null
+  }]
+}
+```
+
+Errores: `400` si falta un parámetro o el ID del post no es válido, `404` si el usuario o el post no existen y `502` si Threads devuelve un error.
+
+## Cómo funciona
+
+Las peticiones van a `https://www.threads.com/api/graphql` como lo hace la web sin sesión iniciada:
+
+1. Se lee un token `lsd` de una página pública de Threads. Se guarda 30 minutos y se renueva si una petición falla.
+2. Se envía la consulta persistida (`doc_id`) junto con sus variables y las *provided variables* de Relay (`__relay_internal__pv__*`), todas a `false`.
+
+Meta cambia los `doc_id` y la lista de *provided variables* cada vez que despliega la web. Cuando una consulta empiece a fallar con `missing_required_variable_value` o `GraphQLError`, hay que actualizar `src/queries.ts`: los valores están en el módulo `<NombreConsulta>.threads.graphql` de los bundles JS de threads.com.

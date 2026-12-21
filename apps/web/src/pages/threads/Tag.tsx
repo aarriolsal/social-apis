@@ -1,0 +1,63 @@
+import { useParams } from 'react-router'
+import type { ThreadsTag, ThreadsTagProfiles } from '@social-apis/threads/api-types'
+import { JsonLinks } from '../../components/JsonLinks'
+import { PostList } from '../../components/PostCard'
+import { ProfileList } from '../../components/ProfileList'
+import { Async } from '../../components/States'
+import { Tabs } from '../../components/Tabs'
+import { useTab, type Tab } from '../../lib/useTab'
+import { threadsApi, useApi } from '../../lib/api'
+
+type TagTab = 'threads' | 'profiles'
+
+const TABS: Tab<TagTab>[] = [
+  { id: 'threads', label: 'Destacados' },
+  { id: 'profiles', label: 'Perfiles' },
+]
+
+const TagStats = ({ tag }: { tag: ThreadsTag }) => (
+  <dl className="stats">
+    {tag.total_threads && (
+      <div>
+        <dt>Hilos en total</dt>
+        <dd>{tag.total_threads}</dd>
+      </div>
+    )}
+    {tag.recent_threads && (
+      <div>
+        <dt>Hilos recientes</dt>
+        <dd>{tag.recent_threads}</dd>
+      </div>
+    )}
+    {tag.is_sensitive && (
+      <div>
+        <dt>Aviso</dt>
+        <dd>Tag sensible</dd>
+      </div>
+    )}
+  </dl>
+)
+
+export const ThreadsTagPage = () => {
+  const { tag = '' } = useParams()
+  const [tab, setTab] = useTab(TABS)
+  const data = useApi<ThreadsTag>(threadsApi.tag(tag))
+  const profiles = useApi<ThreadsTagProfiles>(tab === 'profiles' ? threadsApi.tagProfiles(tag) : null)
+
+  return (
+    <>
+      <header className="page-header">
+        <p className="muted">Tag</p>
+        <h1>#{tag}</h1>
+        {data.status === 'success' && <TagStats tag={data.data} />}
+      </header>
+      <Tabs tabs={TABS} current={tab} onSelect={setTab} />
+      {tab === 'threads' ? (
+        <Async state={data}>{(result) => <PostList posts={result.threads} empty="Nadie ha usado este tag todavía." />}</Async>
+      ) : (
+        <Async state={profiles}>{(result) => <ProfileList profiles={result.profiles} />}</Async>
+      )}
+      <JsonLinks paths={[threadsApi.tag(tag), threadsApi.tagProfiles(tag)]} />
+    </>
+  )
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@social-apis/threads",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./api-types": "./src/api-types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "hono": "^3.3.0"
+  },
+  "devDependencies": {
+    "bun-types": "latest",
+    "typescript": "~7.1.2"
+  }
+}
