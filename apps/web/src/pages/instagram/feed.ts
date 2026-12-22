@@ -16,7 +16,7 @@ const dateFromId = (id: string) => {
 
 const detail = (code: string, signal: AbortSignal) => apiGet<InstagramPost>(instagramApi.post(code), signal)
 
-const entry = (post: InstagramMediaSummary, fallbackAuthor?: InstagramProfile): FeedEntry => ({
+export const instagramEntry = (post: InstagramMediaSummary, fallbackAuthor?: InstagramProfile): FeedEntry => ({
   id: post.id,
   network: 'instagram',
   path: `/instagram/p/${post.code}`,
@@ -58,13 +58,13 @@ const entry = (post: InstagramMediaSummary, fallbackAuthor?: InstagramProfile): 
 export const instagramFeed: FeedLoader = async (item, signal) => {
   if (item.kind === 'tag') {
     const popular = await apiGet<InstagramPopular>(instagramApi.popular(item.key), signal)
-    return popular.reels.map((reel) => entry(reel))
+    return popular.reels.map((reel) => instagramEntry(reel))
   }
   if (item.kind === 'place') {
     const place = await apiGet<InstagramLocation>(instagramApi.location(item.key), signal)
-    return place.posts.map((post) => entry(post))
+    return place.posts.map((post) => instagramEntry(post))
   }
   if (item.kind !== 'profile') return []
   const profile = await apiGet<InstagramProfile>(instagramApi.user(item.key), signal)
-  return profile.posts.map((post) => entry(post, profile))
+  return profile.posts.map((post) => instagramEntry(post, profile))
 }

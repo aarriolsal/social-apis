@@ -89,3 +89,11 @@ export const useFeed = (items: NetworkLibraryItem[], loaderOf: (network: string)
     return { entries, loading, failed, total: keys.size }
   }, [items, states, reload])
 }
+
+// One from each network in turn, so neither buries the other (trends have no common order).
+export const interleave = <T,>(lists: T[][]) => {
+  const out: T[] = []
+  for (let index = 0; lists.some((list) => index < list.length); index++)
+    for (const list of lists) if (index < list.length) out.push(list[index])
+  return out
+}

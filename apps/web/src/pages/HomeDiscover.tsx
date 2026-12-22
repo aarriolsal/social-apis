@@ -6,7 +6,7 @@ import { FeedTimeline } from '../components/library/ForYou'
 import { NetworkMark } from '../components/NetworkMark'
 import { Loading } from '../components/States'
 import { tiktokApi, useApi, xApi, type ApiState } from '../lib/api'
-import type { FeedEntry } from '../lib/feed'
+import { interleave, type FeedEntry } from '../lib/feed'
 import { networkById } from '../networks'
 import { LiveRooms } from './tiktok/Live'
 import { tiktokEntry } from './tiktok/feed'
@@ -17,13 +17,6 @@ type Source = { network: string; path: string; state: ApiState<FeedEntry[]> }
 const mapState = <T,>(state: ApiState<T>, map: (data: T) => FeedEntry[]): ApiState<FeedEntry[]> =>
   state.status === 'success' ? { ...state, data: map(state.data) } : state
 
-// One from each network in turn, so neither buries the other (trends have no common order).
-const interleave = (lists: FeedEntry[][]) => {
-  const out: FeedEntry[] = []
-  for (let index = 0; lists.some((list) => index < list.length); index++)
-    for (const list of lists) if (index < list.length) out.push(list[index])
-  return out
-}
 
 // «Tendencias» of the home page: what's trending today in every network that has trends
 // (X's top posts and TikTok's Explore), mixed in one timeline.
