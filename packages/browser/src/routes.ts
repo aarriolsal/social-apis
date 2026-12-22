@@ -6,8 +6,14 @@ import { isAccountNetwork } from './networks'
 
 export const accountRoutes = new Hono()
 
+// Networks whose browser work another instance does (see TIKTOK_DELEGATE_URL in the
+// TikTok package): their account has to be connected there, not here.
+const elsewhere = () => (process.env.TIKTOK_DELEGATE_URL ? ['tiktok'] : [])
+
 // `login`: where the login page shows up (a window on the server, or inside the web).
-accountRoutes.get('/', (context) => context.json({ accounts: accountsStatus(), login: canOpenWindow() ? 'window' : 'remote' }))
+accountRoutes.get('/', (context) =>
+  context.json({ accounts: accountsStatus(), login: canOpenWindow() ? 'window' : 'remote', elsewhere: elsewhere() }),
+)
 
 accountRoutes.post('/:network/connect', async (context) => {
   const network = context.req.param('network')

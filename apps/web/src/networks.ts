@@ -1,12 +1,17 @@
 import type { ComponentType } from 'react'
+import type { LibraryItem } from './lib/library'
 import type { SearchAdapter } from './lib/search'
 import { instagramSearch } from './pages/instagram/searchAdapter'
+import { InstagramFavoriteCard } from './pages/instagram/FavoriteCard'
 import { InstagramSearchSection } from './pages/instagram/SearchSection'
 import { tiktokSearch } from './pages/tiktok/searchAdapter'
+import { TikTokFavoriteCard } from './pages/tiktok/FavoriteCard'
 import { TikTokSearchSection } from './pages/tiktok/SearchSection'
 import { threadsSearch } from './pages/threads/searchAdapter'
+import { ThreadsFavoriteCard } from './pages/threads/FavoriteCard'
 import { ThreadsSearchSection } from './pages/threads/SearchSection'
 import { xSearch } from './pages/x/searchAdapter'
+import { XFavoriteCard } from './pages/x/FavoriteCard'
 import { XSearchSection } from './pages/x/SearchSection'
 
 // A section of a network, in its menu and header.
@@ -18,12 +23,11 @@ export type Network = {
   name: string
   path: string
   enabled: boolean
-  // Its colour in menus, headers and cards, and a short mark that stands for it.
+  // Its colour for accents in menus, bars and cards. Its icon is public/networks/<id>.png.
   color: string
-  mark: string
   // What can be seen of it, in one line.
   tagline: string
-  // Its sections besides its home (which is always first).
+  // Its sections besides its home, as tabs in its header.
   links: NetworkLink[]
   // Base path of its endpoints in the API server; GET on it returns the catalog.
   apiBase?: string
@@ -31,6 +35,8 @@ export type Network = {
   // Its part of the results page of the global search box (/search?q=...): a preview
   // in the "Todas" tab, and every result (`full`) in the network's own tab.
   SearchSection?: ComponentType<{ query: string; full?: boolean }>
+  // A saved item (profile, tag…) on the home page, with what's new in it.
+  FavoriteCard?: ComponentType<{ item: LibraryItem }>
 }
 
 export const NETWORKS: Network[] = [
@@ -40,12 +46,12 @@ export const NETWORKS: Network[] = [
     path: '/threads',
     enabled: true,
     color: '#7c7c7c',
-    mark: '@',
     tagline: 'Perfiles, hilos con respuestas, tags y búsqueda de posts, sin sesión.',
-    links: [{ to: '/threads/search', label: 'Buscar' }],
+    links: [],
     apiBase: '/api/threads',
     search: threadsSearch,
     SearchSection: ThreadsSearchSection,
+    FavoriteCard: ThreadsFavoriteCard,
   },
   {
     id: 'instagram',
@@ -53,12 +59,12 @@ export const NETWORKS: Network[] = [
     path: '/instagram',
     enabled: true,
     color: '#d62976',
-    mark: 'Ig',
     tagline: 'Perfiles, posts y reels, temas populares y lugares, sin sesión.',
     links: [],
     apiBase: '/api/instagram',
     search: instagramSearch,
     SearchSection: InstagramSearchSection,
+    FavoriteCard: InstagramFavoriteCard,
   },
   {
     id: 'x',
@@ -66,15 +72,14 @@ export const NETWORKS: Network[] = [
     path: '/x',
     enabled: true,
     color: '#1d9bf0',
-    mark: 'X',
     tagline: 'Perfiles, posts, comunidades y tendencias sin sesión; búsqueda con cuenta.',
     links: [
-      { to: '/x/search', label: 'Buscar' },
       { to: '/x/trending', label: 'Tendencias' },
     ],
     apiBase: '/api/x',
     search: xSearch,
     SearchSection: XSearchSection,
+    FavoriteCard: XFavoriteCard,
   },
   {
     id: 'tiktok',
@@ -82,16 +87,15 @@ export const NETWORKS: Network[] = [
     path: '/tiktok',
     enabled: true,
     color: '#fe2c55',
-    mark: 'Tk',
     tagline: 'Perfiles con sus vídeos, comentarios, explorar y directos; búsqueda con cuenta.',
     links: [
-      { to: '/tiktok/search', label: 'Buscar' },
       { to: '/tiktok/explore', label: 'Explorar' },
       { to: '/tiktok/live', label: 'Directos' },
     ],
     apiBase: '/api/tiktok',
     search: tiktokSearch,
     SearchSection: TikTokSearchSection,
+    FavoriteCard: TikTokFavoriteCard,
   },
 ]
 

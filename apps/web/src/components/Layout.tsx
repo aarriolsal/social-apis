@@ -2,18 +2,28 @@ import { useState, type CSSProperties } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import type { AccountStatus } from '@social-apis/browser/api-types'
 import { ACCOUNTS_PATH, apiSend, invalidate, useApi } from '../lib/api'
-import { GLOBAL_SEARCH } from '../lib/globalSource'
+import { GLOBAL_SEARCH, networkSearch } from '../lib/globalSource'
 import { NETWORKS, networkOfPath } from '../networks'
 import { Icon, type IconName } from './Icons'
 import { NetworkMark } from './NetworkMark'
 import { SmartSearch } from './SmartSearch'
 
 const MainLink = ({ to, icon, label, end = false }: { to: string; icon: IconName; label: string; end?: boolean }) => (
-  <NavLink to={to} end={end} className="nav-item">
+  <NavLink to={to} end={end} className="nav-item" title={label}>
     <Icon name={icon} size={18} />
     <span>{label}</span>
   </NavLink>
 )
+
+// Collapsed (icons only) or not, remembered in this browser.
+const COLLAPSED_KEY = 'social-apis:sidebar-collapsed'
+const readCollapsed = () => {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 const logout = async () => {
   await apiSend('POST', '/api/auth/logout').catch(() => {})
@@ -41,60 +51,70 @@ export const Layout = () => {
   const [openAt, setOpenAt] = useState<string | null>(null)
   const menuOpen = openAt === pathname
   const setMenuOpen = (open: boolean) => setOpenAt(open ? pathname : null)
+  const [collapsed, setCollapsed] = useState(readCollapsed)
+  const toggleCollapsed = () => {
+    const next = !collapsed
+    setCollapsed(next)
+    try {
+      localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0')
+    } catch {
+      // Private mode: it just isn't remembered.
+    }
+  }
   const current = networkOfPath(pathname)
-  // The home page has its own big search box.
-  const showSearch = pathname !== '/'
+  // One search box per page: pages that have their own big one (the home pages) hide this one.
+  const atNetworkHome = current && pathname.replace(/\/$/, '') === current.path
+  const showSearch = pathname !== '/' && !atNetworkHome
+  // Inside a network, it searches that network; elsewhere, all of them.
+  const search = (current && networkSearch(current.id)) || GLOBAL_SEARCH
 
   return (
-    <div className="app" style={current ? ({ '--network': current.color } as CSSProperties) : undefined}>
+    <div className={collapsed ? 'app collapsed' : 'app'} style={current ? ({ '--network': current.color } as CSSProperties) : undefined}>
       <aside className={menuOpen ? 'sidebar open' : 'sidebar'} aria-label="Menú">
-        <Link to="/" className="brand">
-          <span className="brand-mark">S</span> Social APIs
-        </Link>
+        <div className="sidebar-head">
+          <Link to="/" className="brand" title="Social APIs">
+            <span className="brand-mark">S</span>
+            <span>Social APIs</span>
+          </Link>
+          <button
+            type="button"
+            className="icon-button collapse-button"
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? 'Desplegar menú' : 'Plegar menú'}
+            title={collapsed ? 'Desplegar menú' : 'Plegar menú'}
+          >
+            <Icon name="chevron" size={16} />
+          </button>
+        </div>
 
         <nav className="nav-group" aria-label="General">
           <MainLink to="/" end icon="home" label="Inicio" />
-          <MainLink to="/search" icon="search" label="Buscar" />
           <MainLink to="/explorer" icon="terminal" label="Explorador de API" />
         </nav>
 
         <nav className="nav-group" aria-label="Redes">
           <p className="nav-title">Redes</p>
-          {NETWORKS.filter((network) => network.enabled).map((network) => {
-            const active = current?.id === network.id
-            return (
-              <div key={network.id} className={active ? 'nav-network active' : 'nav-network'} style={{ '--network': network.color } as CSSProperties}>
-                <NavLink to={network.path} className="nav-item">
-                  <NetworkMark network={network} />
-                  <span>{network.name}</span>
-                </NavLink>
-                {active && (
-                  <div className="nav-sub">
-                    <NavLink to={network.path} end className="nav-subitem">
-                      Inicio
-                    </NavLink>
-                    {network.links.map((link) => (
-                      <NavLink key={link.to} to={link.to} className="nav-subitem">
-                        {link.label}
-                      </NavLink>
-                    ))}
-                    <NavLink to={`/explorer?network=${network.id}`} className="nav-subitem">
-                      API
-                    </NavLink>
-                  </div>
-                )}
-              </div>
-            )
-          })}
+          {NETWORKS.filter((network) => network.enabled).map((network) => (
+            <NavLink
+              key={network.id}
+              to={network.path}
+              className="nav-item nav-network"
+              title={network.name}
+              style={{ '--network': network.color } as CSSProperties}
+            >
+              <NetworkMark network={network} />
+              <span>{network.name}</span>
+            </NavLink>
+          ))}
         </nav>
 
         <nav className="nav-group sidebar-footer" aria-label="Aplicación">
-          <NavLink to="/accounts" className="nav-item">
+          <NavLink to="/accounts" className="nav-item" title="Cuentas">
             <Icon name="user" size={18} />
             <span>Cuentas</span>
             <AccountsBadge />
           </NavLink>
-          <button type="button" className="nav-item nav-button" onClick={logout}>
+          <button type="button" className="nav-item nav-button" onClick={logout} title="Cerrar sesión">
             <Icon name="logout" size={18} />
             <span>Cerrar sesión</span>
           </button>
@@ -108,7 +128,7 @@ export const Layout = () => {
             <Icon name="menu" size={20} />
           </button>
           {showSearch ? (
-            <SmartSearch source={GLOBAL_SEARCH} />
+            <SmartSearch key={current?.id ?? 'all'} source={search} />
           ) : (
             <Link to="/" className="topbar-brand">
               Social APIs

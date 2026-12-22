@@ -72,17 +72,13 @@ export const recordVisit = (network: string, item: Omit<LibraryItem, 'at'>) => {
   write(key, [{ ...item, at: Date.now() }, ...rest].slice(0, HISTORY_LIMIT))
 }
 
-export const useHistory = (network: string) => {
-  const items = useCollection(network, 'history')
-  const clear = useCallback(() => write(storageKey(network, 'history'), []), [network])
-  const remove = useCallback(
-    (item: LibraryItem) => {
-      const key = storageKey(network, 'history')
-      write(key, read(key).filter((existing) => !sameItem(existing, item)))
-    },
-    [network],
-  )
-  return { items, clear, remove }
+export const removeVisit = (network: string, item: LibraryItem) => {
+  const key = storageKey(network, 'history')
+  write(key, read(key).filter((existing) => !sameItem(existing, item)))
+}
+
+export const clearHistory = (networks: string[]) => {
+  for (const network of networks) write(storageKey(network, 'history'), [])
 }
 
 export const useFavorites = (network: string) => {

@@ -5,7 +5,7 @@ import { Icon } from './Icons'
 export const JsonLinks = ({ paths }: { paths: string[] }) => (
   <details className="json-links">
     <summary>
-      <Icon name="code" size={15} /> API
+      <Icon name="code" size={15} /> JSON de esta página
     </summary>
     <ul>
       {paths.map((path) => (

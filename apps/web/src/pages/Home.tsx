@@ -8,7 +8,7 @@ import { SmartSearch } from '../components/SmartSearch'
 import { ACCOUNTS_PATH, useApi } from '../lib/api'
 import { formatRelative } from '../lib/format'
 import { GLOBAL_SEARCH } from '../lib/globalSource'
-import { useAllLibrary, type LibraryItem, type NetworkLibraryItem } from '../lib/library'
+import { clearHistory, removeVisit, useAllLibrary, type LibraryItem, type NetworkLibraryItem } from '../lib/library'
 import { NETWORKS, networkById, type Network } from '../networks'
 
 const ENABLED = NETWORKS.filter((network) => network.enabled)
@@ -25,8 +25,8 @@ const KIND_LABEL: Record<LibraryItem['kind'], string> = {
 }
 
 const NetworkCard = ({ network, account }: { network: Network; account: AccountStatus | undefined }) => (
-  <article className="network-card" style={{ '--network': network.color } as CSSProperties}>
-    <Link to={network.path} className="network-card-head">
+  <Link to={network.path} className="network-card" style={{ '--network': network.color } as CSSProperties}>
+    <span className="network-card-head">
       <NetworkMark network={network} size={34} />
       <span className="network-card-name">
         <strong>{network.name}</strong>
@@ -34,77 +34,107 @@ const NetworkCard = ({ network, account }: { network: Network; account: AccountS
           <small className="account-pill ok">Cuenta conectada{account.username ? ` · @${account.username}` : ''}</small>
         ) : account?.status === 'expired' ? (
           <small className="account-pill warning">Sesión caducada</small>
-        ) : (
-          <small className="account-pill">Sin cuenta</small>
-        )}
+        ) : null}
       </span>
       <Icon name="chevron" size={18} />
-    </Link>
-    <p className="muted">{network.tagline}</p>
-    <ul className="network-card-links">
-      <li>
-        <Link to={network.path}>Inicio</Link>
-      </li>
-      {network.links.map((link) => (
-        <li key={link.to}>
-          <Link to={link.to}>{link.label}</Link>
-        </li>
-      ))}
-      <li>
-        <Link to={`/explorer?network=${network.id}`}>API</Link>
-      </li>
-    </ul>
-  </article>
+    </span>
+    <span className="muted">{network.tagline}</span>
+  </Link>
 )
 
-const ItemRow = ({ item }: { item: NetworkLibraryItem }) => {
-  const network = networkById(item.network)
-  return (
-    <li>
-      <Link to={item.path} className="library-row">
-        {item.image ? (
-          <Avatar src={item.image} name={item.label} size={36} />
-        ) : (
-          <span className="library-icon">{item.kind === 'tag' ? '#' : <Icon name="search" size={16} />}</span>
-        )}
-        <span className="library-text">
-          <strong>{item.label}</strong>
-          <small className="muted">
-            {KIND_LABEL[item.kind]}
-            {item.sublabel ? ` · ${item.sublabel}` : ''}
-          </small>
-        </span>
-        <span className="library-meta">
-          {network && <NetworkMark network={network} size={18} />}
-          <small className="muted">{formatRelative(new Date(item.at).toISOString())}</small>
-        </span>
-      </Link>
-    </li>
-  )
-}
-
-const LibraryPanel = ({ title, items, empty }: { title: string; items: NetworkLibraryItem[]; empty: string }) => (
-  <section className="panel">
+// Favorites, grouped by network; each network's card loads what's new in the item.
+const Favorites = ({ items }: { items: NetworkLibraryItem[] }) => (
+  <section>
     <div className="section-head">
-      <h2>{title}</h2>
+      <h2>Favoritos</h2>
       {items.length > 0 && <span className="muted">{items.length}</span>}
     </div>
-    {items.length ? (
-      <ul className="library-list">
-        {items.map((item) => (
-          <ItemRow key={`${item.network}:${item.kind}:${item.key}`} item={item} />
-        ))}
-      </ul>
+    {items.length === 0 ? (
+      <p className="hint">
+        Pulsa <strong>Añadir a favoritos</strong> en un perfil, tema o comunidad para seguirlo desde aquí: verás sus seguidores
+        y lo último que ha publicado.
+      </p>
     ) : (
-      <p className="hint">{empty}</p>
+      ENABLED.filter((network) => network.FavoriteCard && items.some((item) => item.network === network.id)).map((network) => {
+        const Card = network.FavoriteCard!
+        return (
+          <div key={network.id} className="favorites-network">
+            <h3 className="favorites-network-title">
+              <NetworkMark network={network} size={18} /> {network.name}
+            </h3>
+            <div className="favorites-grid">
+              {items
+                .filter((item) => item.network === network.id)
+                .map((item) => (
+                  <Card key={`${item.kind}:${item.key}`} item={item} />
+                ))}
+            </div>
+          </div>
+        )
+      })
     )}
   </section>
 )
 
+// What was opened lately, in every network.
+const Recent = () => {
+  const items = useAllLibrary(IDS, 'history').slice(0, RECENT_LIMIT)
+  return (
+    <section>
+      <div className="section-head">
+        <h2>Visto recientemente</h2>
+        {items.length > 0 && (
+          <button type="button" className="text-button" onClick={() => clearHistory(IDS)}>
+            Borrar historial
+          </button>
+        )}
+      </div>
+      {items.length === 0 ? (
+        <p className="hint">Los perfiles, posts y búsquedas que abras aparecerán aquí.</p>
+      ) : (
+        <ul className="library-list">
+          {items.map((item) => {
+            const network = networkById(item.network)
+            return (
+              <li key={`${item.network}:${item.kind}:${item.key}`} className="library-item">
+                <Link to={item.path} className="library-row">
+                  {item.image ? (
+                    <Avatar src={item.image} name={item.label} size={36} />
+                  ) : (
+                    <span className="library-icon">{item.kind === 'tag' ? '#' : <Icon name="search" size={16} />}</span>
+                  )}
+                  <span className="library-text">
+                    <strong>{item.label}</strong>
+                    <small className="muted">
+                      {KIND_LABEL[item.kind]}
+                      {item.sublabel ? ` · ${item.sublabel}` : ''}
+                    </small>
+                  </span>
+                  <span className="library-meta">
+                    {network && <NetworkMark network={network} size={18} />}
+                    <small className="muted">{formatRelative(new Date(item.at).toISOString())}</small>
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => removeVisit(item.network, item)}
+                  aria-label={`Quitar ${item.label} del historial`}
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 export const HomePage = () => {
   const accounts = useApi<{ accounts: AccountStatus[] }>(ACCOUNTS_PATH)
   const favorites = useAllLibrary(IDS, 'favorites')
-  const history = useAllLibrary(IDS, 'history')
   const accountOf = (id: string) =>
     accounts.status === 'success' ? accounts.data.accounts.find((account) => account.network === id) : undefined
 
@@ -122,9 +152,6 @@ export const HomePage = () => {
       <section>
         <div className="section-head">
           <h2>Redes</h2>
-          <Link to="/accounts" className="text-button">
-            Gestionar cuentas →
-          </Link>
         </div>
         <div className="network-cards">
           {ENABLED.map((network) => (
@@ -133,27 +160,10 @@ export const HomePage = () => {
         </div>
       </section>
 
-      <div className="dashboard-columns">
-        <LibraryPanel
-          title="Favoritos"
-          items={favorites}
-          empty="Pulsa «Añadir a favoritos» en un perfil, tema o comunidad para tenerlo a mano aquí."
-        />
-        <LibraryPanel
-          title="Visto recientemente"
-          items={history.slice(0, RECENT_LIMIT)}
-          empty="Los perfiles, posts y búsquedas que abras aparecerán aquí."
-        />
+      <div className="home-columns">
+        <Favorites items={favorites} />
+        <Recent />
       </div>
-
-      <Link to="/explorer" className="explorer-banner">
-        <Icon name="terminal" size={22} />
-        <span>
-          <strong>Explorador de la API</strong>
-          <small className="muted">Prueba cualquier endpoint de las {ENABLED.length} redes y copia el código para usarlo.</small>
-        </span>
-        <Icon name="chevron" size={18} />
-      </Link>
     </div>
   )
 }

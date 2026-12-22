@@ -1,8 +1,6 @@
 import type { CSSProperties } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import { NetworkMark } from '../components/NetworkMark'
-import { SmartSearch } from '../components/SmartSearch'
-import { GLOBAL_SEARCH } from '../lib/globalSource'
 import { NETWORKS } from '../networks'
 
 const networks = NETWORKS.filter((network) => network.enabled && network.SearchSection)
@@ -24,15 +22,8 @@ export const GlobalSearchPage = () => {
       { replace: true },
     )
 
-  if (!query) {
-    return (
-      <div className="search-empty">
-        <h1>Buscar en todas las redes</h1>
-        <p className="muted">Un nombre, un @usuario, un #tema o el enlace de un post o vídeo.</p>
-        <SmartSearch source={GLOBAL_SEARCH} size="large" autoFocus />
-      </div>
-    )
-  }
+  // Without text there is nothing to show: the search box is on the home page.
+  if (!query) return <Navigate to="/" replace />
 
   return (
     <div className={current ? 'search-results' : 'search-results wide'}>
@@ -66,11 +57,11 @@ export const GlobalSearchPage = () => {
         </section>
       ) : (
         <div className="result-cards">
-          {networks.map(({ id, name, color, mark, SearchSection, path }) => (
+          {networks.map(({ id, name, color, SearchSection, path }) => (
             <section key={`${id}:${query}`} className="result-card" style={{ '--network': color } as CSSProperties}>
               <header className="result-card-head">
                 <Link to={path} className="result-card-title">
-                  <NetworkMark network={{ name, color, mark }} size={24} />
+                  <NetworkMark network={{ id, name }} size={24} />
                   <h2>{name}</h2>
                 </Link>
                 <button type="button" className="text-button" onClick={() => select(id)}>

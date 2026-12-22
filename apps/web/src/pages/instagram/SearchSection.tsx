@@ -7,25 +7,25 @@ import { instagramApi, useApi } from '../../lib/api'
 import { popularSlug } from '../../lib/format'
 import { toGridItem } from './shared'
 
-const PREVIEW_PROFILES = 3
 const PREVIEW_REELS = 6
 
 const toProfile = (username: string) => `/instagram/@${username}`
 
-// Instagram's part of the all-networks results page: profiles and the keyword's
-// popular reels; a preview, or everything (`full`) in the Instagram tab.
+// Instagram's part of the all-networks results page: the keyword's popular reels as a
+// preview, and also the profiles in the Instagram tab (`full`).
 export const InstagramSearchSection = ({ query, full = false }: { query: string; full?: boolean }) => {
   const slug = popularSlug(query)
-  const profiles = useApi<InstagramSearchUsers>(instagramApi.searchUsers(query))
   const popular = useApi<InstagramPopular>(slug ? instagramApi.popular(slug) : null)
+  // Instagram finds profiles through Threads, which already shows them in the preview: there
+  // they only appear when the word has no popular reels, so the card isn't left empty.
+  const noReels = !slug || popular.status === 'error'
+  const profiles = useApi<InstagramSearchUsers>(full || noReels ? instagramApi.searchUsers(query) : null)
 
   const profilesBlock = (
     <>
       <h3 className="subsection-title">Perfiles</h3>
       <Async state={profiles} rows={1}>
-        {(data) => (
-          <ProfileList profiles={full ? data.profiles : data.profiles.slice(0, PREVIEW_PROFILES)} pathFor={toProfile} />
-        )}
+        {(data) => <ProfileList profiles={data.profiles} pathFor={toProfile} />}
       </Async>
     </>
   )
@@ -64,7 +64,6 @@ export const InstagramSearchSection = ({ query, full = false }: { query: string;
     </>
   )
 
-  // Previews lead with profiles; the full tab with the reels, which matter more there.
   return full ? (
     <>
       {reelsBlock}
@@ -73,10 +72,9 @@ export const InstagramSearchSection = ({ query, full = false }: { query: string;
         <Link to={`/instagram/popular/${encodeURIComponent(slug)}`}>Abrir la página del tema en la sección de Instagram →</Link>
       </p>
     </>
+  ) : noReels ? (
+    profilesBlock
   ) : (
-    <>
-      {profilesBlock}
-      {reelsBlock}
-    </>
+    reelsBlock
   )
 }

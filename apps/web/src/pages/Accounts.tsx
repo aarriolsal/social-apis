@@ -3,21 +3,42 @@ import type { AccountStatus } from '@social-apis/browser/api-types'
 import { RemoteLogin } from '../components/RemoteLogin'
 import { ACCOUNTS_PATH, apiSend, invalidate } from '../lib/api'
 import { formatRelative } from '../lib/format'
+import { NetworkMark } from '../components/NetworkMark'
+import { NETWORKS } from '../networks'
 
+// What an account adds in each network. Networks not listed use none: their card only
+// shows up if one was connected before, to be able to disconnect it.
 const UNLOCKS: Record<string, string> = {
   x: 'Búsqueda de posts y personas en X (Destacados, Recientes, Personas, Multimedia).',
-  instagram: 'Preparada para las funciones con sesión de Instagram (aún no hay ninguna).',
-  threads: 'Preparada para las funciones con sesión de Threads (aún no hay ninguna).',
   tiktok: 'Búsqueda de vídeos y usuarios en TikTok (lo demás funciona sin cuenta).',
 }
 
-type AccountsList = { accounts: AccountStatus[]; login: 'window' | 'remote' }
+type AccountsList = { accounts: AccountStatus[]; login: 'window' | 'remote'; elsewhere?: string[] }
+
+const ORDER = NETWORKS.map((network) => network.id)
 
 const fetchAccounts = async (): Promise<AccountsList> => {
   const response = await fetch(ACCOUNTS_PATH)
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return response.json()
 }
+
+// A network whose account lives in another instance: nothing to connect here.
+const ElsewhereCard = ({ account }: { account: AccountStatus }) => (
+  <article className="account-card">
+    <header>
+      <h2 className="account-title">
+        <NetworkMark network={{ id: account.network, name: account.name }} size={22} /> {account.name}
+      </h2>
+      <span className="account-badge">En el ordenador</span>
+    </header>
+    <p className="muted">{UNLOCKS[account.network]}</p>
+    <p>
+      Esta instancia le pide a la del ordenador (la que corre fuera de Docker) lo que en {account.name} necesita navegador, así
+      que la cuenta se conecta allí, en su página «Cuentas».
+    </p>
+  </article>
+)
 
 const AccountCard = ({ account, onChange }: { account: AccountStatus; onChange: () => void }) => {
   const [busy, setBusy] = useState<string | null>(null)
@@ -45,12 +66,14 @@ const AccountCard = ({ account, onChange }: { account: AccountStatus; onChange: 
   return (
     <article className={`account-card${waiting && account.connect?.view === 'remote' ? ' remote' : ''}`}>
       <header>
-        <h2>{account.name}</h2>
+        <h2 className="account-title">
+        <NetworkMark network={{ id: account.network, name: account.name }} size={22} /> {account.name}
+      </h2>
         <span className={`account-badge ${account.status === 'ok' ? 'ok' : account.connected ? 'warn' : ''}`}>
           {waiting ? 'Esperando login…' : account.status === 'ok' ? 'Conectada' : account.status === 'expired' ? 'Sesión caducada' : 'Sin conectar'}
         </span>
       </header>
-      <p className="muted">{UNLOCKS[account.network]}</p>
+      <p className="muted">{UNLOCKS[account.network] ?? 'De momento no se usa: todo lo de esta red funciona sin sesión.'}</p>
 
       {account.connected && (
         <p>
@@ -178,13 +201,13 @@ export const AccountsPage = () => {
         <h1>Cuentas</h1>
         {list?.login === 'remote' ? (
           <p className="muted">
-            Conecta una cuenta para lo que las redes solo enseñan con sesión. Inicias sesión tú en la página oficial de la red,
+            Threads e Instagram funcionan sin cuenta; X y TikTok la necesitan solo para buscar. Inicias sesión tú en la página oficial de la red,
             que se muestra aquí mismo desde un Chrome del servidor; la contraseña no se guarda en ningún sitio. La sesión queda
             en un perfil de Chrome propio dentro del volumen de datos, al que solo accede la aplicación.
           </p>
         ) : (
           <p className="muted">
-            Conecta una cuenta para lo que las redes solo enseñan con sesión. La contraseña la escribes tú en la página oficial
+            Threads e Instagram funcionan sin cuenta; X y TikTok la necesitan solo para buscar. La contraseña la escribes tú en la página oficial
             de la red, en una ventana de Chrome que se abre en el ordenador del servidor: esta aplicación no la ve ni la guarda.
             La sesión queda en un perfil de Chrome propio, con las cookies cifradas por el llavero del sistema.
           </p>
@@ -196,9 +219,16 @@ export const AccountsPage = () => {
 
       {error && <p className="error-text">No se pudieron cargar las cuentas: {error}</p>}
       <div className="account-grid">
-        {accounts?.map((account) => (
-          <AccountCard key={account.network} account={account} onChange={load} />
-        ))}
+        {accounts
+          ?.filter((account) => UNLOCKS[account.network] || account.connected)
+          .sort((a, b) => ORDER.indexOf(a.network) - ORDER.indexOf(b.network))
+          .map((account) =>
+            list?.elsewhere?.includes(account.network) ? (
+              <ElsewhereCard key={account.network} account={account} />
+            ) : (
+              <AccountCard key={account.network} account={account} onChange={load} />
+            ),
+          )}
       </div>
 
       <h2 className="section-title">Contraseña de la aplicación</h2>
