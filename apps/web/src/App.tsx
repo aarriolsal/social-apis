@@ -15,6 +15,8 @@ import { XHome } from './pages/x/Home'
 import { XPostPage } from './pages/x/Post'
 import { XProfilePage } from './pages/x/Profile'
 import { XSearchPage } from './pages/x/Search'
+import { XBroadcastPage, XSpacePage } from './pages/x/Live'
+import { XSportsPage } from './pages/x/Sports'
 import { XTrendingPage } from './pages/x/Trending'
 import { NotFound } from './pages/NotFound'
 import { TikTokExplorePage } from './pages/tiktok/Explore'
@@ -63,6 +65,9 @@ export const App = () => (
           <Route path="trending" element={<XTrendingPage />} />
           <Route path="status/:id" element={<XPostPage />} />
           <Route path="communities/:id" element={<XCommunityPage />} />
+          <Route path="sports" element={<XSportsPage />} />
+          <Route path="broadcasts/:id" element={<XBroadcastPage />} />
+          <Route path="spaces/:id" element={<XSpacePage />} />
           {/* /x/@username */}
           <Route path=":handle" element={<XProfilePage />} />
         </Route>

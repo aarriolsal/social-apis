@@ -1,4 +1,5 @@
-import type { XTrending } from '@social-apis/x/api-types'
+import { useState, type FormEvent } from 'react'
+import type { XTrending, XTrendingPlaces } from '@social-apis/x/api-types'
 import { useSearchParams } from 'react-router'
 import { JsonLinks } from '../../components/JsonLinks'
 import { Async } from '../../components/States'
@@ -30,19 +31,33 @@ export const XTrendingPage = () => {
   const [period, setPeriod] = useTab(PERIODS)
   const [params, setParams] = useSearchParams()
   const lang = TRENDING_LANGUAGES.some((language) => language.id === params.get('lang')) ? params.get('lang')! : 'es'
-  const path = xApi.trending(period, lang)
+  // A country's trends, or the posts trending about a topic (not both: X has no such query).
+  const topic = params.get('topic')?.trim() || null
+  const place = topic ? null : params.get('place') || null
+  const path = xApi.trending(period, lang, { place, topic })
   const trending = useApi<XTrending>(path)
+  const places = useApi<XTrendingPlaces>(xApi.trendingPlaces())
+  const [draft, setDraft] = useState(topic ?? '')
 
-  const setLang = (value: string) =>
+  const setParam = (key: string, value: string | null) =>
     setParams(
       (previous) => {
         const next = new URLSearchParams(previous)
-        if (value === 'es') next.delete('lang')
-        else next.set('lang', value)
+        if (value) next.set(key, value)
+        else next.delete(key)
         return next
       },
       { replace: true },
     )
+  const setLang = (value: string) => setParam('lang', value === 'es' ? null : value)
+  const submitTopic = (event: FormEvent) => {
+    event.preventDefault()
+    setParam('topic', draft.trim() || null)
+  }
+  const clearTopic = () => {
+    setDraft('')
+    setParam('topic', null)
+  }
 
   return (
     <>
@@ -61,6 +76,36 @@ export const XTrendingPage = () => {
             </button>
           ))}
         </div>
+        <form className="trending-topic" onSubmit={submitTopic} role="search">
+          <input
+            type="search"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Tema: fútbol, #Navidad…"
+            aria-label="Tema"
+          />
+          {topic ? (
+            <button type="button" className="text-button" onClick={clearTopic}>
+              Quitar
+            </button>
+          ) : (
+            <button type="submit" className="text-button" disabled={!draft.trim()}>
+              Ver
+            </button>
+          )}
+        </form>
+        <label className="trending-language">
+          País
+          <select value={place ?? ''} onChange={(event) => setParam('place', event.target.value || null)} disabled={Boolean(topic)}>
+            <option value="">Según el idioma</option>
+            {places.status === 'success' &&
+              places.data.places.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.name}
+                </option>
+              ))}
+          </select>
+        </label>
         <label className="trending-language">
           Idioma
           <select value={lang} onChange={(event) => setLang(event.target.value)}>
@@ -77,7 +122,7 @@ export const XTrendingPage = () => {
           data.posts.length ? (
             <FeedTimeline entries={data.posts.map((post) => xEntry(post))} />
           ) : (
-            <p className="hint">X no tiene tendencias para este periodo.</p>
+            <p className="hint">{topic ? `No hay posts en tendencia sobre «${topic}» en este periodo.` : 'X no tiene tendencias para este periodo.'}</p>
           )
         }
       </Async>

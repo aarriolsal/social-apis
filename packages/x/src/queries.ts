@@ -3,14 +3,22 @@ import type { GraphqlQuery } from './client'
 // Persisted queries the logged-out web uses (ids from its JS bundles / network traffic).
 // Others in the bundles answer an empty 404 to guest tokens.
 export const QUERIES = {
-  USER: { name: 'UserByScreenName', id: 'GKel4CWaF_QgTXfO5guBEA' },
-  USER_POSTS: { name: 'UserOriginalsTimeline', id: 'aU7x1A4h5OHsus85-Hjv_w' },
-  TWEET: { name: 'TweetResultByRestId', id: 'tUvvDUpn1GKgBA9IWl6F_Q' },
-  TWEET_DETAIL: { name: 'TweetDetail', id: 'EPqEz6z4WlUBptr1zuatYA' },
+  USER: { name: 'UserByScreenName', id: 'gFItwaarqCVk6mXBeVywRA' },
+  USER_POSTS: { name: 'UserOriginalsTimeline', id: '-TgDnk4KuUMkQhj6FHIA4A' },
+  TWEET: { name: 'TweetResultByRestId', id: 'h5u2HWzTy1V4B0mVm3UK4w' },
+  TWEET_DETAIL: { name: 'TweetDetail', id: 'aMV5g7x2zwGvrh_SXnJHgw' },
   COMMUNITY: { name: 'CommunityByRestId', id: 'ZSRAuAT87UKHndqCfX-L3g' },
-  COMMUNITY_POSTS: { name: 'communityTimelineRankedQuery', id: 'OSEvRqm1Yi4bxHTZWXV2vQ' },
-  USER_HIGHLIGHTS: { name: 'UserHighlightsTweets', id: 'IGfufZYEfWtZDVkL3nLEOQ' },
-  TRENDING: { name: 'GlobalTrendingTimelineLoggedOut', id: 'kZ3DGKMYz5BQWIzZKeDNbA' },
+  COMMUNITY_POSTS: { name: 'communityTimelineRankedQuery', id: 'j3Fy26auEFQ9yGF2_YQBgw' },
+  COMMUNITY_MEDIA: { name: 'communityTimelineMediaQuery', id: 'HlGXOTuCJFxa17E0ln8gow' },
+  USER_HIGHLIGHTS: { name: 'UserHighlightsTweets', id: 'Y5PoffjUWapGB4vJaL0kgA' },
+  TRENDING: { name: 'GlobalTrendingTimelineLoggedOut', id: 'FpiS8b9fwz0rkb7FXFpzbg' },
+  TRENDING_TOPIC: { name: 'GlobalTrendingSearchTimelineLoggedOut', id: 'GaKiwBq3XjrYa_lmTjWJlA' },
+  SPACE: { name: 'AudioSpaceById', id: 'gJTZ8exyBGdnOwFxCLTfBg' },
+  ARTICLE: { name: 'articleReaderModeByTweetIdQuery', id: 'vk-C73ZCe7y96BHomXdp_A' },
+  NBA_TEAMS: { name: 'NBATeams', id: 'MnUUaw-ck-smU3Q3vKtUdA' },
+  NBA_SCHEDULE: { name: 'NBASchedule', id: '9K1Cipjhwc2bqJa0Dr68gg' },
+  NFL_SCHEDULE: { name: 'NFLSchedule', id: 'eTwJZ3kyyCP-J-LgBhnShA' },
+  NFL_STANDINGS: { name: 'NFLStandings', id: '1Ba8n4SS94Ux2Y025u_5vg' },
 } as const satisfies Record<string, GraphqlQuery>
 
 const pv = (name: string) => `__relay_internal__pv__${name}relayprovider`

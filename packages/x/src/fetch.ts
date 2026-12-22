@@ -1,6 +1,23 @@
-import { graphql } from './client'
+import { graphql, rest } from './client'
+import { placeId } from './places'
 import { COMMUNITY_FLAGS, QUERIES, TWEET_FLAGS, USER_FLAGS } from './queries'
-import type { XCommunityData, XCommunityPostsData, XTimelineData, XTweetData, XTweetDetailData, XUserData, XUserPostsData } from './types'
+import type {
+  XArticleData,
+  XBroadcastShow,
+  XCommunityData,
+  XCommunityPostsData,
+  XLiveStream,
+  XNbaScheduleData,
+  XNbaTeamsData,
+  XNflScheduleData,
+  XNflStandingsData,
+  XSpaceData,
+  XTimelineData,
+  XTweetData,
+  XTweetDetailData,
+  XUserData,
+  XUserPostsData,
+} from './types'
 
 export const USERNAME_PATTERN = /^[A-Za-z0-9_]{1,15}$/
 const ID_PATTERN = /^\d{1,25}$/
@@ -102,9 +119,66 @@ export type TrendingLanguage = (typeof TRENDING_LANGUAGES)[number]
 
 const TIME_FILTER: Record<TrendingPeriod, string> = { day: 'Day', week: 'Week', month: 'Month' }
 
-export const fetchTrending = ({ period, language }: { period: TrendingPeriod; language: TrendingLanguage }) =>
+// `place`: a country of ./places (its trends instead of the language's region).
+export const fetchTrending = ({ period, language, place }: { period: TrendingPeriod; language: TrendingLanguage; place?: string }) =>
   graphql<XTimelineData>(
     QUERIES.TRENDING,
-    { timeFilter: TIME_FILTER[period], count: 20, cursor: null, placeId: null, tag: null, topicId: null, ...TWEET_FLAGS },
+    { timeFilter: TIME_FILTER[period], count: 20, cursor: null, placeId: (place && placeId(place)) || null, tag: null, topicId: null, ...TWEET_FLAGS },
     { language },
   )
+
+// Trending posts about a topic (a word or #tag): what the web shows when a trend is opened.
+export const fetchTrendingTopic = ({ period, language, topic }: { period: TrendingPeriod; language: TrendingLanguage; topic: string }) =>
+  graphql<XTimelineData>(QUERIES.TRENDING_TOPIC, { timeFilter: TIME_FILTER[period], count: 20, cursor: null, tag: topic, ...TWEET_FLAGS }, { language })
+
+// A community's latest posts with photos or videos (its "Media" tab): up to 30, and logged
+// out X gives no cursor for more.
+export const fetchCommunityMedia = ({ id }: { id: string }) => {
+  if (!ID_PATTERN.test(id)) return Promise.resolve(null)
+  return graphql<XTimelineData>(QUERIES.COMMUNITY_MEDIA, { communityId: id, count: 30, cursor: null, ...TWEET_FLAGS })
+}
+
+// Ids of spaces (/i/spaces/<id>) and live videos (/i/broadcasts/<id>).
+export const BROADCAST_ID_PATTERN = /^[A-Za-z0-9]{8,20}$/
+
+// A Space (live audio, https://x.com/i/spaces/<id>): title, state, host, speakers, listeners.
+export const fetchSpace = async ({ id }: { id: string }) => {
+  if (!BROADCAST_ID_PATTERN.test(id)) return null
+  const data = await graphql<XSpaceData>(QUERIES.SPACE, { spaceId: id, ...TWEET_FLAGS, ...USER_FLAGS })
+  return data.audio_space_by_rest_id?.metadata ? data : null
+}
+
+// A live video (https://x.com/i/broadcasts/<id>), live or recorded, and where to play it
+// (an HLS playlist the browser can play; it needs no cookies).
+export const fetchBroadcast = async ({ id }: { id: string }) => {
+  if (!BROADCAST_ID_PATTERN.test(id)) return null
+  const shown = await rest<XBroadcastShow>(`/1.1/broadcasts/show.json?ids=${id}&include_events=false`)
+  const broadcast = shown.broadcasts?.[id]
+  if (!broadcast?.media_key) return null
+  const stream = await rest<XLiveStream>(`/1.1/live_video_stream/status/${broadcast.media_key}`).catch(() => null)
+  return { broadcast, stream }
+}
+
+// The article a post publishes (https://x.com/i/article/...): title, cover and its text.
+export const fetchArticle = async ({ id }: { id: string }) => {
+  if (!ID_PATTERN.test(id)) return null
+  const data = await graphql<XArticleData>(QUERIES.ARTICLE, { restId: id, ...TWEET_FLAGS, ...USER_FLAGS })
+  return data.tweet_result_by_rest_id?.result?.article?.article_results?.result ? data : null
+}
+
+// Sports X follows logged out: NBA and NFL games of a few days around today, NFL standings.
+const DAY_MS = 86_400_000
+export const fetchNbaGames = async () => {
+  const now = Date.now()
+  const [data, teams] = await Promise.all([
+    graphql<XNbaScheduleData>(QUERIES.NBA_SCHEDULE, { start_ms: now - DAY_MS, end_ms: now + 3 * DAY_MS, limit: 60 }),
+    // Only for the logos.
+    graphql<XNbaTeamsData>(QUERIES.NBA_TEAMS, {}).catch(() => null),
+  ])
+  return { data, teams }
+}
+export const fetchNflGames = () => {
+  const now = Date.now()
+  return graphql<XNflScheduleData>(QUERIES.NFL_SCHEDULE, { start_time: now - 4 * DAY_MS, end_time: now + 7 * DAY_MS, includeOdds: false })
+}
+export const fetchNflStandings = () => graphql<XNflStandingsData>(QUERIES.NFL_STANDINGS, {})

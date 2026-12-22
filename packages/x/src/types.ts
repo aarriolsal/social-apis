@@ -87,6 +87,30 @@ export type XTweetResult = {
   views?: { count?: string }
   card?: XCard | null
   quoted_tweet_results?: { result?: XTweetResult | null } | null
+  // When the post publishes an article (its text is then only the intro).
+  article?: { article_results?: { result?: XArticle | null } | null } | null
+}
+
+type XApiImage = { media_info?: { original_img_url?: string; original_img_width?: number; original_img_height?: number } }
+
+// An article (Draft.js content: blocks of text with ranges pointing to entities).
+export type XArticle = {
+  rest_id?: string
+  title?: string
+  preview_text?: string
+  cover_media_results?: { result?: XApiImage | null } | null
+  metadata?: { first_published_at_secs?: number; modified_at_secs?: number }
+  media_entities?: ({ media_id?: string } & XApiImage)[]
+  content_state?: {
+    blocks?: {
+      key: string
+      text: string
+      type: string
+      entity_ranges?: { key: number; offset: number; length: number }[]
+      inline_style_ranges?: { style: string; offset: number; length: number }[]
+    }[]
+    entity_map?: { key: string; value: { type: string; data: { url?: string; media_items?: { media_id?: string }[]; tweetId?: string } } }[]
+  }
 }
 
 export type XTimelineEntry = { entry_id: string; content: Record<string, unknown> }
@@ -133,3 +157,100 @@ export type XCommunityPostsData = Record<string, unknown>
 
 // Any answer whose timeline is found by findTimeline (highlights, trends...).
 export type XTimelineData = Record<string, unknown>
+
+export type XArticleData = { tweet_result_by_rest_id?: { result?: XTweetResult | null } | null }
+
+type XSpaceUser = { avatar_url?: string; display_name?: string; twitter_screen_name?: string; is_verified?: boolean; user_results?: { rest_id?: string; result?: XUserResult | null } }
+
+export type XSpaceData = {
+  audio_space_by_rest_id?: {
+    rest_id?: string
+    metadata?: {
+      title?: string
+      state?: string
+      start?: number
+      scheduled_start?: number
+      ended_at?: number | string
+      total_live_listeners?: number
+      total_replay_watched?: number
+      is_space_available_for_replay?: boolean
+      creator_results?: { result?: XUserResult | null }
+      participants?: { admins?: XSpaceUser[]; speakers?: XSpaceUser[]; listeners?: XSpaceUser[]; total?: number }
+    }
+  } | null
+}
+
+// /1.1/broadcasts/show.json
+export type XBroadcast = {
+  id: string
+  media_key?: string
+  status?: string
+  state?: string
+  twitter_user_id?: string
+  tweet_id?: string
+  user_display_name?: string
+  username?: string
+  profile_image_url?: string
+  total_watching?: string
+  total_watched?: string
+  start_ms?: string
+  scheduled_start_ms?: string
+  end_ms?: string
+  width?: number
+  height?: number
+  available_for_replay?: boolean
+  image_url?: string
+  image_url_medium?: string
+  pre_live_slate_url?: string
+}
+export type XBroadcastShow = { broadcasts?: Record<string, XBroadcast> }
+export type XLiveStream = { source?: { location?: string; noRedirectPlaybackUrl?: string; status?: string; streamType?: string } }
+
+type XSportsTeam = { rest_id?: string; team_information?: { abbreviation?: string; team_name?: string; short_name?: string; location?: string; flag?: string; light_mode_flag?: string } }
+
+export type XNbaScheduleData = {
+  nba_schedule?: {
+    games?: {
+      rest_id: string
+      live?: { status?: string; home_points?: number; away_points?: number }
+      summary?: {
+        status?: string
+        scheduled_ms?: string
+        went_to_overtime?: boolean
+        home?: { abbreviation?: string; name?: string; points?: number; record_wins?: number; record_losses?: number; team?: { rest_id?: string } }
+        away?: { abbreviation?: string; name?: string; points?: number; record_wins?: number; record_losses?: number; team?: { rest_id?: string } }
+      }
+    }[]
+  }
+}
+
+export type XNflScheduleData = {
+  nfl_schedule?: {
+    games?: {
+      rest_id: string
+      basic_data?: { season_type?: string; season_week?: number; start_time?: string; teams?: XSportsTeam[] }
+      score?: {
+        status?: string
+        quarter?: number
+        clock?: string
+        team_score_summaries?: { home_team?: { points?: number; team?: { rest_id?: string } }; away_team?: { points?: number; team?: { rest_id?: string } } }
+      }
+    }[]
+  }
+}
+
+export type XNflStandingsData = {
+  nfl_standings?: {
+    division_alias?: string
+    wins?: number
+    losses?: number
+    ties?: number
+    win_pct?: number
+    points_for?: number
+    points_against?: number
+    rank?: { clinched?: string; conference?: number; division?: number }
+    team_id?: XSportsTeam
+  }[]
+}
+
+export type XNbaTeamsData = { nba_teams_v2?: { teams?: { rest_id?: string; info?: { logo?: { url?: string } } }[] } }

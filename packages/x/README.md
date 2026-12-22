@@ -25,10 +25,16 @@ Todos admiten `?raw=1` para la respuesta original de X.
 | `GET /api/x/search/users?q=` | Perfiles cuyo @nombre es lo escrito (tal cual, sin espacios o con `_`) |
 | `GET /api/x/search?q=&type=top\|latest\|people\|media&pages=` | **Con cuenta.** Búsqueda de posts o personas, con la sintaxis de X. Necesita una cuenta de X conectada (ver `packages/browser`): se hace en su Chrome sin ventana, abriendo `x.com/search` y leyendo la respuesta de la API, así que X firma la petición. Sin cuenta: 412 `account_required` |
 | `GET /api/x/users/:username/highlights?cursor=` | Posts destacados del perfil, 20 por página con `next_cursor`. La web pide login para esta pestaña; la API la sirve sin sesión (`UserHighlightsTweets`, 50 / 15 min). |
-| `GET /api/x/trending?period=day\|week\|month&lang=es` | Unos 20-25 posts en tendencia (`GlobalTrendingTimelineLoggedOut`, 200 / 15 min). El idioma (`x-twitter-client-language`) elige también la región. Sin paginación; `period=hour` da error en X. |
+| `GET /api/x/trending?period=day\|week\|month&lang=es&place=&topic=` | Unos 20-25 posts en tendencia (`GlobalTrendingTimelineLoggedOut`, 200 / 15 min). El idioma (`x-twitter-client-language`) elige también la región; `place` (código de país) da las de ese país, y `topic` los posts en tendencia sobre una palabra o #tag (`GlobalTrendingSearchTimelineLoggedOut`). Sin paginación; `period=hour` da error en X. |
+| `GET /api/x/trending/places?lang=es` | Los 68 países con tendencias propias (la lista de la web) y su código para `place` |
 | `GET /api/x/posts/:id` | Post: texto completo (también los largos), métricas (likes, reposts, respuestas, citas, guardados, visualizaciones), fotos y vídeos, tarjeta del enlace, post citado, los posts a los que responde (`parents`) y unas pocas respuestas (`reply_list`) |
 | `GET /api/x/communities/:id` | Comunidad: descripción, tema, nº de miembros, creador, algunos miembros y reglas |
 | `GET /api/x/communities/:id/posts` | Los 20 posts destacados (más gustados) de la comunidad |
+| `GET /api/x/communities/:id/media` | Los últimos posts con fotos o vídeos de la comunidad (hasta 30, sin cursor) |
+| `GET /api/x/posts/:id/article` | El artículo que publica un post: título, portada, autor y texto por bloques (párrafos, títulos, listas, citas, imágenes, enlaces) |
+| `GET /api/x/broadcasts/:id` | Un directo de vídeo (`/i/broadcasts/<id>`), en emisión o grabado: título, estado, espectadores y `stream_url`, una lista HLS que el navegador reproduce sin cookies. Sale de la API REST antigua (`/1.1/broadcasts/show.json` y `/1.1/live_video_stream/status`) |
+| `GET /api/x/spaces/:id` | Un Space (`/i/spaces/<id>`): título, estado, anfitrión, fotos de ponentes y oyentes. Sin sesión X no da los nombres de los ponentes ni el audio |
+| `GET /api/x/sports/nba/games` · `/sports/nfl/games` · `/sports/nfl/standings` | Partidos de la NBA y la NFL de estos días, con marcador, y la clasificación de la NFL |
 
 ## Cómo funciona
 
@@ -43,7 +49,15 @@ cabecera anti-bots `x-client-transaction-id` ni cookies.
 | `UserByScreenName` | Perfil |
 | `UserOriginalsTimeline` (`sortByMostLiked`) | Posts del perfil |
 | `TweetResultByRestId` / `TweetDetail` | Post / conversación |
-| `CommunityByRestId` / `communityTimelineRankedQuery` | Comunidad / sus posts destacados |
+| `CommunityByRestId` / `communityTimelineRankedQuery` / `communityTimelineMediaQuery` | Comunidad / sus posts destacados / su multimedia |
+| `GlobalTrendingTimelineLoggedOut` / `GlobalTrendingSearchTimelineLoggedOut` | Tendencias (por idioma o país) / por tema |
+| `articleReaderModeByTweetIdQuery` | Artículos |
+| `AudioSpaceById` | Spaces |
+| `NBASchedule` / `NBATeams` / `NFLSchedule` / `NFLStandings` | Deportes |
+
+Los ids de estas consultas cambian cuando X publica una versión nueva de su web (los viejos
+siguen valiendo un tiempo). Para actualizarlos: buscar `params:{id:`…`,name:`<consulta>``
+en los JS de `abs.twimg.com/x-web/` que carga `x.com`.
 
 El token se guarda 2 horas y se renueva solo si X lo rechaza o lo agota. Las respuestas se
 guardan 2 minutos en memoria.
@@ -59,5 +73,9 @@ guardan 2 minutos en memoria.
   (`communityTimelineQuery`) llega vacía sin sesión, y `rankingMode: Recency` se ignora.
   Las comunidades solo se abren por ID o enlace.
 - Listas, notas de la comunidad y embeds (`cdn.syndication.twimg.com`) no funcionan sin sesión.
+  Tampoco seguidores, me gusta, Explorar, noticias, búsqueda de Spaces o listados de directos:
+  de las ~600 consultas de la web, solo unas 65 responden a un invitado. Las tendencias de IA
+  (`AiTrendByRestId`), el historial de ediciones y los posts con respuestas de un perfil
+  (`UserTweets`) responden, pero vacíos.
 - Límites por token cada 15 minutos: 150 perfiles, 250 timelines de perfil, 300 conversaciones,
   500 posts, 50 timelines de comunidad. Si X limita, la API responde **503** («prueba más tarde»).

@@ -90,6 +90,8 @@ export const resolveXLink = (input: string): string | null => {
   const [first, second, third, fourth] = url[1].split('/').filter(Boolean)
   if (!first) return null
   if (first === 'i' && second === 'communities' && third && /^\d+$/.test(third)) return `/x/communities/${third}`
+  if (first === 'i' && second === 'broadcasts' && third && /^[A-Za-z0-9]{8,20}$/.test(third)) return `/x/broadcasts/${third}`
+  if (first === 'i' && second === 'spaces' && third && /^[A-Za-z0-9]{8,20}$/.test(third)) return `/x/spaces/${third.replace(/\/.*/, '')}`
   if (first === 'i' && second === 'web' && third === 'status' && fourth) return `/x/status/${fourth}`
   if (second === 'status' && third && /^\d+$/.test(third)) return `/x/status/${third}`
   if (first === 'explore' || (first === 'i' && second === 'trends')) return '/x/trending'

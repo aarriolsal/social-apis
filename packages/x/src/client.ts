@@ -95,3 +95,28 @@ export const graphql = <T>(query: GraphqlQuery, variables: Record<string, unknow
   while (cache.size > RESPONSE_CACHE_SIZE) cache.delete(cache.keys().next().value!)
   return data
 }
+
+// The web's older REST API (api.x.com/1.1), with the same guest token: X's live videos
+// (broadcasts) are only there. Answers are cached like the GraphQL ones.
+export const rest = <T>(path: string): Promise<T> => {
+  const key = `rest ${path}`
+  const cached = cache.get(key)
+  if (cached && Date.now() - cached.at < RESPONSE_TTL_MS) return cached.data as Promise<T>
+
+  const load = async (renew: boolean): Promise<T> => {
+    const token = await guestToken(renew)
+    const response = await fetch(`${X_API_URL}${path}`, {
+      headers: { ...baseHeaders(), 'x-guest-token': token },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
+    if ([401, 403, 429].includes(response.status) && !renew) return load(true)
+    if (response.status === 429) throw new XApiError('X is rate limiting this server', 'rate_limited')
+    if (!response.ok) throw new XApiError(`${path.split('?')[0]}: HTTP ${response.status}`)
+    return (await response.json()) as T
+  }
+  const data = load(false)
+  cache.set(key, { at: Date.now(), data })
+  data.catch(() => cache.delete(key))
+  while (cache.size > RESPONSE_CACHE_SIZE) cache.delete(cache.keys().next().value!)
+  return data
+}

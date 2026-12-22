@@ -97,7 +97,7 @@ Así, la cuenta de TikTok (para buscar) se conecta en «Cuentas» de la instanci
 |---|---|---|---|
 | Threads | [`packages/threads`](packages/threads/README.md) | `/api/threads/...` | Disponible |
 | Instagram | [`packages/instagram`](packages/instagram/README.md) | `/api/instagram/...` | Disponible |
-| X / Twitter | [`packages/x`](packages/x/README.md) | `/api/x/...` | Disponible (sin sesión: perfiles, posts y comunidades) |
+| X / Twitter | [`packages/x`](packages/x/README.md) | `/api/x/...` | Disponible (sin sesión: perfiles, posts, artículos, comunidades, tendencias, directos, Spaces y deportes) |
 | TikTok | [`packages/tiktok`](packages/tiktok/README.md) | `/api/tiktok/...` | Disponible (sin sesión: perfiles, vídeos, comentarios, explorar y directos; búsqueda con cuenta) |
 
 ### Añadir una red

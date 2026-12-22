@@ -72,9 +72,10 @@ export const NETWORKS: Network[] = [
     path: '/x',
     enabled: true,
     color: '#1d9bf0',
-    tagline: 'Perfiles, posts, comunidades y tendencias sin sesión; búsqueda con cuenta.',
+    tagline: 'Perfiles, posts, artículos, comunidades, tendencias por país, directos y deportes sin sesión; búsqueda con cuenta.',
     links: [
       { to: '/x/trending', label: 'Tendencias' },
+      { to: '/x/sports', label: 'Deportes' },
     ],
     apiBase: '/api/x',
     search: xSearch,

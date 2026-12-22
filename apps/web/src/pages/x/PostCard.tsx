@@ -5,6 +5,7 @@ import { Icon, type IconName } from '../../components/Icons'
 import { MediaGallery } from '../../components/MediaGallery'
 import { RichText } from '../../components/RichText'
 import { formatCount, formatDate, formatFullCount, formatRelative } from '../../lib/format'
+import { ArticleCard } from './Article'
 import { X_LINKS } from './shared'
 
 const Metric = ({ icon, value, label }: { icon: IconName; value: number; label: string }) => (
@@ -51,7 +52,8 @@ const QuotedPost = ({ post }: { post: XPostBody }) => (
 )
 
 // A post with avatar rail; `connected` draws the line down to the next one (a conversation).
-export const PostBody = ({ post, connected = false }: { post: XPost; connected?: boolean }) => (
+// `article`: whether to show the card of the article it publishes (its page shows it whole).
+export const PostBody = ({ post, connected = false, article = true }: { post: XPost; connected?: boolean; article?: boolean }) => (
   <div className={connected ? 'post-row connected' : 'post-row'}>
     <div className="post-rail">
       {post.author && (
@@ -74,7 +76,7 @@ export const PostBody = ({ post, connected = false }: { post: XPost; connected?:
       </header>
       {post.text && <RichText text={post.text} links={X_LINKS} />}
       <MediaGallery media={post.media} />
-      {post.link && <LinkPreview link={post.link} />}
+      {article && post.article ? <ArticleCard post={post} /> : post.link && !post.article && <LinkPreview link={post.link} />}
       {post.quoted && <QuotedPost post={post.quoted} />}
       <footer className="post-metrics">
         <Metric icon="reply" value={post.replies} label="respuestas" />

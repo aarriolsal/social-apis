@@ -2,9 +2,17 @@ import { Hono, type Context } from 'hono'
 import { xCatalog } from './endpoints'
 import {
   CURSOR_PATTERN,
+  fetchArticle,
+  fetchBroadcast,
   fetchCommunity,
+  fetchCommunityMedia,
   fetchCommunityPosts,
+  fetchNbaGames,
+  fetchNflGames,
+  fetchNflStandings,
+  fetchSpace,
   fetchTrending,
+  fetchTrendingTopic,
   fetchTweet,
   fetchUser,
   fetchUserHighlights,
@@ -17,7 +25,27 @@ import {
   type TrendingPeriod,
 } from './fetch'
 import { searchWithAccount, SEARCH_TYPES, type SearchType } from './account-search'
-import { findTimeline, mapCommunity, mapCommunityPosts, mapSearch, mapSearchUsers, mapTrending, mapTweetPage, mapUser, mapUserHighlights, mapUserPosts } from './map'
+import {
+  findTimeline,
+  mapArticle,
+  mapBroadcast,
+  mapCommunity,
+  mapCommunityMedia,
+  mapCommunityPosts,
+  mapNbaGames,
+  mapNflGames,
+  mapNflStandings,
+  mapSearch,
+  mapSearchUsers,
+  mapSpace,
+  mapTrending,
+  mapTrendingPlaces,
+  mapTweetPage,
+  mapUser,
+  mapUserHighlights,
+  mapUserPosts,
+} from './map'
+import { TRENDING_PLACES } from './places'
 import { searchUsers } from './search'
 
 export const xRoutes = new Hono()
@@ -67,15 +95,22 @@ xRoutes.get('/users/:username/highlights', async (context) => {
   return respond(context, data, (result) => mapUserHighlights({ username, data: result }), 'User not found')
 })
 
-// What is trending on X (?period=day|week|month, ?lang=es|en|...)
+// What is trending on X (?period=day|week|month, ?lang=es|en|..., ?place=ES|US|..., ?topic=...)
 xRoutes.get('/trending', async (context) => {
   const period = (context.req.query('period') || 'day') as TrendingPeriod
   const language = (context.req.query('lang') || 'es') as TrendingLanguage
+  const place = context.req.query('place')?.toUpperCase() || null
+  const topic = context.req.query('topic')?.trim().slice(0, 100) || null
   if (!TRENDING_PERIODS.includes(period)) return context.json({ error: `Invalid period: use ${TRENDING_PERIODS.join(', ')}` }, 400)
   if (!TRENDING_LANGUAGES.includes(language)) return context.json({ error: `Invalid lang: use ${TRENDING_LANGUAGES.join(', ')}` }, 400)
-  const data = await fetchTrending({ period, language })
-  return respond(context, data, (result) => mapTrending({ period, language, data: result }), 'Nothing trending')
+  if (place && !TRENDING_PLACES.some((item) => item.code === place)) return context.json({ error: 'Invalid place: see /trending/places' }, 400)
+  if (place && topic) return context.json({ error: 'Use place or topic, not both' }, 400)
+  const data = topic ? await fetchTrendingTopic({ period, language, topic }) : await fetchTrending({ period, language, place: place ?? undefined })
+  return respond(context, data, (result) => mapTrending({ period, language, place, topic, data: result }), 'Nothing trending')
 })
+
+// Countries with their own trends (?lang= for their names)
+xRoutes.get('/trending/places', (context) => context.json(mapTrendingPlaces(context.req.query('lang') || 'es')))
 
 // A post (https://x.com/<user>/status/<id>) with its conversation
 xRoutes.get('/posts/:id', async (context) => {
@@ -97,6 +132,37 @@ xRoutes.get('/communities/:id/posts', async (context) => {
   const data = await fetchCommunityPosts({ id })
   return respond(context, data, (result) => mapCommunityPosts({ id, data: result }), 'Community not found')
 })
+
+// A community's latest posts with photos or videos (one page: X gives no more logged out)
+xRoutes.get('/communities/:id/media', async (context) => {
+  const id = context.req.param('id')
+  if (!(await fetchCommunity({ id }))) return context.json({ error: 'Community not found' }, 404)
+  const data = await fetchCommunityMedia({ id })
+  return respond(context, data, (result) => mapCommunityMedia({ id, data: result }), 'Community not found')
+})
+
+// The article a post publishes
+xRoutes.get('/posts/:id/article', async (context) => {
+  const data = await fetchArticle({ id: context.req.param('id') })
+  return respond(context, data, mapArticle, 'This post has no article')
+})
+
+// A Space (https://x.com/i/spaces/<id>)
+xRoutes.get('/spaces/:id', async (context) => {
+  const data = await fetchSpace({ id: context.req.param('id') })
+  return respond(context, data, mapSpace, 'Space not found')
+})
+
+// A live video (https://x.com/i/broadcasts/<id>), with a playlist to watch it
+xRoutes.get('/broadcasts/:id', async (context) => {
+  const data = await fetchBroadcast({ id: context.req.param('id') })
+  return respond(context, data, mapBroadcast, 'Broadcast not found')
+})
+
+// Sports X follows: NBA and NFL games around today, NFL standings
+xRoutes.get('/sports/nba/games', async (context) => respond(context, await fetchNbaGames(), mapNbaGames, 'No games'))
+xRoutes.get('/sports/nfl/games', async (context) => respond(context, await fetchNflGames(), mapNflGames, 'No games'))
+xRoutes.get('/sports/nfl/standings', async (context) => respond(context, await fetchNflStandings(), mapNflStandings, 'No standings'))
 
 // Profiles whose @name is what was typed (X has no search without login)
 xRoutes.get('/search/users', async (context) => {

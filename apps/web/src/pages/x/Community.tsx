@@ -1,5 +1,7 @@
 import { Link, useParams } from 'react-router'
-import type { XCommunity, XCommunityPosts } from '@social-apis/x/api-types'
+import type { XCommunity, XCommunityMedia, XCommunityPosts } from '@social-apis/x/api-types'
+import { Tabs } from '../../components/Tabs'
+import { useTab, type Tab } from '../../lib/useTab'
 import { Avatar } from '../../components/Avatar'
 import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
@@ -83,6 +85,36 @@ const CommunityPosts = ({ id }: { id: string }) => {
   )
 }
 
+const CommunityMedia = ({ id }: { id: string }) => {
+  const media = useApi<XCommunityMedia>(xApi.communityMedia(id))
+  return (
+    <Async state={media} rows={3}>
+      {(data) => (
+        <>
+          <PostList posts={data.posts} empty="Sin fotos ni vídeos visibles." />
+          <p className="hint-inline muted">Sin sesión, X enseña hasta 30 de las últimas publicaciones con fotos o vídeos.</p>
+        </>
+      )}
+    </Async>
+  )
+}
+
+type CommunityTab = 'posts' | 'media'
+const COMMUNITY_TABS: Tab<CommunityTab>[] = [
+  { id: 'posts', label: 'Destacados' },
+  { id: 'media', label: 'Multimedia' },
+]
+
+const CommunityContent = ({ id }: { id: string }) => {
+  const [tab, setTab] = useTab(COMMUNITY_TABS)
+  return (
+    <>
+      <Tabs tabs={COMMUNITY_TABS} current={tab} onSelect={setTab} />
+      {tab === 'posts' ? <CommunityPosts key={id} id={id} /> : <CommunityMedia key={id} id={id} />}
+    </>
+  )
+}
+
 export const XCommunityPage = () => {
   const { id = '' } = useParams()
   const community = useApi<XCommunity>(xApi.community(id))
@@ -103,12 +135,11 @@ export const XCommunityPage = () => {
         {(data) => (
           <>
             <CommunityHeader community={data} />
-            <h2 className="section-title">Destacados</h2>
-            <CommunityPosts key={data.id} id={data.id} />
+            <CommunityContent id={data.id} />
           </>
         )}
       </Async>
-      <JsonLinks paths={[xApi.community(id), xApi.communityPosts(id)]} />
+      <JsonLinks paths={[xApi.community(id), xApi.communityPosts(id), xApi.communityMedia(id)]} />
     </>
   )
 }

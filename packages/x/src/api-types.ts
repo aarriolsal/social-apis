@@ -1,6 +1,25 @@
 // Shapes of the JSON the /api/x endpoints return (without ?raw=1).
 // Only depends on ./map, so a frontend can import it with `import type`.
-import type { mapCommunity, mapCommunityPosts, mapSearch, mapSearchUsers, mapTrending, mapTweetPage, mapUser, mapUserHighlights, mapUserPosts, XPost } from './map'
+import type {
+  mapArticle,
+  mapBroadcast,
+  mapCommunity,
+  mapCommunityMedia,
+  mapCommunityPosts,
+  mapNbaGames,
+  mapNflGames,
+  mapNflStandings,
+  mapSearch,
+  mapSearchUsers,
+  mapSpace,
+  mapTrending,
+  mapTrendingPlaces,
+  mapTweetPage,
+  mapUser,
+  mapUserHighlights,
+  mapUserPosts,
+  XPost,
+} from './map'
 
 export type XProfile = ReturnType<typeof mapUser>
 export type XUserRef = NonNullable<XPost['author']>
@@ -16,5 +35,14 @@ export type XSearch = ReturnType<typeof mapSearch>
 export type XUserHighlights = ReturnType<typeof mapUserHighlights>
 export type XTrending = ReturnType<typeof mapTrending>
 export type XUserSummary = XSearch['users'][number]
+export type XTrendingPlaces = ReturnType<typeof mapTrendingPlaces>
+export type XCommunityMedia = ReturnType<typeof mapCommunityMedia>
+export type XArticle = ReturnType<typeof mapArticle>
+export type XArticleBlock = XArticle['blocks'][number]
+export type XBroadcast = ReturnType<typeof mapBroadcast>
+export type XSpace = ReturnType<typeof mapSpace>
+export type XGames = ReturnType<typeof mapNbaGames> | ReturnType<typeof mapNflGames>
+export type XGame = XGames['games'][number]
+export type XStandings = ReturnType<typeof mapNflStandings>
 
 export type { ApiCatalog } from '@social-apis/core'

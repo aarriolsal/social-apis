@@ -5,6 +5,8 @@ const TOKEN = /(https?:\/\/[^\s]+|@[\w.]+|#[\p{L}\p{N}_]+)/gu
 export type TextLinks = {
   mention: (username: string) => string
   tag: (tag: string) => string
+  // A page of this app for a link of the network (a post, a live…), or null to open it outside.
+  url?: (href: string) => string | null
 }
 
 const THREADS_LINKS: TextLinks = {
@@ -31,6 +33,14 @@ export const RichText = ({ text, links = THREADS_LINKS }: { text: string; links?
           return (
             <Link key={index} to={links.tag(part.slice(1))}>
               {part}
+            </Link>
+          )
+        }
+        const inside = links.url?.(part)
+        if (inside) {
+          return (
+            <Link key={index} to={inside}>
+              {part.replace(/^https?:\/\/(www\.)?/, '')}
             </Link>
           )
         }

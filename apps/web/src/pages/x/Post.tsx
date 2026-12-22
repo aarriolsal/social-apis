@@ -5,6 +5,7 @@ import { Async } from '../../components/States'
 import { useApi, xApi } from '../../lib/api'
 import { formatDate, formatFullCount } from '../../lib/format'
 import { useRecordVisit } from '../../lib/library'
+import { ArticleView } from './Article'
 import { PostBody, PostList } from './PostCard'
 import { NETWORK } from './shared'
 
@@ -16,7 +17,7 @@ const PostView = ({ post }: { post: XPostPageData }) => (
         <PostBody key={parent.id} post={parent} connected />
       ))}
       <div className="highlight">
-        <PostBody post={post} />
+        <PostBody post={post} article={false} />
       </div>
       <p className="muted post-detail-meta">
         {post.created_at && formatDate(post.created_at)}
@@ -24,6 +25,8 @@ const PostView = ({ post }: { post: XPostPageData }) => (
         {post.bookmarks > 0 && ` · ${formatFullCount(post.bookmarks)} guardados`}
       </p>
     </article>
+
+    {post.article && <ArticleView postId={post.id} />}
 
     <h2 className="section-title">Respuestas</h2>
     <PostList posts={post.reply_list} empty="X no muestra respuestas sin sesión." />

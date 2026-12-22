@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { FeedComment, FeedEntry } from '../../lib/feed'
-import { formatCount, formatRelative } from '../../lib/format'
+import { formatCount, formatRelative, resolveXLink } from '../../lib/format'
 import { networkById } from '../../networks'
 import { Avatar, VerifiedBadge } from '../Avatar'
 import { Icon } from '../Icons'
@@ -13,7 +13,7 @@ import { RichText, type TextLinks } from '../RichText'
 const TEXT_LINKS: Record<string, TextLinks> = {
   threads: { mention: (user) => `/threads/@${user}`, tag: (tag) => `/threads/tag/${encodeURIComponent(tag)}` },
   instagram: { mention: (user) => `/instagram/@${user}`, tag: (tag) => `/instagram/popular/${encodeURIComponent(tag.toLowerCase())}` },
-  x: { mention: (user) => `/x/@${user}`, tag: (tag) => `/x/search?q=${encodeURIComponent(`#${tag}`)}` },
+  x: { mention: (user) => `/x/@${user}`, tag: (tag) => `/x/search?q=${encodeURIComponent(`#${tag}`)}`, url: resolveXLink },
   tiktok: { mention: (user) => `/tiktok/@${user}`, tag: (tag) => `/tiktok/search?q=${encodeURIComponent(`#${tag}`)}` },
 }
 
