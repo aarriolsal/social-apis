@@ -8,24 +8,19 @@ import { SearchResults } from './SearchResults'
 
 const PREVIEW = 3
 
-// Threads' part of the all-networks results page: a few profiles and threads, or
-// all of them (`full`) in the Threads tab.
-export const ThreadsSearchSection = ({ query, full = false }: { query: string; full?: boolean }) => {
+export const ThreadsProfileResults = ({ query, full = false }: { query: string; full?: boolean }) => {
   const profiles = useApi<ThreadsSearchProfiles>(threadsApi.searchUsers(query))
-  const threads = useApi<ThreadsSearchPosts>(threadsApi.search(query))
-
-  const profilesBlock = (
-    <>
-      <h3 className="subsection-title">Perfiles</h3>
-      <Async state={profiles} rows={1}>
-        {(data) => <ProfileList profiles={full ? data.profiles : data.profiles.slice(0, PREVIEW)} />}
-      </Async>
-    </>
+  return (
+    <Async state={profiles} rows={1}>
+      {(data) => <ProfileList profiles={full ? data.profiles : data.profiles.slice(0, PREVIEW)} />}
+    </Async>
   )
+}
 
-  const threadsBlock = (
+export const ThreadsPostResults = ({ query, full = false }: { query: string; full?: boolean }) => {
+  const threads = useApi<ThreadsSearchPosts>(threadsApi.search(query))
+  return (
     <>
-      <h3 className="subsection-title">Hilos</h3>
       <Async state={threads} rows={2}>
         {(data) =>
           full ? (
@@ -35,22 +30,12 @@ export const ThreadsSearchSection = ({ query, full = false }: { query: string; f
           )
         }
       </Async>
-    </>
-  )
-
-  // Previews lead with profiles; the full tab with the threads, which matter more there.
-  return full ? (
-    <>
-      {threadsBlock}
-      {profilesBlock}
-      <p className="see-more">
-        <Link to={`/threads/search?q=${encodeURIComponent(query)}`}>Abrir en la sección de Threads →</Link>
-      </p>
-    </>
-  ) : (
-    <>
-      {profilesBlock}
-      {threadsBlock}
+      {full && (
+        <p className="see-more">
+          <Link to={`/threads/search?q=${encodeURIComponent(query)}`}>Recientes y filtros en la búsqueda de Threads →</Link>
+        </p>
+      )}
     </>
   )
 }
+

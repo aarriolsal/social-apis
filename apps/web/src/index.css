@@ -3346,3 +3346,45 @@ button.chip {
   vertical-align: middle;
   margin-right: 8px;
 }
+
+/* General search, one network: its profiles and its posts side by side. */
+.search-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.search-column {
+  min-width: 0;
+  padding: 4px 18px 18px;
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--network);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.search-column-title {
+  font-size: 1.05rem;
+  padding: 12px 0 8px;
+}
+
+@media (max-width: 900px) {
+  .search-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Tabs of a network's card in the general search: its profiles or its posts. */
+.result-card-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+
+.result-card-tabs .tab {
+  flex: 1;
+}
+
+.result-card-tabs .tab.active {
+  border-bottom-color: var(--network);
+}

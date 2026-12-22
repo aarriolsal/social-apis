@@ -1,11 +1,48 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { NetworkMark } from '../components/NetworkMark'
-import { NETWORKS } from '../networks'
+import { NETWORKS, type Network } from '../networks'
 
-const networks = NETWORKS.filter((network) => network.enabled && network.SearchSection)
+const networks = NETWORKS.filter((network) => network.enabled && network.results)
 
-// Results of the general search: a card per network ("Todas"), or every result of one.
+type Kind = 'profiles' | 'posts'
+
+// A network's card in «Todas»: its own tabs switch between its profiles and its posts.
+const ResultCard = ({ network, query, onMore }: { network: Network; query: string; onMore: () => void }) => {
+  const [kind, setKind] = useState<Kind>('profiles')
+  const results = network.results!
+  const Part = kind === 'profiles' ? results.Profiles : results.Posts
+  const kinds: [Kind, string][] = [
+    ['profiles', 'Perfiles'],
+    ['posts', results.postsLabel],
+  ]
+  return (
+    <section className="result-card" style={{ '--network': network.color } as CSSProperties}>
+      <header className="result-card-head">
+        <Link to={network.path} className="result-card-title">
+          <NetworkMark network={network} size={24} />
+          <h2>{network.name}</h2>
+        </Link>
+        <button type="button" className="text-button" onClick={onMore}>
+          Ver todo →
+        </button>
+      </header>
+      <div className="result-card-tabs" role="tablist" aria-label={network.name}>
+        {kinds.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={kind === id} className={kind === id ? 'tab active' : 'tab'} onClick={() => setKind(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="result-card-body">
+        <Part key={kind} query={query} />
+      </div>
+    </section>
+  )
+}
+
+// Results of the general search. One network: its profiles and its posts side by side.
+// All of them: a card per network, each with tabs for its profiles or its posts.
 export const GlobalSearchPage = () => {
   const [params, setParams] = useSearchParams()
   const query = params.get('q')?.trim() ?? ''
@@ -26,7 +63,7 @@ export const GlobalSearchPage = () => {
   if (!query) return <Navigate to="/" replace />
 
   return (
-    <div className={current ? 'search-results' : 'search-results wide'}>
+    <div className="search-results wide">
       <header className="search-header">
         <p className="muted">Resultados para</p>
         <h1>«{query}»</h1>
@@ -50,26 +87,22 @@ export const GlobalSearchPage = () => {
         </div>
       </header>
 
-      {current?.SearchSection ? (
+      {current?.results ? (
         // key: start fresh (filters, scroll) when switching networks or queries.
-        <section key={`${current.id}:${query}`} className="network-results">
-          <current.SearchSection query={query} full />
-        </section>
+        <div key={`${current.id}:${query}`} className="search-columns" style={{ '--network': current.color } as CSSProperties}>
+          <section className="search-column">
+            <h2 className="search-column-title">Perfiles</h2>
+            <current.results.Profiles query={query} full />
+          </section>
+          <section className="search-column">
+            <h2 className="search-column-title">{current.results.postsLabel}</h2>
+            <current.results.Posts query={query} full />
+          </section>
+        </div>
       ) : (
         <div className="result-cards">
-          {networks.map(({ id, name, color, SearchSection, path }) => (
-            <section key={`${id}:${query}`} className="result-card" style={{ '--network': color } as CSSProperties}>
-              <header className="result-card-head">
-                <Link to={path} className="result-card-title">
-                  <NetworkMark network={{ id, name }} size={24} />
-                  <h2>{name}</h2>
-                </Link>
-                <button type="button" className="text-button" onClick={() => select(id)}>
-                  Ver todo →
-                </button>
-              </header>
-              <div className="result-card-body">{SearchSection && <SearchSection query={query} />}</div>
-            </section>
+          {networks.map((network) => (
+            <ResultCard key={`${network.id}:${query}`} network={network} query={query} onMore={() => select(network.id)} />
           ))}
         </div>
       )}

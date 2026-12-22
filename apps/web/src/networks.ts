@@ -1,18 +1,18 @@
-import type { ComponentType } from 'react'
+import type { SearchParts } from './lib/searchParts'
 import type { FeedLoader } from './lib/feed'
 import type { SearchAdapter } from './lib/search'
 import { instagramSearch } from './pages/instagram/searchAdapter'
 import { instagramFeed } from './pages/instagram/feed'
-import { InstagramSearchSection } from './pages/instagram/SearchSection'
+import { InstagramPostResults, InstagramProfileResults } from './pages/instagram/SearchSection'
 import { tiktokSearch } from './pages/tiktok/searchAdapter'
 import { tiktokFeed } from './pages/tiktok/feed'
-import { TikTokSearchSection } from './pages/tiktok/SearchSection'
+import { TikTokPostResults, TikTokProfileResults } from './pages/tiktok/SearchSection'
 import { threadsSearch } from './pages/threads/searchAdapter'
 import { threadsFeed } from './pages/threads/feed'
-import { ThreadsSearchSection } from './pages/threads/SearchSection'
+import { ThreadsPostResults, ThreadsProfileResults } from './pages/threads/SearchSection'
 import { xSearch } from './pages/x/searchAdapter'
 import { xFeed } from './pages/x/feed'
-import { XSearchSection } from './pages/x/SearchSection'
+import { XPostResults, XProfileResults } from './pages/x/SearchSection'
 
 // A section of a network, in its menu and header.
 export type NetworkLink = { to: string; label: string }
@@ -32,9 +32,8 @@ export type Network = {
   // Base path of its endpoints in the API server; GET on it returns the catalog.
   apiBase?: string
   search?: SearchAdapter
-  // Its part of the results page of the global search box (/search?q=...): a preview
-  // in the "Todas" tab, and every result (`full`) in the network's own tab.
-  SearchSection?: ComponentType<{ query: string; full?: boolean }>
+  // Its profiles and posts in the general search.
+  results?: SearchParts
   // What a followed profile, tag… has published, for «Para ti».
   feed?: FeedLoader
 }
@@ -50,7 +49,7 @@ export const NETWORKS: Network[] = [
     links: [],
     apiBase: '/api/threads',
     search: threadsSearch,
-    SearchSection: ThreadsSearchSection,
+    results: { Profiles: ThreadsProfileResults, Posts: ThreadsPostResults, postsLabel: 'Hilos' },
     feed: threadsFeed,
   },
   {
@@ -63,7 +62,7 @@ export const NETWORKS: Network[] = [
     links: [],
     apiBase: '/api/instagram',
     search: instagramSearch,
-    SearchSection: InstagramSearchSection,
+    results: { Profiles: InstagramProfileResults, Posts: InstagramPostResults, postsLabel: 'Reels populares' },
     feed: instagramFeed,
   },
   {
@@ -79,7 +78,7 @@ export const NETWORKS: Network[] = [
     ],
     apiBase: '/api/x',
     search: xSearch,
-    SearchSection: XSearchSection,
+    results: { Profiles: XProfileResults, Posts: XPostResults, postsLabel: 'Posts' },
     feed: xFeed,
   },
   {
@@ -95,7 +94,7 @@ export const NETWORKS: Network[] = [
     ],
     apiBase: '/api/tiktok',
     search: tiktokSearch,
-    SearchSection: TikTokSearchSection,
+    results: { Profiles: TikTokProfileResults, Posts: TikTokPostResults, postsLabel: 'Vídeos' },
     feed: tiktokFeed,
   },
 ]

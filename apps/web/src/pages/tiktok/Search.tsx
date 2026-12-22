@@ -19,8 +19,19 @@ const SEARCH_TABS: Tab<SearchType>[] = [
   { id: 'users', label: 'Usuarios' },
 ]
 
-// Results of one TikTok search (needs an account): videos and, if any, people.
-export const TikTokSearchResults = ({ query, type, limit }: { query: string; type: SearchType; limit?: number }) => {
+// Results of one TikTok search (needs an account): videos and, if any, people. `show`:
+// only the people or only the videos (the general search shows them apart).
+export const TikTokSearchResults = ({
+  query,
+  type,
+  limit,
+  show,
+}: {
+  query: string
+  type: SearchType
+  limit?: number
+  show?: 'users' | 'videos'
+}) => {
   const [attempt, setAttempt] = useState(0)
   const results = useApi<TikTokSearch>(tiktokApi.search(query, type), attempt)
   if (needsAccount(results)) return <AccountGate state={results} what="buscar" onRetry={() => setAttempt(attempt + 1)} />
@@ -28,9 +39,9 @@ export const TikTokSearchResults = ({ query, type, limit }: { query: string; typ
     <Async state={results} rows={3}>
       {(data) => (
         <>
-          {data.users.length > 0 && (
+          {show !== 'videos' && data.users.length > 0 && (
             <ProfileList
-              profiles={(type === 'users' ? data.users : data.users.slice(0, 3)).map((user) => ({
+              profiles={(type === 'users' || show === 'users' ? data.users : data.users.slice(0, 3)).map((user) => ({
                 username: user.username,
                 full_name: user.name,
                 biography: user.bio,
@@ -40,7 +51,8 @@ export const TikTokSearchResults = ({ query, type, limit }: { query: string; typ
               pathFor={(username) => `/tiktok/@${username}`}
             />
           )}
-          {type !== 'users' && <VideoGrid videos={limit ? data.videos.slice(0, limit) : data.videos} showAuthor empty="Sin resultados." />}
+          {show === 'users' && !data.users.length && <p className="empty">Sin perfiles.</p>}
+          {type !== 'users' && show !== 'users' && <VideoGrid videos={limit ? data.videos.slice(0, limit) : data.videos} showAuthor empty="Sin resultados." />}
           {type === 'users' && !data.users.length && <p className="empty">Sin resultados.</p>}
         </>
       )}

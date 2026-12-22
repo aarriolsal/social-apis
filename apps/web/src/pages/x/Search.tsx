@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router'
-import type { XSearch } from '@social-apis/x/api-types'
+import type { XSearch, XTrending } from '@social-apis/x/api-types'
 import { JsonLinks } from '../../components/JsonLinks'
 import { ProfileList } from '../../components/ProfileList'
 import { Async } from '../../components/States'
@@ -7,6 +7,7 @@ import { Tabs } from '../../components/Tabs'
 import { useApi, xApi, type ApiState } from '../../lib/api'
 import { useTab, type Tab } from '../../lib/useTab'
 import { PostList } from './PostCard'
+import { useXAccount } from './shared'
 
 type SearchType = 'top' | 'latest' | 'people' | 'media'
 
@@ -58,12 +59,51 @@ export const XSearchResults = ({ query, type, limit }: { query: string; type: Se
   )
 }
 
+
+// Without an account X has no search, but its trends can be read by topic: the posts
+// trending this week about what was searched.
+export const XTopicPosts = ({ query, limit }: { query: string; limit?: number }) => {
+  const posts = useApi<XTrending>(xApi.trending('week', 'es', { topic: query }))
+  return (
+    <Async state={posts} rows={2}>
+      {(data) => (
+        <PostList
+          posts={limit ? data.posts.slice(0, limit) : data.posts}
+          empty={`No hay posts en tendencia esta semana sobre «${query}».`}
+        />
+      )}
+    </Async>
+  )
+}
+
 export const XSearchPage = () => {
   const [params] = useSearchParams()
   const query = params.get('q')?.trim() ?? ''
   const [type, setType] = useTab(SEARCH_TABS)
+  const connected = useXAccount()
 
   if (!query) return <p className="empty">Escribe algo en el buscador.</p>
+  if (connected == null) return null
+
+  // Without an account X can't be searched: its trends about the word instead.
+  if (!connected) {
+    const path = xApi.trending('week', 'es', { topic: query })
+    return (
+      <>
+        <header className="page-header">
+          <p className="muted">Posts en tendencia esta semana sobre</p>
+          <h1>{query}</h1>
+          <p className="muted">
+            Sin cuenta X no deja buscar, pero sí leer sus tendencias por tema.{' '}
+            <Link to={`/x/trending?topic=${encodeURIComponent(query)}`}>Cambiar el periodo o el idioma</Link> ·{' '}
+            <Link to="/accounts">Conectar una cuenta</Link> para buscarlo todo.
+          </p>
+        </header>
+        <XTopicPosts query={query} />
+        <JsonLinks paths={[path]} />
+      </>
+    )
+  }
 
   return (
     <>
