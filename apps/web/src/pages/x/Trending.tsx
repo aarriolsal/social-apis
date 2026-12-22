@@ -4,7 +4,7 @@ import { JsonLinks } from '../../components/JsonLinks'
 import { Async } from '../../components/States'
 import { useApi, xApi } from '../../lib/api'
 import { useTab, type Tab } from '../../lib/useTab'
-import { FeedGrid } from '../../components/library/ForYou'
+import { FeedTimeline } from '../../components/library/ForYou'
 import { xEntry } from './feed'
 
 type Period = 'day' | 'week' | 'month'
@@ -75,7 +75,7 @@ export const XTrendingPage = () => {
       <Async state={trending} rows={4}>
         {(data) =>
           data.posts.length ? (
-            <FeedGrid entries={data.posts.map((post) => xEntry(post))} />
+            <FeedTimeline entries={data.posts.map((post) => xEntry(post))} />
           ) : (
             <p className="hint">X no tiene tendencias para este periodo.</p>
           )

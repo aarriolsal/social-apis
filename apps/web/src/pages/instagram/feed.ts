@@ -1,6 +1,6 @@
-import type { InstagramLocation, InstagramMediaSummary, InstagramPopular, InstagramProfile } from '@social-apis/instagram/api-types'
+import type { InstagramLocation, InstagramMediaSummary, InstagramPopular, InstagramPost, InstagramProfile } from '@social-apis/instagram/api-types'
 import { apiGet, instagramApi } from '../../lib/api'
-import type { FeedEntry, FeedLoader } from '../../lib/feed'
+import type { FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
 
 // Instagram ids carry their creation time (ms since its 2011-08-24 epoch, shifted 23 bits),
 // which profile grids leave out.
@@ -14,6 +14,8 @@ const dateFromId = (id: string) => {
   }
 }
 
+const detail = (code: string, signal: AbortSignal) => apiGet<InstagramPost>(instagramApi.post(code), signal)
+
 const entry = (post: InstagramMediaSummary, fallbackAuthor?: InstagramProfile): FeedEntry => ({
   id: post.id,
   network: 'instagram',
@@ -26,10 +28,30 @@ const entry = (post: InstagramMediaSummary, fallbackAuthor?: InstagramProfile): 
   },
   text: post.caption ?? '',
   created_at: post.created_at ?? dateFromId(post.id),
-  image: post.thumbnail_url,
-  video: post.kind === 'video' || post.is_reel,
+  media: post.media,
+  // Profile grids bring only the cover: the post itself has the photos and videos.
+  loadMedia: post.media.length ? undefined : async (signal) => (await detail(post.code, signal)).media,
+  cover: post.thumbnail_url,
   likes: post.likes,
   replies: post.comments,
+  views: post.plays,
+  loadComments: async (signal) =>
+    (await detail(post.code, signal)).comment_list
+      .filter((comment) => comment.text)
+      .map(
+        (comment): FeedComment => ({
+          id: comment.id,
+          author: {
+            name: comment.author?.full_name || comment.author?.username || 'Instagram',
+            handle: comment.author?.username ?? null,
+            avatar: comment.author?.profile_pic_url ?? null,
+            verified: Boolean(comment.author?.is_verified),
+          },
+          text: comment.text,
+          created_at: comment.created_at,
+          likes: comment.likes,
+        }),
+      ),
 })
 
 // A profile's latest posts, a topic's most viewed reels or a place's latest posts.

@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { GalleryItem } from '../components/MediaGallery'
 import type { NetworkLibraryItem } from './library'
+
+// A comment under a post, whatever network it comes from.
+export type FeedComment = {
+  id: string
+  author: { name: string; handle: string | null; avatar: string | null; verified: boolean }
+  text: string
+  created_at: string | null
+  likes: number | null
+}
 
 // One post, video or reel in «Para ti», whatever network it comes from.
 export type FeedEntry = {
@@ -12,10 +22,16 @@ export type FeedEntry = {
   text: string
   // ISO date; null if the network didn't say (those go last).
   created_at: string | null
-  image: string | null
-  video: boolean
+  // Its photos and videos, to see in full.
+  media: GalleryItem[]
+  // When the network gave only a cover (Instagram profile grids): loads the full media.
+  loadMedia?: (signal: AbortSignal) => Promise<GalleryItem[]>
+  cover: string | null
   likes: number | null
   replies: number | null
+  views: number | null
+  // Its comments, loaded only when asked for.
+  loadComments?: (signal: AbortSignal) => Promise<FeedComment[]>
 }
 
 // What a followed item has published lately: a network's adapter for «Para ti».
