@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { FeedComment, FeedEntry } from '../../lib/feed'
-import { formatCount, formatRelative, resolveXLink } from '../../lib/format'
+import { formatCount, formatRelative } from '../../lib/format'
 import { networkById } from '../../networks'
 import { Avatar, VerifiedBadge } from '../Avatar'
 import { Icon } from '../Icons'
@@ -9,13 +9,9 @@ import { MediaGallery, type GalleryItem } from '../MediaGallery'
 import { NetworkMark } from '../NetworkMark'
 import { RichText, type TextLinks } from '../RichText'
 
-// Where @mentions and #tags in a post's text go, per network.
-const TEXT_LINKS: Record<string, TextLinks> = {
-  threads: { mention: (user) => `/threads/@${user}`, tag: (tag) => `/threads/tag/${encodeURIComponent(tag)}` },
-  instagram: { mention: (user) => `/instagram/@${user}`, tag: (tag) => `/instagram/popular/${encodeURIComponent(tag.toLowerCase())}` },
-  x: { mention: (user) => `/x/@${user}`, tag: (tag) => `/x/search?q=${encodeURIComponent(`#${tag}`)}`, url: resolveXLink },
-  tiktok: { mention: (user) => `/tiktok/@${user}`, tag: (tag) => `/tiktok/search?q=${encodeURIComponent(`#${tag}`)}` },
-}
+// Where @mentions, #tags and links in a post's text go: its network says (every entry
+// comes from a registered network).
+const textLinksOf = (network: string): TextLinks => networkById(network)!.textLinks
 
 type Load<T> = { status: 'idle' } | { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; data: T }
 
@@ -64,7 +60,7 @@ const Comments = ({ load, network }: { load: (signal: AbortSignal) => Promise<Fe
   if (state.status === 'loading' || state.status === 'idle')
     return (
       <p className="muted feed-comments-note">
-        Cargando comentarios{network === 'tiktok' ? ' (TikTok tarda unos segundos)' : ''}…
+        Cargando comentarios{networkById(network)?.commentsNote ? ` (${networkById(network)!.commentsNote})` : ''}…
       </p>
     )
   if (state.status === 'error') return <p className="error-text feed-comments-note">No se pudieron cargar: {state.message}</p>
@@ -81,7 +77,7 @@ const Comments = ({ load, network }: { load: (signal: AbortSignal) => Promise<Fe
               {comment.author.verified && <VerifiedBadge />}
               {comment.created_at && <span className="muted">· {formatRelative(comment.created_at)}</span>}
             </p>
-            <RichText text={comment.text} links={TEXT_LINKS[network]} />
+            <RichText text={comment.text} links={textLinksOf(network)} />
             {comment.likes != null && comment.likes > 0 && (
               <small className="muted feed-comment-likes">
                 <Icon name="heart" size={12} /> {formatCount(comment.likes)}
@@ -123,7 +119,7 @@ export const FeedPost = ({ entry }: { entry: FeedEntry }) => {
         )}
       </header>
 
-      {entry.text && <RichText text={entry.text} links={TEXT_LINKS[entry.network]} />}
+      {entry.text && <RichText text={entry.text} links={textLinksOf(entry.network)} />}
 
       <div ref={mediaRef} className="feed-post-media">
         {media ? (

@@ -1,13 +1,14 @@
+// Shared styles first: each network's own (imported by its definition) go after them.
+import './styles/base.css'
+import './styles/components.css'
+import './styles/app.css'
+import './styles/pages.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { App } from './App'
-import { AuthGate } from './components/AuthGate'
-import './index.css'
+import { App } from './app/App'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AuthGate>
-      <App />
-    </AuthGate>
+    <App />
   </StrictMode>,
 )

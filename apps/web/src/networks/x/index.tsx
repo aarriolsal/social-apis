@@ -1,0 +1,72 @@
+import type { XSearch, XSearchUsers, XTrending } from '@social-apis/x/api-types'
+import { source } from '../../lib/sources'
+import type { NetworkDefinition } from '../types'
+import './styles.css'
+import { xApi } from './api'
+import { XCommunityPage } from './Community'
+import { xEntry, xFeed } from './feed'
+import { XBroadcastPage, XSpacePage } from './Live'
+import { XPostPage } from './Post'
+import { XProfilePage } from './Profile'
+import { XSearchPage } from './Search'
+import { xSearch } from './searchAdapter'
+import { X_LINKS } from './shared'
+import { XSportsPage } from './Sports'
+import { XTrendingPage } from './Trending'
+
+const trendingPosts = (data: XTrending) => data.posts.map((post) => xEntry(post))
+
+export const x: NetworkDefinition = {
+  id: 'x',
+  name: 'X / Twitter',
+  color: '#1d9bf0',
+  tagline: 'Perfiles, posts, artículos, comunidades, tendencias por país, directos y deportes sin sesión; búsqueda con cuenta.',
+  sections: [
+    { to: '/x/trending', label: 'Tendencias' },
+    { to: '/x/sports', label: 'Deportes' },
+  ],
+  routes: [
+    { path: 'search', element: <XSearchPage /> },
+    { path: 'trending', element: <XTrendingPage /> },
+    { path: 'sports', element: <XSportsPage /> },
+    { path: 'status/:id', element: <XPostPage /> },
+    { path: 'communities/:id', element: <XCommunityPage /> },
+    { path: 'broadcasts/:id', element: <XBroadcastPage /> },
+    { path: 'spaces/:id', element: <XSpacePage /> },
+    { path: ':handle', element: <XProfilePage /> },
+  ],
+  examples: [
+    { to: '/x/@midudev', label: '@midudev' },
+    { to: '/x/@NASA', label: '@NASA' },
+    { to: '/x/status/1585341984679469056', label: 'Un post' },
+    { to: '/x/communities/1493446837214187523', label: 'Comunidad: Build in Public' },
+  ],
+  search: xSearch,
+  textLinks: X_LINKS,
+  feed: xFeed,
+  find: {
+    // Without login X only says whether an @name exists.
+    profiles: (query) =>
+      source(xApi.searchUsers(query), (data: XSearchUsers) =>
+        data.profiles.map((profile) => ({
+          username: profile.username,
+          name: profile.name,
+          bio: profile.bio,
+          verified: profile.is_verified,
+          avatar: profile.avatar_url,
+        })),
+      ),
+    // Searching needs an account; without one, its trends can be read by topic.
+    posts: (query, { account }) => {
+      if (account === null) return null
+      if (account) return source(xApi.search(query, 'top'), (data: XSearch) => data.posts.map((post) => xEntry(post)))
+      return source(xApi.trending('week', 'es', { topic: query }), trendingPosts, {
+        note: `sin cuenta salen sus posts en tendencia esta semana sobre «${query}».`,
+      })
+    },
+    postsLabel: 'Posts',
+    more: (query) => ({ to: `/x/search?q=${encodeURIComponent(query)}`, label: 'Abrir en la búsqueda de X' }),
+  },
+  trends: source(xApi.trending(), trendingPosts),
+  account: { unlocks: 'Búsqueda de posts y personas en X (Destacados, Recientes, Personas, Multimedia).' },
+}

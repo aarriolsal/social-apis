@@ -8,7 +8,7 @@ import { ErrorState, Loading } from '../components/States'
 import { apiGet } from '../lib/api'
 import { NETWORKS, networkById } from '../networks'
 
-const WITH_API = NETWORKS.filter((network) => network.enabled && network.apiBase)
+const WITH_API = NETWORKS
 
 type Entry = { network: string; basePath: string; endpoint: ApiEndpoint }
 type Result = { url: string; status: number; ms: number; bytes: number; type: string; text: string | null }
@@ -33,9 +33,9 @@ const formatBytes = (bytes: number) =>
   bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
 const snippet = (kind: Snippet, url: string) => {
-  if (kind === 'curl') return `curl -b 'sa_session=<tu sesión>' '${url}'`
-  if (kind === 'js') return `const response = await fetch('${url}', { credentials: 'include' })\nconst data = await response.json()`
-  return `import requests\n\ndata = requests.get(\n    '${url}',\n    cookies={'sa_session': '<tu sesión>'},\n).json()`
+  if (kind === 'curl') return `curl '${url}'`
+  if (kind === 'js') return `const response = await fetch('${url}')\nconst data = await response.json()`
+  return `import requests\n\ndata = requests.get('${url}').json()`
 }
 
 const SNIPPETS: { id: Snippet; label: string }[] = [
@@ -216,9 +216,6 @@ const EndpointConsole = ({ entry }: { entry: Entry }) => {
             </span>
           </div>
           <pre className="snippet">{snippet(kind, url)}</pre>
-          <p className="muted snippet-note">
-            Fuera de esta web, las llamadas necesitan la cookie de sesión de la app (<code>sa_session</code>).
-          </p>
         </div>
 
         <div className="console-actions">
@@ -246,7 +243,7 @@ export const ExplorerPage = () => {
   const [filter, setFilter] = useState('')
 
   useEffect(() => {
-    Promise.all(WITH_API.map(async (network) => [network.id, await apiGet<ApiCatalog>(network.apiBase!)] as const))
+    Promise.all(WITH_API.map(async (network) => [network.id, await apiGet<ApiCatalog>(network.apiBase)] as const))
       .then((loaded) => setCatalogs(Object.fromEntries(loaded)))
       .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)))
   }, [])

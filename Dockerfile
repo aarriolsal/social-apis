@@ -21,7 +21,7 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app .
-# The data volume (password hash, accounts, Chrome profiles) is only for the app's user.
+# The data volume (accounts, Chrome profiles) is only for the app's user.
 RUN mkdir -p /data && chown bun:bun /data && chmod 700 /data
 ENV PORT=3000 \
   DATA_DIR=/data \

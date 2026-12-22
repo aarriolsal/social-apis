@@ -2,16 +2,15 @@ import type { CSSProperties } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
 import { NetworkMark } from '../components/NetworkMark'
 import { NETWORKS } from '../networks'
-import { AllResults } from './SearchAll'
+import { SearchResults } from './SearchResults'
 
-const networks = NETWORKS.filter((network) => network.enabled && network.results)
 
 // Results of the general search: profiles and posts side by side, of one network or of
 // all of them mixed («Todas»).
 export const GlobalSearchPage = () => {
   const [params, setParams] = useSearchParams()
   const query = params.get('q')?.trim() ?? ''
-  const current = networks.find((network) => network.id === params.get('tab'))
+  const current = NETWORKS.find((network) => network.id === params.get('tab'))
 
   const select = (id: string | null) =>
     setParams(
@@ -36,7 +35,7 @@ export const GlobalSearchPage = () => {
           <button type="button" role="tab" aria-selected={!current} className={!current ? 'filter-pill active' : 'filter-pill'} onClick={() => select(null)}>
             Todas
           </button>
-          {networks.map((network) => (
+          {NETWORKS.map((network) => (
             <button
               key={network.id}
               type="button"
@@ -52,21 +51,8 @@ export const GlobalSearchPage = () => {
         </div>
       </header>
 
-      {current?.results ? (
-        // key: start fresh (filters, scroll) when switching networks or queries.
-        <div key={`${current.id}:${query}`} className="search-columns" style={{ '--network': current.color } as CSSProperties}>
-          <section className="search-column">
-            <h2 className="search-column-title">Perfiles</h2>
-            <current.results.Profiles query={query} full />
-          </section>
-          <section className="search-column">
-            <h2 className="search-column-title">{current.results.postsLabel}</h2>
-            <current.results.Posts query={query} full />
-          </section>
-        </div>
-      ) : (
-        <AllResults key={query} query={query} />
-      )}
+      {/* key: start fresh when switching networks or queries. */}
+      <SearchResults key={`${current?.id ?? 'all'}:${query}`} networks={current ? [current] : NETWORKS} query={query} />
     </div>
   )
 }

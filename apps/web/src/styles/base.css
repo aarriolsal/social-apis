@@ -1,0 +1,98 @@
+/* Base: colours and sizes (CSS variables, light and dark), the page itself and plain elements.
+   Loaded first; everything else builds on these variables. */
+
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f5f5f5;
+  --border: #e6e6e6;
+  --text: #101010;
+  --muted: #6f6f6f;
+  --accent: #0a66ff;
+  --verified: #0095f6;
+  --line: #d9d9d9;
+  --highlight: #f2f7ff;
+  --danger: #b42318;
+  --ok: #067647;
+  --star: #d97706;
+  --json-key: #7c3aed;
+  --json-string: #067647;
+  --json-number: #c2410c;
+  --json-literal: #0a66ff;
+  --radius: 14px;
+  --sidebar: 220px;
+  --column: 640px;
+
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: light dark;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0a0a0a;
+    --surface: #101010;
+    --surface-2: #1c1c1c;
+    --border: #2a2a2a;
+    --text: #f3f3f3;
+    --muted: #8f8f8f;
+    --accent: #5b9dff;
+    --line: #333333;
+    --highlight: #121a26;
+    --danger: #ff8a80;
+    --ok: #4ade80;
+    --star: #fbbf24;
+    --json-key: #c4a5ff;
+    --json-string: #86efac;
+    --json-number: #fdba74;
+    --json-literal: #7cb5ff;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Always keep the scrollbar's room, so short and long pages line up the same. */
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+code {
+  font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+  font-size: 0.88em;
+  background: var(--surface-2);
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

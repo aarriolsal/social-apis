@@ -1,0 +1,140 @@
+/* Instagram's own pages and components (classes used only in src/networks/instagram). Imported by
+   its index.tsx, after the shared styles. */
+
+.capitalize {
+  text-transform: capitalize;
+}
+
+.media-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.media-grid-item {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.media-grid-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s;
+}
+
+.media-grid-item:hover img {
+  transform: scale(1.03);
+}
+
+.media-grid-badge,
+.media-grid-stat {
+  position: absolute;
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.7);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.media-grid-badge {
+  top: 6px;
+  right: 8px;
+}
+
+.media-grid-stat {
+  left: 8px;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ig-post {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.comment-meta {
+  font-size: 0.82rem;
+  margin-top: 2px;
+}
+
+.topic-description {
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.topic-description > p:first-child {
+  white-space: pre-line;
+}
+
+.topic-description a {
+  color: var(--accent);
+}
+
+/* Similar accounts of a profile: a scrollable row of avatars */
+.account-row {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 6px;
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+}
+
+.account-row li {
+  flex: none;
+  width: 92px;
+}
+
+.account-row a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.8rem;
+}
+
+.account-row a > span,
+.account-row a > small {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-row a:hover > span {
+  text-decoration: underline;
+}
+
+/* Coauthors and tagged people of a post */
+.people-chips {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.chip-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 4px;
+}

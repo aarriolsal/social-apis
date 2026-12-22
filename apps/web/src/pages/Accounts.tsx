@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { AccountStatus } from '@social-apis/browser/api-types'
 import { RemoteLogin } from '../components/RemoteLogin'
 import { ACCOUNTS_PATH, apiSend, invalidate } from '../lib/api'
@@ -6,12 +6,11 @@ import { formatRelative } from '../lib/format'
 import { NetworkMark } from '../components/NetworkMark'
 import { NETWORKS } from '../networks'
 
-// What an account adds in each network. Networks not listed use none: their card only
-// shows up if one was connected before, to be able to disconnect it.
-const UNLOCKS: Record<string, string> = {
-  x: 'Búsqueda de posts y personas en X (Destacados, Recientes, Personas, Multimedia).',
-  tiktok: 'Búsqueda de vídeos y usuarios en TikTok (lo demás funciona sin cuenta).',
-}
+// What an account adds in each network (its definition's `account`). Networks without
+// it use none: their card only shows up if one was connected before, to disconnect it.
+const UNLOCKS: Record<string, string> = Object.fromEntries(
+  NETWORKS.flatMap((network) => (network.account ? [[network.id, network.account.unlocks]] : [])),
+)
 
 type AccountsList = { accounts: AccountStatus[]; login: 'window' | 'remote'; elsewhere?: string[] }
 
@@ -134,41 +133,6 @@ const AccountCard = ({ account, onChange }: { account: AccountStatus; onChange: 
   )
 }
 
-const PasswordForm = () => {
-  const [current, setCurrent] = useState('')
-  const [password, setPassword] = useState('')
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    try {
-      await apiSend('POST', '/api/auth/password', { current, password })
-      setMessage({ ok: true, text: 'Contraseña cambiada. Las demás sesiones se han cerrado.' })
-      setCurrent('')
-      setPassword('')
-    } catch (caught) {
-      setMessage({ ok: false, text: caught instanceof Error ? caught.message : String(caught) })
-    }
-  }
-
-  return (
-    <form className="password-form" onSubmit={submit}>
-      <label>
-        Contraseña actual
-        <input type="password" value={current} onChange={(event) => setCurrent(event.target.value)} autoComplete="current-password" required />
-      </label>
-      <label>
-        Nueva contraseña
-        <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={10} required />
-      </label>
-      <button type="submit" className="primary-button">
-        Cambiar contraseña
-      </button>
-      {message && <p className={message.ok ? 'muted' : 'error-text'}>{message.text}</p>}
-    </form>
-  )
-}
-
 export const AccountsPage = () => {
   const [list, setList] = useState<AccountsList | null>(null)
   const accounts = list?.accounts
@@ -230,9 +194,6 @@ export const AccountsPage = () => {
             ),
           )}
       </div>
-
-      <h2 className="section-title">Contraseña de la aplicación</h2>
-      <PasswordForm />
     </div>
   )
 }

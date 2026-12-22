@@ -9,13 +9,8 @@ export type TextLinks = {
   url?: (href: string) => string | null
 }
 
-const THREADS_LINKS: TextLinks = {
-  mention: (username) => `/threads/@${username}`,
-  tag: (tag) => `/threads/tag/${encodeURIComponent(tag)}`,
-}
-
 // Post text with clickable links, @mentions and #tags (`links` says where those go).
-export const RichText = ({ text, links = THREADS_LINKS }: { text: string; links?: TextLinks }) => {
+export const RichText = ({ text, links }: { text: string; links: TextLinks }) => {
   const parts = text.split(TOKEN)
 
   return (

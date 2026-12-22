@@ -1,0 +1,71 @@
+import type { TikTokExplore, TikTokProfile, TikTokSearch } from '@social-apis/tiktok/api-types'
+import { source } from '../../lib/sources'
+import type { FoundProfile, NetworkDefinition } from '../types'
+import './styles.css'
+import { tiktokApi } from './api'
+import { TikTokExplorePage } from './Explore'
+import { tiktokEntry, tiktokFeed } from './feed'
+import { LiveRooms, TikTokLivePage } from './Live'
+import { TikTokProfilePage } from './Profile'
+import { TikTokSearchPage } from './Search'
+import { tiktokSearch } from './searchAdapter'
+import { TIKTOK_LINKS } from './shared'
+import { TikTokVideoPage } from './Video'
+
+const USERNAME = /^[A-Za-z0-9_.]{2,40}$/
+
+const found = (user: TikTokProfile | TikTokSearch['users'][number]): FoundProfile => ({
+  username: user.username,
+  name: user.name,
+  bio: user.bio,
+  verified: user.is_verified,
+  avatar: user.avatar_url,
+})
+
+export const tiktok: NetworkDefinition = {
+  id: 'tiktok',
+  name: 'TikTok',
+  color: '#fe2c55',
+  tagline: 'Perfiles con sus vídeos, comentarios, explorar y directos; búsqueda con cuenta.',
+  sections: [
+    { to: '/tiktok/explore', label: 'Tendencias' },
+    { to: '/tiktok/live', label: 'Directos' },
+  ],
+  routes: [
+    { path: 'search', element: <TikTokSearchPage /> },
+    { path: 'explore', element: <TikTokExplorePage /> },
+    { path: 'live', element: <TikTokLivePage /> },
+    { path: 'video/:id', element: <TikTokVideoPage /> },
+    { path: ':handle', element: <TikTokProfilePage /> },
+  ],
+  examples: [
+    { to: '/tiktok/@nasa', label: '@nasa' },
+    { to: '/tiktok/@tiktok', label: '@tiktok' },
+    { to: '/tiktok/@natgeo', label: '@natgeo' },
+  ],
+  search: tiktokSearch,
+  textLinks: TIKTOK_LINKS,
+  feed: tiktokFeed,
+  find: {
+    // With an account, people and videos come from one search (one request for both
+    // columns); without one, only the account whose @name is what was typed.
+    profiles: (query, { account }) => {
+      if (account === null) return null
+      if (account) return source(tiktokApi.search(query, 'top'), (data: TikTokSearch) => data.users.map(found))
+      const username = query.replace(/^@/, '')
+      if (!USERNAME.test(username)) return { unavailable: 'sin cuenta solo se encuentra un @nombre exacto.' }
+      return source(tiktokApi.user(username), (data: TikTokProfile) => [found(data)], { emptyOn404: [] })
+    },
+    posts: (query, { account }) => {
+      if (account === null) return null
+      if (!account) return { unavailable: 'sin cuenta no deja buscar vídeos.' }
+      return source(tiktokApi.search(query, 'top'), (data: TikTokSearch) => data.videos.map((video) => tiktokEntry(video)))
+    },
+    postsLabel: 'Vídeos',
+    more: (query) => ({ to: `/tiktok/search?q=${encodeURIComponent(query)}`, label: 'Vídeos y usuarios en la búsqueda de TikTok' }),
+  },
+  trends: source(tiktokApi.explore(), (data: TikTokExplore) => data.videos.map((video) => tiktokEntry(video))),
+  live: { Rooms: LiveRooms, path: tiktokApi.live() },
+  account: { unlocks: 'Búsqueda de vídeos y usuarios en TikTok (lo demás funciona sin cuenta).' },
+  commentsNote: 'TikTok tarda unos segundos',
+}

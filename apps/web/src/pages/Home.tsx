@@ -6,14 +6,13 @@ import { ForYouTab, ProfileTab } from '../components/library/PersonalSpace'
 import { NetworkMark } from '../components/NetworkMark'
 import { SmartSearch } from '../components/SmartSearch'
 import { Tabs } from '../components/Tabs'
-import { ACCOUNTS_PATH, useApi } from '../lib/api'
-import { GLOBAL_SEARCH } from '../lib/globalSource'
-import { HOME_NETWORKS, homeTabs, useFollowsAnything, type HomeTab } from '../lib/homeTabs'
+import { useAccounts } from '../lib/accounts'
+import { globalSearchSource } from '../app/globalSource'
+import { homeNetworks, homeTabs, useFollowsAnything, type HomeTab } from '../app/homeTabs'
 import { useTab } from '../lib/useTab'
 import { HomeLive, HomeTrends } from './HomeDiscover'
-import { NETWORKS, type Network } from '../networks'
+import { listNames, NETWORKS, type Network } from '../networks'
 
-const ENABLED = NETWORKS.filter((network) => network.enabled)
 
 const NetworkCard = ({ network, account }: { network: Network; account: AccountStatus | undefined }) => (
   <Link to={network.path} className="network-card" style={{ '--network': network.color } as CSSProperties}>
@@ -34,12 +33,11 @@ const NetworkCard = ({ network, account }: { network: Network; account: AccountS
 )
 
 const Networks = () => {
-  const accounts = useApi<{ accounts: AccountStatus[] }>(ACCOUNTS_PATH)
-  const accountOf = (id: string) =>
-    accounts.status === 'success' ? accounts.data.accounts.find((account) => account.network === id) : undefined
+  const accounts = useAccounts()
+  const accountOf = (id: string) => accounts?.find((account) => account.network === id)
   return (
     <div className="network-cards">
-      {ENABLED.map((network) => (
+      {NETWORKS.map((network) => (
         <NetworkCard key={network.id} network={network} account={accountOf(network.id)} />
       ))}
     </div>
@@ -48,10 +46,10 @@ const Networks = () => {
 
 const TabContent = ({ tab }: { tab: HomeTab }) => {
   if (tab === 'networks') return <Networks />
-  if (tab === 'for-you') return <ForYouTab networks={HOME_NETWORKS} />
+  if (tab === 'for-you') return <ForYouTab networks={homeNetworks()} />
   if (tab === 'trends') return <HomeTrends />
   if (tab === 'live') return <HomeLive />
-  return <ProfileTab networks={HOME_NETWORKS} />
+  return <ProfileTab networks={homeNetworks()} />
 }
 
 export const HomePage = () => {
@@ -73,10 +71,10 @@ export const HomePage = () => {
       <section className="dashboard-hero">
         <h1>¿Qué quieres ver?</h1>
         <p className="muted">
-          Busca a la vez en {ENABLED.map((network) => network.name).join(', ')}, o pega el enlace de un perfil, post o vídeo de
+          Busca a la vez en {listNames(NETWORKS)}, o pega el enlace de un perfil, post o vídeo de
           cualquiera de ellas.
         </p>
-        <SmartSearch source={GLOBAL_SEARCH} size="large" autoFocus />
+        <SmartSearch source={globalSearchSource()} size="large" autoFocus />
       </section>
 
       <section className="personal-space">

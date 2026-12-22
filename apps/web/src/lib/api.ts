@@ -16,12 +16,8 @@ export class ApiError extends Error {
 // Responses are kept for the session so switching tabs or going back is instant.
 const cache = new Map<string, unknown>()
 
-// Fired when the server answers 401: the app's session ended (see AuthGate).
-export const AUTH_EVENT = 'social-apis:auth-required'
-
 const parse = async <T>(response: Response): Promise<T> => {
   const body = await response.json().catch(() => null)
-  if (response.status === 401 && body?.error === 'Login required') window.dispatchEvent(new Event(AUTH_EVENT))
   if (!response.ok) {
     // `error` is a code for some answers (account_required...): the message explains it.
     const error = new ApiError(body?.message ?? body?.error ?? `HTTP ${response.status}`, response.status)
@@ -32,11 +28,37 @@ const parse = async <T>(response: Response): Promise<T> => {
   return body as T
 }
 
+// Requests on their way, so parts of a page asking for the same path share one.
+const pending = new Map<string, { promise: Promise<unknown>; users: number; controller: AbortController }>()
+
 export const apiGet = async <T>(path: string, signal?: AbortSignal): Promise<T> => {
   if (cache.has(path)) return cache.get(path) as T
-  const body = await parse<T>(await fetch(path, { signal }))
-  cache.set(path, body)
-  return body
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+  let request = pending.get(path)
+  if (!request) {
+    const controller = new AbortController()
+    const promise = fetch(path, { signal: controller.signal })
+      .then((response) => parse<T>(response))
+      .then((body) => {
+        cache.set(path, body)
+        return body
+      })
+      .finally(() => {
+        if (pending.get(path) === request) pending.delete(path)
+      })
+    request = { promise, users: 0, controller }
+    pending.set(path, request)
+  }
+  const shared = request
+  shared.users++
+  // Each caller can give up; the request is cancelled when all of them have.
+  signal?.addEventListener('abort', () => {
+    if (--shared.users > 0) return
+    // Nobody waits for it: cancel it, and let the next caller start a new one.
+    if (pending.get(path) === shared) pending.delete(path)
+    shared.controller.abort()
+  })
+  return (await shared.promise) as T
 }
 
 // Requests that change something (never cached).
@@ -88,82 +110,8 @@ export const useApi = <T>(path: string | null, attempt = 0): ApiState<T> => {
   return state
 }
 
-const enc = encodeURIComponent
-
-// Endpoints of the API server (apps/api), under /api/threads.
-export const threadsApi = {
-  userByName: (username: string) => `/api/threads/users?userName=${enc(username)}`,
-  userThreads: (id: string) => `/api/threads/users/${enc(id)}/threads`,
-  userReplies: (id: string) => `/api/threads/users/${enc(id)}/replies`,
-  userMedia: (id: string) => `/api/threads/users/${enc(id)}/media`,
-  userReposts: (id: string) => `/api/threads/users/${enc(id)}/reposts`,
-  userInterests: (id: string) => `/api/threads/users/${enc(id)}/interests`,
-  userLinks: (id: string) => `/api/threads/users/${enc(id)}/links`,
-  post: (idOrCode: string) => `/api/threads/posts/${enc(idOrCode)}`,
-  postReplies: (idOrCode: string) => `/api/threads/posts/${enc(idOrCode)}/replies`,
-  postParents: (idOrCode: string) => `/api/threads/posts/${enc(idOrCode)}/parents`,
-  postRelated: (idOrCode: string) => `/api/threads/posts/${enc(idOrCode)}/related`,
-  search: (query: string, sort?: 'top' | 'recent') =>
-    `/api/threads/search?q=${enc(query)}${sort ? `&sort=${sort}` : ''}`,
-  searchUsers: (query: string) => `/api/threads/search/users?q=${enc(query)}`,
-  searchTags: (query: string) => `/api/threads/search/tags?q=${enc(query)}`,
-  tag: (tag: string) => `/api/threads/tags/${enc(tag)}`,
-  tagProfiles: (tag: string) => `/api/threads/tags/${enc(tag)}/profiles`,
-}
-
-// Endpoints under /api/instagram.
-export const instagramApi = {
-  user: (username: string) => `/api/instagram/users/${enc(username)}`,
-  userPosts: (username: string, after: string) => `/api/instagram/users/${enc(username)}/posts?after=${enc(after)}`,
-  post: (codeOrId: string) => `/api/instagram/posts/${enc(codeOrId)}`,
-  popular: (keyword: string) => `/api/instagram/popular/${enc(keyword)}`,
-  searchUsers: (query: string) => `/api/instagram/search/users?q=${enc(query)}`,
-  similar: (username: string) => `/api/instagram/users/${enc(username)}/similar`,
-  related: (code: string, after?: string) =>
-    `/api/instagram/posts/${enc(code)}/related${after ? `?after=${enc(after)}` : ''}`,
-  location: (id: string) => `/api/instagram/locations/${enc(id)}`,
-}
-
-// Endpoints under /api/x.
-export const xApi = {
-  user: (username: string) => `/api/x/users/${enc(username)}`,
-  userPosts: (username: string, sort: 'recent' | 'top' = 'recent') => `/api/x/users/${enc(username)}/posts?sort=${sort}`,
-  post: (id: string) => `/api/x/posts/${enc(id)}`,
-  community: (id: string) => `/api/x/communities/${enc(id)}`,
-  communityPosts: (id: string) => `/api/x/communities/${enc(id)}/posts`,
-  userHighlights: (username: string, cursor?: string) =>
-    `/api/x/users/${enc(username)}/highlights${cursor ? `?cursor=${enc(cursor)}` : ''}`,
-  trending: (period: 'day' | 'week' | 'month' = 'day', lang = 'es', { place, topic }: { place?: string | null; topic?: string | null } = {}) =>
-    `/api/x/trending?period=${period}&lang=${enc(lang)}${place ? `&place=${enc(place)}` : ''}${topic ? `&topic=${enc(topic)}` : ''}`,
-  trendingPlaces: () => '/api/x/trending/places',
-  communityMedia: (id: string) => `/api/x/communities/${enc(id)}/media`,
-  article: (postId: string) => `/api/x/posts/${enc(postId)}/article`,
-  broadcast: (id: string) => `/api/x/broadcasts/${enc(id)}`,
-  space: (id: string) => `/api/x/spaces/${enc(id)}`,
-  nbaGames: () => '/api/x/sports/nba/games',
-  nflGames: () => '/api/x/sports/nfl/games',
-  nflStandings: () => '/api/x/sports/nfl/standings',
-  searchUsers: (query: string) => `/api/x/search/users?q=${enc(query)}`,
-  // Needs an X account connected in Accounts.
-  search: (query: string, type: 'top' | 'latest' | 'people' | 'media' = 'top') => `/api/x/search?q=${enc(query)}&type=${type}`,
-}
-
-export const tiktokApi = {
-  user: (username: string) => `/api/tiktok/users/${enc(username)}`,
-  video: (id: string) => `/api/tiktok/videos/${enc(id)}`,
-  // The MP4 file, through the server (TikTok's files need its cookies).
-  media: (id: string) => `/api/tiktok/videos/${enc(id)}/media`,
-  categories: () => '/api/tiktok/explore/categories',
-  // Each call brings other videos: `batch` only makes the web ask again.
-  explore: (category = 120, batch = 0) => `/api/tiktok/explore?category=${category}${batch ? `&batch=${batch}` : ''}`,
-  live: () => '/api/tiktok/live',
-  // Read in a headless Chrome on the server: a few seconds each.
-  userVideos: (username: string, page = 1) => `/api/tiktok/users/${enc(username)}/videos${page > 1 ? `?page=${page}` : ''}`,
-  comments: (id: string) => `/api/tiktok/videos/${enc(id)}/comments`,
-  related: (id: string) => `/api/tiktok/videos/${enc(id)}/related`,
-  // Needs a TikTok account connected in Accounts.
-  search: (query: string, type: 'top' | 'videos' | 'users' = 'top') => `/api/tiktok/search?q=${enc(query)}&type=${type}`,
-}
+// Encodes a value for a path or query string of the API.
+export const enc = encodeURIComponent
 
 export const ACCOUNTS_PATH = '/api/accounts'
 

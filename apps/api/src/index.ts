@@ -7,7 +7,6 @@ import { InstagramApiError, instagramRoutes } from '@social-apis/instagram';
 import { ThreadsApiError, threadsRoutes } from '@social-apis/threads';
 import { TikTokApiError, tiktokRoutes } from '@social-apis/tiktok';
 import { XApiError, xRoutes } from '@social-apis/x';
-import { announceSetup, authRoutes, requireAuth } from './auth';
 
 const port = +(process.env.PORT ?? 3001);
 const isDebug = Boolean(process.env.DEBUG);
@@ -16,9 +15,16 @@ const webDist = resolve(process.env.WEB_DIST ?? resolve(import.meta.dir, '../../
 
 const app = new Hono();
 
-// The app's own login protects every /api route (see ./auth).
-app.use('/api/*', requireAuth);
-app.route('/api/auth', authRoutes);
+// The app has no login: whoever reaches this server can use it. Requests that change
+// something (connecting or removing an account) must still come from the app's own pages,
+// so another website open in the same browser can't send them.
+app.use('/api/*', async (context, next) => {
+  const origin = context.req.header('origin');
+  if (context.req.method !== 'GET' && origin && new URL(origin).host !== new URL(context.req.url).host) {
+    return context.json({ error: 'Cross-site request refused' }, 403);
+  }
+  return next();
+});
 app.route('/api/accounts', accountRoutes);
 
 // One router per network: /api/threads/..., /api/instagram/..., /api/x/..., /api/tiktok/...
@@ -100,7 +106,6 @@ app.onError((error, context) => {
 });
 
 console.log(`API listening on http://localhost:${port}`);
-announceSetup();
 
 // Headless browsers of the accounts close with the server.
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -109,12 +114,9 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   });
 }
 
-type BunServer = { requestIP: (request: Request) => { address: string } | null }
-
 export default {
   port,
   // Checking an account or loading its Chrome can take longer than Bun's default 10 s.
   idleTimeout: 120,
-  // The socket's address, for the login lockout (see auth.ts).
-  fetch: (request: Request, server: BunServer) => app.fetch(request, { requestIP: (raw: Request) => server.requestIP(raw) }),
+  fetch: app.fetch,
 };

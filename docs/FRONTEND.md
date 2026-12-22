@@ -1,0 +1,111 @@
+# Frontend (`apps/web`)
+
+React 19 + react-router + Vite, en TypeScript. Sin librerías de estado ni de estilos: los
+datos se piden con un hook propio (`useApi`) y el CSS es CSS normal con variables.
+
+## Estructura
+
+```
+src/
+  main.tsx            Entrada: estilos comunes y <App />
+  app/                El armazón, construido a partir del registro de redes
+    App.tsx             Rutas: las de la app y, por cada red, /<id>, /<id>/perfil y las suyas
+    Layout.tsx          Menú lateral, barra superior (pestañas de la red + buscador)
+    NetworkLayout.tsx   Pestañas de una red; ancho completo en sus pestañas, columna de lectura en lo demás
+    HomeTabs.tsx        Pestañas del inicio en la barra superior (cuando se sigue algo)
+    homeTabs.ts         Qué pestañas tiene el inicio (Tendencias/Directos solo si alguna red los da)
+    globalSearch.ts     El buscador de todas las redes a la vez (sugerencias agrupadas por red)
+    globalSource.ts     Crea una vez cada buscador (general y de cada red)
+  pages/              Páginas que no son de una red
+    Home.tsx            Inicio: Redes · Tendencias · Directos · Perfil (y «Para ti» si se sigue algo)
+    HomeDiscover.tsx    Tendencias y Directos de todas las redes mezclados
+    Network.tsx         Inicio y «Perfil» de cualquier red (el mismo componente para todas)
+    Search.tsx          Búsqueda general: filtro Todas / cada red
+    SearchResults.tsx   Las dos columnas (perfiles y publicaciones) de una red o de todas mezcladas
+    Accounts.tsx        Cuentas de las redes
+    Explorer.tsx        Explorador de la API (lee el catálogo de cada red)
+  networks/           Una carpeta por red y el registro
+    index.ts            Registro: la lista de redes y funciones para consultarla
+    types.ts            El contrato: NetworkDefinition (qué describe una red)
+    <red>/index.tsx     La definición de la red
+    <red>/…             Sus páginas, su api.ts, links.ts, feed.ts, searchAdapter.ts, styles.css
+  components/         Componentes sin red concreta: listas, pestañas, estados, buscador, galería…
+    library/            Seguidos, historial y la línea de tiempo «Para ti» (mezcla de redes)
+  lib/                Lógica sin interfaz
+    api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi
+    sources.ts          Source / useSources / interleave: listas de varias redes a la vez
+    accounts.ts         useAccounts, useConnected(red)
+    feed.ts             FeedEntry (publicación de cualquier red) y useFeed («Para ti»)
+    library.ts          Seguidos e historial en localStorage
+    search.ts           Tipos de los buscadores (SearchAdapter, Suggestion)
+    format.ts           Números, fechas y tiempos relativos en español
+    useTab.ts           Pestañas guardadas en la URL (?tab=)
+  styles/             CSS común, en orden de carga: base, components, app, pages
+public/networks/      Icono de cada red (<id>.png)
+```
+
+### Dependencias entre carpetas
+
+```
+app ─▶ pages ─▶ networks ─▶ components, lib
+                    ▲
+components/library ─┘ (solo para buscar la red de un elemento: networkById)
+```
+
+- `components/` y `lib/` no saben qué redes hay (salvo `components/library`, que muestra
+  elementos de cualquier red y pregunta al registro por su icono, sus enlaces o su «Para ti»).
+- Una red no importa de otra red ni de `pages/` o `app/`.
+- Nada fuera de `networks/<red>/` conoce las rutas de su API ni sus enlaces.
+
+## El registro de redes
+
+`networks/index.ts` exporta `NETWORKS`: las definiciones (`networks/<red>/index.tsx`) con
+`path` (`/<id>`) y `apiBase` (`/api/<id>`) añadidos. Todo lo que es común a las redes sale de
+ahí:
+
+| Parte de la app | Campo de la definición |
+|---|---|
+| Menú, pestañas, colores | `name`, `color`, `sections` |
+| Rutas | `routes` (más su inicio y `/perfil`, que pone `App.tsx`) |
+| Inicio de la red | `examples` |
+| Buscadores | `search` |
+| «Para ti» | `feed` |
+| Búsqueda general | `find.profiles`, `find.posts`, `find.postsLabel`, `find.more`, `find.accountGroup` |
+| Tendencias y Directos del inicio | `trends`, `live` |
+| Cuentas | `account` |
+| Enlaces en los textos | `textLinks` |
+
+Ver [ADDING_A_NETWORK.md](ADDING_A_NETWORK.md) para añadir una.
+
+## Datos
+
+- **`useApi<T>(path)`**: carga una ruta y da `{ status: 'idle' | 'loading' | 'error' | 'success' }`.
+  Con `path = null` no carga nada. Las respuestas buenas se guardan durante la sesión; dos
+  componentes que piden lo mismo a la vez comparten la petición.
+- **`Source<T>` y `useSources`** (`lib/sources.ts`): para listas que vienen de varias redes.
+  Cada red dice de qué ruta sale su lista y cómo leerla (`source(path, read)`), o que no
+  puede dar nada (`{ unavailable }`), o que aún no lo sabe (`null`). `useSources` las carga a
+  la vez e `interleave` las mezcla de una en una.
+- **`FeedEntry`** (`lib/feed.ts`): una publicación de cualquier red (autor, texto, fecha,
+  fotos y vídeos, contadores, comentarios bajo demanda). Cada red tiene su `<red>Entry(post)`
+  en `feed.ts`. Así se pintan igual «Para ti», las tendencias y la búsqueda (`FeedPost`).
+- **Seguidos e historial** (`lib/library.ts`): en `localStorage`, por red
+  (`social-apis:<red>:favorites` / `:history`). Las páginas registran visitas con
+  `useRecordVisit` y siguen con `FollowButton`.
+
+## Estilos
+
+CSS sin preprocesador, con variables en `styles/base.css` (colores claros y oscuros con
+`prefers-color-scheme`, radios, anchos). Orden de carga: `base` → `components` → `app` →
+`pages` → `networks/<red>/styles.css` (cada definición importa el suyo). Una clase va en el
+fichero de quien la usa: si solo la usa una red, en el de esa red. El color de la red actual
+está en `--network`.
+
+## Convenciones
+
+- Textos de la interfaz en español; comentarios y nombres en inglés.
+- Componentes como funciones flecha exportadas por nombre; un fichero de componentes solo
+  exporta componentes (lo pide el lint por el refresco rápido de Vite).
+- Pestañas en la URL con `useTab` para poder compartir y recargar una vista.
+- Cada página enseña con `JsonLinks` las rutas de la API de las que sale.
+- Comprobar: `bun run typecheck`, `cd apps/web && bun run lint`, `bun run build`.

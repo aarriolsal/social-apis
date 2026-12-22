@@ -16,7 +16,6 @@ const paths = {
   menu: 'M4 6h16M4 12h16M4 18h16',
   terminal: 'M4 5h16v14H4zM8 10l2.5 2L8 14M13 14h3',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0',
-  logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
   chevron: 'M9 6l6 6-6 6',
   play: 'M7 5l12 7-12 7z',
   plus: 'M12 5v14M5 12h14',
