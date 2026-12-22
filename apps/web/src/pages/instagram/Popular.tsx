@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router'
 import type { InstagramPopular } from '@social-apis/instagram/api-types'
-import { FavoriteButton } from '../../components/home/FavoriteButton'
+import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
 import { MediaGrid } from '../../components/MediaGrid'
@@ -65,7 +65,7 @@ export const InstagramPopularPage = () => {
         <p className="muted">Populares en Instagram</p>
         <h1 className="capitalize">{title(keyword)}</h1>
         <div className="page-header-actions profile-actions">
-          <FavoriteButton network={NETWORK} item={item} />
+          <FollowButton network={NETWORK} item={item} />
           <a
             href={`https://www.instagram.com/popular/${encodeURIComponent(keyword)}/`}
             target="_blank"

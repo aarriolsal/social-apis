@@ -1,6 +1,9 @@
 import { Link } from 'react-router'
+import { PersonalTabs } from '../../components/library/PersonalSpace'
 import { NetworkHero } from '../../components/NetworkHero'
 import { TrendingPreview } from './Trending'
+
+const NETWORK_IDS = ['x']
 
 const EXAMPLES = [
   { to: '/x/@midudev', label: '@midudev' },
@@ -15,6 +18,8 @@ export const XHome = () => (
       Abre un perfil por su @nombre o pega un enlace de un post, perfil o comunidad. Sin sesión, X no deja buscar: de cada
       perfil enseña sus 5 últimos posts, sus 5 más populares y sus destacados.
     </NetworkHero>
+
+    <PersonalTabs networks={NETWORK_IDS} />
 
     <section className="home-section">
       <div className="section-head">

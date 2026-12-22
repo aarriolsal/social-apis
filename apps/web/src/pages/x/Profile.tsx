@@ -1,7 +1,7 @@
 import { useParams } from 'react-router'
 import type { XProfile, XUserHighlights, XUserPosts } from '@social-apis/x/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
-import { FavoriteButton } from '../../components/home/FavoriteButton'
+import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
 import { RichText } from '../../components/RichText'
@@ -74,7 +74,7 @@ const ProfileHeader = ({ profile }: { profile: XProfile }) => (
       <Count value={profile.posts_count} label="posts" />
     </p>
     <div className="profile-actions">
-      <FavoriteButton network={NETWORK} item={libraryItem(profile)} />
+      <FollowButton network={NETWORK} item={libraryItem(profile)} />
       <a href={profile.url} target="_blank" rel="noreferrer noopener" className="text-button">
         <Icon name="external" size={14} /> Ver en X
       </a>

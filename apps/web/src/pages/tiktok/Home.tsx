@@ -1,7 +1,10 @@
 import { Link } from 'react-router'
+import { PersonalTabs } from '../../components/library/PersonalSpace'
 import { NetworkHero } from '../../components/NetworkHero'
 import { ExploreVideos } from './Explore'
 import { LiveRooms } from './Live'
+
+const NETWORK_IDS = ['tiktok']
 
 const EXAMPLES = [
   { to: '/tiktok/@nasa', label: '@nasa' },
@@ -15,6 +18,8 @@ export const TikTokHome = () => (
       Abre un perfil por su @nombre o pega el enlace de un vídeo. Sin sesión se ven perfiles con sus vídeos, cada vídeo con
       sus comentarios y relacionados, «Explorar» y los directos. Para buscar hace falta una cuenta conectada en «Cuentas».
     </NetworkHero>
+
+    <PersonalTabs networks={NETWORK_IDS} />
 
     <section className="home-section">
       <div className="section-head">

@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router'
 import type { XCommunity, XCommunityPosts } from '@social-apis/x/api-types'
 import { Avatar } from '../../components/Avatar'
-import { FavoriteButton } from '../../components/home/FavoriteButton'
+import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
 import { Async } from '../../components/States'
@@ -48,7 +48,7 @@ const CommunityHeader = ({ community }: { community: XCommunity }) => (
       <span className="muted">{community.is_open ? 'Abierta' : 'Con solicitud'}</span>
     </p>
     <div className="profile-actions">
-      <FavoriteButton network={NETWORK} item={communityItem(community)} />
+      <FollowButton network={NETWORK} item={communityItem(community)} />
       <a href={community.url} target="_blank" rel="noreferrer noopener" className="text-button">
         <Icon name="external" size={14} /> Ver en X
       </a>

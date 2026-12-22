@@ -1,17 +1,17 @@
 import type { ComponentType } from 'react'
-import type { LibraryItem } from './lib/library'
+import type { FeedLoader } from './lib/feed'
 import type { SearchAdapter } from './lib/search'
 import { instagramSearch } from './pages/instagram/searchAdapter'
-import { InstagramFavoriteCard } from './pages/instagram/FavoriteCard'
+import { instagramFeed } from './pages/instagram/feed'
 import { InstagramSearchSection } from './pages/instagram/SearchSection'
 import { tiktokSearch } from './pages/tiktok/searchAdapter'
-import { TikTokFavoriteCard } from './pages/tiktok/FavoriteCard'
+import { tiktokFeed } from './pages/tiktok/feed'
 import { TikTokSearchSection } from './pages/tiktok/SearchSection'
 import { threadsSearch } from './pages/threads/searchAdapter'
-import { ThreadsFavoriteCard } from './pages/threads/FavoriteCard'
+import { threadsFeed } from './pages/threads/feed'
 import { ThreadsSearchSection } from './pages/threads/SearchSection'
 import { xSearch } from './pages/x/searchAdapter'
-import { XFavoriteCard } from './pages/x/FavoriteCard'
+import { xFeed } from './pages/x/feed'
 import { XSearchSection } from './pages/x/SearchSection'
 
 // A section of a network, in its menu and header.
@@ -35,8 +35,8 @@ export type Network = {
   // Its part of the results page of the global search box (/search?q=...): a preview
   // in the "Todas" tab, and every result (`full`) in the network's own tab.
   SearchSection?: ComponentType<{ query: string; full?: boolean }>
-  // A saved item (profile, tag…) on the home page, with what's new in it.
-  FavoriteCard?: ComponentType<{ item: LibraryItem }>
+  // What a followed profile, tag… has published, for «Para ti».
+  feed?: FeedLoader
 }
 
 export const NETWORKS: Network[] = [
@@ -51,7 +51,7 @@ export const NETWORKS: Network[] = [
     apiBase: '/api/threads',
     search: threadsSearch,
     SearchSection: ThreadsSearchSection,
-    FavoriteCard: ThreadsFavoriteCard,
+    feed: threadsFeed,
   },
   {
     id: 'instagram',
@@ -64,7 +64,7 @@ export const NETWORKS: Network[] = [
     apiBase: '/api/instagram',
     search: instagramSearch,
     SearchSection: InstagramSearchSection,
-    FavoriteCard: InstagramFavoriteCard,
+    feed: instagramFeed,
   },
   {
     id: 'x',
@@ -79,7 +79,7 @@ export const NETWORKS: Network[] = [
     apiBase: '/api/x',
     search: xSearch,
     SearchSection: XSearchSection,
-    FavoriteCard: XFavoriteCard,
+    feed: xFeed,
   },
   {
     id: 'tiktok',
@@ -95,7 +95,7 @@ export const NETWORKS: Network[] = [
     apiBase: '/api/tiktok',
     search: tiktokSearch,
     SearchSection: TikTokSearchSection,
-    FavoriteCard: TikTokFavoriteCard,
+    feed: tiktokFeed,
   },
 ]
 

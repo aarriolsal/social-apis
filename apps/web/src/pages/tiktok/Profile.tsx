@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import type { TikTokProfile, TikTokUserVideos, TikTokVideo } from '@social-apis/tiktok/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
-import { FavoriteButton } from '../../components/home/FavoriteButton'
+import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
 import { RichText } from '../../components/RichText'
@@ -68,7 +68,7 @@ const ProfileHeader = ({ profile }: { profile: TikTokProfile }) => (
       <Count value={profile.videos} label="vídeos" />
     </p>
     <div className="profile-actions">
-      <FavoriteButton network={NETWORK} item={libraryItem(profile)} />
+      <FollowButton network={NETWORK} item={libraryItem(profile)} />
       <a href={profile.url} target="_blank" rel="noreferrer noopener" className="text-button">
         <Icon name="external" size={14} /> Ver en TikTok
       </a>

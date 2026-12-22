@@ -5,7 +5,7 @@ import { ProfileList } from '../../components/ProfileList'
 import { Async } from '../../components/States'
 import { Tabs } from '../../components/Tabs'
 import { useTab, type Tab } from '../../lib/useTab'
-import { FavoriteButton } from '../../components/home/FavoriteButton'
+import { FollowButton } from '../../components/FollowButton'
 import { threadsApi, useApi } from '../../lib/api'
 import { useRecordVisit } from '../../lib/library'
 import { SearchResults } from './SearchResults'
@@ -60,7 +60,7 @@ export const ThreadsTagPage = () => {
         <h1>#{tag}</h1>
         {data.status === 'success' && <TagStats tag={data.data} />}
         <div className="page-header-actions">
-          <FavoriteButton network="threads" item={item} />
+          <FollowButton network="threads" item={item} />
         </div>
       </header>
       <Tabs tabs={TABS} current={tab} onSelect={setTab} />

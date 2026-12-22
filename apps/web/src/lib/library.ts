@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 
-// What the user saved or visited, per network, kept in localStorage.
+// What the user follows («Seguidos», stored as 'favorites') or visited («Historial»), per
+// network, kept in localStorage.
 
 export type LibraryItem = {
   kind: 'profile' | 'post' | 'tag' | 'search' | 'place' | 'community'
@@ -15,7 +16,7 @@ export type LibraryItem = {
 
 type Collection = 'favorites' | 'history'
 
-const HISTORY_LIMIT = 30
+const HISTORY_LIMIT = 300
 const CHANGE_EVENT = 'social-apis:library'
 
 const storageKey = (network: string, collection: Collection) => `social-apis:${network}:${collection}`
@@ -77,14 +78,19 @@ export const removeVisit = (network: string, item: LibraryItem) => {
   write(key, read(key).filter((existing) => !sameItem(existing, item)))
 }
 
+export const removeFollow = (network: string, item: LibraryItem) => {
+  const key = storageKey(network, 'favorites')
+  write(key, read(key).filter((existing) => !sameItem(existing, item)))
+}
+
 export const clearHistory = (networks: string[]) => {
   for (const network of networks) write(storageKey(network, 'history'), [])
 }
 
-export const useFavorites = (network: string) => {
+export const useFollowing = (network: string) => {
   const items = useCollection(network, 'favorites')
 
-  const isFavorite = useCallback(
+  const isFollowing = useCallback(
     (item: Pick<LibraryItem, 'kind' | 'key'>) => items.some((existing) => sameItem(existing, item)),
     [items],
   )
@@ -103,7 +109,7 @@ export const useFavorites = (network: string) => {
     [network],
   )
 
-  return { items, isFavorite, toggle }
+  return { items, isFollowing, toggle }
 }
 
 // Adds the page being viewed to the history once its data is known (pass null until then).

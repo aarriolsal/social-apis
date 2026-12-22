@@ -16,7 +16,7 @@ import { PostCard, PostList } from '../../components/PostCard'
 import { Async } from '../../components/States'
 import { Tabs } from '../../components/Tabs'
 import { useTab, type Tab } from '../../lib/useTab'
-import { FavoriteButton } from '../../components/home/FavoriteButton'
+import { FollowButton } from '../../components/FollowButton'
 import { threadsApi, useApi } from '../../lib/api'
 import { useRecordVisit, type LibraryItem } from '../../lib/library'
 import { formatCount, formatFullCount } from '../../lib/format'
@@ -69,7 +69,7 @@ const ProfileHeader = ({ profile }: { profile: ThreadsProfile }) => {
           ))}
       </p>
       <div>
-        <FavoriteButton network="threads" item={libraryItem(profile)} />
+        <FollowButton network="threads" item={libraryItem(profile)} />
       </div>
       {interests.status === 'success' && interests.data.interests.length > 0 && (
         <ul className="chips" aria-label="Intereses">

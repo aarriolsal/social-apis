@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router'
 import type { InstagramProfile, InstagramSimilarAccounts } from '@social-apis/instagram/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
-import { FavoriteButton } from '../../components/home/FavoriteButton'
+import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
 import { RichText } from '../../components/RichText'
@@ -76,7 +76,7 @@ const ProfileHeader = ({ profile }: { profile: InstagramProfile }) => (
       </p>
     )}
     <div className="profile-actions">
-      <FavoriteButton network={NETWORK} item={libraryItem(profile)} />
+      <FollowButton network={NETWORK} item={libraryItem(profile)} />
       <a href={profile.url} target="_blank" rel="noreferrer noopener" className="text-button">
         <Icon name="external" size={14} /> Ver en Instagram
       </a>

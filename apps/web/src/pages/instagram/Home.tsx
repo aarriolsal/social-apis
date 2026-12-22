@@ -1,4 +1,7 @@
+import { PersonalTabs } from '../../components/library/PersonalSpace'
 import { NetworkHero } from '../../components/NetworkHero'
+
+const NETWORK_IDS = ['instagram']
 
 const EXAMPLES = [
   { to: '/instagram/@midu.dev', label: '@midu.dev' },
@@ -14,5 +17,7 @@ export const InstagramHome = () => (
       Busca perfiles por nombre, pega un enlace de un post o reel, o escribe un tema para ver sus reels más vistos. Los
       perfiles se buscan a través de Threads, así que solo salen cuentas que también tienen Threads.
     </NetworkHero>
+
+    <PersonalTabs networks={NETWORK_IDS} />
   </div>
 )

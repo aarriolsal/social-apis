@@ -1,6 +1,6 @@
 import { useParams } from 'react-router'
 import type { InstagramLocation } from '@social-apis/instagram/api-types'
-import { FavoriteButton } from '../../components/home/FavoriteButton'
+import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
 import { MediaGrid } from '../../components/MediaGrid'
@@ -55,7 +55,7 @@ const LocationHeader = ({ place }: { place: InstagramLocation }) => {
         </p>
       )}
       <div className="profile-actions">
-        <FavoriteButton network={NETWORK} item={libraryItem(place)} />
+        <FollowButton network={NETWORK} item={libraryItem(place)} />
         <a href={place.url} target="_blank" rel="noreferrer noopener" className="text-button">
           <Icon name="external" size={14} /> Ver en Instagram
         </a>

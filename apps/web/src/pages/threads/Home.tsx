@@ -1,4 +1,7 @@
+import { PersonalTabs } from '../../components/library/PersonalSpace'
 import { NetworkHero } from '../../components/NetworkHero'
+
+const NETWORK_IDS = ['threads']
 
 const EXAMPLES = [
   { to: '/threads/@zuck', label: '@zuck' },
@@ -14,5 +17,7 @@ export const ThreadsHome = () => (
     <NetworkHero network="threads" examples={EXAMPLES}>
       Busca perfiles, tags, posts o cualquier texto. Las sugerencias salen de Threads mientras escribes.
     </NetworkHero>
+
+    <PersonalTabs networks={NETWORK_IDS} />
   </div>
 )
