@@ -2156,11 +2156,6 @@ button.chip {
   text-align: left;
 }
 
-.dashboard-hero > .network-mark {
-  display: block;
-  margin: 0 auto 12px;
-}
-
 .chip .network-mark {
   margin-right: 6px;
   vertical-align: -3px;
@@ -2834,9 +2829,6 @@ button.chip {
   gap: 6px;
 }
 
-.examples-start {
-  margin-top: 12px;
-}
 
 /* ------------------------------------------------------------ timeline (para ti) */
 
@@ -3029,4 +3021,24 @@ button.chip {
   .feed-post .media.carousel .media-item {
     height: 320px;
   }
+}
+
+/* A network's first tab while nothing is followed: its search box, how to start, shortcuts. */
+.network-start {
+  max-width: 700px;
+  margin: 28px auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.network-start .search-box {
+  width: 100%;
+  text-align: left;
+}
+
+.network-start .chips {
+  justify-content: center;
 }

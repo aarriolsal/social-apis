@@ -1,4 +1,4 @@
-import { Examples } from '../../components/Examples'
+import { NetworkStart } from '../../components/NetworkStart'
 import { ForYouTab } from '../../components/library/PersonalSpace'
 
 const NETWORK_IDS = ['tiktok']
@@ -10,4 +10,4 @@ const EXAMPLES = [
 ]
 
 // The network's first tab: «Para ti» with what you follow in it.
-export const TikTokHome = () => <ForYouTab networks={NETWORK_IDS} start={<Examples examples={EXAMPLES} />} />
+export const TikTokHome = () => <ForYouTab networks={NETWORK_IDS} start={<NetworkStart network="tiktok" examples={EXAMPLES} />} />

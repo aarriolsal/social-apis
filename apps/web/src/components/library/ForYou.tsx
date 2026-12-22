@@ -20,7 +20,7 @@ export const FeedTimeline = ({ entries }: { entries: FeedEntry[] }) => (
 )
 
 // «Para ti»: what the followed profiles, tags… have published, mixed and newest first.
-// `start`: what to show while nothing is followed (e.g. a network's examples).
+// `start`: what to show instead while nothing is followed (a network's search and shortcuts).
 export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: ReactNode }) => {
   const [reload, setReload] = useState(0)
   const [shown, setShown] = useState(PAGE)
@@ -50,13 +50,14 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
         </div>
       )}
 
-      {items.length === 0 ? (
+      {items.length === 0 && start ? (
+        start
+      ) : items.length === 0 ? (
         <div className="hint">
           <p>
             Pulsa <strong>Seguir</strong> en un perfil, tema, lugar o comunidad: aquí verás lo último que publica, junto con lo
             del resto de lo que sigues.
           </p>
-          {start}
         </div>
       ) : feed.entries.length === 0 ? (
         feed.loading > 0 ? (

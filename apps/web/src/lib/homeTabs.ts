@@ -20,6 +20,3 @@ export const homeTabs = (following: boolean): Tab<HomeTab>[] =>
   following ? [FOR_YOU, TRENDS, LIVE, NETWORKS_TAB, PROFILE] : [NETWORKS_TAB, FOR_YOU, TRENDS, LIVE, PROFILE]
 
 
-// Whether anything of this network is followed: then it shows its tabs in the top bar.
-// Until then, its tab pages open with a big search box and the tabs under it, like the home page.
-export const useFollowsIn = (network: string | undefined) => useAllLibrary(network ? [network] : [], 'favorites').length > 0
