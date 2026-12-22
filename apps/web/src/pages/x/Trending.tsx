@@ -2,10 +2,10 @@ import type { XTrending } from '@social-apis/x/api-types'
 import { useSearchParams } from 'react-router'
 import { JsonLinks } from '../../components/JsonLinks'
 import { Async } from '../../components/States'
-import { Tabs } from '../../components/Tabs'
 import { useApi, xApi } from '../../lib/api'
 import { useTab, type Tab } from '../../lib/useTab'
-import { PostList } from './PostCard'
+import { FeedGrid } from '../../components/library/ForYou'
+import { xEntry } from './feed'
 
 type Period = 'day' | 'week' | 'month'
 
@@ -46,13 +46,21 @@ export const XTrendingPage = () => {
 
   return (
     <>
-      <header className="page-header">
-        <p className="muted">X / Twitter</p>
-        <h1>Tendencias</h1>
-        <p className="muted">Los posts que más se mueven en X, como los ve alguien sin sesión.</p>
-      </header>
-      <div className="trending-controls">
-        <Tabs tabs={PERIODS} current={period} onSelect={setPeriod} />
+      <div className="tab-toolbar">
+        <div className="chips" role="tablist" aria-label="Periodo">
+          {PERIODS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={period === item.id}
+              className={period === item.id ? 'chip active' : 'chip'}
+              onClick={() => setPeriod(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
         <label className="trending-language">
           Idioma
           <select value={lang} onChange={(event) => setLang(event.target.value)}>
@@ -65,19 +73,15 @@ export const XTrendingPage = () => {
         </label>
       </div>
       <Async state={trending} rows={4}>
-        {(data) => <PostList posts={data.posts} empty="X no tiene tendencias para este periodo." />}
+        {(data) =>
+          data.posts.length ? (
+            <FeedGrid entries={data.posts.map((post) => xEntry(post))} />
+          ) : (
+            <p className="hint">X no tiene tendencias para este periodo.</p>
+          )
+        }
       </Async>
       <JsonLinks paths={[path]} />
     </>
-  )
-}
-
-// The top of today's trends, for the X home page.
-export const TrendingPreview = ({ limit = 3 }: { limit?: number }) => {
-  const trending = useApi<XTrending>(xApi.trending('day'))
-  return (
-    <Async state={trending} rows={2}>
-      {(data) => <PostList posts={data.posts.slice(0, limit)} empty="X no tiene tendencias ahora mismo." />}
-    </Async>
   )
 }

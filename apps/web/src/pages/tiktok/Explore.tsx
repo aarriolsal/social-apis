@@ -71,14 +71,9 @@ export const TikTokExplorePage = () => {
 
   return (
     <>
-      <header className="page-header">
-        <p className="muted">TikTok</p>
-        <h1>Explorar</h1>
-        <p className="muted">Vídeos populares por categoría, como los ve alguien sin sesión.</p>
-      </header>
       <Async state={categories} rows={1}>
         {(data) => (
-          <ul className="chips" aria-label="Categorías">
+          <ul className="chips tab-toolbar" aria-label="Categorías">
             {data.categories.map((item) => (
               <li key={item.id}>
                 <button type="button" className={`chip${item.id === category ? ' active' : ''}`} aria-pressed={item.id === category} onClick={() => select(item.id)}>

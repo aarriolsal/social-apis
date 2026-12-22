@@ -1,5 +1,5 @@
-import { PersonalTabs } from '../../components/library/PersonalSpace'
-import { NetworkHero } from '../../components/NetworkHero'
+import { Examples } from '../../components/Examples'
+import { ForYouTab } from '../../components/library/PersonalSpace'
 
 const NETWORK_IDS = ['threads']
 
@@ -12,12 +12,5 @@ const EXAMPLES = [
   { to: '/threads/search?q=inteligencia%20artificial', label: '«inteligencia artificial»' },
 ]
 
-export const ThreadsHome = () => (
-  <div className="home home-wide">
-    <NetworkHero network="threads" examples={EXAMPLES}>
-      Busca perfiles, tags, posts o cualquier texto. Las sugerencias salen de Threads mientras escribes.
-    </NetworkHero>
-
-    <PersonalTabs networks={NETWORK_IDS} />
-  </div>
-)
+// The network's first tab: «Para ti» with what you follow in it.
+export const ThreadsHome = () => <ForYouTab networks={NETWORK_IDS} start={<Examples examples={EXAMPLES} />} />

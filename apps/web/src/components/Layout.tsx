@@ -6,6 +6,7 @@ import { GLOBAL_SEARCH, networkSearch } from '../lib/globalSource'
 import { NETWORKS, networkOfPath } from '../networks'
 import { Icon, type IconName } from './Icons'
 import { NetworkMark } from './NetworkMark'
+import { NetworkTabs } from './NetworkLayout'
 import { SmartSearch } from './SmartSearch'
 
 const MainLink = ({ to, icon, label, end = false }: { to: string; icon: IconName; label: string; end?: boolean }) => (
@@ -62,9 +63,8 @@ export const Layout = () => {
     }
   }
   const current = networkOfPath(pathname)
-  // One search box per page: pages that have their own big one (the home pages) hide this one.
-  const atNetworkHome = current && pathname.replace(/\/$/, '') === current.path
-  const showSearch = pathname !== '/' && !atNetworkHome
+  // One search box per page: the home page has its own big one.
+  const showSearch = pathname !== '/'
   // Inside a network, it searches that network; elsewhere, all of them.
   const search = (current && networkSearch(current.id)) || GLOBAL_SEARCH
 
@@ -123,10 +123,11 @@ export const Layout = () => {
       {menuOpen && <button type="button" className="sidebar-backdrop" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />}
 
       <div className="content">
-        <header className={showSearch ? 'topbar' : 'topbar bare'}>
+        <header className={showSearch ? (current ? 'topbar with-tabs' : 'topbar') : 'topbar bare'}>
           <button type="button" className="icon-button menu-button" aria-label="Abrir menú" onClick={() => setMenuOpen(true)}>
             <Icon name="menu" size={20} />
           </button>
+          {current && <NetworkTabs network={current} />}
           {showSearch ? (
             <SmartSearch key={current?.id ?? 'all'} source={search} />
           ) : (

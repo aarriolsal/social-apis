@@ -1,5 +1,5 @@
-import { PersonalTabs } from '../../components/library/PersonalSpace'
-import { NetworkHero } from '../../components/NetworkHero'
+import { Examples } from '../../components/Examples'
+import { ForYouTab } from '../../components/library/PersonalSpace'
 
 const NETWORK_IDS = ['instagram']
 
@@ -11,13 +11,5 @@ const EXAMPLES = [
   { to: '/instagram/popular/inteligencia-artificial', label: 'Populares: inteligencia artificial' },
 ]
 
-export const InstagramHome = () => (
-  <div className="home home-wide">
-    <NetworkHero network="instagram" examples={EXAMPLES}>
-      Busca perfiles por nombre, pega un enlace de un post o reel, o escribe un tema para ver sus reels más vistos. Los
-      perfiles se buscan a través de Threads, así que solo salen cuentas que también tienen Threads.
-    </NetworkHero>
-
-    <PersonalTabs networks={NETWORK_IDS} />
-  </div>
-)
+// The network's first tab: «Para ti» with what you follow in it.
+export const InstagramHome = () => <ForYouTab networks={NETWORK_IDS} start={<Examples examples={EXAMPLES} />} />

@@ -27,7 +27,7 @@ export type Network = {
   color: string
   // What can be seen of it, in one line.
   tagline: string
-  // Its sections besides its home, as tabs in its header.
+  // Its tabs between its home («Para ti», under its logo) and «Perfil»: trends, then live.
   links: NetworkLink[]
   // Base path of its endpoints in the API server; GET on it returns the catalog.
   apiBase?: string
@@ -89,7 +89,7 @@ export const NETWORKS: Network[] = [
     color: '#fe2c55',
     tagline: 'Perfiles con sus vídeos, comentarios, explorar y directos; búsqueda con cuenta.',
     links: [
-      { to: '/tiktok/explore', label: 'Explorar' },
+      { to: '/tiktok/explore', label: 'Tendencias' },
       { to: '/tiktok/live', label: 'Directos' },
     ],
     apiBase: '/api/tiktok',
@@ -104,3 +104,10 @@ export const networkById = (id: string) => NETWORKS.find((network) => network.id
 // The network a path of the app belongs to (/x/@NASA → X), if any.
 export const networkOfPath = (pathname: string) =>
   NETWORKS.find((network) => pathname === network.path || pathname.startsWith(`${network.path}/`))
+
+// A network's tabs, in order: its home («Para ti»), its sections and «Perfil».
+export const networkTabs = (network: Network): NetworkLink[] => [
+  { to: network.path, label: network.name },
+  ...network.links,
+  { to: `${network.path}/perfil`, label: 'Perfil' },
+]

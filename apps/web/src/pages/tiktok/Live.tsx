@@ -41,11 +41,9 @@ export const LiveRooms = ({ limit }: { limit?: number }) => {
 
 export const TikTokLivePage = () => (
   <>
-    <header className="page-header">
-      <p className="muted">TikTok</p>
-      <h1>Directos</h1>
-      <p className="muted">Directos en emisión que TikTok sugiere a alguien sin sesión. Se abren en TikTok.</p>
-    </header>
+    <div className="tab-toolbar">
+      <span className="muted">Directos en emisión que TikTok sugiere a alguien sin sesión. Se abren en TikTok.</span>
+    </div>
     <LiveRooms />
     <JsonLinks paths={[tiktokApi.live()]} />
   </>

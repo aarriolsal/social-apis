@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { invalidate } from '../../lib/api'
 import { useFeed, type FeedEntry } from '../../lib/feed'
@@ -13,7 +13,7 @@ const PAGE = 20
 
 const loaderOf = (network: string) => networkById(network)?.feed
 
-const FeedCard = ({ entry }: { entry: FeedEntry }) => {
+export const FeedCard = ({ entry }: { entry: FeedEntry }) => {
   const network = networkById(entry.network)
   return (
     <li>
@@ -24,7 +24,7 @@ const FeedCard = ({ entry }: { entry: FeedEntry }) => {
             <strong>{entry.author.name}</strong>
             {entry.author.verified && <VerifiedBadge />}
             {entry.author.handle && entry.author.handle !== entry.author.name && (
-              <span className="muted">@{entry.author.handle}</span>
+              <span className="muted feed-handle">@{entry.author.handle}</span>
             )}
             {entry.created_at && <span className="muted">· {formatRelative(entry.created_at)}</span>}
             {network && (
@@ -64,8 +64,18 @@ const FeedCard = ({ entry }: { entry: FeedEntry }) => {
   )
 }
 
+// Posts of any network as cards, in a grid (also used by X's trends).
+export const FeedGrid = ({ entries }: { entries: FeedEntry[] }) => (
+  <ul className="feed-list">
+    {entries.map((entry) => (
+      <FeedCard key={`${entry.network}:${entry.id}`} entry={entry} />
+    ))}
+  </ul>
+)
+
 // «Para ti»: what the followed profiles, tags… have published, mixed and newest first.
-export const ForYou = ({ items }: { items: NetworkLibraryItem[] }) => {
+// `start`: what to show while nothing is followed (e.g. a network's examples).
+export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: ReactNode }) => {
   const [reload, setReload] = useState(0)
   const [shown, setShown] = useState(PAGE)
   const feed = useFeed(items, loaderOf, reload)
@@ -75,9 +85,9 @@ export const ForYou = ({ items }: { items: NetworkLibraryItem[] }) => {
   }, [])
 
   return (
-    <section className="panel for-you">
+    <section className="for-you">
       {items.length > 0 && (
-        <div className="feed-toolbar">
+        <div className="tab-toolbar">
           <span className="muted">
             {feed.entries.length} publicaciones de {feed.total} {feed.total === 1 ? 'seguido' : 'seguidos'}
           </span>
@@ -95,10 +105,13 @@ export const ForYou = ({ items }: { items: NetworkLibraryItem[] }) => {
       )}
 
       {items.length === 0 ? (
-        <p className="hint">
-          Pulsa <strong>Seguir</strong> en un perfil, tema, lugar o comunidad: aquí verás lo último que publica, junto con lo
-          del resto de lo que sigues.
-        </p>
+        <div className="hint">
+          <p>
+            Pulsa <strong>Seguir</strong> en un perfil, tema, lugar o comunidad: aquí verás lo último que publica, junto con lo
+            del resto de lo que sigues.
+          </p>
+          {start}
+        </div>
       ) : feed.entries.length === 0 ? (
         feed.loading > 0 ? (
           <div className="skeleton-card">
@@ -110,11 +123,7 @@ export const ForYou = ({ items }: { items: NetworkLibraryItem[] }) => {
         )
       ) : (
         <>
-          <ul className="feed-list">
-            {feed.entries.slice(0, shown).map((entry) => (
-              <FeedCard key={`${entry.network}:${entry.id}`} entry={entry} />
-            ))}
-          </ul>
+          <FeedGrid entries={feed.entries.slice(0, shown)} />
           {feed.entries.length > shown && (
             <button type="button" className="load-more" onClick={() => setShown((value) => value + PAGE)}>
               Ver más

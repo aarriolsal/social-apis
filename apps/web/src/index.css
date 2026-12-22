@@ -54,6 +54,11 @@
   box-sizing: border-box;
 }
 
+/* Always keep the scrollbar's room, so short and long pages line up the same. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
 }
@@ -352,8 +357,7 @@ code {
 }
 
 /* Pages that use the whole width: home, explorer, search, network homes. */
-.page:has(.wide),
-.page:has(.home-wide) {
+.page:has(.wide) {
   max-width: 1180px;
 }
 
@@ -1097,31 +1101,9 @@ code {
 
 /* ------------------------------------------------------------ home */
 
-.home-hero {
-  max-width: 680px;
-  margin: 24px auto 40px;
-  text-align: center;
-}
-
-.home-hero h1 {
-  font-size: 2.4rem;
-}
-
-.home-hero > p {
-  margin-bottom: 20px;
-}
-
-.home-hero .search-box {
-  text-align: left;
-}
-
 .chips.examples {
   justify-content: center;
   margin-top: 14px;
-}
-
-.home-section {
-  margin-top: 36px;
 }
 
 .section-head {
@@ -1796,13 +1778,6 @@ code {
 }
 
 /* X trending page */
-.trending-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
 
 .trending-language {
   display: flex;
@@ -2063,37 +2038,47 @@ button.chip {
 
 /* ------------------------------------------------------------ network bar */
 
+/* Network pages always take the full width, so nothing moves when switching tabs. */
+.page:has(.network-page) {
+  max-width: 1180px;
+}
+
+.network-page.reading {
+  max-width: var(--column);
+  margin: 0 auto;
+}
+
+/* In a network, the top bar holds its tabs on the left and the search box on the right. */
+.topbar.with-tabs {
+  padding-top: 0;
+  padding-bottom: 0;
+  gap: 16px;
+}
+
+.topbar.with-tabs > .search-box {
+  flex: 0 1 380px;
+  margin: 8px 0 8px auto;
+}
+
 .network-bar {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 22px;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--border);
+  align-items: stretch;
+  align-self: stretch;
+  gap: 2px;
+  min-width: 0;
   overflow-x: auto;
-}
-
-.network-bar-home {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px 10px 4px;
-  margin-right: 6px;
-  border-bottom: 2px solid transparent;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.network-bar-home.active {
-  border-bottom-color: var(--network);
+  scrollbar-width: none;
 }
 
 .network-tab {
-  padding: 12px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  min-height: 58px;
   border-bottom: 2px solid transparent;
   color: var(--muted);
   font-weight: 600;
-  font-size: 0.92rem;
   white-space: nowrap;
 }
 
@@ -2106,8 +2091,41 @@ button.chip {
   border-bottom-color: var(--network);
 }
 
-.home-hero.compact {
-  margin: 8px auto 28px;
+.network-bar-home {
+  color: var(--text);
+  font-weight: 700;
+  padding-left: 4px;
+}
+
+@media (max-width: 860px) {
+  .topbar.with-tabs {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .topbar.with-tabs > .network-bar {
+    flex: 1;
+  }
+
+  .topbar.with-tabs > .search-box {
+    flex: 1 1 100%;
+    margin: 0 0 10px;
+  }
+
+  .network-tab {
+    min-height: 50px;
+  }
+}
+
+/* The controls row on top of a tab (filters, period, refresh…). */
+.tab-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+  font-size: 0.88rem;
 }
 
 /* ------------------------------------------------------------ home dashboard */
@@ -2792,15 +2810,6 @@ button.chip {
   gap: 4px;
 }
 
-.feed-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-  font-size: 0.88rem;
-}
-
 .feed-thumb {
   position: relative;
   flex: none;
@@ -2861,6 +2870,10 @@ button.chip {
 }
 
 @media (max-width: 560px) {
+  .feed-handle {
+    display: none;
+  }
+
   .feed-thumb {
     width: 72px;
     height: 72px;
@@ -2931,4 +2944,13 @@ button.chip {
 .account-pill.warning {
   background: color-mix(in srgb, #f59e0b 20%, transparent);
   color: #b45309;
+}
+
+.chips.tab-toolbar {
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.examples-start {
+  margin-top: 12px;
 }

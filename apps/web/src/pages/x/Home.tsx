@@ -1,7 +1,5 @@
-import { Link } from 'react-router'
-import { PersonalTabs } from '../../components/library/PersonalSpace'
-import { NetworkHero } from '../../components/NetworkHero'
-import { TrendingPreview } from './Trending'
+import { Examples } from '../../components/Examples'
+import { ForYouTab } from '../../components/library/PersonalSpace'
 
 const NETWORK_IDS = ['x']
 
@@ -12,23 +10,5 @@ const EXAMPLES = [
   { to: '/x/communities/1493446837214187523', label: 'Comunidad: Build in Public' },
 ]
 
-export const XHome = () => (
-  <div className="home home-wide">
-    <NetworkHero network="x" examples={EXAMPLES}>
-      Abre un perfil por su @nombre o pega un enlace de un post, perfil o comunidad. Sin sesión, X no deja buscar: de cada
-      perfil enseña sus 5 últimos posts, sus 5 más populares y sus destacados.
-    </NetworkHero>
-
-    <PersonalTabs networks={NETWORK_IDS} />
-
-    <section className="home-section">
-      <div className="section-head">
-        <h2>Tendencias de hoy</h2>
-        <Link to="/x/trending" className="text-button">
-          Ver todas →
-        </Link>
-      </div>
-      <TrendingPreview />
-    </section>
-  </div>
-)
+// The network's first tab: «Para ti» with what you follow in it.
+export const XHome = () => <ForYouTab networks={NETWORK_IDS} start={<Examples examples={EXAMPLES} />} />
