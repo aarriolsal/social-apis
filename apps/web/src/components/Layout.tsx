@@ -3,10 +3,10 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import type { AccountStatus } from '@social-apis/browser/api-types'
 import { ACCOUNTS_PATH, apiSend, invalidate, useApi } from '../lib/api'
 import { GLOBAL_SEARCH, networkSearch } from '../lib/globalSource'
-import { NETWORKS, networkOfPath } from '../networks'
+import { isNetworkTab, NETWORKS, networkOfPath } from '../networks'
 import { Icon, type IconName } from './Icons'
 import { NetworkMark } from './NetworkMark'
-import { useFollowsAnything } from '../lib/homeTabs'
+import { useFollowsAnything, useFollowsIn } from '../lib/homeTabs'
 import { HomeTabsBar } from './HomeTabs'
 import { NetworkTabs } from './NetworkLayout'
 import { SmartSearch } from './SmartSearch'
@@ -70,7 +70,10 @@ export const Layout = () => {
   const atHome = pathname === '/'
   const followsAnything = useFollowsAnything()
   const homeTabs = atHome && followsAnything
-  const showSearch = !atHome || homeTabs
+  // A network's tab pages do the same with what is followed in that network.
+  const followsHere = useFollowsIn(current?.id)
+  const networkHero = Boolean(current && !followsHere && isNetworkTab(current, pathname))
+  const showSearch = (!atHome || homeTabs) && !networkHero
   // Inside a network, it searches that network; elsewhere, all of them.
   const search = (current && networkSearch(current.id)) || GLOBAL_SEARCH
 
@@ -133,7 +136,7 @@ export const Layout = () => {
           <button type="button" className="icon-button menu-button" aria-label="Abrir menú" onClick={() => setMenuOpen(true)}>
             <Icon name="menu" size={20} />
           </button>
-          {current && <NetworkTabs network={current} />}
+          {current && !networkHero && <NetworkTabs network={current} />}
           {homeTabs && <HomeTabsBar />}
           {showSearch ? (
             <SmartSearch key={current?.id ?? 'all'} source={search} />

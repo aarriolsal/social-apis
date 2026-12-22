@@ -10,6 +10,7 @@ import { ACCOUNTS_PATH, useApi } from '../lib/api'
 import { GLOBAL_SEARCH } from '../lib/globalSource'
 import { HOME_NETWORKS, homeTabs, useFollowsAnything, type HomeTab } from '../lib/homeTabs'
 import { useTab } from '../lib/useTab'
+import { HomeLive, HomeTrends } from './HomeDiscover'
 import { NETWORKS, type Network } from '../networks'
 
 const ENABLED = NETWORKS.filter((network) => network.enabled)
@@ -45,8 +46,13 @@ const Networks = () => {
   )
 }
 
-const TabContent = ({ tab }: { tab: HomeTab }) =>
-  tab === 'networks' ? <Networks /> : tab === 'for-you' ? <ForYouTab networks={HOME_NETWORKS} /> : <ProfileTab networks={HOME_NETWORKS} />
+const TabContent = ({ tab }: { tab: HomeTab }) => {
+  if (tab === 'networks') return <Networks />
+  if (tab === 'for-you') return <ForYouTab networks={HOME_NETWORKS} />
+  if (tab === 'trends') return <HomeTrends />
+  if (tab === 'live') return <HomeLive />
+  return <ProfileTab networks={HOME_NETWORKS} />
+}
 
 export const HomePage = () => {
   const following = useFollowsAnything()

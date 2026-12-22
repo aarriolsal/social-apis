@@ -2156,6 +2156,16 @@ button.chip {
   text-align: left;
 }
 
+.dashboard-hero > .network-mark {
+  display: block;
+  margin: 0 auto 12px;
+}
+
+.chip .network-mark {
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
 .library-list {
   list-style: none;
   margin: 0;

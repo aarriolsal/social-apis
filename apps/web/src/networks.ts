@@ -111,3 +111,7 @@ export const networkTabs = (network: Network): NetworkLink[] => [
   ...network.links,
   { to: `${network.path}/perfil`, label: 'Perfil' },
 ]
+
+// Whether `pathname` is one of the network's tabs (not a profile, post or search inside it).
+export const isNetworkTab = (network: Network, pathname: string) =>
+  networkTabs(network).some((tab) => tab.to === pathname.replace(/\/$/, ''))
