@@ -3034,6 +3034,15 @@ button.chip {
   text-align: center;
 }
 
+.network-start-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 2.4rem;
+  letter-spacing: -0.03em;
+  margin: 0 0 4px;
+}
+
 .network-start .search-box {
   width: 100%;
   text-align: left;
