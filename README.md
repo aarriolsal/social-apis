@@ -104,7 +104,7 @@ Así, la cuenta de TikTok (para buscar) se conecta en «Cuentas» de la instanci
 
 1. Crea `packages/<red>` siguiendo los de Threads o Instagram: el cliente, sus mapeos, un `api-types.ts` con los tipos de las respuestas, un router Hono que se exporta desde `src/index.ts` y su catálogo en `src/endpoints.ts` (servido en `GET /api/<red>` para el explorador; los tipos están en `@social-apis/core`). Añade su `package.json` al `Dockerfile`.
 2. Móntalo en `apps/api/src/index.ts` con `app.route('/api/<red>', ...)` y añade su clase de error al `onError`.
-3. En la web, activa la red en `apps/web/src/networks.ts` con su `apiBase`, su adaptador de búsqueda (`search`) y su sección para la búsqueda global (`SearchSection`), y añade sus páginas en `apps/web/src/pages/<red>/` y sus rutas en `App.tsx`. La portada combina los componentes de `components/home/` (favoritos, recientes y explorador).
+3. En la web, activa la red en `apps/web/src/networks.ts` con su `apiBase`, su color y marca, una línea de lo que ofrece (`tagline`), sus secciones (`links`, que salen en el menú lateral y en su cabecera), su adaptador de búsqueda (`search`) y su sección para la búsqueda global (`SearchSection`). Añade sus páginas en `apps/web/src/pages/<red>/` y sus rutas en `App.tsx`, dentro de `<NetworkLayout id="<red>" />`. Con eso aparece sola en el inicio, en el buscador general y en el explorador de la API (`/explorer`), que lee su catálogo.
 
 ## Acceso y cuentas
 

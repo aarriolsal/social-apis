@@ -32,11 +32,22 @@ app.get('/api/health', (context) => context.json({ ok: true }));
 app.all('/api/*', (context) => context.json({ error: 'Not Found' }, 404));
 
 if (existsSync(webDist)) {
+  // Built files have a hash in their name: they never change, so they can be cached for good.
+  app.use('/assets/*', async (context, next) => {
+    await next();
+    if (context.res.ok) context.header('cache-control', 'public, max-age=31536000, immutable');
+  });
   // serveStatic resolves `root` from the working directory.
   app.use('/*', serveStatic({ root: relative(process.cwd(), webDist) || '.' }));
-  // Client-side routes (e.g. /threads/@zuck) all load the SPA.
-  const indexHtml = readFileSync(resolve(webDist, 'index.html'), 'utf8');
-  app.get('*', (context) => context.html(indexHtml));
+  // A missing build file is a 404, not the app: an old page asking for a replaced bundle.
+  app.get('/assets/*', (context) => context.text('Not Found', 404));
+  // Client-side routes (e.g. /threads/@zuck) all load the SPA. Read on each request and
+  // never cached, so a rebuild is picked up without restarting and points to the new bundle.
+  const indexPath = resolve(webDist, 'index.html');
+  app.get('*', (context) => {
+    context.header('cache-control', 'no-cache');
+    return context.html(readFileSync(indexPath, 'utf8'));
+  });
 }
 
 app.notFound((context) => context.json({ error: 'Not Found' }, 404));

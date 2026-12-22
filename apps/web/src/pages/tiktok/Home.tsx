@@ -1,7 +1,6 @@
 import { Link } from 'react-router'
 import type { TikTokProfile } from '@social-apis/tiktok/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
-import { ApiExplorer } from '../../components/home/ApiExplorer'
 import { FavoritesGrid } from '../../components/home/FavoritesGrid'
 import { RecentList } from '../../components/home/RecentList'
 import { Icon } from '../../components/Icons'
@@ -74,8 +73,7 @@ const ProfileCard = ({ item }: { item: LibraryItem }) => {
 
 export const TikTokHome = () => (
   <div className="home home-wide">
-    <section className="home-hero">
-      <h1>TikTok</h1>
+    <section className="home-hero compact">
       <p className="muted">
         Abre un perfil por su @nombre o pega el enlace de un vídeo. Sin sesión se ven perfiles con sus vídeos, cada vídeo con
         sus comentarios y relacionados, «Explorar» y los directos. Para buscar hace falta una cuenta conectada en «Cuentas».
@@ -124,7 +122,5 @@ export const TikTokHome = () => (
     </section>
 
     <RecentList network={NETWORK} />
-
-    <ApiExplorer apiBase="/api/tiktok" />
   </div>
 )

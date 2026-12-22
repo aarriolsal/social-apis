@@ -1,7 +1,6 @@
 import { Link } from 'react-router'
 import type { XCommunity, XCommunityPosts, XPost, XProfile, XUserPosts } from '@social-apis/x/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
-import { ApiExplorer } from '../../components/home/ApiExplorer'
 import { FavoritesGrid } from '../../components/home/FavoritesGrid'
 import { RecentList } from '../../components/home/RecentList'
 import { Icon } from '../../components/Icons'
@@ -126,8 +125,7 @@ const CommunityCard = ({ item }: { item: LibraryItem }) => {
 
 export const XHome = () => (
   <div className="home home-wide">
-    <section className="home-hero">
-      <h1>X / Twitter</h1>
+    <section className="home-hero compact">
       <p className="muted">
         Abre un perfil por su @nombre o pega un enlace de un post, perfil o comunidad. Sin sesión, X no deja buscar: de cada
         perfil enseña sus 5 últimos posts, sus 5 más populares y sus destacados.
@@ -166,7 +164,5 @@ export const XHome = () => (
     </section>
 
     <RecentList network={NETWORK} />
-
-    <ApiExplorer apiBase="/api/x" />
   </div>
 )

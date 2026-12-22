@@ -1,7 +1,6 @@
 import { Link } from 'react-router'
 import type { ThreadsPost, ThreadsProfile, ThreadsTag, ThreadsUserThreads } from '@social-apis/threads/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
-import { ApiExplorer } from '../../components/home/ApiExplorer'
 import { FavoritesGrid } from '../../components/home/FavoritesGrid'
 import { RecentList } from '../../components/home/RecentList'
 import { Icon } from '../../components/Icons'
@@ -130,8 +129,7 @@ const FavoriteCard = ({ item }: { item: LibraryItem }) =>
 
 export const ThreadsHome = () => (
   <div className="home home-wide">
-    <section className="home-hero">
-      <h1>Threads</h1>
+    <section className="home-hero compact">
       <p className="muted">
         Busca solo en Threads: perfiles, tags, posts o cualquier texto. Las sugerencias salen de Threads mientras escribes.
       </p>
@@ -159,7 +157,5 @@ export const ThreadsHome = () => (
     />
 
     <RecentList network={NETWORK} />
-
-    <ApiExplorer apiBase="/api/threads" />
   </div>
 )

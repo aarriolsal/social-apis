@@ -1,5 +1,8 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
+import { NetworkLayout } from './components/NetworkLayout'
+import { ExplorerPage } from './pages/Explorer'
+import { HomePage } from './pages/Home'
 import { InstagramHome } from './pages/instagram/Home'
 import { InstagramLocationPage } from './pages/instagram/Location'
 import { InstagramPopularPage } from './pages/instagram/Popular'
@@ -30,10 +33,11 @@ export const App = () => (
   <BrowserRouter>
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Navigate to="/threads" replace />} />
+        <Route index element={<HomePage />} />
+        <Route path="explorer" element={<ExplorerPage />} />
         <Route path="search" element={<GlobalSearchPage />} />
         <Route path="accounts" element={<AccountsPage />} />
-        <Route path="threads">
+        <Route path="threads" element={<NetworkLayout id="threads" />}>
           <Route index element={<ThreadsHome />} />
           <Route path="search" element={<ThreadsSearchPage />} />
           <Route path="tag/:tag" element={<ThreadsTagPage />} />
@@ -41,7 +45,7 @@ export const App = () => (
           {/* /threads/@username */}
           <Route path=":handle" element={<ThreadsProfilePage />} />
         </Route>
-        <Route path="instagram">
+        <Route path="instagram" element={<NetworkLayout id="instagram" />}>
           <Route index element={<InstagramHome />} />
           <Route path="p/:code" element={<InstagramPostPage />} />
           <Route path="popular/:keyword" element={<InstagramPopularPage />} />
@@ -49,7 +53,7 @@ export const App = () => (
           {/* /instagram/@username */}
           <Route path=":handle" element={<InstagramProfilePage />} />
         </Route>
-        <Route path="x">
+        <Route path="x" element={<NetworkLayout id="x" />}>
           <Route index element={<XHome />} />
           <Route path="search" element={<XSearchPage />} />
           <Route path="trending" element={<XTrendingPage />} />
@@ -58,7 +62,7 @@ export const App = () => (
           {/* /x/@username */}
           <Route path=":handle" element={<XProfilePage />} />
         </Route>
-        <Route path="tiktok">
+        <Route path="tiktok" element={<NetworkLayout id="tiktok" />}>
           <Route index element={<TikTokHome />} />
           <Route path="search" element={<TikTokSearchPage />} />
           <Route path="explore" element={<TikTokExplorePage />} />

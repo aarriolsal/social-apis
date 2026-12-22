@@ -1,7 +1,6 @@
 import { Link } from 'react-router'
 import type { InstagramLocation, InstagramMediaSummary, InstagramPopular, InstagramProfile } from '@social-apis/instagram/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
-import { ApiExplorer } from '../../components/home/ApiExplorer'
 import { FavoritesGrid } from '../../components/home/FavoritesGrid'
 import { RecentList } from '../../components/home/RecentList'
 import { Icon } from '../../components/Icons'
@@ -156,8 +155,7 @@ const PopularCard = ({ item }: { item: LibraryItem }) => {
 
 export const InstagramHome = () => (
   <div className="home home-wide">
-    <section className="home-hero">
-      <h1>Instagram</h1>
+    <section className="home-hero compact">
       <p className="muted">
         Busca perfiles por nombre, pega un enlace de un post o reel, o escribe un tema para ver sus reels más vistos. Los
         perfiles se buscan a través de Threads, así que solo salen cuentas que también tienen Threads.
@@ -188,7 +186,5 @@ export const InstagramHome = () => (
     />
 
     <RecentList network={NETWORK} />
-
-    <ApiExplorer apiBase="/api/instagram" />
   </div>
 )

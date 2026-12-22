@@ -118,3 +118,28 @@ export const useRecordVisit = (network: string, item: Omit<LibraryItem, 'at'> | 
     if (serialized) recordVisit(network, JSON.parse(serialized))
   }, [network, serialized])
 }
+
+export type NetworkLibraryItem = LibraryItem & { network: string }
+
+// Combined lists by "<collection>:<networks>", so the snapshot stays stable while nothing changes.
+const combined = new Map<string, { parts: LibraryItem[][]; items: NetworkLibraryItem[] }>()
+
+const readAll = (networks: string[], collection: Collection): NetworkLibraryItem[] => {
+  const key = `${collection}:${networks.join(',')}`
+  const parts = networks.map((network) => read(storageKey(network, collection)))
+  const cached = combined.get(key)
+  if (cached && cached.parts.every((part, index) => part === parts[index])) return cached.items
+  const items = networks
+    .flatMap((network, index) => parts[index].map((item) => ({ ...item, network })))
+    .sort((a, b) => b.at - a.at)
+  combined.set(key, { parts, items })
+  return items
+}
+
+// Favorites or history of every network in `networks`, newest first, each with its network.
+export const useAllLibrary = (networks: string[], collection: Collection) =>
+  useSyncExternalStore(
+    subscribe,
+    () => readAll(networks, collection),
+    () => [],
+  )
