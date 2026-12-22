@@ -8,18 +8,11 @@ import { SmartSearch } from '../components/SmartSearch'
 import { Tabs } from '../components/Tabs'
 import { ACCOUNTS_PATH, useApi } from '../lib/api'
 import { GLOBAL_SEARCH } from '../lib/globalSource'
-import { useTab, type Tab } from '../lib/useTab'
+import { HOME_NETWORKS, homeTabs, useFollowsAnything, type HomeTab } from '../lib/homeTabs'
+import { useTab } from '../lib/useTab'
 import { NETWORKS, type Network } from '../networks'
 
 const ENABLED = NETWORKS.filter((network) => network.enabled)
-const ALL = ENABLED.map((network) => network.id)
-
-type HomeTab = 'networks' | 'for-you' | 'profile'
-const TABS: Tab<HomeTab>[] = [
-  { id: 'networks', label: 'Redes' },
-  { id: 'for-you', label: 'Para ti' },
-  { id: 'profile', label: 'Perfil' },
-]
 
 const NetworkCard = ({ network, account }: { network: Network; account: AccountStatus | undefined }) => (
   <Link to={network.path} className="network-card" style={{ '--network': network.color } as CSSProperties}>
@@ -52,8 +45,22 @@ const Networks = () => {
   )
 }
 
+const TabContent = ({ tab }: { tab: HomeTab }) =>
+  tab === 'networks' ? <Networks /> : tab === 'for-you' ? <ForYouTab networks={HOME_NETWORKS} /> : <ProfileTab networks={HOME_NETWORKS} />
+
 export const HomePage = () => {
-  const [tab, setTab] = useTab(TABS)
+  const following = useFollowsAnything()
+  const tabs = homeTabs(following)
+  const [tab, setTab] = useTab(tabs)
+
+  // Following something: the tabs and the search box are in the top bar, like in a network,
+  // and «Para ti» comes first.
+  if (following)
+    return (
+      <div className="network-page">
+        <TabContent tab={tab} />
+      </div>
+    )
 
   return (
     <div className="dashboard wide">
@@ -67,8 +74,8 @@ export const HomePage = () => {
       </section>
 
       <section className="personal-space">
-        <Tabs tabs={TABS} current={tab} onSelect={setTab} />
-        {tab === 'networks' ? <Networks /> : tab === 'for-you' ? <ForYouTab networks={ALL} /> : <ProfileTab networks={ALL} />}
+        <Tabs tabs={tabs} current={tab} onSelect={setTab} />
+        <TabContent tab={tab} />
       </section>
     </div>
   )
