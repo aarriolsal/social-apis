@@ -2678,7 +2678,8 @@ button.chip {
 
 .home-columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, …): each column is exactly half, whatever its content (filters, long names). */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 28px;
   align-items: start;
 }
@@ -2687,7 +2688,7 @@ button.chip {
 
 @media (max-width: 1000px) {
   .home-columns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
