@@ -157,9 +157,32 @@ authRoutes.post('/password', async (context) => {
 });
 
 // Everything under /api needs a session, except the health check and the login itself.
+// Another instance of this app (the Docker one) may read TikTok through this one's
+// browser: it sends the token kept in DELEGATE_TOKEN_FILE (readable only by this user).
+// Only GET /api/tiktok/* accepts it.
+const delegateToken = (() => {
+  const file = process.env.DELEGATE_TOKEN_FILE;
+  if (!file) return null;
+  try {
+    const token = readFileSync(file, 'utf8').trim();
+    return token.length >= 32 ? Buffer.from(token) : null;
+  } catch {
+    console.error(`DELEGATE_TOKEN_FILE ${file} could not be read: delegation is off`);
+    return null;
+  }
+})();
+
+const isDelegate = (context: Context, path: string) => {
+  const given = context.req.header('x-delegate-token');
+  if (!delegateToken || !given || context.req.method !== 'GET' || !path.startsWith('/api/tiktok/')) return false;
+  const value = Buffer.from(given);
+  return value.length === delegateToken.length && timingSafeEqual(value, delegateToken);
+};
+
 export const requireAuth: MiddlewareHandler = async (context, next) => {
   const path = new URL(context.req.url).pathname;
   if (path === '/api/health' || path.startsWith('/api/auth/')) return next();
+  if (isDelegate(context, path)) return next();
   // Requests that change something must come from this app's own pages.
   const origin = context.req.header('origin');
   if (context.req.method !== 'GET' && origin && new URL(origin).host !== new URL(context.req.url).host) {

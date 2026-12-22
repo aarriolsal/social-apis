@@ -7,6 +7,7 @@ búsqueda con una cuenta conectada.
 |---|---|
 | `src/client.ts` | Cookie anónima de visitante (`ttwid`), lectura de los datos que la web incrusta en sus páginas, llamadas JSON, caché breve y errores |
 | `src/fetch.ts` | Perfil y vídeo (HTML), categorías y vídeos de «Explorar», directos |
+| `src/delegate.ts` | Con `TIKTOK_DELEGATE_URL`, lo que necesita navegador se pide a otra instancia de la app (la del host; ver el README raíz) |
 | `src/account.ts` | Lo que necesita las firmas de la web: vídeos de un perfil, comentarios, relacionados y búsqueda, leídos en un Chrome sin pantalla |
 | `src/map.ts` | Conversión al JSON limpio que devuelve la API |
 | `src/routes.ts` | Router Hono con los endpoints |

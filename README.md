@@ -52,6 +52,45 @@ contraseña de la app, las cuentas y sus sesiones; la app corre como el usuario 
 (si el volumen viene de una versión anterior, que era root:
 `docker run --rm -u root -v social-apis-data:/data --entrypoint chown social-apis -R bun:bun /data`).
 
+### TikTok a través del host
+
+TikTok responde con captchas al Chromium del contenedor, y no al Chrome del ordenador. Por eso lo
+que en TikTok necesita navegador (vídeos de perfiles, comentarios, relacionados y búsqueda) se
+puede pedir a otra instancia de la app que corre en el host:
+
+1. Instancia del host como servicio de usuario (`~/.config/systemd/user/social-apis.service`):
+
+   ```ini
+   [Service]
+   WorkingDirectory=%h/Documentos/Repositorios/social-apis
+   Environment=PORT=3001
+   Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+   Environment=DELEGATE_TOKEN_FILE=%h/.local/share/social-apis/delegate-token
+   ExecStart=%h/.local/bin/npx -y bun run start
+   Restart=on-failure
+
+   [Install]
+   WantedBy=default.target
+   ```
+
+   `systemctl --user enable --now social-apis`. Arranca al iniciar sesión en el escritorio.
+
+2. Un token largo y aleatorio en `~/.local/share/social-apis/delegate-token` (permisos `600`).
+   La instancia del host solo lo acepta para `GET /api/tiktok/*`.
+
+3. El contenedor con la URL del host y el token montado como fichero:
+
+   ```sh
+   docker run -d --name social-apis --restart unless-stopped -p 3010:3000 -v social-apis-data:/data \
+     --add-host=host.docker.internal:host-gateway \
+     -e TIKTOK_DELEGATE_URL=http://host.docker.internal:3001 \
+     -e TIKTOK_DELEGATE_TOKEN_FILE=/run/secrets/tiktok-delegate-token \
+     -v $HOME/.local/share/social-apis/delegate-token:/run/secrets/tiktok-delegate-token:ro \
+     social-apis
+   ```
+
+Así, la cuenta de TikTok (para buscar) se conecta en «Cuentas» de la instancia del host (3001).
+
 ## Redes
 
 | Red | Paquete | Rutas | Estado |

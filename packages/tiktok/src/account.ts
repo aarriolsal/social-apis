@@ -7,6 +7,7 @@
 
 import { AccountError, isConnected, markExpired, withAccount, withVisitor, type Page, type TaskOptions } from '@social-apis/browser'
 import { TikTokApiError } from './client'
+import { delegate, delegating } from './delegate'
 import { TIKTOK_URL } from './consts'
 import type { TikTokCommentList, TikTokItemList, TikTokSearchAnswer } from './types'
 
@@ -114,6 +115,11 @@ const pageHasMore = (list: TikTokItemList | undefined) => Boolean(list?.hasMore 
 // profile's tab stays open a few minutes, so the next page is one more scroll in it
 // instead of opening the profile again (which TikTok answers with captchas sooner).
 export const fetchUserVideos = async ({ username, page: wanted }: { username: string; page: number }): Promise<TikTokItemList> => {
+  if (delegating()) {
+    const data = await delegate<TikTokItemList>(`/users/${encodeURIComponent(username)}/videos?page=${wanted}`)
+    if (!data) throw new TikTokApiError(`TikTok did not load the videos of @${username}`)
+    return data
+  }
   const key = username.toLowerCase()
   const known = sessions.get(key)
   if (known && Date.now() - known.at < SESSION_MS && known.pages.length >= wanted) return known.pages[wanted - 1]
@@ -150,7 +156,17 @@ export const fetchUserVideos = async ({ username, page: wanted }: { username: st
 
 // One visit to the video page: the related videos load with it, the first comments when
 // its comment button is pressed.
-export const fetchVideoExtras = ({ id }: { id: string }) =>
+export const fetchVideoExtras = async ({ id }: { id: string }) => {
+  if (delegating()) {
+    // Both come from one visit there: the second is answered from its memory.
+    const comments = (await delegate<TikTokCommentList[]>(`/videos/${id}/comments`)) ?? []
+    const related = (await delegate<TikTokItemList[]>(`/videos/${id}/related`)) ?? []
+    return { comments, related }
+  }
+  return videoExtrasHere({ id })
+}
+
+const videoExtrasHere = ({ id }: { id: string }) =>
   remember('video', `extras:${id}`, () =>
     browse(async (page, account) => {
       await pace('video')
@@ -179,7 +195,14 @@ export const fetchVideoExtras = ({ id }: { id: string }) =>
   )
 
 // Needs the TikTok account: logged out, TikTok's search answers with an error page.
-export const searchWithAccount = ({ query, type, pages = 1 }: { query: string; type: SearchType; pages?: number }) =>
+export const searchWithAccount = async ({ query, type, pages = 1 }: { query: string; type: SearchType; pages?: number }) => {
+  if (delegating()) {
+    return (await delegate<TikTokSearchAnswer[]>(`/search?q=${encodeURIComponent(query)}&type=${type}&pages=${pages}`)) ?? []
+  }
+  return searchHere({ query, type, pages })
+}
+
+const searchHere = ({ query, type, pages = 1 }: { query: string; type: SearchType; pages?: number }) =>
   remember('search', `search:${type}:${pages}:${query}`, () =>
     withAccount('tiktok', async (page) => {
       await pace('search')
