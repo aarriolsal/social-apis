@@ -1,0 +1,244 @@
+// X's endpoints (mounted under /api/x): each one with its parameters, how it loads X's
+// data and how it maps it. Also the catalog of GET /api/x.
+
+import { defineApi, endpoint, param } from '@social-apis/core/server'
+import { searchWithAccount, SEARCH_TYPES } from './account-search'
+import {
+  BROADCAST_ID_PATTERN,
+  CURSOR_PATTERN,
+  fetchArticle,
+  fetchBroadcast,
+  fetchCommunity,
+  fetchCommunityMedia,
+  fetchCommunityPosts,
+  fetchNbaGames,
+  fetchNflGames,
+  fetchNflStandings,
+  fetchSpace,
+  fetchTrending,
+  fetchTrendingTopic,
+  fetchTweet,
+  fetchUser,
+  fetchUserHighlights,
+  fetchUserPosts,
+  ID_PATTERN,
+  POST_SORTS,
+  TRENDING_LANGUAGES,
+  TRENDING_PERIODS,
+  USERNAME_PATTERN,
+} from './fetch'
+import {
+  findTimeline,
+  mapArticle,
+  mapBroadcast,
+  mapCommunity,
+  mapCommunityMedia,
+  mapCommunityPosts,
+  mapNbaGames,
+  mapNflGames,
+  mapNflStandings,
+  mapSearch,
+  mapSearchUsers,
+  mapSpace,
+  mapTrending,
+  mapTrendingPlaces,
+  mapTweetPage,
+  mapUser,
+  mapUserHighlights,
+  mapUserPosts,
+} from './map'
+import { TRENDING_PLACES } from './places'
+import { searchUsers } from './search'
+
+const username = param.path('Nombre de usuario, sin @', 'NASA', { pattern: USERNAME_PATTERN })
+const postId = (example: string, description = 'ID de /status/<id>') => param.path(description, example, { pattern: ID_PATTERN })
+const communityId = param.path('ID de /i/communities/<id>', '1493446837214187523', { pattern: ID_PATTERN })
+
+// A community's posts only make sense if it exists (an unknown id gives an empty timeline).
+const ifCommunity = async <T>(id: string, load: () => Promise<T>) => ((await fetchCommunity({ id })) ? load() : null)
+
+export const xApi = defineApi({
+  id: 'x',
+  endpoints: [
+    // ---------------------------------------------------------------- profiles
+    endpoint({
+      path: '/users/:username',
+      group: 'Perfiles',
+      summary: 'Perfil: bio, web, seguidores, nº de posts, fecha de alta',
+      params: { username },
+      load: fetchUser,
+      map: mapUser,
+      notFound: 'User not found',
+    }),
+    endpoint({
+      path: '/users/:username/posts',
+      group: 'Perfiles',
+      summary: 'Los 5 últimos posts originales o los 5 con más likes, y el fijado',
+      params: { username, sort: param.oneOf(POST_SORTS, 'recent', 'recent (últimos) o top (más likes)') },
+      load: fetchUserPosts,
+      map: (data, { username, sort }) => mapUserPosts({ username, sort, data }),
+      notFound: 'User not found',
+    }),
+    endpoint({
+      path: '/users/:username/highlights',
+      group: 'Perfiles',
+      summary: 'Posts destacados del perfil, de 20 en 20 (la web pide login para esta pestaña, la API no)',
+      params: { username, cursor: param.optional('next_cursor de la página anterior', '', { pattern: CURSOR_PATTERN, max: 500 }) },
+      // An unknown user (or a bad cursor) has no timeline.
+      load: async ({ username, cursor }) => {
+        const data = await fetchUserHighlights({ username, cursor: cursor ?? undefined })
+        return data && findTimeline(data) ? data : null
+      },
+      map: (data, { username }) => mapUserHighlights({ username, data }),
+      notFound: 'User not found',
+    }),
+    endpoint({
+      path: '/search/users',
+      group: 'Perfiles',
+      summary: 'Perfiles cuyo @nombre es lo escrito (sin sesión X no tiene buscador)',
+      params: { q: param.query('@nombre o nombre', 'midudev') },
+      load: ({ q }) => searchUsers({ query: q }),
+      map: (users, { q }) => mapSearchUsers({ query: q, users }),
+    }),
+
+    // ---------------------------------------------------------------- search
+    endpoint({
+      path: '/search',
+      group: 'Búsqueda (con cuenta)',
+      summary: 'Buscar posts o personas en X. Necesita una cuenta de X conectada en «Cuentas»',
+      params: {
+        q: param.query('Texto, #hashtag, from:usuario… (la sintaxis de X)', 'inteligencia artificial'),
+        type: param.oneOf(SEARCH_TYPES, 'top', 'Qué buscar'),
+        pages: param.int(1, 4, 2, 'Páginas de resultados'),
+      },
+      load: ({ q, type, pages }) => searchWithAccount({ query: q, type, pages }),
+      map: (bodies, { q, type }) => mapSearch({ query: q, type, bodies }),
+    }),
+
+    // ---------------------------------------------------------------- posts
+    endpoint({
+      path: '/posts/:id',
+      group: 'Posts',
+      summary: 'Un post con métricas, multimedia, cita, a qué responde y algunas respuestas',
+      params: { id: postId('1585341984679469056') },
+      load: fetchTweet,
+      map: mapTweetPage,
+      notFound: 'Post not found',
+    }),
+    endpoint({
+      path: '/posts/:id/article',
+      group: 'Posts',
+      summary: 'El artículo que publica un post: título, portada y texto por bloques',
+      params: { id: postId('2133665154470683001', 'ID del post del artículo') },
+      load: fetchArticle,
+      map: mapArticle,
+      notFound: 'This post has no article',
+    }),
+
+    // ---------------------------------------------------------------- communities
+    endpoint({
+      path: '/communities/:id',
+      group: 'Comunidades',
+      summary: 'Comunidad: descripción, tema, miembros, creador y reglas',
+      params: { id: communityId },
+      load: fetchCommunity,
+      map: mapCommunity,
+      notFound: 'Community not found',
+    }),
+    endpoint({
+      path: '/communities/:id/posts',
+      group: 'Comunidades',
+      summary: 'Los 20 posts destacados (más gustados) de la comunidad',
+      params: { id: communityId },
+      load: ({ id }) => ifCommunity(id, () => fetchCommunityPosts({ id })),
+      map: (data, { id }) => mapCommunityPosts({ id, data }),
+      notFound: 'Community not found',
+    }),
+    endpoint({
+      path: '/communities/:id/media',
+      group: 'Comunidades',
+      summary: 'Los últimos posts con fotos o vídeos de la comunidad (hasta 30; sin sesión X no da más)',
+      params: { id: communityId },
+      load: ({ id }) => ifCommunity(id, () => fetchCommunityMedia({ id })),
+      map: (data, { id }) => mapCommunityMedia({ id, data }),
+      notFound: 'Community not found',
+    }),
+
+    // ---------------------------------------------------------------- trends
+    endpoint({
+      path: '/trending',
+      group: 'Tendencias',
+      summary: 'Unos 25 posts en tendencia del último día, semana o mes, para un idioma (y su región), un país o un tema',
+      params: {
+        period: param.oneOf(TRENDING_PERIODS, 'day', 'Periodo'),
+        lang: param.oneOf(TRENDING_LANGUAGES, 'es', 'Idioma (elige también la región)'),
+        place: param.optional('País (código de /trending/places): sus tendencias', 'ES', { pattern: /^[A-Za-z]{2}$/ }),
+        topic: param.optional('Tema: posts en tendencia sobre esa palabra o #tag', '', { max: 100 }),
+      },
+      check: ({ place, topic }) => {
+        if (place && !TRENDING_PLACES.some((item) => item.code === place.toUpperCase())) return 'Invalid place: see /trending/places'
+        return place && topic ? 'Use place or topic, not both' : null
+      },
+      load: ({ period, lang, place, topic }) =>
+        topic
+          ? fetchTrendingTopic({ period, language: lang, topic })
+          : fetchTrending({ period, language: lang, place: place?.toUpperCase() }),
+      map: (data, { period, lang, place, topic }) =>
+        mapTrending({ period, language: lang, place: place?.toUpperCase() ?? null, topic, data }),
+      notFound: 'Nothing trending',
+    }),
+    endpoint({
+      path: '/trending/places',
+      group: 'Tendencias',
+      summary: 'Los 68 países con tendencias propias, con su código para ?place=',
+      params: { lang: param.oneOf(TRENDING_LANGUAGES, 'es', 'Idioma de los nombres') },
+      load: async ({ lang }) => mapTrendingPlaces(lang),
+    }),
+
+    // ---------------------------------------------------------------- lives and Spaces
+    endpoint({
+      path: '/broadcasts/:id',
+      group: 'Directos y Spaces',
+      summary: 'Un directo de vídeo (en emisión o grabado): título, estado, espectadores y enlace HLS para verlo',
+      params: { id: param.path('ID de /i/broadcasts/<id>', '1jMJgkXmPojJL', { pattern: BROADCAST_ID_PATTERN }) },
+      load: fetchBroadcast,
+      map: mapBroadcast,
+      notFound: 'Broadcast not found',
+    }),
+    endpoint({
+      path: '/spaces/:id',
+      group: 'Directos y Spaces',
+      summary: 'Un Space (audio en directo): título, estado, anfitrión, fotos de ponentes y oyentes (sin el audio)',
+      params: { id: param.path('ID de /i/spaces/<id>', '1MnxnMDeQLeJO', { pattern: BROADCAST_ID_PATTERN }) },
+      load: fetchSpace,
+      map: mapSpace,
+      notFound: 'Space not found',
+    }),
+
+    // ---------------------------------------------------------------- sports
+    endpoint({
+      path: '/sports/nba/games',
+      group: 'Deportes',
+      summary: 'Partidos de la NBA de ayer a dentro de 3 días, con marcador',
+      load: fetchNbaGames,
+      map: mapNbaGames,
+      notFound: 'No games',
+    }),
+    endpoint({
+      path: '/sports/nfl/games',
+      group: 'Deportes',
+      summary: 'Partidos de la NFL de los últimos 4 días a los próximos 7, con marcador',
+      load: fetchNflGames,
+      map: mapNflGames,
+      notFound: 'No games',
+    }),
+    endpoint({
+      path: '/sports/nfl/standings',
+      group: 'Deportes',
+      summary: 'Clasificación de la NFL por división',
+      load: fetchNflStandings,
+      map: mapNflStandings,
+      notFound: 'No standings',
+    }),
+  ],
+})

@@ -55,7 +55,14 @@ export type TikTokUserDetail = {
       isOrganization?: number
       commerceUserInfo?: { category?: string }
     }
-    stats?: { followerCount?: number; followingCount?: number; heartCount?: number; heart?: number; videoCount?: number; friendCount?: number }
+    stats?: {
+      followerCount?: number
+      followingCount?: number
+      heartCount?: number
+      heart?: number
+      videoCount?: number
+      friendCount?: number
+    }
   }
 }
 
@@ -64,7 +71,13 @@ export type TikTokVideoDetail = {
   itemInfo?: { itemStruct?: TikTokItem }
 }
 
-export type TikTokItemList = { itemList?: TikTokItem[]; item_list?: TikTokItem[]; hasMore?: boolean; has_more?: boolean | number; cursor?: string | number }
+export type TikTokItemList = {
+  itemList?: TikTokItem[]
+  item_list?: TikTokItem[]
+  hasMore?: boolean
+  has_more?: boolean | number
+  cursor?: string | number
+}
 
 export type TikTokCategory = { name?: string; text?: string; type?: number }
 

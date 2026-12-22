@@ -17,20 +17,24 @@ bun run dev                     # API en :3001 + web en :5173 (Vite reenvía /ap
 bun run typecheck               # tsc de todos los paquetes
 bun test                        # tests de los paquetes (sin red)
 (cd apps/web && bun run lint)   # oxlint
+bun run format                  # Prettier (sin ;, comillas simples, 140 columnas)
 bun run build                   # web en apps/web/dist
 bun run start                   # API que sirve también la web compilada (PORT, por defecto 3001)
 ```
 
 Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado: typecheck, tests,
-lint y build limpios, y probarlo en el navegador si toca la web.
+lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
 
 ## Cómo está hecho
 
-- **Paquete de una red** (`packages/<red>/src`): `fetch.ts`/`client.ts` (peticiones), `types.ts`
-  (respuesta cruda), `map.ts` (forma de la API), `api-types.ts` (tipos para la web,
-  `ReturnType` de los mapeos), `routes.ts` (Hono; toda ruta acepta `?raw=1`), `endpoints.ts`
-  (catálogo de `GET /api/<red>`, lo lee el explorador). Su error propio se traduce a HTTP en
-  `apps/api/src/index.ts` (`onError`).
+- **Paquete de una red** (`packages/<red>/src`), igual en todas: `client.ts` (su `NetworkError`,
+  token/sesión con `renewable`, caché con `createCache`), `fetch.ts` (datos crudos o `null`),
+  `types.ts`, `map.ts`, `api-types.ts` (tipos para la web, `ReturnType` de los mapeos) y
+  `api.ts` (sus endpoints con `defineApi`/`endpoint`/`param` de `@social-apis/core/server`: de
+  ahí salen las rutas, la validación, `?raw=1` y el catálogo). No escribas rutas Hono a mano ni
+  traduzcas errores por red: `apps/api` monta `NETWORK_APIS` y traduce `NetworkError` igual
+  para todas. Rutas con los mismos nombres en todas las redes (`/users/:username`, `/posts/:id`,
+  `/search?q=`…).
 - **Web**: cada red vive en `apps/web/src/networks/<red>/` y exporta su `NetworkDefinition`
   desde `index.tsx` (contrato en `networks/types.ts`); `networks/index.ts` las registra. Menú,
   rutas, inicio, buscadores, búsqueda general, «Para ti», tendencias, directos y cuentas se

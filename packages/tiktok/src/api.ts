@@ -1,0 +1,143 @@
+// TikTok's endpoints (mounted under /api/tiktok): each one with its parameters, how it
+// loads TikTok's data and how it maps it. Also the catalog of GET /api/tiktok.
+
+import { defineApi, endpoint, param } from '@social-apis/core/server'
+import { fetchUserVideos, fetchVideoExtras, MAX_VIDEO_PAGE, searchWithAccount, SEARCH_TYPES } from './account'
+import {
+  fetchCategories,
+  fetchExplore,
+  fetchLive,
+  fetchUser,
+  fetchVideo,
+  fetchVideoMedia,
+  USERNAME_PATTERN,
+  VIDEO_ID_PATTERN,
+} from './fetch'
+import { mapCategories, mapComments, mapExplore, mapLive, mapRelated, mapSearch, mapUser, mapUserVideos, mapVideoPage } from './map'
+
+const username = param.path('Nombre de usuario, sin @', 'nasa', { pattern: USERNAME_PATTERN })
+const videoId = param.path('ID de /video/<id>', '7716174815970856210', { pattern: VIDEO_ID_PATTERN })
+
+// Checked first, so an unknown user or video does not start a Chrome.
+const ifUser = async <T>(name: string, load: () => Promise<T>) => ((await fetchUser({ username: name })) ? load() : null)
+const ifVideo = async <T>(id: string, load: () => Promise<T>) => ((await fetchVideo({ id })) ? load() : null)
+
+// Headers of TikTok's video file passed on to the player.
+const MEDIA_HEADERS = ['content-type', 'content-length', 'content-range', 'accept-ranges', 'last-modified']
+
+export const tiktokApi = defineApi({
+  id: 'tiktok',
+  endpoints: [
+    // ---------------------------------------------------------------- profiles
+    endpoint({
+      path: '/users/:username',
+      group: 'Perfiles',
+      summary: 'Perfil: bio, enlace, seguidores, likes, nº de vídeos y si está en directo',
+      params: { username },
+      load: fetchUser,
+      map: mapUser,
+      notFound: 'User not found',
+    }),
+    endpoint({
+      path: '/users/:username/videos',
+      group: 'Perfiles',
+      summary:
+        'Vídeos del perfil, unos 25 por página (la 1ª tarda unos segundos: se leen con un Chrome sin pantalla; las siguientes siguen bajando en la misma pestaña)',
+      params: { username, page: param.int(1, MAX_VIDEO_PAGE, 1, 'Página') },
+      load: ({ username, page }) => ifUser(username, () => fetchUserVideos({ username, page })),
+      map: (data, { username, page }) => mapUserVideos({ username, page, data }),
+      notFound: 'User not found',
+    }),
+
+    // ---------------------------------------------------------------- videos
+    endpoint({
+      path: '/videos/:id',
+      group: 'Vídeos',
+      summary: 'Un vídeo: descripción, autor, estadísticas, música, hashtags y subtítulos',
+      params: { id: videoId },
+      load: fetchVideo,
+      map: mapVideoPage,
+      notFound: 'Video not found',
+    }),
+    endpoint({
+      path: '/videos/:id/media',
+      group: 'Vídeos',
+      summary: 'El fichero MP4 del vídeo (admite Range). TikTok solo lo sirve con sus cookies: pasa por este servidor',
+      params: { id: videoId },
+      handle: async ({ id }, context) => {
+        const response = await fetchVideoMedia({ id, range: context.req.header('range') ?? null })
+        if (!response) return context.json({ error: 'Video not found' }, 404)
+        if (!response.ok) {
+          await response.body?.cancel()
+          return context.json({ error: 'TikTok refused the video file', message: `HTTP ${response.status}` }, 502)
+        }
+        const headers = new Headers({ 'cache-control': 'private, max-age=600' })
+        for (const name of MEDIA_HEADERS) {
+          const value = response.headers.get(name)
+          if (value) headers.set(name, value)
+        }
+        return new Response(response.body, { status: response.status, headers })
+      },
+    }),
+    endpoint({
+      path: '/videos/:id/comments',
+      group: 'Vídeos',
+      summary: 'Primeros comentarios del vídeo (Chrome sin pantalla)',
+      params: { id: videoId },
+      load: ({ id }) => ifVideo(id, async () => (await fetchVideoExtras({ id })).comments),
+      map: (pages, { id }) => mapComments({ id, pages }),
+      notFound: 'Video not found',
+    }),
+    endpoint({
+      path: '/videos/:id/related',
+      group: 'Vídeos',
+      summary: 'Vídeos relacionados (Chrome sin pantalla)',
+      params: { id: videoId },
+      load: ({ id }) => ifVideo(id, async () => (await fetchVideoExtras({ id })).related),
+      map: (pages, { id }) => mapRelated({ id, pages }),
+      notFound: 'Video not found',
+    }),
+
+    // ---------------------------------------------------------------- explore and lives
+    endpoint({
+      path: '/explore/categories',
+      group: 'Explorar',
+      summary: 'Categorías de «Explorar»',
+      load: fetchCategories,
+      map: mapCategories,
+      notFound: 'No categories',
+    }),
+    endpoint({
+      path: '/explore',
+      group: 'Explorar',
+      summary: 'Vídeos populares de una categoría (cada llamada trae otros)',
+      params: { category: param.int(100, 999, 120, 'ID de la categoría (120 = todas)') },
+      load: fetchExplore,
+      map: (data, { category }) => mapExplore({ category, data }),
+      notFound: 'Unknown category',
+    }),
+    endpoint({
+      path: '/live',
+      group: 'Directos',
+      summary: 'Directos en emisión ahora',
+      load: fetchLive,
+      map: mapLive,
+      notFound: 'No lives',
+    }),
+
+    // ---------------------------------------------------------------- search
+    endpoint({
+      path: '/search',
+      group: 'Búsqueda (con cuenta)',
+      summary: 'Buscar vídeos o personas. Necesita una cuenta de TikTok conectada en «Cuentas»',
+      params: {
+        q: param.query('Texto o #hashtag', 'recetas', { max: 100 }),
+        type: param.oneOf(SEARCH_TYPES, 'top', 'Qué buscar'),
+        pages: param.int(1, 3, 1, 'Páginas a cargar'),
+      },
+      load: ({ q, type, pages }) => searchWithAccount({ query: q, type, pages }),
+      map: (captured, { q, type }) => mapSearch({ query: q, type, pages: captured }),
+      notFound: 'No results',
+    }),
+  ],
+})

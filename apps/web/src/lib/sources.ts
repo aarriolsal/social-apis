@@ -69,6 +69,7 @@ export const isLoading = (state: SourceState<unknown>) => state.status === 'load
 // have no common order).
 export const interleave = <T>(lists: T[][]) => {
   const out: T[] = []
-  for (let index = 0; lists.some((list) => index < list.length); index++) for (const list of lists) if (index < list.length) out.push(list[index])
+  for (let index = 0; lists.some((list) => index < list.length); index++)
+    for (const list of lists) if (index < list.length) out.push(list[index])
   return out
 }

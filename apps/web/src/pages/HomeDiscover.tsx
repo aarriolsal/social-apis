@@ -15,7 +15,9 @@ export const HomeTrends = () => {
   const states = useSources(withTrends.map((network) => network.trends as Source<FeedEntry[]>))
   const [only, setOnly] = useState<string | null>(null)
 
-  const shown = withTrends.map((network, index) => ({ network, state: states[index] })).filter(({ network }) => !only || network.id === only)
+  const shown = withTrends
+    .map((network, index) => ({ network, state: states[index] }))
+    .filter(({ network }) => !only || network.id === only)
   const entries = interleave(shown.map(({ state }) => (state.status === 'success' ? state.data : [])))
   const loading = shown.filter(({ state }) => isLoading(state))
   const failed = shown.filter(({ state }) => state.status === 'error')

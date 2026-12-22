@@ -2,17 +2,22 @@
 // the web's public bearer plus a guest token from /1.1/guest/activate.json.
 // No cookies, login or x-client-transaction-id are needed for these queries.
 
-import { GUEST_TOKEN_TTL_MS, REQUEST_TIMEOUT_MS, RESPONSE_CACHE_SIZE, RESPONSE_TTL_MS, USER_AGENT, WEB_BEARER, X_API_URL, X_BASE_URL } from './consts'
+import { createCache, NetworkError, renewable, type NetworkErrorCode } from '@social-apis/core/server'
+import {
+  GUEST_TOKEN_TTL_MS,
+  REQUEST_TIMEOUT_MS,
+  RESPONSE_CACHE_SIZE,
+  RESPONSE_TTL_MS,
+  USER_AGENT,
+  WEB_BEARER,
+  X_API_URL,
+  X_BASE_URL,
+} from './consts'
 
-// rate_limited: X limits each guest token (and IP) per 15 minutes; it passes after a while.
-export type XErrorCode = 'rate_limited' | 'upstream'
-
-export class XApiError extends Error {
-  code: XErrorCode
-  constructor(message: string, code: XErrorCode = 'upstream') {
-    super(message)
-    this.name = 'XApiError'
-    this.code = code
+// X's errors. rate_limited: X limits each guest token (and IP) per 15 minutes; it passes.
+export class XApiError extends NetworkError {
+  constructor(message: string, code: NetworkErrorCode = 'upstream') {
+    super('X', message, code)
   }
 }
 
@@ -27,8 +32,6 @@ const baseHeaders = (language = 'es') => ({
   'x-twitter-client-language': language,
 })
 
-let guest: { token: Promise<string>; at: number } | null = null
-
 const activateGuest = async () => {
   const response = await fetch(`${X_API_URL}/1.1/guest/activate.json`, {
     method: 'POST',
@@ -41,19 +44,10 @@ const activateGuest = async () => {
   return body.guest_token
 }
 
-const guestToken = (renew: boolean) => {
-  if (renew || !guest || Date.now() - guest.at > GUEST_TOKEN_TTL_MS) {
-    const token = activateGuest()
-    const entry = { token, at: Date.now() }
-    guest = entry
-    token.catch(() => {
-      if (guest === entry) guest = null
-    })
-  }
-  return guest!.token
-}
+const guestToken = renewable(activateGuest, GUEST_TOKEN_TTL_MS)
 
-const cache = new Map<string, { at: number; data: Promise<unknown> }>()
+// Successful answers, for RESPONSE_TTL_MS.
+const cache = createCache({ ttlMs: RESPONSE_TTL_MS, size: RESPONSE_CACHE_SIZE })
 
 const request = async <T>(url: string, renew: boolean, language?: string): Promise<T> => {
   const token = await guestToken(renew)
@@ -83,26 +77,18 @@ const request = async <T>(url: string, renew: boolean, language?: string): Promi
 // One GraphQL query (persisted: X knows its text by `id`). Successful answers are
 // cached for RESPONSE_TTL_MS. `language` is the one X answers for (some answers, like
 // trends, depend on it).
-export const graphql = <T>(query: GraphqlQuery, variables: Record<string, unknown>, { language }: { language?: string } = {}): Promise<T> => {
+export const graphql = <T>(
+  query: GraphqlQuery,
+  variables: Record<string, unknown>,
+  { language }: { language?: string } = {},
+): Promise<T> => {
   const url = `${X_API_URL}/graphql/${query.id}/${query.name}?${new URLSearchParams({ variables: JSON.stringify(variables) })}`
-  const key = `${language ?? 'es'} ${url}`
-  const cached = cache.get(key)
-  if (cached && Date.now() - cached.at < RESPONSE_TTL_MS) return cached.data as Promise<T>
-
-  const data = request<T>(url, false, language)
-  cache.set(key, { at: Date.now(), data })
-  data.catch(() => cache.delete(key))
-  while (cache.size > RESPONSE_CACHE_SIZE) cache.delete(cache.keys().next().value!)
-  return data
+  return cache.get(`${language ?? 'es'} ${url}`, () => request<T>(url, false, language))
 }
 
 // The web's older REST API (api.x.com/1.1), with the same guest token: X's live videos
 // (broadcasts) are only there. Answers are cached like the GraphQL ones.
 export const rest = <T>(path: string): Promise<T> => {
-  const key = `rest ${path}`
-  const cached = cache.get(key)
-  if (cached && Date.now() - cached.at < RESPONSE_TTL_MS) return cached.data as Promise<T>
-
   const load = async (renew: boolean): Promise<T> => {
     const token = await guestToken(renew)
     const response = await fetch(`${X_API_URL}${path}`, {
@@ -114,9 +100,5 @@ export const rest = <T>(path: string): Promise<T> => {
     if (!response.ok) throw new XApiError(`${path.split('?')[0]}: HTTP ${response.status}`)
     return (await response.json()) as T
   }
-  const data = load(false)
-  cache.set(key, { at: Date.now(), data })
-  data.catch(() => cache.delete(key))
-  while (cache.size > RESPONSE_CACHE_SIZE) cache.delete(cache.keys().next().value!)
-  return data
+  return cache.get(`rest ${path}`, () => load(false))
 }

@@ -9,7 +9,6 @@ export const TIKTOK_LINKS: TextLinks = {
   tag: (tag) => `/tiktok/search?q=${encodeURIComponent(`#${tag}`)}`,
 }
 
-
 // The error has its own message (AccountGate): an account is needed, or a captcha.
 export const needsAccount = (state: ApiState<unknown>) =>
   state.status === 'error' && ['account_required', 'session_expired', 'captcha'].includes(state.error.code ?? '')

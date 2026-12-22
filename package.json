@@ -12,6 +12,11 @@
     "build": "bun run --filter '@social-apis/web' build",
     "start": "bun run --filter '@social-apis/api' start",
     "typecheck": "bun run --filter '*' typecheck",
-    "test": "bun run --filter '*' test"
+    "test": "bun run --filter '*' test",
+    "format": "prettier --write 'apps/*/src/**/*.{ts,tsx}' 'packages/*/src/**/*.ts' '*.json' 'apps/*/*.json' 'packages/*/*.json'",
+    "format:check": "prettier --check 'apps/*/src/**/*.{ts,tsx}' 'packages/*/src/**/*.ts'"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.0"
   }
 }

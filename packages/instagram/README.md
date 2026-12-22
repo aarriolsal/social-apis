@@ -5,12 +5,11 @@ Cliente de la web pública de Instagram (sin sesión) y sus rutas Hono, montadas
 
 | Archivo | Contenido |
 |---|---|
-| `src/page.ts` | Descarga de páginas, extracción de los datos incrustados y caché |
+| `src/client.ts` | Descarga de páginas, extracción de los datos incrustados, caché y errores |
 | `src/fetch.ts` | Perfil, post, página popular, cuentas similares, reels relacionados y ubicaciones |
 | `src/graphql.ts` | Consultas a `/api/graphql` (paginación y respaldo cuando una página llega sin datos) |
 | `src/map.ts` | Conversión al JSON limpio que devuelve la API |
-| `src/routes.ts` | Router Hono con los endpoints |
-| `src/endpoints.ts` | Catálogo de endpoints para el explorador de la web (`GET /api/instagram`) |
+| `src/api.ts` | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/instagram` |
 | `src/types.ts` | Tipos de los datos de Instagram |
 | `src/api-types.ts` | Tipos del JSON que devuelven los endpoints |
 

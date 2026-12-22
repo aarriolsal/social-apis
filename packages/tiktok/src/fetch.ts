@@ -39,7 +39,12 @@ export const fetchVideoMedia = async ({ id, range }: { id: string; range: string
 export const fetchCategories = () => getJson<{ categoryList?: TikTokCategory[] }>(TIKTOK_URL, '/api/explore/category_list/', {})
 
 export const fetchExplore = ({ category }: { category: number }) =>
-  getJson<TikTokItemList & { statusCode?: number }>(TIKTOK_URL, '/api/explore/item_list/', { categoryType: category, count: 16 }, { fresh: true })
+  getJson<TikTokItemList & { statusCode?: number }>(
+    TIKTOK_URL,
+    '/api/explore/item_list/',
+    { categoryType: category, count: 16 },
+    { fresh: true },
+  )
 
 // Lives in progress, as TikTok suggests them to a visitor.
 export const fetchLive = () =>

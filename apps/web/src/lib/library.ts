@@ -75,12 +75,18 @@ export const recordVisit = (network: string, item: Omit<LibraryItem, 'at'>) => {
 
 export const removeVisit = (network: string, item: LibraryItem) => {
   const key = storageKey(network, 'history')
-  write(key, read(key).filter((existing) => !sameItem(existing, item)))
+  write(
+    key,
+    read(key).filter((existing) => !sameItem(existing, item)),
+  )
 }
 
 export const removeFollow = (network: string, item: LibraryItem) => {
   const key = storageKey(network, 'favorites')
-  write(key, read(key).filter((existing) => !sameItem(existing, item)))
+  write(
+    key,
+    read(key).filter((existing) => !sameItem(existing, item)),
+  )
 }
 
 export const clearHistory = (networks: string[]) => {
@@ -90,10 +96,7 @@ export const clearHistory = (networks: string[]) => {
 export const useFollowing = (network: string) => {
   const items = useCollection(network, 'favorites')
 
-  const isFollowing = useCallback(
-    (item: Pick<LibraryItem, 'kind' | 'key'>) => items.some((existing) => sameItem(existing, item)),
-    [items],
-  )
+  const isFollowing = useCallback((item: Pick<LibraryItem, 'kind' | 'key'>) => items.some((existing) => sameItem(existing, item)), [items])
 
   const toggle = useCallback(
     (item: Omit<LibraryItem, 'at'>) => {
@@ -131,9 +134,7 @@ const readAll = (networks: string[], collection: Collection): NetworkLibraryItem
   const parts = networks.map((network) => read(storageKey(network, collection)))
   const cached = combined.get(key)
   if (cached && cached.parts.every((part, index) => part === parts[index])) return cached.items
-  const items = networks
-    .flatMap((network, index) => parts[index].map((item) => ({ ...item, network })))
-    .sort((a, b) => b.at - a.at)
+  const items = networks.flatMap((network, index) => parts[index].map((item) => ({ ...item, network }))).sort((a, b) => b.at - a.at)
   combined.set(key, { parts, items })
   return items
 }

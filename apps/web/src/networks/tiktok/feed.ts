@@ -8,7 +8,15 @@ import type { FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
 const media = (video: TikTokVideo): GalleryItem[] =>
   video.kind === 'photos'
     ? video.images.map((url) => ({ type: 'image', url, thumbnail_url: null, width: null, height: null }))
-    : [{ type: 'video', url: tiktokApi.media(video.id), thumbnail_url: video.cover_url, width: video.width ?? 9, height: video.height ?? 16 }]
+    : [
+        {
+          type: 'video',
+          url: tiktokApi.media(video.id),
+          thumbnail_url: video.cover_url,
+          width: video.width ?? 9,
+          height: video.height ?? 16,
+        },
+      ]
 
 // A TikTok video in a timeline. `fallback`: who to show when TikTok leaves out the author.
 export const tiktokEntry = (video: TikTokVideo, fallback?: { key: string; image?: string | null }): FeedEntry => ({
@@ -30,20 +38,18 @@ export const tiktokEntry = (video: TikTokVideo, fallback?: { key: string; image?
   views: video.stats.plays,
   // Read with Chrome, like the videos: it takes a few seconds.
   loadComments: async (signal) =>
-    (await apiGet<TikTokComments>(tiktokApi.comments(video.id), signal)).comments.map(
-      (comment): FeedComment => ({
-        id: comment.id,
-        author: {
-          name: comment.author?.name ?? 'TikTok',
-          handle: comment.author?.username ?? null,
-          avatar: comment.author?.avatar_url ?? null,
-          verified: false,
-        },
-        text: comment.text,
-        created_at: comment.created_at,
-        likes: comment.likes,
-      }),
-    ),
+    (await apiGet<TikTokComments>(tiktokApi.comments(video.id), signal)).comments.map((comment): FeedComment => ({
+      id: comment.id,
+      author: {
+        name: comment.author?.name ?? 'TikTok',
+        handle: comment.author?.username ?? null,
+        avatar: comment.author?.avatar_url ?? null,
+        verified: false,
+      },
+      text: comment.text,
+      created_at: comment.created_at,
+      likes: comment.likes,
+    })),
 })
 
 // A profile's latest videos (its first page: TikTok reads it with Chrome and paces it).

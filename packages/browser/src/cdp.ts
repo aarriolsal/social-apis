@@ -1,6 +1,13 @@
 // Minimal Chrome DevTools Protocol client over the browser's WebSocket.
 
-type Message = { id?: number; method?: string; params?: Record<string, unknown>; sessionId?: string; result?: unknown; error?: { message: string } }
+type Message = {
+  id?: number
+  method?: string
+  params?: Record<string, unknown>
+  sessionId?: string
+  result?: unknown
+  error?: { message: string }
+}
 type Listener = (method: string, params: Record<string, unknown>, sessionId?: string) => void
 
 export class Cdp {
@@ -163,10 +170,7 @@ export class Page {
     const started = Date.now()
     try {
       await action()
-      while (
-        Date.now() - started < timeoutMs &&
-        (pending.size > 0 || Date.now() - lastActivity < settleMs || bodies.length < expect)
-      ) {
+      while (Date.now() - started < timeoutMs && (pending.size > 0 || Date.now() - lastActivity < settleMs || bodies.length < expect)) {
         await Bun.sleep(200)
       }
       await Promise.all(pending)

@@ -58,7 +58,10 @@ export const useFeed = (items: NetworkLibraryItem[], loaderOf: (network: string)
         .then((entries) => setStates((current) => ({ ...current, [key]: { status: 'done', entries } })))
         .catch((error: unknown) => {
           if (controller.signal.aborted) return
-          setStates((current) => ({ ...current, [key]: { status: 'error', message: error instanceof Error ? error.message : String(error) } }))
+          setStates((current) => ({
+            ...current,
+            [key]: { status: 'error', message: error instanceof Error ? error.message : String(error) },
+          }))
         })
     }
     return () => controller.abort()

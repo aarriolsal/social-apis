@@ -13,4 +13,3 @@ export const X_LINKS: TextLinks = {
 
 const monthYear = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' })
 export const formatJoined = (iso: string) => monthYear.format(new Date(iso))
-

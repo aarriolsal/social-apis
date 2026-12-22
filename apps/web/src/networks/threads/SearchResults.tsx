@@ -55,12 +55,7 @@ export const SearchResults = ({ threads, empty }: { threads: Result[]; empty: st
         <div className="results-bar">
           <div className="segmented" role="group" aria-label="Filtrar">
             {FILTERS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                aria-pressed={option.id === filter}
-                onClick={() => set('filtro', option.id, 'all')}
-              >
+              <button key={option.id} type="button" aria-pressed={option.id === filter} onClick={() => set('filtro', option.id, 'all')}>
                 {option.label} <span className="muted">{threads.filter(option.test).length}</span>
               </button>
             ))}

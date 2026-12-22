@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { xCatalog } from './endpoints'
+import { xApi } from './api'
 import { mapSearch, mapTweet, mapTweetPage, mapUserHighlights, mapUserPosts, timelineTweets } from './map'
-import { xRoutes } from './routes'
 import { usernameCandidates } from './search'
 import type { XTweetResult } from './types'
 
@@ -18,13 +17,25 @@ const tweet = (id: string, extra: Partial<XTweetResult> = {}): XTweetResult => (
 
 const item = (result: XTweetResult) => ({ itemContent: { tweet_results: { result } } })
 
-describe('xCatalog', () => {
-  test('describes every route, and only those', () => {
-    const routes = xRoutes.routes
-      .filter((route) => route.path !== '/')
-      .map((route) => `${route.method} ${route.path}`)
-      .sort()
-    expect(xCatalog.endpoints.map((endpoint) => `${endpoint.method} ${endpoint.path}`).sort()).toEqual(routes)
+describe('xApi', () => {
+  // Answered before asking X: no network needed.
+  const status = async (path: string) => (await xApi.routes.request(path)).status
+
+  test('checks its parameters', async () => {
+    expect(await status('/trending?period=hour')).toBe(400)
+    expect(await status('/trending?place=ZZ')).toBe(400)
+    expect(await status('/trending?place=ES&topic=futbol')).toBe(400)
+    expect(await status('/search')).toBe(400)
+  })
+
+  test('an impossible id or @name is not found', async () => {
+    expect(await status('/users/no-valid-name')).toBe(404)
+    expect(await status('/posts/abc')).toBe(404)
+  })
+
+  test('lists the places without asking X', async () => {
+    const places = (await (await xApi.routes.request('/trending/places')).json()) as { places: unknown[] }
+    expect(places.places.length).toBe(68)
   })
 })
 
@@ -71,7 +82,11 @@ describe('mapTweet', () => {
       }),
     )
     expect(post.text).toBe('texto largo')
-    expect(post.media[0]).toMatchObject({ type: 'video', url: 'https://video/high.mp4', thumbnail_url: 'https://pbs.twimg.com/thumb.jpg?name=large' })
+    expect(post.media[0]).toMatchObject({
+      type: 'video',
+      url: 'https://video/high.mp4',
+      thumbnail_url: 'https://pbs.twimg.com/thumb.jpg?name=large',
+    })
     expect(post.link).toMatchObject({ url: 'https://example.com', title: 'Título' })
     expect(post.quoted?.id).toBe('7')
   })
@@ -101,10 +116,20 @@ describe('timelines', () => {
     const timeline = {
       instructions: [
         { __typename: 'TimelinePinEntry', entry: { entry_id: 'tweet-1', content: item(tweet('1')) } },
-        { __typename: 'TimelineAddEntries', entries: [{ entry_id: 'tweet-1', content: item(tweet('1')) }, { entry_id: 'tweet-2', content: item(tweet('2')) }] },
+        {
+          __typename: 'TimelineAddEntries',
+          entries: [
+            { entry_id: 'tweet-1', content: item(tweet('1')) },
+            { entry_id: 'tweet-2', content: item(tweet('2')) },
+          ],
+        },
       ],
     }
-    const result = mapUserPosts({ username: 'ana', sort: 'recent', data: { user_result_by_screen_name: { result: { profile_user_originals_timeline: { timeline } } } } })
+    const result = mapUserPosts({
+      username: 'ana',
+      sort: 'recent',
+      data: { user_result_by_screen_name: { result: { profile_user_originals_timeline: { timeline } } } },
+    })
     expect(result.posts.map((post) => post.id)).toEqual(['2'])
   })
 
@@ -137,8 +162,20 @@ test('mapSearch: posts in the older "legacy" shape and people results', () => {
   const legacyTweet = {
     __typename: 'Tweet',
     rest_id: '8',
-    core: { user_results: { result: { rest_id: '2', legacy: { screen_name: 'bob', name: 'Bob', profile_image_url_https: 'https://pbs.twimg.com/b_normal.png' } } } },
-    legacy: { full_text: 'hola &lt;3', created_at: 'Wed Oct 10 20:19:24 +0000 2018', favorite_count: 7, display_text_range: [0, 10] as [number, number] },
+    core: {
+      user_results: {
+        result: {
+          rest_id: '2',
+          legacy: { screen_name: 'bob', name: 'Bob', profile_image_url_https: 'https://pbs.twimg.com/b_normal.png' },
+        },
+      },
+    },
+    legacy: {
+      full_text: 'hola &lt;3',
+      created_at: 'Wed Oct 10 20:19:24 +0000 2018',
+      favorite_count: 7,
+      display_text_range: [0, 10] as [number, number],
+    },
   }
   const person = { rest_id: '3', legacy: { screen_name: 'carla', name: 'Carla', description: 'bio', followers_count: 10 } }
   const result = mapSearch({
@@ -166,14 +203,19 @@ test('mapSearch: posts in the older "legacy" shape and people results', () => {
   })
   expect(result.posts[0]).toMatchObject({ id: '8', text: 'hola <3', likes: 7, created_at: '2018-10-10T20:19:24.000Z' })
   expect(result.posts[0].author).toMatchObject({ username: 'bob', avatar_url: 'https://pbs.twimg.com/b_400x400.png' })
-  expect(result.users).toEqual([{ id: '3', username: 'carla', name: 'Carla', avatar_url: null, is_verified: false, bio: 'bio', followers: 10 }])
+  expect(result.users).toEqual([
+    { id: '3', username: 'carla', name: 'Carla', avatar_url: null, is_verified: false, bio: 'bio', followers: 10 },
+  ])
 })
 
 test('mapUserHighlights: posts and the next page cursor, none when a page is empty', () => {
   const page = (entries: unknown[]) => ({
     user_result_by_screen_name: { result: { highlights: { timeline: { instructions: [{ __typename: 'TimelineAddEntries', entries }] } } } },
   })
-  const cursor = { entry_id: 'cursor-bottom-1', content: { __typename: 'TimelineTimelineCursor', cursor_type: 'Bottom', value: 'DAABCgAB' } }
+  const cursor = {
+    entry_id: 'cursor-bottom-1',
+    content: { __typename: 'TimelineTimelineCursor', cursor_type: 'Bottom', value: 'DAABCgAB' },
+  }
   const top = { entry_id: 'cursor-top-1', content: { __typename: 'TimelineTimelineCursor', cursor_type: 'Top', value: 'TOP' } }
   const full = mapUserHighlights({ username: 'nasa', data: page([{ entry_id: 'tweet-1', content: item(tweet('1')) }, top, cursor]) })
   expect(full.posts.map((post) => post.id)).toEqual(['1'])

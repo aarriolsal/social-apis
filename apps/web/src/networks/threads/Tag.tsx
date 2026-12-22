@@ -49,9 +49,7 @@ export const ThreadsTagPage = () => {
   const item = { kind: 'tag' as const, key: tag, label: `#${tag}`, path: `/threads/tag/${encodeURIComponent(tag)}` }
   useRecordVisit(
     'threads',
-    data.status === 'success'
-      ? { ...item, sublabel: data.data.total_threads ? `${data.data.total_threads} hilos` : undefined }
-      : null,
+    data.status === 'success' ? { ...item, sublabel: data.data.total_threads ? `${data.data.total_threads} hilos` : undefined } : null,
   )
 
   return (
@@ -66,9 +64,7 @@ export const ThreadsTagPage = () => {
       </header>
       <Tabs tabs={TABS} current={tab} onSelect={setTab} />
       {tab === 'threads' ? (
-        <Async state={data}>
-          {(result) => <SearchResults threads={result.threads} empty="Nadie ha usado este tag todavía." />}
-        </Async>
+        <Async state={data}>{(result) => <SearchResults threads={result.threads} empty="Nadie ha usado este tag todavía." />}</Async>
       ) : (
         <Async state={profiles}>{(result) => <ProfileList profiles={result.profiles} />}</Async>
       )}

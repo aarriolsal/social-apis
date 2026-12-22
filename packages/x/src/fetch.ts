@@ -20,7 +20,7 @@ import type {
 } from './types'
 
 export const USERNAME_PATTERN = /^[A-Za-z0-9_]{1,15}$/
-const ID_PATTERN = /^\d{1,25}$/
+export const ID_PATTERN = /^\d{1,25}$/
 
 export const POST_SORTS = ['recent', 'top'] as const
 export type PostSort = (typeof POST_SORTS)[number]
@@ -123,13 +123,25 @@ const TIME_FILTER: Record<TrendingPeriod, string> = { day: 'Day', week: 'Week', 
 export const fetchTrending = ({ period, language, place }: { period: TrendingPeriod; language: TrendingLanguage; place?: string }) =>
   graphql<XTimelineData>(
     QUERIES.TRENDING,
-    { timeFilter: TIME_FILTER[period], count: 20, cursor: null, placeId: (place && placeId(place)) || null, tag: null, topicId: null, ...TWEET_FLAGS },
+    {
+      timeFilter: TIME_FILTER[period],
+      count: 20,
+      cursor: null,
+      placeId: (place && placeId(place)) || null,
+      tag: null,
+      topicId: null,
+      ...TWEET_FLAGS,
+    },
     { language },
   )
 
 // Trending posts about a topic (a word or #tag): what the web shows when a trend is opened.
 export const fetchTrendingTopic = ({ period, language, topic }: { period: TrendingPeriod; language: TrendingLanguage; topic: string }) =>
-  graphql<XTimelineData>(QUERIES.TRENDING_TOPIC, { timeFilter: TIME_FILTER[period], count: 20, cursor: null, tag: topic, ...TWEET_FLAGS }, { language })
+  graphql<XTimelineData>(
+    QUERIES.TRENDING_TOPIC,
+    { timeFilter: TIME_FILTER[period], count: 20, cursor: null, tag: topic, ...TWEET_FLAGS },
+    { language },
+  )
 
 // A community's latest posts with photos or videos (its "Media" tab): up to 30, and logged
 // out X gives no cursor for more.

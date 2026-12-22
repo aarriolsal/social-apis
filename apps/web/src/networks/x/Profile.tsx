@@ -92,8 +92,8 @@ const ProfilePosts = ({ username, sort }: { username: string; sort: Sort }) => {
           {data.pinned && sort === 'recent' && <PostCard post={data.pinned} note="📌 Fijado" />}
           <PostList posts={data.posts} empty="Sin publicaciones visibles." />
           <p className="hint-inline muted">
-            Sin sesión, X solo enseña {sort === 'top' ? 'los 5 posts con más me gusta' : 'los 5 últimos posts originales'} de cada
-            perfil (sin respuestas ni reposts).
+            Sin sesión, X solo enseña {sort === 'top' ? 'los 5 posts con más me gusta' : 'los 5 últimos posts originales'} de cada perfil
+            (sin respuestas ni reposts).
           </p>
         </>
       )}
@@ -145,12 +145,10 @@ export const XProfilePage = () => {
             <Tabs tabs={TABS} current={tab} onSelect={setTab} />
             {data.is_protected ? (
               <p className="empty">Los posts de esta cuenta están protegidos.</p>
+            ) : tab === 'highlights' ? (
+              <ProfileHighlights key={data.username} username={data.username} />
             ) : (
-              tab === 'highlights' ? (
-                <ProfileHighlights key={data.username} username={data.username} />
-              ) : (
-                <ProfilePosts key={`${data.username}:${tab}`} username={data.username} sort={tab} />
-              )
+              <ProfilePosts key={`${data.username}:${tab}`} username={data.username} sort={tab} />
             )}
           </>
         )}

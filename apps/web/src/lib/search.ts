@@ -39,17 +39,12 @@ export type SearchSource = {
 export const networkSource = (adapter: SearchAdapter): SearchSource => ({
   placeholder: adapter.placeholder,
   resolve: adapter.resolve,
-  suggest: async (input, signal, update) => [
-    { items: await adapter.suggest(input, signal, (items) => update([{ items }])) },
-  ],
+  suggest: async (input, signal, update) => [{ items: await adapter.suggest(input, signal, (items) => update([{ items }])) }],
 })
 
 // Runs `sources` in parallel and reports their results in this order as each one
 // arrives. A failing source counts as empty so it never hides the others.
-export const progressive = async (
-  sources: Promise<Suggestion[]>[],
-  update: (items: Suggestion[]) => void,
-): Promise<Suggestion[]> => {
+export const progressive = async (sources: Promise<Suggestion[]>[], update: (items: Suggestion[]) => void): Promise<Suggestion[]> => {
   const results: (Suggestion[] | undefined)[] = sources.map(() => undefined)
   const current = () => results.flatMap((items) => items ?? [])
 

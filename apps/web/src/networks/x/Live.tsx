@@ -8,7 +8,12 @@ import { useApi } from '../../lib/api'
 import { xApi } from './api'
 import { formatDate, formatFullCount } from '../../lib/format'
 
-const BROADCAST_STATES: Record<string, string> = { RUNNING: 'En directo', ENDED: 'Terminado', NOT_STARTED: 'Programado', TIMED_OUT: 'Terminado' }
+const BROADCAST_STATES: Record<string, string> = {
+  RUNNING: 'En directo',
+  ENDED: 'Terminado',
+  NOT_STARTED: 'Programado',
+  TIMED_OUT: 'Terminado',
+}
 const SPACE_STATES: Record<string, string> = { Running: 'En directo', Ended: 'Terminado', NotStarted: 'Programado', Canceled: 'Cancelado' }
 
 const NotFound = ({ what, id }: { what: string; id: string }) => (
@@ -21,7 +26,8 @@ const NotFound = ({ what, id }: { what: string; id: string }) => (
 )
 
 // Native HLS: Safari, Chrome 142+ and Edge. Elsewhere, the link to X.
-const canPlayHls = () => typeof document !== 'undefined' && document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== ''
+const canPlayHls = () =>
+  typeof document !== 'undefined' && document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== ''
 
 const BroadcastView = ({ broadcast }: { broadcast: XBroadcast }) => {
   const playable = broadcast.stream_url && (broadcast.is_live || broadcast.has_replay) && canPlayHls()
@@ -50,7 +56,12 @@ const BroadcastView = ({ broadcast }: { broadcast: XBroadcast }) => {
         </div>
       )}
       <header className="live-head">
-        {state && <span className={broadcast.is_live ? 'live-state on' : 'live-state'}>{broadcast.is_live ? '● ' : ''}{state}</span>}
+        {state && (
+          <span className={broadcast.is_live ? 'live-state on' : 'live-state'}>
+            {broadcast.is_live ? '● ' : ''}
+            {state}
+          </span>
+        )}
         <h1>{broadcast.title || 'Directo de X'}</h1>
         <p className="muted">
           {broadcast.host ? (
@@ -103,7 +114,12 @@ const SpaceView = ({ space }: { space: XSpace }) => {
   return (
     <article className="live-page space-page">
       <header className="live-head">
-        {state && <span className={live ? 'live-state on' : 'live-state'}>{live ? '● ' : ''}{state}</span>}
+        {state && (
+          <span className={live ? 'live-state on' : 'live-state'}>
+            {live ? '● ' : ''}
+            {state}
+          </span>
+        )}
         <p className="muted">Space · audio en directo</p>
         <h1>{space.title || 'Space de X'}</h1>
         {space.host && (
@@ -119,7 +135,9 @@ const SpaceView = ({ space }: { space: XSpace }) => {
             ? space.live_listeners != null && `${formatFullCount(space.live_listeners)} escuchando`
             : [
                 space.live_listeners != null && `${formatFullCount(space.live_listeners)} oyentes en directo`,
-                space.replay_listens != null && space.replay_listens > 0 && `${formatFullCount(space.replay_listens)} escuchas de la grabación`,
+                space.replay_listens != null &&
+                  space.replay_listens > 0 &&
+                  `${formatFullCount(space.replay_listens)} escuchas de la grabación`,
               ]
                 .filter(Boolean)
                 .join(' · ')}

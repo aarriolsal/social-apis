@@ -105,7 +105,10 @@ export class RemoteView {
       const request = params.request as { url: string }
       const blocked = params.frameId === frameTree.frame.id && !allowedUrl(request.url, this.options.loginHosts)
       void page
-        .send(blocked ? 'Fetch.fulfillRequest' : 'Fetch.continueRequest', blocked ? { requestId: params.requestId, responseCode: 204 } : { requestId: params.requestId })
+        .send(
+          blocked ? 'Fetch.fulfillRequest' : 'Fetch.continueRequest',
+          blocked ? { requestId: params.requestId, responseCode: 204 } : { requestId: params.requestId },
+        )
         .catch(() => {})
     })
     await page.send('Fetch.enable', { patterns: [{ resourceType: 'Document', requestStage: 'Request' }] })
@@ -128,7 +131,9 @@ export class RemoteView {
       await this.stack[0].send('Page.navigate', { url: this.options.loginUrl })
       return
     }
-    const { currentIndex, entries } = await page.send<{ currentIndex: number; entries: { id: number; url: string }[] }>('Page.getNavigationHistory')
+    const { currentIndex, entries } = await page.send<{ currentIndex: number; entries: { id: number; url: string }[] }>(
+      'Page.getNavigationHistory',
+    )
     const previous = entries[currentIndex - 1]
     if (previous && previous.url !== 'about:blank') await page.send('Page.navigateToHistoryEntry', { entryId: previous.id })
     else if (isPopup) await this.closeTarget(page)
@@ -244,7 +249,14 @@ const declinePasskeys = async (page: Page) => {
   passkeysDeclined.add(page)
   await page.send('WebAuthn.enable', { enableUI: false })
   await page.send('WebAuthn.addVirtualAuthenticator', {
-    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+    options: {
+      protocol: 'ctap2',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
   })
 }
 
@@ -270,7 +282,8 @@ export type RemoteInput =
   | { type: 'key'; key: string; ctrl: boolean }
   | { type: 'nav'; action: 'back' | 'close' | 'home' }
 
-const inside = (value: unknown, max: number): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= max
+const inside = (value: unknown, max: number): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= max
 const delta = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? Math.max(-2000, Math.min(2000, value)) : 0)
 
 // Checks an input event sent by the web; null if it is not a valid one.
@@ -286,7 +299,9 @@ export const parseInput = (body: unknown): RemoteInput | null => {
     case 'wheel':
       return point ? { type: 'wheel', x: event.x as number, y: event.y as number, dx: delta(event.dx), dy: delta(event.dy) } : null
     case 'text':
-      return typeof event.text === 'string' && event.text.length > 0 && event.text.length <= 2000 ? { type: 'text', text: event.text } : null
+      return typeof event.text === 'string' && event.text.length > 0 && event.text.length <= 2000
+        ? { type: 'text', text: event.text }
+        : null
     case 'key':
       return typeof event.key === 'string' && Object.hasOwn(KEYS, event.key) && (event.key !== 'a' || event.ctrl === true)
         ? { type: 'key', key: event.key, ctrl: event.ctrl === true }

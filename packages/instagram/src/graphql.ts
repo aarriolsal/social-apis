@@ -4,7 +4,7 @@
 // endpoint of the logged-in app, answers 401 to logged-out clients.
 
 import { INSTAGRAM_BASE_URL, REQUEST_TIMEOUT_MS, USER_AGENT } from './consts'
-import { getSession, InstagramApiError } from './page'
+import { getSession, InstagramApiError } from './client'
 
 const APP_ID = '936619743392459'
 

@@ -16,11 +16,10 @@ import type {
 const nodes = <T>(connection: Connection<T> | null | undefined) => (connection?.edges ?? []).map(({ node }) => node)
 
 const nextCursor = (connection: Connection<unknown> | null | undefined) =>
-  connection?.page_info?.has_next_page ? connection.page_info.end_cursor ?? null : null
+  connection?.page_info?.has_next_page ? (connection.page_info.end_cursor ?? null) : null
 
 // Drops null and undefined fields, so merging does not erase known values.
-const known = <T extends object>(value: T) =>
-  Object.fromEntries(Object.entries(value).filter(([, field]) => field != null)) as Partial<T>
+const known = <T extends object>(value: T) => Object.fromEntries(Object.entries(value).filter(([, field]) => field != null)) as Partial<T>
 
 const largest = (candidates: ImageCandidate[] = []) =>
   candidates.reduce<ImageCandidate | null>((best, item) => (!best || (item.width ?? 0) > (best.width ?? 0) ? item : best), null)
@@ -67,19 +66,23 @@ export const mapMedia = (media: IgMedia) => {
     is_reel: media.product_type === 'clips',
     caption: media.caption?.text ?? '',
     created_at: isoDate(media.taken_at),
-    likes: hidden ? null : media.like_count ?? null,
+    likes: hidden ? null : (media.like_count ?? null),
     comments: media.comment_count ?? null,
-    plays: hidden ? null : media.play_count ?? null,
+    plays: hidden ? null : (media.play_count ?? null),
     author: mapUserRef(media.user),
     thumbnail_url: media.display_uri ?? largest(media.image_versions2?.candidates)?.url ?? null,
     // Full-size items; empty for grid items, which only carry the thumbnail.
-    media:
-      media.carousel_media?.map(mapMediaItem) ??
-      (media.image_versions2 || media.video_versions ? [mapMediaItem(media)] : []),
+    media: media.carousel_media?.map(mapMediaItem) ?? (media.image_versions2 || media.video_versions ? [mapMediaItem(media)] : []),
   }
 }
 
-export const mapProfile = ({ profile, posts }: { profile: { xig_user_by_username?: IgUser | null }; posts: { xig_user_by_username?: IgUser | null } | null }) => {
+export const mapProfile = ({
+  profile,
+  posts,
+}: {
+  profile: { xig_user_by_username?: IgUser | null }
+  posts: { xig_user_by_username?: IgUser | null } | null
+}) => {
   const user = profile.xig_user_by_username!
   const timeline = posts?.xig_user_by_username?.polaris_ordered_timeline_connection ?? user.polaris_ordered_timeline_connection
 
@@ -98,7 +101,7 @@ export const mapProfile = ({ profile, posts }: { profile: { xig_user_by_username
     // The Facebook page also comes as an empty link; it is in `facebook_page`.
     links: (user.bio_links ?? []).filter((link) => link.url).map((link) => ({ title: link.title || null, url: link.url })),
     facebook_page: user.linked_fb_info?.linked_fb_page ?? null,
-    threads_username: user.show_text_post_app_badge ? user.text_post_app_badge_label ?? user.username : null,
+    threads_username: user.show_text_post_app_badge ? (user.text_post_app_badge_label ?? user.username) : null,
     highlights: nodes(user.lox_highlights_connection).map((highlight) => ({
       id: highlight.id,
       title: highlight.title,
@@ -126,8 +129,7 @@ const mapComment = (comment: IgComment) => ({
   author: mapUserRef(comment.user),
 })
 
-const locationUrl = (id: string, slug?: string | null) =>
-  `${INSTAGRAM_BASE_URL}/explore/locations/${id}/${slug ? `${slug}/` : ''}`
+const locationUrl = (id: string, slug?: string | null) => `${INSTAGRAM_BASE_URL}/explore/locations/${id}/${slug ? `${slug}/` : ''}`
 
 // People tagged in a post, on it or on any photo of a carousel, each once.
 const taggedUsers = (media: IgMedia) => {

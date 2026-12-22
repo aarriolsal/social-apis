@@ -26,7 +26,14 @@ const MediaItem = ({ item }: { item: GalleryItem }) => {
 
   return (
     <a href={item.url ?? undefined} target="_blank" rel="noreferrer noopener" className="media-link">
-      <img className="media-item" style={{ aspectRatio: ratio }} src={item.url ?? undefined} alt="" loading="lazy" referrerPolicy="no-referrer" />
+      <img
+        className="media-item"
+        style={{ aspectRatio: ratio }}
+        src={item.url ?? undefined}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+      />
     </a>
   )
 }

@@ -160,7 +160,13 @@ export type XTimelineData = Record<string, unknown>
 
 export type XArticleData = { tweet_result_by_rest_id?: { result?: XTweetResult | null } | null }
 
-type XSpaceUser = { avatar_url?: string; display_name?: string; twitter_screen_name?: string; is_verified?: boolean; user_results?: { rest_id?: string; result?: XUserResult | null } }
+type XSpaceUser = {
+  avatar_url?: string
+  display_name?: string
+  twitter_screen_name?: string
+  is_verified?: boolean
+  user_results?: { rest_id?: string; result?: XUserResult | null }
+}
 
 export type XSpaceData = {
   audio_space_by_rest_id?: {
@@ -206,7 +212,17 @@ export type XBroadcast = {
 export type XBroadcastShow = { broadcasts?: Record<string, XBroadcast> }
 export type XLiveStream = { source?: { location?: string; noRedirectPlaybackUrl?: string; status?: string; streamType?: string } }
 
-type XSportsTeam = { rest_id?: string; team_information?: { abbreviation?: string; team_name?: string; short_name?: string; location?: string; flag?: string; light_mode_flag?: string } }
+type XSportsTeam = {
+  rest_id?: string
+  team_information?: {
+    abbreviation?: string
+    team_name?: string
+    short_name?: string
+    location?: string
+    flag?: string
+    light_mode_flag?: string
+  }
+}
 
 export type XNbaScheduleData = {
   nba_schedule?: {
@@ -217,8 +233,22 @@ export type XNbaScheduleData = {
         status?: string
         scheduled_ms?: string
         went_to_overtime?: boolean
-        home?: { abbreviation?: string; name?: string; points?: number; record_wins?: number; record_losses?: number; team?: { rest_id?: string } }
-        away?: { abbreviation?: string; name?: string; points?: number; record_wins?: number; record_losses?: number; team?: { rest_id?: string } }
+        home?: {
+          abbreviation?: string
+          name?: string
+          points?: number
+          record_wins?: number
+          record_losses?: number
+          team?: { rest_id?: string }
+        }
+        away?: {
+          abbreviation?: string
+          name?: string
+          points?: number
+          record_wins?: number
+          record_losses?: number
+          team?: { rest_id?: string }
+        }
       }
     }[]
   }
@@ -233,7 +263,10 @@ export type XNflScheduleData = {
         status?: string
         quarter?: number
         clock?: string
-        team_score_summaries?: { home_team?: { points?: number; team?: { rest_id?: string } }; away_team?: { points?: number; team?: { rest_id?: string } } }
+        team_score_summaries?: {
+          home_team?: { points?: number; team?: { rest_id?: string } }
+          away_team?: { points?: number; team?: { rest_id?: string } }
+        }
       }
     }[]
   }

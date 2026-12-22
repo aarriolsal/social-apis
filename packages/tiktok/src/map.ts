@@ -94,8 +94,7 @@ export const mapVideo = (item: TikTokItem) => {
 
 export type TikTokVideo = ReturnType<typeof mapVideo>
 
-const mapItems = (items: TikTokItem[] | undefined) =>
-  (items ?? []).filter((item) => item.id).map(mapVideo)
+const mapItems = (items: TikTokItem[] | undefined) => (items ?? []).filter((item) => item.id).map(mapVideo)
 
 export const mapUser = (detail: TikTokUserDetail) => {
   const user = detail.userInfo?.user
@@ -217,7 +216,11 @@ const mapComment = (comment: TikTokComment) => ({
   replies: count(comment.reply_comment_total),
   liked_by_author: Boolean(comment.is_author_digged),
   author: comment.user?.unique_id
-    ? { username: comment.user.unique_id, name: comment.user.nickname ?? comment.user.unique_id, avatar_url: firstUrl(comment.user.avatar_thumb) }
+    ? {
+        username: comment.user.unique_id,
+        name: comment.user.nickname ?? comment.user.unique_id,
+        avatar_url: firstUrl(comment.user.avatar_thumb),
+      }
     : null,
 })
 
@@ -252,7 +255,10 @@ const mapSearchUser = (entry: TikTokSearchUser) => {
 }
 
 export const mapSearch = ({ query, type, pages }: { query: string; type: string; pages: TikTokSearchAnswer[] }) => {
-  const items = pages.flatMap((page) => [...(page.item_list ?? []), ...(page.data ?? []).map((entry) => entry.item).filter((item): item is TikTokItem => Boolean(item))])
+  const items = pages.flatMap((page) => [
+    ...(page.item_list ?? []),
+    ...(page.data ?? []).map((entry) => entry.item).filter((item): item is TikTokItem => Boolean(item)),
+  ])
   const users = pages
     .flatMap((page) => [...(page.user_list ?? []), ...(page.data ?? []).flatMap((entry) => entry.user_list ?? [])])
     .map(mapSearchUser)

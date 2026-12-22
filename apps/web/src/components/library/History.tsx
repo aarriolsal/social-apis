@@ -114,7 +114,9 @@ export const History = ({ items, networks }: { items: NetworkLibraryItem[]; netw
                         </span>
                         <span className="library-meta">
                           {network && <NetworkMark network={network} size={16} />}
-                          <small className="muted">{group.label === 'Hoy' || group.label === 'Ayer' ? time.format(item.at) : date.format(item.at)}</small>
+                          <small className="muted">
+                            {group.label === 'Hoy' || group.label === 'Ayer' ? time.format(item.at) : date.format(item.at)}
+                          </small>
                         </span>
                       </Link>
                       <button

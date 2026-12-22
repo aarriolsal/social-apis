@@ -1,6 +1,11 @@
 // Keyword as Instagram writes it in /popular/<keyword>/ URLs.
 export const popularSlug = (keyword: string) =>
-  keyword.trim().replace(/^#/, '').toLowerCase().replace(/[\s_]+/g, '-').replace(/-+/g, '-')
+  keyword
+    .trim()
+    .replace(/^#/, '')
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/-+/g, '-')
 
 const INSTAGRAM_RESERVED = new Set(['p', 'reel', 'reels', 'tv', 'popular', 'explore', 'accounts', 'stories', 'direct'])
 

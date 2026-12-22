@@ -124,11 +124,15 @@ export const RemoteLogin = ({ network }: { network: string }) => {
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
       >
-        {frame ? <img src={`data:image/jpeg;base64,${frame.data}`} alt="" draggable={false} /> : <p className="muted">Cargando la página de login…</p>}
+        {frame ? (
+          <img src={`data:image/jpeg;base64,${frame.data}`} alt="" draggable={false} />
+        ) : (
+          <p className="muted">Cargando la página de login…</p>
+        )}
       </div>
       <p className="muted remote-hint">
-        {focused ? 'Teclado conectado: lo que escribas va a la página.' : 'Haz clic en la página para escribir en ella.'} En el
-        móvil, usa este campo:
+        {focused ? 'Teclado conectado: lo que escribas va a la página.' : 'Haz clic en la página para escribir en ella.'} En el móvil, usa
+        este campo:
       </p>
       <div className="remote-keys">
         <input

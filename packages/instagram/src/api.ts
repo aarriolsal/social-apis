@@ -1,0 +1,117 @@
+// Instagram's endpoints (mounted under /api/instagram): each one with its parameters, how
+// it loads Instagram's data and how it maps it. Also the catalog of GET /api/instagram.
+
+import { defineApi, endpoint, param } from '@social-apis/core/server'
+import {
+  CODE_PATTERN,
+  fetchLocation,
+  fetchPopular,
+  fetchPost,
+  fetchProfile,
+  fetchProfilePosts,
+  fetchRelatedReels,
+  fetchSimilarAccounts,
+  LOCATION_ID_PATTERN,
+  popularSlug,
+  USERNAME_PATTERN,
+} from './fetch'
+import { mapLocation, mapPopular, mapPost, mapProfile, mapProfilePosts, mapRelatedReels, mapSearchUsers, mapSimilarAccounts } from './map'
+import { searchUserProfiles, searchUsers } from './search'
+
+const username = param.path('Nombre de usuario, sin @', 'midu.dev', { pattern: USERNAME_PATTERN })
+const postCode = param.path('Código de la URL (/p/<código>/ o /reel/<código>/) o ID numérico', 'DhGSoV5DadM', { pattern: CODE_PATTERN })
+
+// The profile's first batch of posts comes with the profile itself.
+const firstPosts = async (username: string) => {
+  const data = await fetchProfile({ username })
+  return (
+    data?.posts?.xig_user_by_username?.polaris_ordered_timeline_connection ??
+    data?.profile.xig_user_by_username?.polaris_ordered_timeline_connection ??
+    null
+  )
+}
+
+export const instagramApi = defineApi({
+  id: 'instagram',
+  endpoints: [
+    // ---------------------------------------------------------------- profiles
+    endpoint({
+      path: '/users/:username',
+      group: 'Perfiles',
+      summary: 'Perfil, destacadas y últimos 12 posts',
+      params: { username },
+      load: fetchProfile,
+      map: mapProfile,
+      notFound: 'User not found',
+    }),
+    endpoint({
+      path: '/users/:username/posts',
+      group: 'Perfiles',
+      summary: 'Posts del perfil de 12 en 12 (con el cursor de la tanda anterior)',
+      params: {
+        username,
+        after: param.optional('Cursor: posts_cursor del perfil o next_cursor de la tanda anterior (vacío: la primera)', '', { max: 500 }),
+      },
+      load: ({ username, after }) => (after ? fetchProfilePosts({ username, after }) : firstPosts(username)),
+      map: (connection, { username }) => mapProfilePosts({ username, connection }),
+      notFound: 'User not found or invalid cursor',
+    }),
+    endpoint({
+      path: '/users/:username/similar',
+      group: 'Perfiles',
+      summary: 'Cuentas similares («Sugerencias para ti»)',
+      params: { username },
+      load: fetchSimilarAccounts,
+      map: mapSimilarAccounts,
+      notFound: 'User not found',
+    }),
+    endpoint({
+      path: '/search/users',
+      group: 'Perfiles',
+      summary: 'Buscar perfiles (vía Threads: solo cuentas con perfil en Threads)',
+      params: { q: param.query('Nombre o palabra clave', 'midu') },
+      load: ({ q }) => searchUsers({ query: q }),
+      map: (response, { q }) => mapSearchUsers({ query: q, profiles: searchUserProfiles(q, response) }),
+    }),
+
+    // ---------------------------------------------------------------- posts
+    endpoint({
+      path: '/posts/:code',
+      group: 'Posts',
+      summary: 'Un post o reel, con comentarios y más posts del autor',
+      params: { code: postCode },
+      load: fetchPost,
+      map: mapPost,
+      notFound: 'Post not found',
+    }),
+    endpoint({
+      path: '/posts/:code/related',
+      group: 'Posts',
+      summary: 'Reels que siguen a uno (primero del mismo autor), de 8 en 8',
+      params: { code: postCode, after: param.optional('Cursor: next_cursor de la tanda anterior (vacío: la primera)', '', { max: 500 }) },
+      load: fetchRelatedReels,
+      map: mapRelatedReels,
+      notFound: 'Post not found or invalid cursor',
+    }),
+
+    // ---------------------------------------------------------------- places and topics
+    endpoint({
+      path: '/locations/:id',
+      group: 'Ubicaciones',
+      summary: 'Un lugar (categoría, coordenadas, dirección) y sus ~15 posts destacados',
+      params: { id: param.path('ID de /explore/locations/<id>/', '212988663', { pattern: LOCATION_ID_PATTERN }) },
+      load: fetchLocation,
+      map: mapLocation,
+      notFound: 'Location not found',
+    }),
+    endpoint({
+      path: '/popular/:keyword',
+      group: 'Populares',
+      summary: 'Reels populares de un tema (unos 25, con likes y fechas) y búsquedas relacionadas',
+      params: { keyword: param.path('Tema, como en /popular/<tema>/', 'otan', { max: 100 }) },
+      load: ({ keyword }) => fetchPopular({ keyword: popularSlug(keyword) }),
+      map: (data, { keyword }) => mapPopular({ keyword: popularSlug(keyword), data }),
+      notFound: 'Keyword not found',
+    }),
+  ],
+})

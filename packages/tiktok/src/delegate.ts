@@ -30,5 +30,8 @@ export const delegate = async <T>(path: string): Promise<T | null> => {
   if (response.status === 412 || response.status === 409) {
     throw new AccountError(body?.message ?? 'TikTok account needed', (body?.error ?? 'account_required') as AccountErrorCode)
   }
-  throw new TikTokApiError(body?.message ?? `TikTok browser instance: HTTP ${response.status}`, response.status === 503 ? 'rate_limited' : 'upstream')
+  throw new TikTokApiError(
+    body?.message ?? `TikTok browser instance: HTTP ${response.status}`,
+    response.status === 503 ? 'rate_limited' : 'upstream',
+  )
 }

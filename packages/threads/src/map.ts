@@ -62,19 +62,19 @@ const MEDIA_TYPES: Record<number, 'image' | 'video'> = { 1: 'image', 2: 'video' 
 const largestImage = (media: MediaItem) =>
   (media.image_versions2?.candidates ?? []).reduce<ImageCandidate | null>(
     (best, candidate) => (!best || candidate.width > best.width ? candidate : best),
-    null
+    null,
   )
 
 const mapMediaItem = (media: MediaItem) => {
   const image = largestImage(media)
   const video = media.video_versions?.[0]
-  const type = video ? 'video' : MEDIA_TYPES[media.media_type] ?? (image ? 'image' : null)
+  const type = video ? 'video' : (MEDIA_TYPES[media.media_type] ?? (image ? 'image' : null))
   if (!type) return null
 
   return {
     type,
     url: video?.url ?? image?.url ?? null,
-    thumbnail_url: video ? image?.url ?? null : null,
+    thumbnail_url: video ? (image?.url ?? null) : null,
     width: media.original_width ?? image?.width ?? null,
     height: media.original_height ?? image?.height ?? null,
   }
@@ -108,9 +108,7 @@ export const mapPost = (post: Post) => {
     quotes: info?.quote_count ?? 0,
     shares: info?.reshare_count ?? 0,
     media: mapMedia(post),
-    link: link
-      ? { url: link.raw_url ?? link.url, title: link.title ?? null, image_url: link.image_url ?? null }
-      : null,
+    link: link ? { url: link.raw_url ?? link.url, title: link.title ?? null, image_url: link.image_url ?? null } : null,
   }
 }
 
@@ -221,13 +219,13 @@ export const mapPostRelated = ({ postId, response }: { postId: string; response:
   related: (response.data?.media?.logged_out_related_threads ?? []).map(mapSearchThread).filter(notNull),
 })
 
-export const mapUserMedia = ({ userId, response }: { userId: string; response: ThreadsMediaDataResponse }) => ({
-  user_id: userId,
+export const mapUserMedia = ({ username, response }: { username: string; response: ThreadsMediaDataResponse }) => ({
+  username,
   threads: (response.data?.mediaData?.edges ?? []).map(({ node }) => mapProfileThread(node)).filter(notNull),
 })
 
-export const mapUserReposts = ({ userId, response }: { userId: string; response: ThreadsMediaDataResponse }) => ({
-  user_id: userId,
+export const mapUserReposts = ({ username, response }: { username: string; response: ThreadsMediaDataResponse }) => ({
+  username,
   reposts: (response.data?.mediaData?.edges ?? [])
     .map(({ node }) => {
       // The feed item is a wrapper owned by the reposter; the original is in share_info.
@@ -266,14 +264,14 @@ export const mapUserLinks = (response: ThreadsUserLinksResponse) => {
   }
 }
 
-export const mapUserThreads = ({ userId, response }: { userId: string; response: ThreadsMediaDataResponse }) => ({
-  user_id: userId,
+export const mapUserThreads = ({ username, response }: { username: string; response: ThreadsMediaDataResponse }) => ({
+  username,
   threads: (response.data?.mediaData?.edges ?? []).map(({ node }) => mapProfileThread(node)).filter(notNull),
 })
 
 // Each item of the "Replies" tab is the parent chain followed by the user's reply.
-export const mapUserReplies = ({ userId, response }: { userId: string; response: ThreadsMediaDataResponse }) => ({
-  user_id: userId,
+export const mapUserReplies = ({ username, response }: { username: string; response: ThreadsMediaDataResponse }) => ({
+  username,
   replies: (response.data?.mediaData?.edges ?? []).map(({ node }) => mapSearchThread(node)).filter(notNull),
 })
 
@@ -286,7 +284,6 @@ export const mapPostReplies = ({ postId, response }: { postId: string; response:
     })
     .filter(notNull),
 })
-
 
 export const mapSearchTags = ({ query, response }: { query: string; response: ThreadsSearchTagsResponse }) => ({
   query,

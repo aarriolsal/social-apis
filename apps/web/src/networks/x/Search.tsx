@@ -60,7 +60,6 @@ export const XSearchResults = ({ query, type, limit }: { query: string; type: Se
   )
 }
 
-
 // Without an account X has no search, but its trends can be read by topic: the posts
 // trending this week about what was searched.
 export const XTopicPosts = ({ query, limit }: { query: string; limit?: number }) => {

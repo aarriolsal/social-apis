@@ -9,8 +9,7 @@ Lectura de X (Twitter) **sin iniciar sesión**: perfiles, posts y comunidades p�
 | `src/fetch.ts` | Perfil, posts del perfil, post con conversación, comunidad y sus posts |
 | `src/map.ts` | Conversión al JSON limpio que devuelve la API |
 | `src/search.ts` | «Búsqueda» de perfiles por @nombre exacto |
-| `src/routes.ts` | Router Hono con los endpoints |
-| `src/endpoints.ts` | Catálogo de endpoints para el explorador de la web (`GET /api/x`) |
+| `src/api.ts` | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/x` |
 | `src/types.ts` / `src/api-types.ts` | Tipos de los datos de X / del JSON de la API |
 
 ## Endpoints

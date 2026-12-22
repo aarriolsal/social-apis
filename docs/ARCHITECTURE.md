@@ -8,11 +8,11 @@ apps/
   api/            Servidor Hono: monta cada red bajo /api/<red>, las cuentas y, en producción, la web
   web/            Frontend React (Vite)               → docs/FRONTEND.md
 packages/
-  core/           Tipos comunes: catálogo de endpoints (ApiCatalog), códigos de posts de Instagram/Threads
+  core/           Tipos comunes (ApiCatalog, códigos de posts) y core/server: defineApi, errores y cachés de todas las redes
   browser/        Cuentas: Chrome con perfil propio por red, login asistido, Chrome sin ventana (CDP)
   threads/        Cliente de Threads   ┐
   instagram/      Cliente de Instagram │ cada uno: cliente, tipos crudos, mapeos,
-  x/              Cliente de X         │ api-types, rutas Hono y catálogo
+  x/              Cliente de X         │ api-types y su API (api.ts)
   tiktok/         Cliente de TikTok    ┘
 docs/             Esta documentación
 ```
@@ -23,7 +23,7 @@ docs/             Esta documentación
 navegador ──GET /api/x/users/NASA──▶ apps/api (Hono)
                                         │  middleware: rechaza POST/DELETE de otras webs
                                         ▼
-                                   packages/x/routes.ts ──▶ fetch.ts ──▶ api.x.com (token de invitado)
+                                   packages/x/api.ts ──▶ fetch.ts ──▶ client.ts ──▶ api.x.com
                                         │                              ▲
                                         │◀── types.ts (crudo) ─────────┘
                                         ▼
@@ -36,14 +36,22 @@ navegador ──GET /api/x/users/NASA──▶ apps/api (Hono)
   comprueba es que las peticiones que cambian algo (conectar o quitar cuentas) vengan de la
   propia web (cabecera `Origin`), para que otra página abierta en el navegador no pueda
   hacerlas.
-- **Errores.** Cada paquete lanza su error (`XApiError`…) y `apps/api/src/index.ts` los traduce:
-  `502` si la red responde con un error, `503` si limita (con `retry_after` en los captchas de
-  TikTok), `504` si no responde, `412` si hace falta una cuenta (`account_required`,
-  `session_expired`), `409` si la cuenta está ocupada. El cuerpo siempre es
-  `{ error, message? }`.
-- **Caché.** Cada cliente guarda las respuestas unos minutos en memoria; la web guarda las de
-  la sesión del navegador (`apps/web/src/lib/api.ts`) y comparte las peticiones repetidas.
-- **Catálogo.** `GET /api/<red>` devuelve su `ApiCatalog` (`packages/<red>/src/endpoints.ts`):
+- **Una API por red, todas iguales.** Cada paquete declara sus endpoints en `src/api.ts` con
+  `defineApi` (`@social-apis/core/server`): ruta, parámetros validados, cómo cargar y cómo
+  mapear. De ahí salen el router y el catálogo, y el mismo comportamiento en todas: `?raw=1`
+  da los datos de la red sin mapear, 404 si no existe (o si el id no puede existir), 400 si
+  una opción no es válida (`{ error: 'Invalid sort: use …' }`). El servidor monta la lista
+  `NETWORK_APIS` bajo `/api/<red>`.
+- **Errores.** Todos los clientes lanzan `NetworkError` (`XApiError`… son subclases) con un
+  código común, que el servidor traduce igual para todas las redes: `502` si la red responde
+  con un error, `503` si limita o pide login o captcha (con `retry_after`), `504` si no
+  responde, `412` si hace falta una cuenta (`account_required`, `session_expired`), `409` si
+  la cuenta está ocupada. El cuerpo siempre es `{ error, message? }`.
+- **Caché.** Cada cliente guarda las respuestas unos minutos en memoria (`createCache`) y
+  renueva su token o sesión cuando caduca o la red lo rechaza (`renewable`); la web guarda las
+  de la sesión del navegador (`apps/web/src/lib/api.ts`). En los dos lados, las peticiones
+  iguales en curso se comparten.
+- **Catálogo.** `GET /api/<red>` devuelve su `ApiCatalog` (generado desde `src/api.ts`):
   rutas, parámetros con ejemplos y si aceptan `?raw=1`. El explorador de la web (`/explorer`) lo
   lee para documentarlas y probarlas.
 
@@ -51,7 +59,7 @@ navegador ──GET /api/x/users/NASA──▶ apps/api (Hono)
 
 | Red | Sin cuenta | Con cuenta (página «Cuentas») |
 |---|---|---|
-| Threads | GraphQL de la web con tokens públicos de la página | — |
+| Threads | GraphQL de la web con el token LSD de una página pública | — |
 | Instagram | Páginas públicas y su GraphQL; perfiles a través de la búsqueda de Threads | — |
 | X | GraphQL con token de invitado (`api.x.com`), API REST 1.1 para directos | Búsqueda: se hace en su Chrome sin ventana, que firma las peticiones |
 | TikTok | Páginas y JSON públicos; lo firmado, en Chrome sin ventana | Búsqueda |
@@ -97,3 +105,22 @@ historial no van al servidor: los guarda el navegador (`localStorage`).
 | `TIKTOK_DELEGATE_URL` | Instancia que hace lo de TikTok que necesita navegador |
 | `CHROME_BIN`, `CHROME_FLAGS`, `CHROME_PASSWORD_STORE`, `ACCOUNTS_LOGIN` | Chrome de las cuentas (ver `packages/browser`) |
 | `API_URL` | Solo en desarrollo: adónde reenvía Vite `/api` |
+
+## Forma común de un paquete de red
+
+```
+packages/<red>/src/
+  consts.ts      URL, user agent, tiempos
+  client.ts      cómo se habla con la red: su NetworkError, token/sesión, caché, petición
+  fetch.ts       una función por recurso: datos crudos, o null si no existe
+  types.ts       tipos de lo que responde la red
+  map.ts         de lo crudo a la forma de la API
+  api-types.ts   tipos de las respuestas, para la web
+  api.ts         sus endpoints (defineApi): rutas + catálogo
+  index.ts       exporta <red>Api, su error y lo que usen otros paquetes
+  *.test.ts      tests sin red
+```
+
+Algunas redes tienen además piezas propias: `queries.ts` (ids de consultas GraphQL de Threads
+y X), `search.ts`, `account.ts`/`account-search.ts` (lo que se hace con una cuenta en Chrome),
+`delegate.ts` (TikTok vía host), `graphql.ts` (Instagram), `places.ts` (países de X).

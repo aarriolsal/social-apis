@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@social-apis/browser": "workspace:*",
+    "@social-apis/core": "workspace:*",
     "@social-apis/instagram": "workspace:*",
     "@social-apis/threads": "workspace:*",
     "@social-apis/tiktok": "workspace:*",

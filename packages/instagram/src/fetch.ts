@@ -1,7 +1,7 @@
 import { idToShortcode, shortcodeToId } from '@social-apis/core'
 import { QUERIES } from './consts'
 import { graphql, GRAPHQL_QUERIES, type GraphqlQuery } from './graphql'
-import { fetchPage, type PageResults } from './page'
+import { fetchPage, type PageResults } from './client'
 import type {
   Connection,
   IgChainingResult,
@@ -16,7 +16,7 @@ import type {
 } from './types'
 
 export const USERNAME_PATTERN = /^[A-Za-z0-9._]{1,30}$/
-const CODE_PATTERN = /^[A-Za-z0-9_-]{5,}$/
+export const CODE_PATTERN = /^[A-Za-z0-9_-]{5,}$/
 
 const dataOf = <T>(results: PageResults, query: string) => (results[query]?.data ?? null) as T | null
 
@@ -89,7 +89,12 @@ export const fetchPost = async ({ code }: { code: string }) => {
 
 // Keyword as it goes in the /popular/ URL: lowercase, words joined by hyphens.
 export const popularSlug = (keyword: string) =>
-  keyword.trim().replace(/^#/, '').toLowerCase().replace(/[\s_]+/g, '-').replace(/-+/g, '-')
+  keyword
+    .trim()
+    .replace(/^#/, '')
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/-+/g, '-')
 
 // Most pages Instagram gives for a cursor; it stops on its own sooner (about 25 reels).
 const MAX_EXTRA_PAGES = 4
@@ -156,22 +161,24 @@ export const fetchPopular = async ({ keyword }: { keyword: string }) => {
   const firstReel = grid.edges?.[0]?.node.code
   const [pages, chaining] = await Promise.all([
     tolerate(
-      followCursor(grid, async (after) =>
-        (
-          await graphql<IgPopularResult>(
-            GRAPHQL_QUERIES.POPULAR_PAGE,
-            {
-              after,
-              debug: null,
-              include_media_accessibility_caption: false,
-              include_post_date: false,
-              include_reel_experience_fields: true,
-              keyword: slug,
-              media_count: 12,
-            },
-            path,
-          )
-        ).xig_logged_out_popular_search_media_info,
+      followCursor(
+        grid,
+        async (after) =>
+          (
+            await graphql<IgPopularResult>(
+              GRAPHQL_QUERIES.POPULAR_PAGE,
+              {
+                after,
+                debug: null,
+                include_media_accessibility_caption: false,
+                include_post_date: false,
+                include_reel_experience_fields: true,
+                keyword: slug,
+                media_count: 12,
+              },
+              path,
+            )
+          ).xig_logged_out_popular_search_media_info,
       ),
     ),
     firstReel
@@ -244,7 +251,7 @@ export const fetchRelatedReels = async ({ code, after }: { code: string; after?:
   return feed ? { code: shortcode, feed } : null
 }
 
-const LOCATION_ID_PATTERN = /^\d{1,20}$/
+export const LOCATION_ID_PATTERN = /^\d{1,20}$/
 
 // Location page (https://www.instagram.com/explore/locations/<id>/): the place and its
 // top posts (those the page has: logged out, /api/graphql answers "Rate limit exceeded"

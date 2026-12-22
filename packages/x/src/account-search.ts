@@ -3,6 +3,7 @@
 // the answer of X's own API, so X's client signs the request (x-client-transaction-id).
 
 import { AccountError, markExpired, withAccount } from '@social-apis/browser'
+import { createCache } from '@social-apis/core/server'
 import { X_BASE_URL } from './consts'
 
 export const SEARCH_TYPES = ['top', 'latest', 'people', 'media'] as const
@@ -13,16 +14,16 @@ const FILTER: Record<SearchType, string> = { top: '', latest: '&f=live', people:
 // The search's GraphQL calls (SearchTimeline or whatever X calls it now).
 const isSearchCall = (url: string) => /\/graphql\/[^/]+\/[^/?]*search[^/?]*(\?|$)/i.test(url)
 
-const RESULT_TTL_MS = 2 * 60 * 1000
-const results = new Map<string, { at: number; bodies: Promise<unknown[]> }>()
+// Searches already made, for a couple of minutes.
+const results = createCache({ ttlMs: 2 * 60 * 1000, size: 100 })
 
 // `pages`: how many result pages to load (each further one is a scroll, as in the web).
 export const searchWithAccount = ({ query, type, pages = 2 }: { query: string; type: SearchType; pages?: number }) => {
-  const key = `${type}:${pages}:${query}`
-  const cached = results.get(key)
-  if (cached && Date.now() - cached.at < RESULT_TTL_MS) return cached.bodies
+  return results.get(`${type}:${pages}:${query}`, () => search({ query, type, pages }))
+}
 
-  const bodies = withAccount('x', async (page) => {
+const search = ({ query, type, pages }: { query: string; type: SearchType; pages: number }) =>
+  withAccount('x', async (page) => {
     const url = `${X_BASE_URL}/search?q=${encodeURIComponent(query)}&src=typed_query${FILTER[type]}`
     const captured = await page.capture(isSearchCall, async () => {
       await page.goto(url)
@@ -37,7 +38,3 @@ export const searchWithAccount = ({ query, type, pages = 2 }: { query: string; t
     }
     return captured.map((item) => item.body)
   })
-  results.set(key, { at: Date.now(), bodies })
-  bodies.catch(() => results.delete(key))
-  return bodies
-}

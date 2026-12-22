@@ -7,19 +7,14 @@
 //   ["RelayPrefetchedStreamCache","next",[],["adp_<QueryName>RelayPreloader_<id>",{"__bbox":{"result":{"data":...}}}]]
 // So one ordinary page view gives the same JSON the app would have fetched.
 
+import { createCache, NetworkError, type NetworkErrorCode } from '@social-apis/core/server'
 import { INSTAGRAM_BASE_URL, PAGE_CACHE_SIZE, PAGE_TTL_MS, REQUEST_TIMEOUT_MS, USER_AGENT } from './consts'
 
-// login_required: Instagram asks to log in or wait; rate_limited: too many requests
-// from this IP. Both pass after a while.
-export type InstagramErrorCode = 'login_required' | 'rate_limited' | 'upstream'
-
-export class InstagramApiError extends Error {
-  code: InstagramErrorCode
-
-  constructor(message: string, code: InstagramErrorCode = 'upstream') {
-    super(message)
-    this.name = 'InstagramApiError'
-    this.code = code
+// Instagram's errors. login_required: it asks to log in or wait; rate_limited: too many
+// requests from this IP. Both pass after a while.
+export class InstagramApiError extends NetworkError {
+  constructor(message: string, code: NetworkErrorCode = 'upstream') {
+    super('Instagram', message, code)
   }
 }
 
@@ -65,7 +60,8 @@ export const extractResults = (html: string): PageResults => {
   return results
 }
 
-const cache = new Map<string, { at: number; results: Promise<PageResults> }>()
+// Pages already read, for PAGE_TTL_MS.
+const cache = createCache({ ttlMs: PAGE_TTL_MS, size: PAGE_CACHE_SIZE })
 
 const download = async (path: string): Promise<PageResults> => {
   const response = await fetch(`${INSTAGRAM_BASE_URL}${path}`, {
@@ -117,25 +113,9 @@ export const getSession = async (path: string, forceNew = false): Promise<Sessio
   return session
 }
 
-// Results of the queries embedded in an Instagram page. Cached for PAGE_TTL_MS,
-// and concurrent calls for the same page share one request.
-export const fetchPage = (path: string): Promise<PageResults> => {
-  const cached = cache.get(path)
-  if (cached && Date.now() - cached.at < PAGE_TTL_MS) return cached.results
-
-  const results = download(path)
-  cache.set(path, { at: Date.now(), results })
-  // Failures, and pages that came without data, are not cached: Instagram sometimes
-  // serves the bare app shell (e.g. when it is limiting this IP), and that must not
-  // look like "not found" for the next five minutes.
-  results.then(
-    (found) => {
-      if (!Object.keys(found).length && cache.get(path)?.results === results) cache.delete(path)
-    },
-    () => cache.delete(path),
-  )
-
-  // Drop the oldest entries (Map keeps insertion order).
-  while (cache.size > PAGE_CACHE_SIZE) cache.delete(cache.keys().next().value!)
-  return results
-}
+// Results of the queries embedded in an Instagram page. Cached for PAGE_TTL_MS, and
+// concurrent calls for the same page share one request. Pages that came without data are
+// not cached: Instagram sometimes serves the bare app shell (e.g. when it is limiting this
+// IP), and that must not look like "not found" for the next five minutes.
+export const fetchPage = (path: string): Promise<PageResults> =>
+  cache.get(path, () => download(path), { keep: (found) => Object.keys(found).length > 0 })

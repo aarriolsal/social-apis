@@ -5,30 +5,29 @@ Cliente no oficial de Threads: lo usa la API (`apps/api`) bajo `/api/threads` y 
 | Fichero | Contenido |
 |---|---|
 | `src/queries.ts` | Consultas GraphQL persistidas (`doc_id` y *provided variables*) |
-| `src/fetch.ts` | Peticiones a Threads y gestión del token `lsd` |
+| `src/client.ts` | Token `lsd`, llamadas GraphQL a threads.com, caché breve y errores |
+| `src/fetch.ts` | Perfiles (por @nombre), posts, búsqueda y tags: datos crudos de Threads |
 | `src/map.ts` | Conversión de las respuestas de Threads al JSON simplificado |
-| `src/routes.ts` | Router Hono con los endpoints |
+| `src/api.ts` | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/threads` |
 | `src/types.ts` | Tipos de las respuestas de Threads |
 | `src/api-types.ts` | Tipos del JSON que devuelven los endpoints |
-| `src/endpoints.ts` | Catálogo de endpoints que usa el explorador de la web (`GET /api/threads`); `endpoints.test.ts` comprueba que coincide con las rutas |
 
 ## Endpoints
 
 | Endpoint | Descripción |
 |---|---|
 | `GET /api/threads` | Catálogo de endpoints, con parámetros y ejemplos |
-| `GET /api/threads/users?userName=zuck` | Perfil por nombre de usuario |
-| `GET /api/threads/users/:userId` | Perfil por ID |
-| `GET /api/threads/users/:userId/threads` | Pestaña «Hilos» |
-| `GET /api/threads/users/:userId/replies` | Pestaña «Respuestas»: respuestas del usuario con el post al que responden |
-| `GET /api/threads/users/:userId/media` | Pestaña «Multimedia»: hilos con foto o vídeo |
-| `GET /api/threads/users/:userId/reposts` | Pestaña «Reposts»: hilos reposteados y cuándo |
-| `GET /api/threads/users/:userId/interests` | Temas que el usuario muestra en su perfil |
-| `GET /api/threads/users/:userId/links` | Enlaces de la bio |
-| `GET /api/threads/posts/:idOrCode` | Un post, por ID o por el código de su URL (`/@user/post/DhJACmWiP3Y`) |
-| `GET /api/threads/posts/:idOrCode/replies` | Respuestas a un post |
-| `GET /api/threads/posts/:idOrCode/parents` | Posts por encima de una respuesta, de la raíz al padre directo |
-| `GET /api/threads/posts/:idOrCode/related` | Hilos relacionados de otros autores |
+| `GET /api/threads/users/:username` | Perfil por nombre de usuario |
+| `GET /api/threads/users/:username/threads` | Pestaña «Hilos» |
+| `GET /api/threads/users/:username/replies` | Pestaña «Respuestas»: respuestas del usuario con el post al que responden |
+| `GET /api/threads/users/:username/media` | Pestaña «Multimedia»: hilos con foto o vídeo |
+| `GET /api/threads/users/:username/reposts` | Pestaña «Reposts»: hilos reposteados y cuándo |
+| `GET /api/threads/users/:username/interests` | Temas que el usuario muestra en su perfil |
+| `GET /api/threads/users/:username/links` | Enlaces de la bio |
+| `GET /api/threads/posts/:code` | Un post, por ID o por el código de su URL (`/@user/post/DhJACmWiP3Y`) |
+| `GET /api/threads/posts/:code/replies` | Respuestas a un post |
+| `GET /api/threads/posts/:code/parents` | Posts por encima de una respuesta, de la raíz al padre directo |
+| `GET /api/threads/posts/:code/related` | Hilos relacionados de otros autores |
 | `GET /api/threads/search?q=&sort=` | Búsqueda de hilos por palabra clave (ver «Más resultados») |
 | `GET /api/threads/search/users?q=` | Búsqueda de perfiles |
 | `GET /api/threads/search/tags?q=` | Sugerencias de tags (autocompletado) |

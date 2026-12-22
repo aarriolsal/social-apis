@@ -77,7 +77,12 @@ export const TikTokExplorePage = () => {
           <ul className="chips tab-toolbar" aria-label="Categorías">
             {data.categories.map((item) => (
               <li key={item.id}>
-                <button type="button" className={`chip${item.id === category ? ' active' : ''}`} aria-pressed={item.id === category} onClick={() => select(item.id)}>
+                <button
+                  type="button"
+                  className={`chip${item.id === category ? ' active' : ''}`}
+                  aria-pressed={item.id === category}
+                  onClick={() => select(item.id)}
+                >
                   {item.name}
                 </button>
               </li>

@@ -13,7 +13,6 @@ import { useTab } from '../lib/useTab'
 import { HomeLive, HomeTrends } from './HomeDiscover'
 import { listNames, NETWORKS, type Network } from '../networks'
 
-
 const NetworkCard = ({ network, account }: { network: Network; account: AccountStatus | undefined }) => (
   <Link to={network.path} className="network-card" style={{ '--network': network.color } as CSSProperties}>
     <span className="network-card-head">
@@ -71,8 +70,7 @@ export const HomePage = () => {
       <section className="dashboard-hero">
         <h1>¿Qué quieres ver?</h1>
         <p className="muted">
-          Busca a la vez en {listNames(NETWORKS)}, o pega el enlace de un perfil, post o vídeo de
-          cualquiera de ellas.
+          Busca a la vez en {listNames(NETWORKS)}, o pega el enlace de un perfil, post o vídeo de cualquiera de ellas.
         </p>
         <SmartSearch source={globalSearchSource()} size="large" autoFocus />
       </section>

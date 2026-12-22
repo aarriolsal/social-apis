@@ -37,13 +37,12 @@ export const globalSearch = (networks: Network[]): SearchSource => {
       // Each network fills its group as its suggestions arrive.
       const groups: SuggestionGroup[] = searchable.map((network) => ({ title: network.name, items: [] }))
       const current = () => [...groups, everywhere]
-      const prefix = (networkId: string, items: Suggestion[]) =>
-        items.map((item) => ({ ...item, id: `${networkId}:${item.id}` }))
+      const prefix = (networkId: string, items: Suggestion[]) => items.map((item) => ({ ...item, id: `${networkId}:${item.id}` }))
 
       await Promise.all(
         searchable.map((network, index) =>
-          network
-            .search.suggest(input, signal, (items) => {
+          network.search
+            .suggest(input, signal, (items) => {
               groups[index] = { ...groups[index], items: prefix(network.id, items) }
               update(current())
             })

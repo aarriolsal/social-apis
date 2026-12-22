@@ -184,8 +184,13 @@ const Comments = ({ id }: { id: string }) => {
 const Related = ({ id }: { id: string }) => {
   const [attempt, setAttempt] = useState(0)
   const related = useApi<TikTokRelated>(tiktokApi.related(id), attempt)
-  if (needsAccount(related)) return <AccountGate state={related} what="ver los vídeos relacionados" onRetry={() => setAttempt(attempt + 1)} />
-  return <Async state={related} rows={2}>{(data) => <VideoGrid videos={data.videos} showAuthor empty="Sin vídeos relacionados." />}</Async>
+  if (needsAccount(related))
+    return <AccountGate state={related} what="ver los vídeos relacionados" onRetry={() => setAttempt(attempt + 1)} />
+  return (
+    <Async state={related} rows={2}>
+      {(data) => <VideoGrid videos={data.videos} showAuthor empty="Sin vídeos relacionados." />}
+    </Async>
+  )
 }
 
 export const TikTokVideoPage = () => {

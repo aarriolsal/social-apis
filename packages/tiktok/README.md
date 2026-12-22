@@ -10,8 +10,7 @@ búsqueda con una cuenta conectada.
 | `src/delegate.ts` | Con `TIKTOK_DELEGATE_URL`, lo que necesita navegador se pide a otra instancia de la app (la del host; ver el README raíz) |
 | `src/account.ts` | Lo que necesita las firmas de la web: vídeos de un perfil, comentarios, relacionados y búsqueda, leídos en un Chrome sin pantalla |
 | `src/map.ts` | Conversión al JSON limpio que devuelve la API |
-| `src/routes.ts` | Router Hono con los endpoints |
-| `src/endpoints.ts` | Catálogo de endpoints para el explorador de la web (`GET /api/tiktok`) |
+| `src/api.ts` | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/tiktok` |
 | `src/types.ts` / `src/api-types.ts` | Tipos de los datos de TikTok / del JSON de la API |
 
 ## Endpoints

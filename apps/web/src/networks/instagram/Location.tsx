@@ -87,7 +87,9 @@ export const InstagramLocationPage = () => {
             <LocationHeader place={data} />
             <h2 className="section-title">Publicaciones destacadas</h2>
             <MediaGrid items={data.posts.map(toGridItem)} />
-            {data.posts.length > 0 && <p className="hint-inline muted">Sin sesión, Instagram solo muestra estas publicaciones de cada lugar.</p>}
+            {data.posts.length > 0 && (
+              <p className="hint-inline muted">Sin sesión, Instagram solo muestra estas publicaciones de cada lugar.</p>
+            )}
           </>
         )}
       </Async>

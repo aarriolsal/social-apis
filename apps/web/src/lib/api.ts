@@ -76,11 +76,7 @@ export const invalidate = (prefix = '') => {
   for (const key of cache.keys()) if (key.startsWith(prefix)) cache.delete(key)
 }
 
-export type ApiState<T> =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'error'; error: ApiError }
-  | { status: 'success'; data: T }
+export type ApiState<T> = { status: 'idle' } | { status: 'loading' } | { status: 'error'; error: ApiError } | { status: 'success'; data: T }
 
 // Loads `path` (or nothing when it is null) and tracks its state. Changing `attempt`
 // loads it again (errors are not cached, successes are).

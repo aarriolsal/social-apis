@@ -1,4 +1,10 @@
-import type { InstagramLocation, InstagramMediaSummary, InstagramPopular, InstagramPost, InstagramProfile } from '@social-apis/instagram/api-types'
+import type {
+  InstagramLocation,
+  InstagramMediaSummary,
+  InstagramPopular,
+  InstagramPost,
+  InstagramProfile,
+} from '@social-apis/instagram/api-types'
 import { apiGet } from '../../lib/api'
 import { instagramApi } from './api'
 import type { FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
@@ -39,20 +45,18 @@ export const instagramEntry = (post: InstagramMediaSummary, fallbackAuthor?: Ins
   loadComments: async (signal) =>
     (await detail(post.code, signal)).comment_list
       .filter((comment) => comment.text)
-      .map(
-        (comment): FeedComment => ({
-          id: comment.id,
-          author: {
-            name: comment.author?.full_name || comment.author?.username || 'Instagram',
-            handle: comment.author?.username ?? null,
-            avatar: comment.author?.profile_pic_url ?? null,
-            verified: Boolean(comment.author?.is_verified),
-          },
-          text: comment.text,
-          created_at: comment.created_at,
-          likes: comment.likes,
-        }),
-      ),
+      .map((comment): FeedComment => ({
+        id: comment.id,
+        author: {
+          name: comment.author?.full_name || comment.author?.username || 'Instagram',
+          handle: comment.author?.username ?? null,
+          avatar: comment.author?.profile_pic_url ?? null,
+          verified: Boolean(comment.author?.is_verified),
+        },
+        text: comment.text,
+        created_at: comment.created_at,
+        likes: comment.likes,
+      })),
 })
 
 // A profile's latest posts, a topic's most viewed reels or a place's latest posts.

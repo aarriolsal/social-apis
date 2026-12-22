@@ -46,7 +46,10 @@ export const threads: NetworkDefinition = {
       ),
     posts: (query) => source(threadsApi.search(query), (data: ThreadsSearchPosts) => data.threads.map((post) => threadsEntry(post))),
     postsLabel: 'Hilos',
-    more: (query) => ({ to: `/threads/search?q=${encodeURIComponent(query)}`, label: 'Recientes, perfiles y tags en la búsqueda de Threads' }),
+    more: (query) => ({
+      to: `/threads/search?q=${encodeURIComponent(query)}`,
+      label: 'Recientes, perfiles y tags en la búsqueda de Threads',
+    }),
     accountGroup: 'meta',
   },
 }

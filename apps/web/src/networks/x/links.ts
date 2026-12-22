@@ -1,5 +1,21 @@
 // Paths of x.com that are not profiles.
-const X_RESERVED = new Set(['i', 'home', 'explore', 'search', 'hashtag', 'settings', 'messages', 'notifications', 'login', 'signup', 'tos', 'privacy', 'intent', 'share', 'compose'])
+const X_RESERVED = new Set([
+  'i',
+  'home',
+  'explore',
+  'search',
+  'hashtag',
+  'settings',
+  'messages',
+  'notifications',
+  'login',
+  'signup',
+  'tos',
+  'privacy',
+  'intent',
+  'share',
+  'compose',
+])
 const X_USERNAME = /^[A-Za-z0-9_]{1,15}$/
 
 // Page of this app for an x.com or twitter.com link, or null.

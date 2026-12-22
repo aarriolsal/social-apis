@@ -102,9 +102,7 @@ export const SmartSearch = ({
 
   const showList = open && value.trim().length > 0 && (flat.length > 0 || loading)
   // Position of each group's first item in `flat`.
-  const offsets = groups.map((_, groupIndex) =>
-    groups.slice(0, groupIndex).reduce((count, group) => count + group.items.length, 0),
-  )
+  const offsets = groups.map((_, groupIndex) => groups.slice(0, groupIndex).reduce((count, group) => count + group.items.length, 0))
 
   return (
     <form className={`search-box ${size}`} onSubmit={submit} role="search">

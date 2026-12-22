@@ -33,8 +33,8 @@ const ElsewhereCard = ({ account }: { account: AccountStatus }) => (
     </header>
     <p className="muted">{UNLOCKS[account.network]}</p>
     <p>
-      Esta instancia le pide a la del ordenador (la que corre fuera de Docker) lo que en {account.name} necesita navegador, así
-      que la cuenta se conecta allí, en su página «Cuentas».
+      Esta instancia le pide a la del ordenador (la que corre fuera de Docker) lo que en {account.name} necesita navegador, así que la
+      cuenta se conecta allí, en su página «Cuentas».
     </p>
   </article>
 )
@@ -66,10 +66,16 @@ const AccountCard = ({ account, onChange }: { account: AccountStatus; onChange: 
     <article className={`account-card${waiting && account.connect?.view === 'remote' ? ' remote' : ''}`}>
       <header>
         <h2 className="account-title">
-        <NetworkMark network={{ id: account.network, name: account.name }} size={22} /> {account.name}
-      </h2>
+          <NetworkMark network={{ id: account.network, name: account.name }} size={22} /> {account.name}
+        </h2>
         <span className={`account-badge ${account.status === 'ok' ? 'ok' : account.connected ? 'warn' : ''}`}>
-          {waiting ? 'Esperando login…' : account.status === 'ok' ? 'Conectada' : account.status === 'expired' ? 'Sesión caducada' : 'Sin conectar'}
+          {waiting
+            ? 'Esperando login…'
+            : account.status === 'ok'
+              ? 'Conectada'
+              : account.status === 'expired'
+                ? 'Sesión caducada'
+                : 'Sin conectar'}
         </span>
       </header>
       <p className="muted">{UNLOCKS[account.network] ?? 'De momento no se usa: todo lo de esta red funciona sin sesión.'}</p>
@@ -85,17 +91,17 @@ const AccountCard = ({ account, onChange }: { account: AccountStatus; onChange: 
       {waiting && account.connect?.view === 'remote' && (
         <>
           <p className="account-waiting">
-            Inicia sesión en la página de {account.name} de abajo, como siempre (con la verificación en dos pasos si la tienes).
-            Es un Chrome del servidor: cuando entres, se guardará la sesión y se cerrará sola. Lo que escribes va a ese Chrome
-            y no se guarda; fuera de casa, entra por Tailscale o HTTPS.
+            Inicia sesión en la página de {account.name} de abajo, como siempre (con la verificación en dos pasos si la tienes). Es un
+            Chrome del servidor: cuando entres, se guardará la sesión y se cerrará sola. Lo que escribes va a ese Chrome y no se guarda;
+            fuera de casa, entra por Tailscale o HTTPS.
           </p>
           <RemoteLogin network={account.network} />
         </>
       )}
       {waiting && account.connect?.view !== 'remote' && (
         <p className="account-waiting">
-          Se ha abierto una ventana de Chrome <strong>en el ordenador del servidor</strong>. Inicia sesión allí como siempre
-          (con la verificación en dos pasos si la tienes). Cuando entres, la ventana se cerrará sola.
+          Se ha abierto una ventana de Chrome <strong>en el ordenador del servidor</strong>. Inicia sesión allí como siempre (con la
+          verificación en dos pasos si la tienes). Cuando entres, la ventana se cerrará sola.
         </p>
       )}
       {finished && <p className="error-text">{account.connect?.message}</p>}
@@ -107,7 +113,12 @@ const AccountCard = ({ account, onChange }: { account: AccountStatus; onChange: 
             Cancelar
           </button>
         ) : (
-          <button type="button" className="primary-button" disabled={Boolean(busy)} onClick={() => act('connect', 'POST', `${base}/connect`)}>
+          <button
+            type="button"
+            className="primary-button"
+            disabled={Boolean(busy)}
+            onClick={() => act('connect', 'POST', `${base}/connect`)}
+          >
             {busy === 'connect' ? 'Abriendo…' : account.connected ? 'Volver a conectar' : 'Conectar'}
           </button>
         )}
@@ -165,15 +176,15 @@ export const AccountsPage = () => {
         <h1>Cuentas</h1>
         {list?.login === 'remote' ? (
           <p className="muted">
-            Threads e Instagram funcionan sin cuenta; X y TikTok la necesitan solo para buscar. Inicias sesión tú en la página oficial de la red,
-            que se muestra aquí mismo desde un Chrome del servidor; la contraseña no se guarda en ningún sitio. La sesión queda
-            en un perfil de Chrome propio dentro del volumen de datos, al que solo accede la aplicación.
+            Threads e Instagram funcionan sin cuenta; X y TikTok la necesitan solo para buscar. Inicias sesión tú en la página oficial de la
+            red, que se muestra aquí mismo desde un Chrome del servidor; la contraseña no se guarda en ningún sitio. La sesión queda en un
+            perfil de Chrome propio dentro del volumen de datos, al que solo accede la aplicación.
           </p>
         ) : (
           <p className="muted">
-            Threads e Instagram funcionan sin cuenta; X y TikTok la necesitan solo para buscar. La contraseña la escribes tú en la página oficial
-            de la red, en una ventana de Chrome que se abre en el ordenador del servidor: esta aplicación no la ve ni la guarda.
-            La sesión queda en un perfil de Chrome propio, con las cookies cifradas por el llavero del sistema.
+            Threads e Instagram funcionan sin cuenta; X y TikTok la necesitan solo para buscar. La contraseña la escribes tú en la página
+            oficial de la red, en una ventana de Chrome que se abre en el ordenador del servidor: esta aplicación no la ve ni la guarda. La
+            sesión queda en un perfil de Chrome propio, con las cookies cifradas por el llavero del sistema.
           </p>
         )}
         <p className="hint-inline muted">

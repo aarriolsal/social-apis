@@ -48,4 +48,4 @@ export type ThreadsSearchTag = ThreadsSearchTags['tags'][number]
 export type ThreadsTag = ReturnType<typeof mapTag>
 export type ThreadsTagProfiles = ReturnType<typeof mapTagProfiles>
 
-export type { ApiCatalog, ApiEndpoint, ApiEndpointParam } from './endpoints'
+export type { ApiCatalog, ApiEndpoint, ApiEndpointParam } from '@social-apis/core'

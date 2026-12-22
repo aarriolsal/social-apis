@@ -5,6 +5,7 @@
 //   anonymous Chrome does (or the TikTok account, when one is connected in "Cuentas");
 // - search: only for a logged-in account.
 
+import { createCache } from '@social-apis/core/server'
 import { AccountError, isConnected, markExpired, withAccount, withVisitor, type Page, type TaskOptions } from '@social-apis/browser'
 import { TikTokApiError } from './client'
 import { delegate, delegating } from './delegate'
@@ -23,8 +24,6 @@ const SEARCH_CALL: Record<SearchType, RegExp> = {
 
 // ---- Asking little and slowly: TikTok answers bursts of page loads with captchas ----
 
-// Comments, related videos and searches already read are served from memory this long.
-const RESULT_TTL_MS = 30 * 60 * 1000
 // At least this long between two pages opened in Chrome (profiles, videos, searches).
 const OPEN_GAP_MS = 6000
 // After a captcha, that kind of request (profile videos, video pages or search) opens no
@@ -33,8 +32,6 @@ const OPEN_GAP_MS = 6000
 const CAPTCHA_PAUSE_MS = 10 * 60 * 1000
 
 type Kind = 'videos' | 'video' | 'search'
-
-const MAX_REMEMBERED = 200
 
 let lastOpen = 0
 const pausedUntil: Record<Kind, number> = { videos: 0, video: 0, search: 0 }
@@ -57,20 +54,15 @@ const pace = async (kind: Kind) => {
   checkPause(kind)
   lastOpen = Date.now()
 }
-const results = new Map<string, { at: number; data: Promise<unknown> }>()
+// Comments, related videos and searches already read, for half an hour. Only answers are
+// kept: a failed load (an error) is retried on the next request.
+const results = createCache({ ttlMs: 30 * 60 * 1000, size: 200 })
 
-// Only answers are kept: a failed load (an error) is retried on the next request.
-const remember = <T>(kind: Kind, key: string, load: () => Promise<T>): Promise<T> => {
-  const hit = results.get(key)
-  if (hit && Date.now() - hit.at < RESULT_TTL_MS) return hit.data as Promise<T>
-  checkPause(kind)
-  const data = load()
-  results.delete(key)
-  results.set(key, { at: Date.now(), data })
-  data.catch(() => results.delete(key))
-  while (results.size > MAX_REMEMBERED) results.delete(results.keys().next().value!)
-  return data
-}
+const remember = <T>(kind: Kind, key: string, load: () => Promise<T>): Promise<T> =>
+  results.get(key, async () => {
+    checkPause(kind)
+    return load()
+  })
 
 // The account's Chrome when one is connected, else the anonymous one.
 const browse = <T>(work: (page: Page, account: boolean, reused: boolean) => Promise<T>, options?: TaskOptions) =>
@@ -107,6 +99,9 @@ export const MAX_VIDEO_PAGE = 20
 // The pages of a profile's videos loaded so far: served from memory this long. More pages
 // scroll the profile's tab while it stays open (5 min), else open the profile again.
 const SESSION_MS = 30 * 60 * 1000
+// At most this many profiles' video lists are kept.
+const MAX_REMEMBERED = 200
+
 const sessions = new Map<string, { pages: TikTokItemList[]; at: number }>()
 
 const pageHasMore = (list: TikTokItemList | undefined) => Boolean(list?.hasMore ?? list?.has_more)

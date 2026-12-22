@@ -11,25 +11,111 @@ espacios: es parte de las URL `/mastodon/...` y `/api/mastodon/...`).
 
 ## 1. El paquete (`packages/mastodon`)
 
-Copia la estructura de `packages/threads` (la más sencilla) o `packages/x`:
+Los cuatro paquetes tienen la misma forma (`packages/threads` es el más sencillo):
 
 | Fichero | Qué contiene |
 |---|---|
-| `package.json` | `"name": "@social-apis/mastodon"`, `exports` de `.` (`src/index.ts`) y `./api-types` (`src/api-types.ts`), scripts `typecheck` y `test` |
-| `src/client.ts` o `src/fetch.ts` | Las peticiones a la red. Lanza una clase de error propia (`MastodonApiError`) con `code` (`rate_limited`, `not_found`…) |
-| `src/types.ts` | Los tipos de lo que responde la red (crudo) |
-| `src/map.ts` | Funciones `mapProfile`, `mapPost`… que pasan lo crudo a la forma de la API |
-| `src/api-types.ts` | `export type MastodonProfile = ReturnType<typeof mapProfile>` …: los tipos que usa la web |
-| `src/routes.ts` | Un `Hono` con las rutas. Cada ruta acepta `?raw=1` para devolver la respuesta sin mapear |
-| `src/endpoints.ts` | El catálogo (`ApiCatalog` de `@social-apis/core`) que sirve `GET /api/mastodon` y lee el explorador |
-| `src/index.ts` | Exporta `mastodonRoutes`, `MastodonApiError` y lo que use el servidor |
-| `src/*.test.ts` | Tests con `bun test` (mapeos y lectura de enlaces, sin red) |
+| `package.json` | `"name": "@social-apis/mastodon"`, `exports` de `.` (`src/index.ts`) y `./api-types`, dependencia de `@social-apis/core`, scripts `typecheck` y `test` |
+| `src/consts.ts` | URL, user agent, tiempos (`REQUEST_TIMEOUT_MS`, `RESPONSE_TTL_MS`…) |
+| `src/client.ts` | Cómo se habla con la red: su error (`MastodonApiError`), token o sesión (`renewable`), caché (`createCache`) y la función de petición |
+| `src/fetch.ts` | Una función por recurso (`fetchUser`, `fetchPost`…): los datos **crudos** de la red, o `null` si no existe |
+| `src/types.ts` | Tipos de lo que responde la red |
+| `src/map.ts` | `mapUser`, `mapPost`…: de lo crudo a la forma de la API |
+| `src/api-types.ts` | `export type MastodonUser = ReturnType<typeof mapUser>`…: los tipos que usa la web |
+| `src/api.ts` | **Sus endpoints**, declarados con `defineApi`: de ahí salen las rutas y el catálogo |
+| `src/index.ts` | Exporta `mastodonApi`, `MastodonApiError` y lo que usen otros paquetes |
+| `src/*.test.ts` | Tests con `bun test`, sin red (mapeos, lectura de enlaces, validación de parámetros) |
 | `README.md` | Sus endpoints, límites y de dónde sale cada dato |
+
+Las piezas comunes están en `@social-apis/core/server`:
+
+- `defineApi({ id, endpoints })` y `endpoint({...})`: cada endpoint dice su ruta, grupo y
+  resumen (para el explorador), sus parámetros (`param.path`, `param.query`, `param.optional`,
+  `param.oneOf`, `param.int`: se validan antes de llamar a la red), cómo cargar (`load`) y cómo
+  mapear (`map`). Con eso ya tiene `?raw=1` (lo cargado, sin mapear), 404 si `load` o `map`
+  devuelven `null` o si un parámetro de ruta no puede existir, 400 si una opción no es válida,
+  y su entrada en el catálogo de `GET /api/mastodon`.
+- `NetworkError`: el error de la red con `code` (`upstream`, `rate_limited`, `login_required`,
+  `captcha`). El servidor lo traduce igual para todas (502, o 503 si limita).
+- `createCache({ ttlMs, size })` (respuestas, compartiendo las peticiones en curso) y
+  `renewable(create, ttlMs)` (un token o sesión que caduca y se renueva si la red lo rechaza).
+
+`src/client.ts`:
+
+```ts
+import { createCache, NetworkError, type NetworkErrorCode } from '@social-apis/core/server'
+import { BASE_URL, REQUEST_TIMEOUT_MS, RESPONSE_TTL_MS, USER_AGENT } from './consts'
+
+export class MastodonApiError extends NetworkError {
+  constructor(message: string, code: NetworkErrorCode = 'upstream') {
+    super('Mastodon', message, code)
+  }
+}
+
+const cache = createCache({ ttlMs: RESPONSE_TTL_MS })
+
+// GET of its JSON API; null for a 404.
+export const getJson = <T>(path: string) =>
+  cache.get(path, async (): Promise<T | null> => {
+    const response = await fetch(`${BASE_URL}${path}`, { headers: { 'user-agent': USER_AGENT }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+    if (response.status === 404) return null
+    if (response.status === 429) throw new MastodonApiError('Mastodon is limiting this server', 'rate_limited')
+    if (!response.ok) throw new MastodonApiError(`${path}: HTTP ${response.status}`)
+    return (await response.json()) as T
+  })
+```
+
+`src/api.ts`:
+
+```ts
+import { defineApi, endpoint, param } from '@social-apis/core/server'
+import { fetchUser, fetchUserPosts, searchAccounts } from './fetch'
+import { mapSearch, mapUser, mapUserPosts } from './map'
+
+const username = param.path('Nombre de usuario, sin @', 'Gargron', { pattern: /^\w{1,30}$/ })
+
+export const mastodonApi = defineApi({
+  id: 'mastodon',
+  endpoints: [
+    endpoint({
+      path: '/users/:username',
+      group: 'Perfiles',
+      summary: 'Perfil: bio, seguidores, nº de posts',
+      params: { username },
+      load: fetchUser,
+      map: mapUser,
+      notFound: 'User not found',
+    }),
+    endpoint({
+      path: '/users/:username/posts',
+      group: 'Perfiles',
+      summary: 'Sus últimos posts',
+      params: { username, limit: param.int(1, 40, 20, 'Cuántos') },
+      load: fetchUserPosts,
+      map: (data, { username }) => mapUserPosts({ username, data }),
+      notFound: 'User not found',
+    }),
+    endpoint({
+      path: '/search/users',
+      group: 'Búsqueda',
+      summary: 'Perfiles por nombre',
+      params: { q: param.query('Texto a buscar', 'gargron') },
+      load: ({ q }) => searchAccounts({ query: q }),
+      map: (data, { q }) => mapSearch({ query: q, data }),
+    }),
+  ],
+})
+```
+
+Usa las mismas rutas que las demás redes cuando existan: `/users/:username` (y
+`/users/:username/<pestaña>`), `/posts/:id`, `/search?q=`, `/search/users?q=`, `/trending`.
+Para algo que no es JSON (un fichero), `endpoint({ ..., handle: (values, context) => Response })`.
 
 Luego:
 
-1. **Servidor** (`apps/api/src/index.ts`): `app.route('/api/mastodon', mastodonRoutes)` y un
-   caso en `app.onError` que traduzca `MastodonApiError` (502 si la red falla, 503 si limita).
+1. **Servidor** (`apps/api/src/index.ts`): añade `mastodonApi` a `NETWORK_APIS` (y
+   `"@social-apis/mastodon": "workspace:*"` a `apps/api/package.json`). Rutas y errores ya
+   quedan resueltos.
 2. **Docker** (`Dockerfile`): copia su `package.json` junto a los demás en la fase de build.
 3. **Web**: añade `"@social-apis/mastodon": "workspace:*"` a `devDependencies` de
    `apps/web/package.json` y ejecuta `bun install`.
@@ -135,6 +221,7 @@ Con eso, sin tocar nada más:
 
 ```sh
 bun run typecheck                 # la definición cumple el contrato
+bun run format                    # mismo estilo que el resto (Prettier)
 (cd apps/web && bun run lint)
 bun test
 bun run build && bun run start    # y abrir http://localhost:3001

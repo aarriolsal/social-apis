@@ -36,7 +36,12 @@ const toNumber = (value?: string | number | null) => {
 }
 
 const decodeEntities = (text: string) =>
-  text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+  text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
 
 // t.co links back to their real address.
 const expandUrls = (text: string, urls: XUrlEntity[] = []) =>
@@ -61,7 +66,9 @@ export const mapUserRef = (user: XUserResult | null | undefined) => {
 // A profile in a list (search results): who it is, its bio and followers.
 export const mapUserSummary = (user: XUserResult) => ({
   ...mapUserRef(user)!,
-  bio: decodeEntities(expandUrls(user.profile_bio?.description ?? user.legacy?.description ?? '', user.profile_bio?.entities?.description?.urls)),
+  bio: decodeEntities(
+    expandUrls(user.profile_bio?.description ?? user.legacy?.description ?? '', user.profile_bio?.entities?.description?.urls),
+  ),
   followers: user.relationship_counts?.followers ?? user.legacy?.followers_count ?? null,
 })
 
@@ -73,7 +80,9 @@ export const mapUser = (data: XUserData) => {
     ...mapUserRef(user)!,
     url: `${X_BASE_URL}/${user.core!.screen_name}`,
     bio: decodeEntities(expandUrls(user.profile_bio?.description ?? '', entities?.description?.urls)),
-    website: website ? { url: website.expanded_url ?? website.url, label: website.display_url ?? website.expanded_url ?? website.url } : null,
+    website: website
+      ? { url: website.expanded_url ?? website.url, label: website.display_url ?? website.expanded_url ?? website.url }
+      : null,
     location: user.location?.location || null,
     banner_url: user.banner?.image_url ? `${user.banner.image_url}/1500x500` : null,
     followers: user.relationship_counts?.followers ?? null,
@@ -97,7 +106,7 @@ const mapMedia = (media: XMediaEntity) => {
   const picture = `${media.media_url_https}?name=large`
   return {
     type: isVideo ? ('video' as const) : ('image' as const),
-    url: isVideo ? video?.url ?? null : picture,
+    url: isVideo ? (video?.url ?? null) : picture,
     thumbnail_url: isVideo ? picture : null,
     width: media.original_info?.width ?? null,
     height: media.original_info?.height ?? null,
@@ -287,7 +296,8 @@ export const timelineUsers = (timeline: XTimeline | null | undefined) => {
     for (const entry of instruction.entries ?? []) {
       const items = (entry.content as { items?: { item?: unknown }[] }).items
       for (const content of items ? items.map((item) => item.item) : [entry.content]) {
-        const user = (content as { itemContent?: { user_results?: { result?: XUserResult | null } } } | undefined)?.itemContent?.user_results?.result
+        const user = (content as { itemContent?: { user_results?: { result?: XUserResult | null } } } | undefined)?.itemContent
+          ?.user_results?.result
         if (user && mapUserRef(user) && !users.some((known) => known.id === user.rest_id)) users.push(mapUserSummary(user))
       }
     }
@@ -359,7 +369,13 @@ const ms = (value: string | number | null | undefined) => {
 }
 
 // Logged out, X gives only the id and photo of who is in a Space (the host has a name).
-const spaceUser = (user: { avatar_url?: string; display_name?: string; twitter_screen_name?: string; is_verified?: boolean; user_results?: { rest_id?: string; result?: XUserResult | null } }) => {
+const spaceUser = (user: {
+  avatar_url?: string
+  display_name?: string
+  twitter_screen_name?: string
+  is_verified?: boolean
+  user_results?: { rest_id?: string; result?: XUserResult | null }
+}) => {
   const ref = mapUserRef(user.user_results?.result)
   return {
     id: user.user_results?.rest_id ?? ref?.id ?? null,
@@ -403,7 +419,12 @@ export const mapBroadcast = ({ broadcast, stream }: { broadcast: XBroadcast; str
   state: broadcast.state ?? null,
   is_live: broadcast.state === 'RUNNING',
   host: broadcast.username
-    ? { id: broadcast.twitter_user_id ?? null, username: broadcast.username, name: broadcast.user_display_name ?? broadcast.username, avatar_url: broadcast.profile_image_url ?? null }
+    ? {
+        id: broadcast.twitter_user_id ?? null,
+        username: broadcast.username,
+        name: broadcast.user_display_name ?? broadcast.username,
+        avatar_url: broadcast.profile_image_url ?? null,
+      }
     : null,
   host_id: broadcast.twitter_user_id ?? null,
   post_id: broadcast.tweet_id ?? null,
@@ -428,7 +449,11 @@ export const mapArticle = (data: XArticleData) => {
   const images = new Map(
     (article.media_entities ?? []).map((media) => [
       media.media_id,
-      { url: media.media_info?.original_img_url ?? null, width: media.media_info?.original_img_width ?? null, height: media.media_info?.original_img_height ?? null },
+      {
+        url: media.media_info?.original_img_url ?? null,
+        width: media.media_info?.original_img_width ?? null,
+        height: media.media_info?.original_img_height ?? null,
+      },
     ]),
   )
   const entities = new Map((article.content_state?.entity_map ?? []).map((entity) => [Number(entity.key), entity.value]))
@@ -437,12 +462,16 @@ export const mapArticle = (data: XArticleData) => {
     const text = block.text
     // Where links and bold start or end: the text is cut there.
     const cuts = new Set([0, text.length])
-    for (const range of [...(block.entity_ranges ?? []), ...(block.inline_style_ranges ?? [])]) cuts.add(range.offset).add(range.offset + range.length)
+    for (const range of [...(block.entity_ranges ?? []), ...(block.inline_style_ranges ?? [])])
+      cuts.add(range.offset).add(range.offset + range.length)
     const points = [...cuts].sort((a, b) => a - b)
     return points.slice(0, -1).flatMap((start, index) => {
       const end = points[index + 1]
       const inside = (range: { offset: number; length: number }) => range.offset <= start && range.offset + range.length >= end
-      const link = (block.entity_ranges ?? []).filter(inside).map((range) => entities.get(range.key)).find((entity) => entity?.type === 'LINK')
+      const link = (block.entity_ranges ?? [])
+        .filter(inside)
+        .map((range) => entities.get(range.key))
+        .find((entity) => entity?.type === 'LINK')
       const bold = (block.inline_style_ranges ?? []).some((range) => inside(range) && range.style === 'Bold')
       const italic = (block.inline_style_ranges ?? []).some((range) => inside(range) && range.style === 'Italic')
       const part = text.slice(start, end)
@@ -494,7 +523,9 @@ export const mapArticle = (data: XArticleData) => {
     title: article.title ?? null,
     author,
     cover_url: article.cover_media_results?.result?.media_info?.original_img_url ?? null,
-    published_at: article.metadata?.first_published_at_secs ? new Date(article.metadata.first_published_at_secs * 1000).toISOString() : null,
+    published_at: article.metadata?.first_published_at_secs
+      ? new Date(article.metadata.first_published_at_secs * 1000).toISOString()
+      : null,
     likes: tweet.counts?.favorite_count ?? null,
     replies: tweet.counts?.reply_count ?? null,
     views: toNumber(tweet.views?.count),
@@ -504,7 +535,21 @@ export const mapArticle = (data: XArticleData) => {
 
 // ---------------------------------------------------------------- sports
 
-const nflTeam = (team: { rest_id?: string; team_information?: { abbreviation?: string; team_name?: string; short_name?: string; location?: string; flag?: string; light_mode_flag?: string } } | undefined) => ({
+const nflTeam = (
+  team:
+    | {
+        rest_id?: string
+        team_information?: {
+          abbreviation?: string
+          team_name?: string
+          short_name?: string
+          location?: string
+          flag?: string
+          light_mode_flag?: string
+        }
+      }
+    | undefined,
+) => ({
   id: team?.rest_id ?? null,
   abbreviation: team?.team_information?.abbreviation ?? null,
   name: team?.team_information?.team_name ?? null,
@@ -523,25 +568,25 @@ const gameStatus = (status: string | undefined) => {
 export const mapNbaGames = ({ data, teams }: { data: XNbaScheduleData; teams: XNbaTeamsData | null }) => {
   const logos = new Map((teams?.nba_teams_v2?.teams ?? []).map((team) => [team.rest_id, team.info?.logo?.url ?? null]))
   return {
-  league: 'NBA',
-  games: (data.nba_schedule?.games ?? []).map((game) => {
-    const summary = game.summary ?? {}
-    const side = (team: typeof summary.home, points: number | undefined) => ({
-      id: team?.team?.rest_id ?? null,
-      abbreviation: team?.abbreviation ?? null,
-      name: team?.name ?? null,
-      logo_url: logos.get(team?.team?.rest_id) ?? null,
-      points: points ?? team?.points ?? null,
-      record: team?.record_wins != null ? `${team.record_wins}-${team.record_losses ?? 0}` : null,
-    })
-    return {
-      id: game.rest_id,
-      starts_at: ms(summary.scheduled_ms),
-      status: gameStatus(game.live?.status ?? summary.status),
-      home: side(summary.home, game.live?.home_points),
-      away: side(summary.away, game.live?.away_points),
-    }
-  }),
+    league: 'NBA',
+    games: (data.nba_schedule?.games ?? []).map((game) => {
+      const summary = game.summary ?? {}
+      const side = (team: typeof summary.home, points: number | undefined) => ({
+        id: team?.team?.rest_id ?? null,
+        abbreviation: team?.abbreviation ?? null,
+        name: team?.name ?? null,
+        logo_url: logos.get(team?.team?.rest_id) ?? null,
+        points: points ?? team?.points ?? null,
+        record: team?.record_wins != null ? `${team.record_wins}-${team.record_losses ?? 0}` : null,
+      })
+      return {
+        id: game.rest_id,
+        starts_at: ms(summary.scheduled_ms),
+        status: gameStatus(game.live?.status ?? summary.status),
+        home: side(summary.home, game.live?.home_points),
+        away: side(summary.away, game.live?.away_points),
+      }
+    }),
   }
 }
 
@@ -571,7 +616,12 @@ export const mapNflStandings = (data: XNflStandingsData) => ({
   teams: (data.nfl_standings ?? []).map((row) => ({
     ...nflTeam(row.team_id),
     // e.g. "Nfcwest" → "NFC West"
-    division: row.division_alias ? row.division_alias.replace(/^(afc|nfc)(\w+)$/i, (_, conference: string, name: string) => `${conference.toUpperCase()} ${name[0].toUpperCase()}${name.slice(1)}`) : null,
+    division: row.division_alias
+      ? row.division_alias.replace(
+          /^(afc|nfc)(\w+)$/i,
+          (_, conference: string, name: string) => `${conference.toUpperCase()} ${name[0].toUpperCase()}${name.slice(1)}`,
+        )
+      : null,
     division_rank: row.rank?.division ?? null,
     conference_rank: row.rank?.conference ?? null,
     clinched: row.rank?.clinched ?? null,

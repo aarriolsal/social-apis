@@ -29,8 +29,8 @@ const NoPopularPage = ({ keyword }: { keyword: string }) => {
     <div className="error-state" role="status">
       <strong>Instagram no tiene una página de populares para «{words}»</strong>
       <span>
-        Solo la genera para algunos temas. Prueba con otras palabras (por ejemplo, escrito completo en vez de una
-        abreviatura) o busca «{words}» en todas las redes, que también encuentra perfiles.
+        Solo la genera para algunos temas. Prueba con otras palabras (por ejemplo, escrito completo en vez de una abreviatura) o busca «
+        {words}» en todas las redes, que también encuentra perfiles.
       </span>
       <ul className="chips">
         <li>
@@ -56,9 +56,7 @@ export const InstagramPopularPage = () => {
   const totalPlays = data.status === 'success' ? data.data.reels.reduce((sum, reel) => sum + (reel.plays ?? 0), 0) : 0
   useRecordVisit(
     NETWORK,
-    data.status === 'success'
-      ? { ...item, sublabel: `${data.data.reels.length} reels · ${formatCount(totalPlays)} reproducciones` }
-      : null,
+    data.status === 'success' ? { ...item, sublabel: `${data.data.reels.length} reels · ${formatCount(totalPlays)} reproducciones` } : null,
   )
 
   return (

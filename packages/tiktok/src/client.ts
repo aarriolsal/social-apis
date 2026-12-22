@@ -3,21 +3,14 @@
 // answer without the web's signatures. Both need the anonymous visitor cookie (ttwid)
 // TikTok sets on the first visit, nothing else.
 
+import { createCache, NetworkError, renewable, type NetworkErrorCode } from '@social-apis/core/server'
 import { REQUEST_TIMEOUT_MS, RESPONSE_CACHE_SIZE, RESPONSE_TTL_MS, TIKTOK_URL, USER_AGENT, VISITOR_TTL_MS, WEB_PARAMS } from './consts'
 
-// rate_limited: TikTok answers empty to this server for a while. captcha: TikTok asks the
-// server's browser to solve a captcha (it is never solved automatically).
-export type TikTokErrorCode = 'rate_limited' | 'captcha' | 'upstream'
-
-export class TikTokApiError extends Error {
-  code: TikTokErrorCode
-  // Seconds until trying again makes sense (captcha), if known.
-  retryAfter: number | null
-  constructor(message: string, code: TikTokErrorCode = 'upstream', retryAfter: number | null = null) {
-    super(message)
-    this.name = 'TikTokApiError'
-    this.code = code
-    this.retryAfter = retryAfter
+// TikTok's errors. rate_limited: it answers empty to this server for a while. captcha: it
+// asks the server's browser to solve a captcha (never solved automatically).
+export class TikTokApiError extends NetworkError {
+  constructor(message: string, code: NetworkErrorCode = 'upstream', retryAfter: number | null = null) {
+    super('TikTok', message, code, retryAfter)
   }
 }
 
@@ -27,10 +20,6 @@ const headers = (cookie: string) => ({
   referer: `${TIKTOK_URL}/`,
   cookie,
 })
-
-// The anonymous visitor's cookies: ttwid from the first visit, plus what later pages set
-// (tt_chain_token, which video files need). Never logged or returned.
-let visitor: { jar: Promise<Map<string, string>>; at: number } | null = null
 
 const remember = (jar: Map<string, string>, response: Response) => {
   for (const cookie of response.headers.getSetCookie()) {
@@ -53,31 +42,14 @@ const newVisitor = async () => {
   return jar
 }
 
-const visitorJar = (renew: boolean) => {
-  if (renew || !visitor || Date.now() - visitor.at > VISITOR_TTL_MS) {
-    const entry = { jar: newVisitor(), at: Date.now() }
-    visitor = entry
-    entry.jar.catch(() => {
-      if (visitor === entry) visitor = null
-    })
-  }
-  return visitor!.jar
-}
+// The anonymous visitor's cookies: ttwid from the first visit, plus what later pages set
+// (tt_chain_token, which video files need). Never logged or returned.
+const visitorJar = renewable(newVisitor, VISITOR_TTL_MS)
 
 const cookieHeader = (jar: Map<string, string>) => [...jar].map(([name, value]) => `${name}=${value}`).join('; ')
 
-const cache = new Map<string, { at: number; data: Promise<unknown> }>()
-
 // Successful answers are kept for RESPONSE_TTL_MS: a page asks the same thing several times.
-const cached = <T>(key: string, load: () => Promise<T>): Promise<T> => {
-  const hit = cache.get(key)
-  if (hit && Date.now() - hit.at < RESPONSE_TTL_MS) return hit.data as Promise<T>
-  const data = load()
-  cache.set(key, { at: Date.now(), data })
-  data.catch(() => cache.delete(key))
-  while (cache.size > RESPONSE_CACHE_SIZE) cache.delete(cache.keys().next().value!)
-  return data
-}
+const cache = createCache({ ttlMs: RESPONSE_TTL_MS, size: RESPONSE_CACHE_SIZE })
 
 export type PageScope = Record<string, unknown>
 
@@ -112,11 +84,12 @@ const loadPage = async (path: string, renew: boolean): Promise<PageScope | null>
 // exist. `fresh`: load it again (and refresh the cookies it sets).
 export const page = (path: string, { fresh = false } = {}) => {
   if (fresh) cache.delete(`page ${path}`)
-  return cached(`page ${path}`, () => loadPage(path, false))
+  return cache.get(`page ${path}`, () => loadPage(path, false))
 }
 
 // Hosts of TikTok's video files: the only ones `media` fetches.
-const MEDIA_HOST = /(^|\.)(tiktok\.com|tiktokcdn\.com|tiktokcdn-eu\.com|tiktokcdn-us\.com|tiktokv\.com|tiktokv\.eu|byteoversea\.com|ibytedtos\.com)$/
+const MEDIA_HOST =
+  /(^|\.)(tiktok\.com|tiktokcdn\.com|tiktokcdn-eu\.com|tiktokcdn-us\.com|tiktokv\.com|tiktokv\.eu|byteoversea\.com|ibytedtos\.com)$/
 
 // A video file, with the visitor's cookies (the ones of the visit that gave its URL) and
 // TikTok's referer, which its CDN requires. `range` is passed on for seeking.
@@ -157,7 +130,10 @@ const loadJson = async <T>(url: string, renew: boolean): Promise<T> => {
 // GET of a JSON endpoint with the web's plain parameters plus `params`. `fresh`: not
 // cached, for lists that bring other items on every call (explore).
 export const getJson = <T>(base: string, path: string, params: Record<string, string | number>, { fresh = false } = {}) => {
-  const query = new URLSearchParams({ ...WEB_PARAMS, ...Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)])) })
+  const query = new URLSearchParams({
+    ...WEB_PARAMS,
+    ...Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)])),
+  })
   const url = `${base}${path}?${query}`
-  return fresh ? loadJson<T>(url, false) : cached(`json ${url}`, () => loadJson<T>(url, false))
+  return fresh ? loadJson<T>(url, false) : cache.get(`json ${url}`, () => loadJson<T>(url, false))
 }

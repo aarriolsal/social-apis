@@ -9,8 +9,11 @@ export const xApi = {
   communityPosts: (id: string) => `/api/x/communities/${enc(id)}/posts`,
   userHighlights: (username: string, cursor?: string) =>
     `/api/x/users/${enc(username)}/highlights${cursor ? `?cursor=${enc(cursor)}` : ''}`,
-  trending: (period: 'day' | 'week' | 'month' = 'day', lang = 'es', { place, topic }: { place?: string | null; topic?: string | null } = {}) =>
-    `/api/x/trending?period=${period}&lang=${enc(lang)}${place ? `&place=${enc(place)}` : ''}${topic ? `&topic=${enc(topic)}` : ''}`,
+  trending: (
+    period: 'day' | 'week' | 'month' = 'day',
+    lang = 'es',
+    { place, topic }: { place?: string | null; topic?: string | null } = {},
+  ) => `/api/x/trending?period=${period}&lang=${enc(lang)}${place ? `&place=${enc(place)}` : ''}${topic ? `&topic=${enc(topic)}` : ''}`,
   trendingPlaces: () => '/api/x/trending/places',
   communityMedia: (id: string) => `/api/x/communities/${enc(id)}/media`,
   article: (postId: string) => `/api/x/posts/${enc(postId)}/article`,

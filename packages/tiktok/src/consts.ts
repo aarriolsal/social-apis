@@ -1,8 +1,7 @@
 export const TIKTOK_URL = 'https://www.tiktok.com'
 export const WEBCAST_URL = 'https://webcast.tiktok.com'
 
-export const USER_AGENT =
-  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36'
+export const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36'
 
 // The web's own app id and the plain parameters it adds to every call. The signed ones
 // (X-Bogus, X-Gnarly, msToken) are not sent: only the endpoints that do without them

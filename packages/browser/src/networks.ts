@@ -28,7 +28,9 @@ export type LoginHost = string | { host: string; paths: RegExp }
 const PROVIDERS: LoginHost[] = ['accounts.google.com', 'accounts.youtube.com', 'appleid.apple.com', 'idmsa.apple.com']
 const INSTAGRAM_LOGIN_PATHS = /^\/(?:$|accounts\/|challenge\/|auth_platform\/|api\/|oauth\/)/
 // "Log in with Facebook" (Instagram, Threads).
-const META_LOGIN: LoginHost[] = [{ host: 'facebook.com', paths: /^\/(?:$|login|dialog\/|v\d+(?:\.\d+)?\/dialog\/|checkpoint\/|two_step_verification\/|auth_platform\/)/ }]
+const META_LOGIN: LoginHost[] = [
+  { host: 'facebook.com', paths: /^\/(?:$|login|dialog\/|v\d+(?:\.\d+)?\/dialog\/|checkpoint\/|two_step_verification\/|auth_platform\/)/ },
+]
 
 export const ACCOUNT_NETWORKS = {
   x: {

@@ -53,7 +53,9 @@ export const TikTokSearchResults = ({
             />
           )}
           {show === 'users' && !data.users.length && <p className="empty">Sin perfiles.</p>}
-          {type !== 'users' && show !== 'users' && <VideoGrid videos={limit ? data.videos.slice(0, limit) : data.videos} showAuthor empty="Sin resultados." />}
+          {type !== 'users' && show !== 'users' && (
+            <VideoGrid videos={limit ? data.videos.slice(0, limit) : data.videos} showAuthor empty="Sin resultados." />
+          )}
           {type === 'users' && !data.users.length && <p className="empty">Sin resultados.</p>}
         </>
       )}

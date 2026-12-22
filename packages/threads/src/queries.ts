@@ -19,10 +19,7 @@ export const QUERIES = {
   USER_BY_USERNAME: {
     friendlyName: 'BarcelonaUserDialogByUsernameQuery',
     docId: '40859444970337876',
-    providers: [
-      'BarcelonaIsLoggedIn',
-      'BarcelonaShouldShowFediverseM1Features',
-    ],
+    providers: ['BarcelonaIsLoggedIn', 'BarcelonaShouldShowFediverseM1Features'],
   },
   USER_PROFILE: {
     friendlyName: 'BarcelonaProfilePageDirectQuery',
@@ -339,18 +336,12 @@ export const QUERIES = {
   SEARCH_PROFILES: {
     friendlyName: 'BarcelonaSearchUserResultsQuery',
     docId: '40307595402219025',
-    providers: [
-      'BarcelonaHasMiddlemistConsumption',
-      'BarcelonaIsCrawler',
-      'BarcelonaIsInternalUser',
-      'BarcelonaIsLoggedIn',
-    ],
+    providers: ['BarcelonaHasMiddlemistConsumption', 'BarcelonaIsCrawler', 'BarcelonaIsInternalUser', 'BarcelonaIsLoggedIn'],
   },
   TAG_VALIDATE: {
     friendlyName: 'BarcelonaTagsUtilsQuery',
     docId: '29535945139428140',
-    providers: [
-    ],
+    providers: [],
   },
   POST: {
     friendlyName: 'BarcelonaPostPageTargetQuery',
@@ -713,19 +704,16 @@ export const QUERIES = {
   USER_INTERESTS: {
     friendlyName: 'BarcelonaProfileUserInterestsDialogUserQuery',
     docId: '29856554170677751',
-    providers: [
-    ],
+    providers: [],
   },
   USER_LINKS: {
     friendlyName: 'BarcelonaProfileUserLinksDialogQuery',
     docId: '28962760270083990',
-    providers: [
-    ],
+    providers: [],
   },
   SEARCH_TAGS: {
     friendlyName: 'useBarcelonaTagsSearchGraphQLDataSourceWWWQuery',
     docId: '28391838987157625',
-    providers: [
-    ],
+    providers: [],
   },
 } as const satisfies Record<string, ThreadsQuery>

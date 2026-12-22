@@ -62,7 +62,15 @@ const ProfileRows = ({ rows, marks }: { rows: ProfileRow[]; marks: boolean }) =>
 
 // Under a column: which networks are still loading, failed, can't search, or explain
 // where their results come from.
-const Notes = <T,>({ items, what, single }: { items: { network: Network; state: SourceState<T>; note?: string }[]; what: string; single: boolean }) => {
+const Notes = <T,>({
+  items,
+  what,
+  single,
+}: {
+  items: { network: Network; state: SourceState<T>; note?: string }[]
+  what: string
+  single: boolean
+}) => {
   const prefix = (network: Network) => (single ? '' : `${network.name}: `)
   const loading = items.filter(({ state }) => isLoading(state))
   return (

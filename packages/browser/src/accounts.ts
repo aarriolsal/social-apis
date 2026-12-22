@@ -114,7 +114,6 @@ const pooledChrome = (network: ProfileKey) => {
 
 // ---- Connecting: the login window ----
 
-
 const CONNECT_TIMEOUT_MS = 10 * 60 * 1000
 const connecting = new Map<AccountNetwork, ConnectState>()
 // The login page shown in the web, while connecting without a window.
@@ -144,7 +143,11 @@ export const startConnect = async (network: AccountNetwork) => {
     connecting.set(network, { ...state, status: 'error', message: error.message })
     throw error
   }
-  const chrome = await launchChrome({ profileDir: profileOf(network), headless: remote, url: remote ? 'about:blank' : config.loginUrl }).catch(failed)
+  const chrome = await launchChrome({
+    profileDir: profileOf(network),
+    headless: remote,
+    url: remote ? 'about:blank' : config.loginUrl,
+  }).catch(failed)
   if (remote) {
     try {
       const page = await Page.open(chrome.cdp)
@@ -222,29 +225,31 @@ export type Task<T> = (page: Page, reused: boolean) => Promise<T>
 
 const runPooled = <T>(key: ProfileKey, work: Task<T>, { tab }: TaskOptions = {}): Promise<T> => {
   const pooled = pooledChrome(key)
-  const run = pooled.queue.catch(() => {}).then(async () => {
-    if (pooled.idle) clearTimeout(pooled.idle)
-    const chrome = await pooled.chrome
-    const id = tab ? `${key}:${tab}` : null
-    const reusable = id ? kept.get(id) : undefined
-    if (reusable) clearTimeout(reusable.timer)
-    const page = reusable?.page ?? (await Page.open(chrome.cdp))
-    let failed = true
-    try {
-      const result = await work(page, Boolean(reusable))
-      failed = false
-      return result
-    } finally {
-      if (id && !failed) keepTab(id, page)
-      else if (id) {
-        kept.delete(id)
-        await page.close()
-      } else await page.close()
-      // Kept tabs keep the browser open while they last.
-      const keeping = [...kept.keys()].some((keptId) => keptId.startsWith(`${key}:`))
-      pooled.idle = setTimeout(() => void closePooled(key), keeping ? KEEP_TAB_MS : IDLE_CLOSE_MS)
-    }
-  })
+  const run = pooled.queue
+    .catch(() => {})
+    .then(async () => {
+      if (pooled.idle) clearTimeout(pooled.idle)
+      const chrome = await pooled.chrome
+      const id = tab ? `${key}:${tab}` : null
+      const reusable = id ? kept.get(id) : undefined
+      if (reusable) clearTimeout(reusable.timer)
+      const page = reusable?.page ?? (await Page.open(chrome.cdp))
+      let failed = true
+      try {
+        const result = await work(page, Boolean(reusable))
+        failed = false
+        return result
+      } finally {
+        if (id && !failed) keepTab(id, page)
+        else if (id) {
+          kept.delete(id)
+          await page.close()
+        } else await page.close()
+        // Kept tabs keep the browser open while they last.
+        const keeping = [...kept.keys()].some((keptId) => keptId.startsWith(`${key}:`))
+        pooled.idle = setTimeout(() => void closePooled(key), keeping ? KEEP_TAB_MS : IDLE_CLOSE_MS)
+      }
+    })
   pooled.queue = run
   return run
 }

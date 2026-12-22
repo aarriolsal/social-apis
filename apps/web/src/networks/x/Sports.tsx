@@ -83,11 +83,21 @@ const Standings = ({ data }: { data: XStandings }) => {
             <thead>
               <tr>
                 <th scope="col">Equipo</th>
-                <th scope="col" title="Victorias">G</th>
-                <th scope="col" title="Derrotas">P</th>
-                <th scope="col" title="Empates">E</th>
-                <th scope="col" title="Porcentaje de victorias">%</th>
-                <th scope="col" title="Puntos a favor y en contra">PF-PC</th>
+                <th scope="col" title="Victorias">
+                  G
+                </th>
+                <th scope="col" title="Derrotas">
+                  P
+                </th>
+                <th scope="col" title="Empates">
+                  E
+                </th>
+                <th scope="col" title="Porcentaje de victorias">
+                  %
+                </th>
+                <th scope="col" title="Puntos a favor y en contra">
+                  PF-PC
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -98,7 +108,12 @@ const Standings = ({ data }: { data: XStandings }) => {
                     <th scope="row">
                       {team.logo_url && <img src={team.logo_url} alt="" loading="lazy" />}
                       {team.name}
-                      {team.clinched && <small className="muted" title={`Clasificado: ${team.clinched}`}> ✓</small>}
+                      {team.clinched && (
+                        <small className="muted" title={`Clasificado: ${team.clinched}`}>
+                          {' '}
+                          ✓
+                        </small>
+                      )}
                     </th>
                     <td>{team.wins}</td>
                     <td>{team.losses}</td>
@@ -118,12 +133,20 @@ const Standings = ({ data }: { data: XStandings }) => {
 
 const GamesView = ({ path }: { path: string }) => {
   const games = useApi<XGames>(path)
-  return <Async state={games} rows={3}>{(data) => <Games data={data} />}</Async>
+  return (
+    <Async state={games} rows={3}>
+      {(data) => <Games data={data} />}
+    </Async>
+  )
 }
 
 const StandingsView = () => {
   const standings = useApi<XStandings>(xApi.nflStandings())
-  return <Async state={standings} rows={3}>{(data) => <Standings data={data} />}</Async>
+  return (
+    <Async state={standings} rows={3}>
+      {(data) => <Standings data={data} />}
+    </Async>
+  )
 }
 
 // Sports X follows without an account: NBA and NFL games around today, NFL standings.

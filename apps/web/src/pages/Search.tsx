@@ -4,7 +4,6 @@ import { NetworkMark } from '../components/NetworkMark'
 import { NETWORKS } from '../networks'
 import { SearchResults } from './SearchResults'
 
-
 // Results of the general search: profiles and posts side by side, of one network or of
 // all of them mixed («Todas»).
 export const GlobalSearchPage = () => {
@@ -32,7 +31,13 @@ export const GlobalSearchPage = () => {
         <p className="muted">Resultados para</p>
         <h1>«{query}»</h1>
         <div className="network-filter" role="tablist" aria-label="Redes">
-          <button type="button" role="tab" aria-selected={!current} className={!current ? 'filter-pill active' : 'filter-pill'} onClick={() => select(null)}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!current}
+            className={!current ? 'filter-pill active' : 'filter-pill'}
+            onClick={() => select(null)}
+          >
             Todas
           </button>
           {NETWORKS.map((network) => (

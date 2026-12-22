@@ -55,8 +55,8 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
       ) : items.length === 0 ? (
         <div className="hint">
           <p>
-            Pulsa <strong>Seguir</strong> en un perfil, tema, lugar o comunidad: aquí verás lo último que publica, junto con lo
-            del resto de lo que sigues.
+            Pulsa <strong>Seguir</strong> en un perfil, tema, lugar o comunidad: aquí verás lo último que publica, junto con lo del resto de
+            lo que sigues.
           </p>
         </div>
       ) : feed.entries.length === 0 ? (

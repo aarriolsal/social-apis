@@ -1,10 +1,5 @@
 import { useParams } from 'react-router'
-import type {
-  ThreadsPost,
-  ThreadsPostParents,
-  ThreadsPostRelated,
-  ThreadsPostReplies,
-} from '@social-apis/threads/api-types'
+import type { ThreadsPost, ThreadsPostParents, ThreadsPostRelated, ThreadsPostReplies } from '@social-apis/threads/api-types'
 import { JsonLinks } from '../../components/JsonLinks'
 import { PostChain, PostList } from './PostCard'
 import { Async } from '../../components/States'
@@ -37,10 +32,7 @@ export const ThreadsPostPage = () => {
       {(data) => (
         <>
           {/* The parents are optional context: show the post on its own until they arrive. */}
-          <PostChain
-            posts={[...(parents.status === 'success' ? parents.data.parents : []), data]}
-            highlightId={data.id}
-          />
+          <PostChain posts={[...(parents.status === 'success' ? parents.data.parents : []), data]} highlightId={data.id} />
 
           <h2 className="section-title">Respuestas</h2>
           <Async state={replies}>{(result) => <PostList posts={result.replies} empty="Sin respuestas." />}</Async>

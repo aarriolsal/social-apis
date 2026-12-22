@@ -123,7 +123,9 @@ export const XTrendingPage = () => {
           data.posts.length ? (
             <FeedTimeline entries={data.posts.map((post) => xEntry(post))} />
           ) : (
-            <p className="hint">{topic ? `No hay posts en tendencia sobre «${topic}» en este periodo.` : 'X no tiene tendencias para este periodo.'}</p>
+            <p className="hint">
+              {topic ? `No hay posts en tendencia sobre «${topic}» en este periodo.` : 'X no tiene tendencias para este periodo.'}
+            </p>
           )
         }
       </Async>

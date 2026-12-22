@@ -4,7 +4,15 @@ import { formatCount } from '../../lib/format'
 import { formatDuration } from './shared'
 
 // Vertical covers, like TikTok's grids; each one opens its video page.
-export const VideoGrid = ({ videos, empty = 'No hay vídeos.', showAuthor = false }: { videos: TikTokVideo[]; empty?: string; showAuthor?: boolean }) => {
+export const VideoGrid = ({
+  videos,
+  empty = 'No hay vídeos.',
+  showAuthor = false,
+}: {
+  videos: TikTokVideo[]
+  empty?: string
+  showAuthor?: boolean
+}) => {
   if (!videos.length) return <p className="empty">{empty}</p>
   return (
     <ul className="tiktok-grid">
@@ -18,7 +26,9 @@ export const VideoGrid = ({ videos, empty = 'No hay vídeos.', showAuthor = fals
             )}
             {video.is_pinned && <span className="tiktok-grid-badge">Fijado</span>}
             {video.kind === 'photos' && <span className="tiktok-grid-badge">Fotos</span>}
-            {video.duration != null && video.kind === 'video' && <span className="tiktok-grid-duration">{formatDuration(video.duration)}</span>}
+            {video.duration != null && video.kind === 'video' && (
+              <span className="tiktok-grid-duration">{formatDuration(video.duration)}</span>
+            )}
             <span className="tiktok-grid-info">
               {showAuthor && video.author && <span className="tiktok-grid-author">@{video.author.username}</span>}
               {video.stats.plays != null && <span>▶ {formatCount(video.stats.plays)}</span>}

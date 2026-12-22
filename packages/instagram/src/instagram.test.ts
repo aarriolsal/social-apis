@@ -1,19 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 import { idToShortcode, shortcodeToId } from '@social-apis/core'
-import { instagramCatalog } from './endpoints'
+import { instagramApi } from './api'
 import { popularSlug, toShortcode } from './fetch'
 import { mapPopular, mapPost, mapRelatedReels } from './map'
-import { extractResults } from './page'
-import { instagramRoutes } from './routes'
+import { extractResults } from './client'
 
-describe('instagramCatalog', () => {
-  test('describes every route, and only those', () => {
-    const routes = instagramRoutes.routes
-      .filter((route) => route.path !== '/')
-      .map((route) => `${route.method} ${route.path}`)
-      .sort()
-    const documented = instagramCatalog.endpoints.map((endpoint) => `${endpoint.method} ${endpoint.path}`).sort()
-    expect(documented).toEqual(routes)
+describe('instagramApi', () => {
+  test('an impossible @name, code or place is not found, without asking Instagram', async () => {
+    const status = async (path: string) => (await instagramApi.routes.request(path)).status
+    expect(await status('/users/no%20valid')).toBe(404)
+    expect(await status('/posts/ab')).toBe(404)
+    expect(await status('/locations/abc')).toBe(404)
+    expect(await status('/search/users')).toBe(400)
   })
 })
 
@@ -52,13 +50,22 @@ describe('helpers', () => {
   })
 
   test('maps a popular page, merging the grid pages and the reel chain', () => {
-    const reel = (code: string, extra: object) => ({ pk: code, code, product_type: 'clips', media_type: 2, user: { username: 'someone' }, ...extra })
+    const reel = (code: string, extra: object) => ({
+      pk: code,
+      code,
+      product_type: 'clips',
+      media_type: 2,
+      user: { username: 'someone' },
+      ...extra,
+    })
     const popular = mapPopular({
       keyword: 'otan',
       data: {
         page: {
           xig_logged_out_popular_search_media_info: {
-            edges: [{ node: reel('AAAAA', { play_count: 10, display_uri: 'https://cdn/a.jpg', video_versions: [{ url: 'https://cdn/a.mp4' }] }) }],
+            edges: [
+              { node: reel('AAAAA', { play_count: 10, display_uri: 'https://cdn/a.jpg', video_versions: [{ url: 'https://cdn/a.mp4' }] }) },
+            ],
           },
           popular_search_related_keywords_connection: { edges: [{ node: { query_text: 'otan 2026' } }] },
         },
@@ -94,9 +101,7 @@ test('mapPost: tagged people once, collaborators and a linkable location', () =>
         user: { ...user('author') },
         location: { pk: 212988663, name: 'Nueva York', lat: 40.7, lng: -74 },
         usertags: { in: [{ user: user('ana') }] },
-        carousel_media: [
-          { pk: '2', code: 'x', usertags: { in: [{ user: user('ana') }, { user: user('luis') }] } },
-        ],
+        carousel_media: [{ pk: '2', code: 'x', usertags: { in: [{ user: user('ana') }, { user: user('luis') }] } }],
         coauthor_producers: [user('author'), user('marca')],
       },
       comments_connection: { edges: [] },

@@ -4,13 +4,18 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./server": "./src/server/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "test": "bun test"
   },
   "devDependencies": {
     "bun-types": "latest",
     "typescript": "~7.1.2"
+  },
+  "dependencies": {
+    "hono": "^3.3.0"
   }
 }

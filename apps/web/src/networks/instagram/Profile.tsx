@@ -71,7 +71,12 @@ const ProfileHeader = ({ profile }: { profile: InstagramProfile }) => (
           </a>
         )}
         {profile.facebook_page && (
-          <a href={`https://www.facebook.com/${profile.facebook_page.id}`} target="_blank" rel="noreferrer noopener" className="profile-link">
+          <a
+            href={`https://www.facebook.com/${profile.facebook_page.id}`}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="profile-link"
+          >
             <Icon name="external" size={14} /> {profile.facebook_page.name}
           </a>
         )}

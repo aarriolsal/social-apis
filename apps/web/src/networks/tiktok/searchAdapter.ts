@@ -30,7 +30,8 @@ export const tiktokSearch: SearchAdapter = {
     const value = input.trim()
     const link = resolveTikTokLink(value)
     if (link) return [{ id: `link:${link}`, kind: 'post', label: 'Abrir enlace', sublabel: value, path: link }]
-    if (/^\d{15,25}$/.test(value)) return [{ id: `video:${value}`, kind: 'post', label: 'Abrir vídeo', sublabel: value, path: `/tiktok/video/${value}` }]
+    if (/^\d{15,25}$/.test(value))
+      return [{ id: `video:${value}`, kind: 'post', label: 'Abrir vídeo', sublabel: value, path: `/tiktok/video/${value}` }]
     if (value.replace(/^[@#]/, '').length < 2) return []
     // Searching needs a TikTok account (Accounts page); without one the page says so.
     const search: Suggestion = {

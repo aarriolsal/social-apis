@@ -24,9 +24,13 @@ export const xEntry = (post: XPost, fallback?: { label: string; image?: string |
   // X shows some replies to someone without a session: those are its comments here.
   loadComments: async (signal) => {
     const detail = await apiGet<XPostPage>(xApi.post(post.id), signal)
-    return detail.reply_list.map(
-      (reply): FeedComment => ({ id: reply.id, author: author(reply), text: reply.text, created_at: reply.created_at, likes: reply.likes }),
-    )
+    return detail.reply_list.map((reply): FeedComment => ({
+      id: reply.id,
+      author: author(reply),
+      text: reply.text,
+      created_at: reply.created_at,
+      likes: reply.likes,
+    }))
   },
 })
 

@@ -42,8 +42,8 @@ const libraryItem = (profile: ThreadsProfile): Omit<LibraryItem, 'at'> => ({
 })
 
 const ProfileHeader = ({ profile }: { profile: ThreadsProfile }) => {
-  const interests = useApi<ThreadsUserInterests>(threadsApi.userInterests(profile.id))
-  const links = useApi<ThreadsUserLinks>(threadsApi.userLinks(profile.id))
+  const interests = useApi<ThreadsUserInterests>(threadsApi.userInterests(profile.username))
+  const links = useApi<ThreadsUserLinks>(threadsApi.userLinks(profile.username))
   const picture = profile.profile_pics.at(-1)?.url ?? profile.profile_pics[0]?.url
 
   return (
@@ -87,26 +87,26 @@ const ProfileHeader = ({ profile }: { profile: ThreadsProfile }) => {
   )
 }
 
-const ThreadsTab = ({ userId }: { userId: string }) => (
-  <Async state={useApi<ThreadsUserThreads>(threadsApi.userThreads(userId))}>
+const ThreadsTab = ({ username }: { username: string }) => (
+  <Async state={useApi<ThreadsUserThreads>(threadsApi.userThreads(username))}>
     {(data) => <PostList posts={data.threads} empty="Este perfil no tiene hilos públicos." />}
   </Async>
 )
 
-const RepliesTab = ({ userId }: { userId: string }) => (
-  <Async state={useApi<ThreadsUserReplies>(threadsApi.userReplies(userId))}>
+const RepliesTab = ({ username }: { username: string }) => (
+  <Async state={useApi<ThreadsUserReplies>(threadsApi.userReplies(username))}>
     {(data) => <PostList posts={data.replies} empty="No hay respuestas." />}
   </Async>
 )
 
-const MediaTab = ({ userId }: { userId: string }) => (
-  <Async state={useApi<ThreadsUserMedia>(threadsApi.userMedia(userId))}>
+const MediaTab = ({ username }: { username: string }) => (
+  <Async state={useApi<ThreadsUserMedia>(threadsApi.userMedia(username))}>
     {(data) => <PostList posts={data.threads} empty="No hay publicaciones con foto o vídeo." />}
   </Async>
 )
 
-const RepostsTab = ({ userId }: { userId: string }) => (
-  <Async state={useApi<ThreadsUserReposts>(threadsApi.userReposts(userId))}>
+const RepostsTab = ({ username }: { username: string }) => (
+  <Async state={useApi<ThreadsUserReposts>(threadsApi.userReposts(username))}>
     {(data) =>
       data.reposts.length ? (
         <div className="post-list">
@@ -132,7 +132,7 @@ const TAB_PATHS = {
 export const ThreadsProfilePage = () => {
   const { handle = '' } = useParams()
   const username = handle.startsWith('@') ? handle.slice(1) : null
-  const profile = useApi<ThreadsProfile>(username ? threadsApi.userByName(username) : null)
+  const profile = useApi<ThreadsProfile>(username ? threadsApi.user(username) : null)
   const [tab, setTab] = useTab(TABS)
   useRecordVisit('threads', profile.status === 'success' ? libraryItem(profile.data) : null)
 
@@ -145,13 +145,13 @@ export const ThreadsProfilePage = () => {
         <>
           <ProfileHeader profile={data} />
           <Tabs tabs={TABS} current={tab} onSelect={setTab} />
-          <View userId={data.id} />
+          <View username={data.username} />
           <JsonLinks
             paths={[
-              threadsApi.userByName(data.username),
-              TAB_PATHS[tab](data.id),
-              threadsApi.userInterests(data.id),
-              threadsApi.userLinks(data.id),
+              threadsApi.user(data.username),
+              TAB_PATHS[tab](data.username),
+              threadsApi.userInterests(data.username),
+              threadsApi.userLinks(data.username),
             ]}
           />
         </>

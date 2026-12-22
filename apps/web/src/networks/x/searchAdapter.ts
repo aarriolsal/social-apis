@@ -26,7 +26,8 @@ export const xSearch: SearchAdapter = {
     const value = input.trim()
     const link = resolveXLink(value)
     if (link) return [{ id: `link:${link}`, kind: 'post', label: 'Abrir enlace', sublabel: value, path: link }]
-    if (/^\d{10,25}$/.test(value)) return [{ id: `post:${value}`, kind: 'post', label: 'Abrir post', sublabel: value, path: `/x/status/${value}` }]
+    if (/^\d{10,25}$/.test(value))
+      return [{ id: `post:${value}`, kind: 'post', label: 'Abrir post', sublabel: value, path: `/x/status/${value}` }]
     if (value.replace(/^[@#]/, '').length < 2) return []
     // Searching needs an X account (Accounts page); without one the page says so.
     const search: Suggestion = {

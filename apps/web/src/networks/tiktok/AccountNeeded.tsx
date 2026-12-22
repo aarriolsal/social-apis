@@ -44,9 +44,8 @@ export const CaptchaNotice = ({ retryAfter, onRetry }: { retryAfter: number | nu
     <div className="error-state" role="status">
       <strong>TikTok ha pedido un captcha</strong>
       <span>
-        TikTok ha pedido un captcha al navegador del servidor, así que espera un rato antes de volver a pedir esto; lo ya cargado
-        se sigue viendo.{' '}
-        {onRetry && retryAfter ? <>Se volverá a intentar solo en {formatWait(left)}.</> : 'Vuelve a intentarlo más tarde.'}
+        TikTok ha pedido un captcha al navegador del servidor, así que espera un rato antes de volver a pedir esto; lo ya cargado se sigue
+        viendo. {onRetry && retryAfter ? <>Se volverá a intentar solo en {formatWait(left)}.</> : 'Vuelve a intentarlo más tarde.'}
       </span>
     </div>
   )

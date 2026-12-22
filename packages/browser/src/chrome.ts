@@ -7,7 +7,14 @@ import { privateDir } from './paths'
 
 // By absolute path: the server may run with a PATH that does not include /usr/bin
 // (a service, another shell), where spawning a bare 'google-chrome' fails.
-const CHROME_CANDIDATES = ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/opt/google/chrome/chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium']
+const CHROME_CANDIDATES = [
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/opt/google/chrome/chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/snap/bin/chromium',
+]
 let chromeBin: string | null = null
 const findChrome = () => {
   chromeBin ??= process.env.CHROME_BIN ?? CHROME_CANDIDATES.find((path) => existsSync(path)) ?? null
@@ -61,7 +68,15 @@ export type Chrome = { cdp: Cdp; process: ChildProcess; profileDir: string; clos
 
 // Starts Chrome on its own profile. `headless: false` opens a normal window on this
 // computer's screen (to log in); headless runs it without one.
-export const launchChrome = async ({ profileDir, headless, url = 'about:blank' }: { profileDir: string; headless: boolean; url?: string }): Promise<Chrome> => {
+export const launchChrome = async ({
+  profileDir,
+  headless,
+  url = 'about:blank',
+}: {
+  profileDir: string
+  headless: boolean
+  url?: string
+}): Promise<Chrome> => {
   privateDir(profileDir)
   clearStaleLock(profileDir)
   const portFile = join(profileDir, 'DevToolsActivePort')
@@ -117,5 +132,4 @@ export const launchChrome = async ({ profileDir, headless, url = 'about:blank' }
 
 // Whether the login can open a real window on this computer's screen. Without one
 // (Docker, a server) the login page is shown inside the web app instead (remote.ts).
-export const canOpenWindow = () =>
-  process.env.ACCOUNTS_LOGIN !== 'remote' && Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY)
+export const canOpenWindow = () => process.env.ACCOUNTS_LOGIN !== 'remote' && Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY)
