@@ -17,6 +17,6 @@ export const useFollowsAnything = () => useAllLibrary(HOME_NETWORKS, 'favorites'
 
 // The home page's tabs; the first one is the default (no ?tab= in the URL).
 export const homeTabs = (following: boolean): Tab<HomeTab>[] =>
-  following ? [FOR_YOU, TRENDS, LIVE, NETWORKS_TAB, PROFILE] : [NETWORKS_TAB, FOR_YOU, TRENDS, LIVE, PROFILE]
+  following ? [FOR_YOU, TRENDS, LIVE, NETWORKS_TAB, PROFILE] : [NETWORKS_TAB, TRENDS, LIVE, PROFILE]
 
 
