@@ -11,7 +11,12 @@ apps/
   api/        Servidor Hono (Bun). Monta cada red bajo /api/<red> y, en producción, sirve el frontend.
   web/        Frontend Vite + React.
 packages/
+  browser/    Cuentas: login asistido en Chrome, sesiones cifradas y Chrome sin ventana.
+  core/       Tipos y utilidades comunes (catálogo de endpoints, códigos de posts).
+  instagram/  Cliente de Instagram: lectura de páginas, mapeos, tipos y sus rutas Hono.
+  x/          Cliente de X (Twitter): token de invitado, GraphQL, mapeos, tipos y sus rutas Hono.
   threads/    Cliente de Threads: consultas, mapeos, tipos y sus rutas Hono.
+  tiktok/     Cliente de TikTok: páginas, JSON sin firmar, Chrome sin pantalla para lo firmado y sus rutas Hono.
 ```
 
 ## Desarrollo
@@ -38,19 +43,42 @@ Variables de entorno de la API: `PORT` (3001 por defecto), `DEBUG=1` para ver la
 
 ```sh
 docker build -t social-apis .
-docker run -p 3000:3000 social-apis
+docker run -d --name social-apis --restart unless-stopped -p 3010:3000 -v social-apis-data:/data social-apis
 ```
+
+La imagen lleva Chromium para las cuentas: sin pantalla, el login se muestra dentro de la
+web (ver [`packages/browser`](packages/browser/README.md)). El volumen `/data` guarda la
+contraseña de la app, las cuentas y sus sesiones; la app corre como el usuario `bun`
+(si el volumen viene de una versión anterior, que era root:
+`docker run --rm -u root -v social-apis-data:/data --entrypoint chown social-apis -R bun:bun /data`).
 
 ## Redes
 
 | Red | Paquete | Rutas | Estado |
 |---|---|---|---|
 | Threads | [`packages/threads`](packages/threads/README.md) | `/api/threads/...` | Disponible |
-| Instagram | — | `/api/instagram/...` | Pendiente |
-| X / Twitter | — | `/api/twitter/...` | Pendiente |
+| Instagram | [`packages/instagram`](packages/instagram/README.md) | `/api/instagram/...` | Disponible |
+| X / Twitter | [`packages/x`](packages/x/README.md) | `/api/x/...` | Disponible (sin sesión: perfiles, posts y comunidades) |
+| TikTok | [`packages/tiktok`](packages/tiktok/README.md) | `/api/tiktok/...` | Disponible (sin sesión: perfiles, vídeos, comentarios, explorar y directos; búsqueda con cuenta) |
 
 ### Añadir una red
 
-1. Crea `packages/<red>` siguiendo el de Threads: el cliente, sus mapeos, un `api-types.ts` con los tipos de las respuestas y un router Hono que se exporta desde `src/index.ts`.
+1. Crea `packages/<red>` siguiendo los de Threads o Instagram: el cliente, sus mapeos, un `api-types.ts` con los tipos de las respuestas, un router Hono que se exporta desde `src/index.ts` y su catálogo en `src/endpoints.ts` (servido en `GET /api/<red>` para el explorador; los tipos están en `@social-apis/core`). Añade su `package.json` al `Dockerfile`.
 2. Móntalo en `apps/api/src/index.ts` con `app.route('/api/<red>', ...)` y añade su clase de error al `onError`.
-3. En la web, activa la red en `apps/web/src/networks.ts` y añade sus páginas en `apps/web/src/pages/<red>/` y sus rutas en `App.tsx`.
+3. En la web, activa la red en `apps/web/src/networks.ts` con su `apiBase`, su adaptador de búsqueda (`search`) y su sección para la búsqueda global (`SearchSection`), y añade sus páginas en `apps/web/src/pages/<red>/` y sus rutas en `App.tsx`. La portada combina los componentes de `components/home/` (favoritos, recientes y explorador).
+
+## Acceso y cuentas
+
+- **La aplicación pide contraseña.** La primera vez, la web pide elegirla junto con un
+  **código de configuración** que el servidor escribe en su log al arrancar (`setup code`),
+  para que nadie más en la red pueda fijarla antes. Se guarda como hash argon2id en
+  `DATA_DIR/auth.json`. Las sesiones son cookies firmadas `HttpOnly` y `SameSite=Strict` de
+  30 días; cambiar la contraseña cierra todas las demás. Tras 5 intentos fallidos se bloquea
+  15 minutos.
+- **Cuentas de las redes** (página «Cuentas»): login asistido en una ventana de Chrome del
+  servidor, con la sesión cifrada por el llavero del sistema. Ver
+  [`packages/browser`](packages/browser/README.md).
+- `DATA_DIR` (por defecto `~/.local/share/social-apis`) guarda la contraseña, las cuentas y
+  los perfiles de Chrome. No lo copies ni lo subas a ningún sitio.
+- Detrás de un proxy inverso, `TRUST_PROXY=1` hace que el bloqueo por intentos use
+  `x-forwarded-for`.

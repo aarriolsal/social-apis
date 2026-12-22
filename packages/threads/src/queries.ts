@@ -722,4 +722,10 @@ export const QUERIES = {
     providers: [
     ],
   },
+  SEARCH_TAGS: {
+    friendlyName: 'useBarcelonaTagsSearchGraphQLDataSourceWWWQuery',
+    docId: '28391838987157625',
+    providers: [
+    ],
+  },
 } as const satisfies Record<string, ThreadsQuery>

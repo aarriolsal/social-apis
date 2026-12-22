@@ -1,12 +1,13 @@
 import { useSearchParams } from 'react-router'
 import type { ThreadsSearchPosts, ThreadsSearchProfiles } from '@social-apis/threads/api-types'
 import { JsonLinks } from '../../components/JsonLinks'
-import { PostList } from '../../components/PostCard'
 import { ProfileList } from '../../components/ProfileList'
 import { Async } from '../../components/States'
 import { Tabs } from '../../components/Tabs'
 import { useTab, type Tab } from '../../lib/useTab'
 import { threadsApi, useApi } from '../../lib/api'
+import { useRecordVisit } from '../../lib/library'
+import { SearchResults } from './SearchResults'
 
 type SearchTab = 'threads' | 'profiles'
 
@@ -19,6 +20,10 @@ export const ThreadsSearchPage = () => {
   const [params] = useSearchParams()
   const query = params.get('q')?.trim() ?? ''
   const [tab, setTab] = useTab(TABS)
+  useRecordVisit(
+    'threads',
+    query ? { kind: 'search', key: query, label: `«${query}»`, path: `/threads/search?q=${encodeURIComponent(query)}` } : null,
+  )
 
   const threads = useApi<ThreadsSearchPosts>(query && tab === 'threads' ? threadsApi.search(query) : null)
   const profiles = useApi<ThreadsSearchProfiles>(query && tab === 'profiles' ? threadsApi.searchUsers(query) : null)
@@ -33,7 +38,7 @@ export const ThreadsSearchPage = () => {
       </header>
       <Tabs tabs={TABS} current={tab} onSelect={setTab} />
       {tab === 'threads' ? (
-        <Async state={threads}>{(data) => <PostList posts={data.threads} empty="Sin resultados." />}</Async>
+        <Async state={threads}>{(data) => <SearchResults threads={data.threads} empty="Sin resultados." />}</Async>
       ) : (
         <Async state={profiles}>{(data) => <ProfileList profiles={data.profiles} />}</Async>
       )}

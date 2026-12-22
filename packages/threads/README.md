@@ -10,11 +10,13 @@ Cliente no oficial de Threads: lo usa la API (`apps/api`) bajo `/api/threads` y 
 | `src/routes.ts` | Router Hono con los endpoints |
 | `src/types.ts` | Tipos de las respuestas de Threads |
 | `src/api-types.ts` | Tipos del JSON que devuelven los endpoints |
+| `src/endpoints.ts` | Catálogo de endpoints que usa el explorador de la web (`GET /api/threads`); `endpoints.test.ts` comprueba que coincide con las rutas |
 
 ## Endpoints
 
 | Endpoint | Descripción |
 |---|---|
+| `GET /api/threads` | Catálogo de endpoints, con parámetros y ejemplos |
 | `GET /api/threads/users?userName=zuck` | Perfil por nombre de usuario |
 | `GET /api/threads/users/:userId` | Perfil por ID |
 | `GET /api/threads/users/:userId/threads` | Pestaña «Hilos» |
@@ -27,9 +29,10 @@ Cliente no oficial de Threads: lo usa la API (`apps/api`) bajo `/api/threads` y 
 | `GET /api/threads/posts/:idOrCode/replies` | Respuestas a un post |
 | `GET /api/threads/posts/:idOrCode/parents` | Posts por encima de una respuesta, de la raíz al padre directo |
 | `GET /api/threads/posts/:idOrCode/related` | Hilos relacionados de otros autores |
-| `GET /api/threads/search?q=` | Búsqueda de hilos por palabra clave |
+| `GET /api/threads/search?q=&sort=` | Búsqueda de hilos por palabra clave (ver «Más resultados») |
 | `GET /api/threads/search/users?q=` | Búsqueda de perfiles |
-| `GET /api/threads/tags/:tag` | Página de un tag, como `threads.com/tag/otan`: contadores de hilos y hilos destacados |
+| `GET /api/threads/search/tags?q=` | Sugerencias de tags (autocompletado) |
+| `GET /api/threads/tags/:tag?sort=` | Página de un tag, como `threads.com/tag/otan`: contadores e hilos (ver «Más resultados») |
 | `GET /api/threads/tags/:tag/profiles` | Perfiles relacionados con el tag (pestaña «Perfiles») |
 
 Sin sesión iniciada Threads solo devuelve la primera página de cada lista: no hay paginación.
@@ -62,6 +65,22 @@ Los posts tienen siempre el mismo formato (abajo, dentro de `threads`). Según e
 ```
 
 Errores: `400` si falta un parámetro o el ID del post no es válido, `404` si el usuario o el post no existen y `502` si Threads devuelve un error.
+
+## Más resultados en búsquedas y tags
+
+Sin sesión, Threads no pagina: cada pestaña («Destacados» y «Recientes») devuelve una sola
+página de 10-20 hilos, sin cursor. Para sacar más, la API pide varias pestañas en paralelo
+y las junta sin duplicados:
+
+| `sort` | `/search` | `/tags/:tag` |
+|---|---|---|
+| `all` (por defecto) | destacados y recientes, como texto y como tag (unos 45 hilos) | destacados y recientes (unos 25) |
+| `top` | solo destacados | solo destacados |
+| `recent` | solo recientes | solo recientes |
+
+Cada hilo trae `found_in` con las pestañas donde apareció (`top`, `recent`, `tag_top`,
+`tag_recent`), y la respuesta incluye `sources` con cuántos dio cada una. Con `?raw=1` y
+varias pestañas se devuelve un objeto con la respuesta original de cada una.
 
 ## Cómo funciona
 

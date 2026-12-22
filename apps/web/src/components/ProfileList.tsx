@@ -1,15 +1,29 @@
 import { Link } from 'react-router'
-import type { ThreadsProfileSummary } from '@social-apis/threads/api-types'
 import { Avatar, VerifiedBadge } from './Avatar'
 
-export const ProfileList = ({ profiles }: { profiles: ThreadsProfileSummary[] }) => {
+type ProfileSummary = {
+  username: string
+  full_name?: string | null
+  biography?: string | null
+  is_verified?: boolean
+  profile_pic_url?: string | null
+}
+
+// `pathFor` says which page each profile opens (Threads by default).
+export const ProfileList = ({
+  profiles,
+  pathFor = (username) => `/threads/@${username}`,
+}: {
+  profiles: ProfileSummary[]
+  pathFor?: (username: string) => string
+}) => {
   if (!profiles.length) return <p className="empty">No hay perfiles.</p>
 
   return (
     <ul className="profile-list">
       {profiles.map((profile) => (
-        <li key={profile.id}>
-          <Link to={`/threads/@${profile.username}`} className="profile-row">
+        <li key={profile.username}>
+          <Link to={pathFor(profile.username)} className="profile-row">
             <Avatar src={profile.profile_pic_url} name={profile.username} size={44} />
             <span className="profile-row-text">
               <span className="profile-row-name">

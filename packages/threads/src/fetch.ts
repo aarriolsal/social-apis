@@ -17,6 +17,7 @@ import type {
   ThreadsPostRepliesResponse,
   ThreadsPostResponse,
   ThreadsSearchProfilesResponse,
+  ThreadsSearchTagsResponse,
   ThreadsSearchPostsResponse,
   ThreadsTagValidationResponse,
   ThreadsUserByUsernameResponse,
@@ -25,6 +26,7 @@ import type {
   ThreadsUserProfileResponse,
 } from './types';
 import { mapTag, mapUserProfile } from './map';
+import { SEARCH_SOURCES, type SearchResponses, type SearchSort, type SearchSource } from './search';
 
 export class ThreadsApiError extends Error {
   constructor(message: string, readonly details?: unknown) {
@@ -280,14 +282,27 @@ export const fetchPostRelated = async ({ postId }: { postId: string }) => {
 };
 
 // `search_surface` is null for https://www.threads.com/search?q=... and 'tags'
-// for https://www.threads.com/tag/<tag>. Logged out, Threads returns a single
-// page of top results (no pagination).
-const searchPosts = (query: string, surface: 'tags' | null) =>
+// for https://www.threads.com/tag/<tag>; `recent` picks the "Recent" tab over "Top".
+// Logged out, each call returns a single page (about 10-20 threads, no cursor).
+const searchPosts = (query: string, surface: 'tags' | null, recent: boolean) =>
   fetchBase<ThreadsSearchPostsResponse>(QUERIES.SEARCH_POSTS, {
     query,
     search_surface: surface,
-    recent: 0,
+    recent: recent ? 1 : 0,
   });
+
+// Asks the given tabs in parallel. One failing tab is skipped; all failing throws.
+const searchSources = async (query: string, sources: SearchSource[]): Promise<SearchResponses> => {
+  const results = await Promise.allSettled(
+    sources.map((source) => searchPosts(query, SEARCH_SOURCES[source].surface, SEARCH_SOURCES[source].recent))
+  );
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed && results.every((result) => result.status === 'rejected')) throw failed.reason;
+
+  return Object.fromEntries(
+    results.flatMap((result, index) => (result.status === 'fulfilled' ? [[sources[index], result.value]] : []))
+  );
+};
 
 const searchProfiles = (query: string, surface: 'tags' | null) =>
   fetchBase<ThreadsSearchProfilesResponse>(QUERIES.SEARCH_PROFILES, {
@@ -295,17 +310,36 @@ const searchProfiles = (query: string, surface: 'tags' | null) =>
     search_surface: surface,
   });
 
-// Top threads matching a keyword (https://www.threads.com/search?q=<query>).
-export const fetchSearchPosts = ({ query }: { query: string }) => searchPosts(query.trim(), null);
+// Threads matching a keyword (https://www.threads.com/search?q=<query>). With
+// 'all', also the threads of the tag with that name, which are relevant too.
+const KEYWORD_SOURCES: Record<SearchSort, SearchSource[]> = {
+  all: ['top', 'tag_top', 'recent', 'tag_recent'],
+  top: ['top'],
+  recent: ['recent'],
+};
+
+export const fetchSearchPosts = ({ query, sort = 'all' }: { query: string; sort?: SearchSort }) =>
+  searchSources(query.trim(), KEYWORD_SOURCES[sort]);
 
 // Profiles matching a keyword (the "Profiles" filter of the search page).
 export const fetchSearchProfiles = ({ query }: { query: string }) =>
   searchProfiles(query.trim(), null);
 
+// Tag suggestions for a partial name (the composer and search autocomplete).
+export const fetchSearchTags = ({ query }: { query: string }) =>
+  fetchBase<ThreadsSearchTagsResponse>(QUERIES.SEARCH_TAGS, { query: query.trim().replace(/^#/, '') });
+
 const normalizeTag = (tag: string) => tag.trim().replace(/^#/, '');
 
-// Top threads for a hashtag, as shown on https://www.threads.com/tag/<tag>.
-export const fetchTagThreads = ({ tag }: { tag: string }) => searchPosts(normalizeTag(tag), 'tags');
+// Threads for a hashtag, as shown on https://www.threads.com/tag/<tag>.
+const TAG_SOURCES: Record<SearchSort, SearchSource[]> = {
+  all: ['tag_top', 'tag_recent'],
+  top: ['tag_top'],
+  recent: ['tag_recent'],
+};
+
+export const fetchTagThreads = ({ tag, sort = 'all' }: { tag: string; sort?: SearchSort }) =>
+  searchSources(normalizeTag(tag), TAG_SOURCES[sort]);
 
 // Profiles matching the tag (the "Profiles" tab of the tag page).
 export const fetchTagProfiles = ({ tag }: { tag: string }) =>
@@ -346,10 +380,10 @@ export const fetchTagStats = async ({ tag }: { tag: string }) => {
 };
 
 // Everything the tag page shows, mapped to a compact shape.
-export const fetchTag = async ({ tag }: { tag: string }) => {
+export const fetchTag = async ({ tag, sort = 'all' }: { tag: string; sort?: SearchSort }) => {
   const name = normalizeTag(tag);
   const [threads, stats, validation] = await Promise.all([
-    fetchTagThreads({ tag: name }),
+    fetchTagThreads({ tag: name, sort }),
     // Stats and validation are extras: a failure there should not hide the threads.
     fetchTagStats({ tag: name }).catch(() => ({ total_threads: null, recent_threads: null })),
     fetchTagValidation({ tag: name }).catch(() => null),

@@ -21,7 +21,7 @@ export const Empty = ({ children }: { children: ReactNode }) => <p className="em
 export const ErrorState = ({ status, message }: { status: number; message: string }) => (
   <div className="error-state" role="alert">
     <strong>{status === 404 ? 'No encontrado' : 'No se pudieron cargar los datos'}</strong>
-    <span>{status === 404 ? 'Threads no tiene nada con ese identificador.' : message}</span>
+    <span>{status === 404 ? 'No existe o la red no tiene datos públicos sobre esto.' : message}</span>
   </div>
 )
 
@@ -30,13 +30,19 @@ export function Async<T>({
   state,
   children,
   rows,
+  notFound,
 }: {
   state: ApiState<T>
   children: (data: T) => ReactNode
   rows?: number
+  // What to show instead of the generic message when the API answers 404.
+  notFound?: ReactNode
 }) {
   if (state.status === 'idle') return null
   if (state.status === 'loading') return <Loading rows={rows} />
-  if (state.status === 'error') return <ErrorState status={state.error.status} message={state.error.message} />
+  if (state.status === 'error') {
+    if (state.error.status === 404 && notFound) return <>{notFound}</>
+    return <ErrorState status={state.error.status} message={state.error.message} />
+  }
   return <>{children(state.data)}</>
 }

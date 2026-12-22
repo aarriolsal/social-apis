@@ -7,6 +7,7 @@ import type {
   mapPostReplies,
   mapSearchPosts,
   mapSearchProfiles,
+  mapSearchTags,
   mapTag,
   mapTagProfiles,
   mapUserInterests,
@@ -42,5 +43,9 @@ export type ThreadsPostRelated = ReturnType<typeof mapPostRelated>
 
 export type ThreadsSearchPosts = ReturnType<typeof mapSearchPosts>
 export type ThreadsSearchProfiles = ReturnType<typeof mapSearchProfiles>
+export type ThreadsSearchTags = ReturnType<typeof mapSearchTags>
+export type ThreadsSearchTag = ThreadsSearchTags['tags'][number]
 export type ThreadsTag = ReturnType<typeof mapTag>
 export type ThreadsTagProfiles = ReturnType<typeof mapTagProfiles>
+
+export type { ApiCatalog, ApiEndpoint, ApiEndpointParam } from './endpoints'

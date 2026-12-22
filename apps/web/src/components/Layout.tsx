@@ -1,31 +1,11 @@
-import { useState, type FormEvent } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router'
-import { resolveThreadsInput } from '../lib/format'
+import { Link, NavLink, Outlet } from 'react-router'
+import { apiSend, invalidate } from '../lib/api'
+import { globalSearch } from '../lib/globalSearch'
 import { NETWORKS } from '../networks'
-import { Icon } from './Icons'
+import { SmartSearch } from './SmartSearch'
 
-const SearchBox = () => {
-  const navigate = useNavigate()
-  const [value, setValue] = useState('')
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    const target = resolveThreadsInput(value)
-    if (target) navigate(target)
-  }
-
-  return (
-    <form className="search-box" onSubmit={submit} role="search">
-      <Icon name="search" size={18} />
-      <input
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        placeholder="@usuario, #tag, enlace de un post o texto…"
-        aria-label="Buscar en Threads"
-      />
-    </form>
-  )
-}
+// Created once: SmartSearch reruns its suggestions when `source` changes.
+const GLOBAL_SEARCH = globalSearch(NETWORKS)
 
 export const Layout = () => (
   <div className="app">
@@ -47,10 +27,26 @@ export const Layout = () => (
           ),
         )}
       </nav>
+      <nav aria-label="Aplicación" className="sidebar-footer">
+        <NavLink to="/accounts" className="nav-item">
+          Cuentas
+        </NavLink>
+        <button
+          type="button"
+          className="nav-item nav-button"
+          onClick={async () => {
+            await apiSend('POST', '/api/auth/logout').catch(() => {})
+            invalidate()
+            window.location.assign('/')
+          }}
+        >
+          Cerrar sesión
+        </button>
+      </nav>
     </aside>
     <div className="content">
       <header className="topbar">
-        <SearchBox />
+        <SmartSearch source={GLOBAL_SEARCH} />
       </header>
       <main className="page">
         <Outlet />

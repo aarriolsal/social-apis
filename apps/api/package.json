@@ -9,7 +9,11 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@social-apis/browser": "workspace:*",
+    "@social-apis/instagram": "workspace:*",
     "@social-apis/threads": "workspace:*",
+    "@social-apis/tiktok": "workspace:*",
+    "@social-apis/x": "workspace:*",
     "hono": "^3.3.0"
   },
   "devDependencies": {

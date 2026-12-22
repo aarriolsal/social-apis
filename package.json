@@ -1,13 +1,17 @@
 {
   "name": "social-apis",
   "private": true,
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "dev": "bun run --filter '@social-apis/api' --filter '@social-apis/web' dev",
     "dev:api": "bun run --filter '@social-apis/api' dev",
     "dev:web": "bun run --filter '@social-apis/web' dev",
     "build": "bun run --filter '@social-apis/web' build",
     "start": "bun run --filter '@social-apis/api' start",
-    "typecheck": "bun run --filter '*' typecheck"
+    "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun run --filter '*' test"
   }
 }

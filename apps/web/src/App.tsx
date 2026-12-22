@@ -1,6 +1,25 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
+import { InstagramHome } from './pages/instagram/Home'
+import { InstagramLocationPage } from './pages/instagram/Location'
+import { InstagramPopularPage } from './pages/instagram/Popular'
+import { InstagramPostPage } from './pages/instagram/Post'
+import { InstagramProfilePage } from './pages/instagram/Profile'
+import { AccountsPage } from './pages/Accounts'
+import { XCommunityPage } from './pages/x/Community'
+import { XHome } from './pages/x/Home'
+import { XPostPage } from './pages/x/Post'
+import { XProfilePage } from './pages/x/Profile'
+import { XSearchPage } from './pages/x/Search'
+import { XTrendingPage } from './pages/x/Trending'
 import { NotFound } from './pages/NotFound'
+import { TikTokExplorePage } from './pages/tiktok/Explore'
+import { TikTokHome } from './pages/tiktok/Home'
+import { TikTokLivePage } from './pages/tiktok/Live'
+import { TikTokProfilePage } from './pages/tiktok/Profile'
+import { TikTokSearchPage } from './pages/tiktok/Search'
+import { TikTokVideoPage } from './pages/tiktok/Video'
+import { GlobalSearchPage } from './pages/Search'
 import { ThreadsHome } from './pages/threads/Home'
 import { ThreadsPostPage } from './pages/threads/Post'
 import { ThreadsProfilePage } from './pages/threads/Profile'
@@ -12,6 +31,8 @@ export const App = () => (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Navigate to="/threads" replace />} />
+        <Route path="search" element={<GlobalSearchPage />} />
+        <Route path="accounts" element={<AccountsPage />} />
         <Route path="threads">
           <Route index element={<ThreadsHome />} />
           <Route path="search" element={<ThreadsSearchPage />} />
@@ -19,6 +40,32 @@ export const App = () => (
           <Route path="post/:code" element={<ThreadsPostPage />} />
           {/* /threads/@username */}
           <Route path=":handle" element={<ThreadsProfilePage />} />
+        </Route>
+        <Route path="instagram">
+          <Route index element={<InstagramHome />} />
+          <Route path="p/:code" element={<InstagramPostPage />} />
+          <Route path="popular/:keyword" element={<InstagramPopularPage />} />
+          <Route path="locations/:id" element={<InstagramLocationPage />} />
+          {/* /instagram/@username */}
+          <Route path=":handle" element={<InstagramProfilePage />} />
+        </Route>
+        <Route path="x">
+          <Route index element={<XHome />} />
+          <Route path="search" element={<XSearchPage />} />
+          <Route path="trending" element={<XTrendingPage />} />
+          <Route path="status/:id" element={<XPostPage />} />
+          <Route path="communities/:id" element={<XCommunityPage />} />
+          {/* /x/@username */}
+          <Route path=":handle" element={<XProfilePage />} />
+        </Route>
+        <Route path="tiktok">
+          <Route index element={<TikTokHome />} />
+          <Route path="search" element={<TikTokSearchPage />} />
+          <Route path="explore" element={<TikTokExplorePage />} />
+          <Route path="live" element={<TikTokLivePage />} />
+          <Route path="video/:id" element={<TikTokVideoPage />} />
+          {/* /tiktok/@username */}
+          <Route path=":handle" element={<TikTokProfilePage />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>

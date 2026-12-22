@@ -16,7 +16,9 @@ import { PostCard, PostList } from '../../components/PostCard'
 import { Async } from '../../components/States'
 import { Tabs } from '../../components/Tabs'
 import { useTab, type Tab } from '../../lib/useTab'
+import { FavoriteButton } from '../../components/home/FavoriteButton'
 import { threadsApi, useApi } from '../../lib/api'
+import { useRecordVisit, type LibraryItem } from '../../lib/library'
 import { formatCount, formatFullCount } from '../../lib/format'
 import { NotFound } from '../NotFound'
 
@@ -28,6 +30,15 @@ const TABS: Tab<ProfileTab>[] = [
   { id: 'media', label: 'Multimedia' },
   { id: 'reposts', label: 'Reposts' },
 ]
+
+const libraryItem = (profile: ThreadsProfile): Omit<LibraryItem, 'at'> => ({
+  kind: 'profile',
+  key: profile.username,
+  label: `@${profile.username}`,
+  sublabel: profile.full_name || undefined,
+  image: profile.profile_pics[0]?.url,
+  path: `/threads/@${profile.username}`,
+})
 
 const ProfileHeader = ({ profile }: { profile: ThreadsProfile }) => {
   const interests = useApi<ThreadsUserInterests>(threadsApi.userInterests(profile.id))
@@ -57,6 +68,9 @@ const ProfileHeader = ({ profile }: { profile: ThreadsProfile }) => {
             </a>
           ))}
       </p>
+      <div>
+        <FavoriteButton network="threads" item={libraryItem(profile)} />
+      </div>
       {interests.status === 'success' && interests.data.interests.length > 0 && (
         <ul className="chips" aria-label="Intereses">
           {interests.data.interests.map((interest) => (
@@ -119,6 +133,7 @@ export const ThreadsProfilePage = () => {
   const username = handle.startsWith('@') ? handle.slice(1) : null
   const profile = useApi<ThreadsProfile>(username ? threadsApi.userByName(username) : null)
   const [tab, setTab] = useTab(TABS)
+  useRecordVisit('threads', profile.status === 'success' ? libraryItem(profile.data) : null)
 
   if (!username) return <NotFound />
   const View = TAB_VIEWS[tab]

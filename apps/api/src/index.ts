@@ -2,7 +2,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { Hono } from 'hono';
 import { serveStatic } from 'hono/bun';
+import { AccountError, accountRoutes, closeAllBrowsers } from '@social-apis/browser';
+import { InstagramApiError, instagramRoutes } from '@social-apis/instagram';
 import { ThreadsApiError, threadsRoutes } from '@social-apis/threads';
+import { TikTokApiError, tiktokRoutes } from '@social-apis/tiktok';
+import { XApiError, xRoutes } from '@social-apis/x';
+import { announceSetup, authRoutes, requireAuth } from './auth';
 
 const port = +(process.env.PORT ?? 3001);
 const isDebug = Boolean(process.env.DEBUG);
@@ -11,8 +16,16 @@ const webDist = resolve(process.env.WEB_DIST ?? resolve(import.meta.dir, '../../
 
 const app = new Hono();
 
-// One router per network: /api/threads/..., later /api/instagram/..., /api/twitter/...
+// The app's own login protects every /api route (see ./auth).
+app.use('/api/*', requireAuth);
+app.route('/api/auth', authRoutes);
+app.route('/api/accounts', accountRoutes);
+
+// One router per network: /api/threads/..., /api/instagram/..., /api/x/..., /api/tiktok/...
 app.route('/api/threads', threadsRoutes);
+app.route('/api/instagram', instagramRoutes);
+app.route('/api/x', xRoutes);
+app.route('/api/tiktok', tiktokRoutes);
 
 app.get('/api/health', (context) => context.json({ ok: true }));
 
@@ -35,13 +48,62 @@ app.onError((error, context) => {
     return context.json({ error: 'Upstream request failed', message: error.message }, 502);
   }
 
+  if (error instanceof InstagramApiError) {
+    if (isDebug) console.error(error.message);
+    // login_required / rate_limited: Instagram is limiting this IP; it passes after a while.
+    return error.code === 'login_required' || error.code === 'rate_limited'
+      ? context.json({ error: 'Instagram is rate limiting this server, try again later', message: error.message }, 503)
+      : context.json({ error: 'Upstream request failed', message: error.message }, 502);
+  }
+
+  if (error instanceof XApiError) {
+    if (isDebug) console.error(error.message);
+    return error.code === 'rate_limited'
+      ? context.json({ error: 'X is rate limiting this server, try again later', message: error.message }, 503)
+      : context.json({ error: 'Upstream request failed', message: error.message }, 502);
+  }
+
+  if (error instanceof TikTokApiError) {
+    if (isDebug) console.error(error.message);
+    // captcha: TikTok wants a human to solve one; the web explains it.
+    if (error.code === 'captcha') {
+      if (error.retryAfter) context.header('retry-after', String(error.retryAfter));
+      return context.json({ error: 'captcha', message: error.message, retry_after: error.retryAfter }, 503);
+    }
+    return error.code === 'rate_limited'
+      ? context.json({ error: 'TikTok is not answering this server, try again later', message: error.message }, 503)
+      : context.json({ error: 'Upstream request failed', message: error.message }, 502);
+  }
+
+  if (error instanceof AccountError) {
+    // account_required / session_expired: connect the account in the Accounts page.
+    return context.json({ error: error.code, message: error.message }, error.code === 'busy' ? 409 : 412);
+  }
+
+  if (error instanceof DOMException && error.name === 'TimeoutError') {
+    return context.json({ error: 'Upstream request timed out' }, 504);
+  }
+
   console.error(error);
   return context.json({ error: 'Internal Server Error' }, 500);
 });
 
 console.log(`API listening on http://localhost:${port}`);
+announceSetup();
+
+// Headless browsers of the accounts close with the server.
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => {
+    void closeAllBrowsers().finally(() => process.exit(0));
+  });
+}
+
+type BunServer = { requestIP: (request: Request) => { address: string } | null }
 
 export default {
   port,
-  fetch: app.fetch,
+  // Checking an account or loading its Chrome can take longer than Bun's default 10 s.
+  idleTimeout: 120,
+  // The socket's address, for the login lockout (see auth.ts).
+  fetch: (request: Request, server: BunServer) => app.fetch(request, { requestIP: (raw: Request) => server.requestIP(raw) }),
 };

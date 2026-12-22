@@ -185,3 +185,10 @@ export type HDProfilePicVersion = {
 export type Extensions = {
   is_final: boolean;
 }
+
+// useBarcelonaTagsSearchGraphQLDataSourceWWWQuery (tag autocomplete)
+export type ThreadsSearchTagsResponse = ThreadsGraphQLResponse<{
+  xdt_text_app_tags_search: {
+    edges: { node: { entity: { id: string; display_text: string } } }[];
+  } | null;
+}>

@@ -6,6 +6,7 @@ import {
   fetchPostReplies,
   fetchSearchPosts,
   fetchSearchProfiles,
+  fetchSearchTags,
   fetchTag,
   fetchTagProfiles,
   fetchTagThreads,
@@ -25,6 +26,7 @@ import {
   mapPostResponse,
   mapSearchPosts,
   mapSearchProfiles,
+  mapSearchTags,
   mapTagProfiles,
   mapUserInterests,
   mapUserLinks,
@@ -33,11 +35,27 @@ import {
   mapUserReposts,
   mapUserThreads,
 } from './map';
+import { threadsCatalog } from './endpoints';
+import { SEARCH_SORTS, type SearchResponses, type SearchSort } from './search';
 
 // Mounted by the API server under /api/threads.
 export const threadsRoutes = new Hono();
 
 const wantsRaw = (context: Context) => ['1', 'true'].includes(context.req.query('raw') ?? '');
+
+// ?sort= of the search and tag endpoints; null when the value is not valid.
+const sortParam = (context: Context): SearchSort | null => {
+  const sort = context.req.query('sort') ?? 'all';
+  return SEARCH_SORTS.includes(sort as SearchSort) ? (sort as SearchSort) : null;
+};
+const invalidSort = (context: Context) =>
+  context.json({ error: `Invalid sort: use ${SEARCH_SORTS.join(', ')}` }, 400);
+
+// Raw output of a merged search: the single Threads response, or one per tab.
+const rawSearch = (responses: SearchResponses) => {
+  const values = Object.values(responses);
+  return values.length === 1 ? values[0] : responses;
+};
 
 // Sends `data` as JSON, or a 404 when Threads had nothing for that id.
 const respond = (context: Context, data: unknown, notFoundMessage: string) => {
@@ -52,6 +70,9 @@ const respondMapped = <T>(
   map: (data: T) => unknown,
   notFoundMessage: string
 ) => respond(context, data == null || wantsRaw(context) ? data : map(data), notFoundMessage);
+
+// Catalog of the endpoints below, used by the web's API explorer
+threadsRoutes.get('/', (context) => context.json(threadsCatalog));
 
 // ---------------------------------------------------------------- users
 
@@ -169,8 +190,11 @@ threadsRoutes.get('/search', async (context) => {
   const query = context.req.query('q')?.trim();
   if (!query) return context.json({ error: 'Missing q' }, 400);
 
-  const data = await fetchSearchPosts({ query });
-  return respondMapped(context, data, (response) => mapSearchPosts({ query, response }), 'Not found');
+  const sort = sortParam(context);
+  if (!sort) return invalidSort(context);
+
+  const responses = await fetchSearchPosts({ query, sort });
+  return context.json(wantsRaw(context) ? rawSearch(responses) : mapSearchPosts({ query, responses }));
 });
 
 // Profiles matching a keyword
@@ -182,13 +206,25 @@ threadsRoutes.get('/search/users', async (context) => {
   return respondMapped(context, data, (response) => mapSearchProfiles({ query, response }), 'Not found');
 });
 
+// Tag suggestions for a partial name
+threadsRoutes.get('/search/tags', async (context) => {
+  const query = context.req.query('q')?.trim();
+  if (!query) return context.json({ error: 'Missing q' }, 400);
+
+  const data = await fetchSearchTags({ query });
+  return respondMapped(context, data, (response) => mapSearchTags({ query, response }), 'Not found');
+});
+
 // ---------------------------------------------------------------- tags
 
 // A hashtag page (https://www.threads.com/tag/:tag): thread counts and top threads
 threadsRoutes.get('/tags/:tag', async (context) => {
   const tag = context.req.param('tag');
 
-  const data = wantsRaw(context) ? await fetchTagThreads({ tag }) : await fetchTag({ tag });
+  const sort = sortParam(context);
+  if (!sort) return invalidSort(context);
+
+  const data = wantsRaw(context) ? rawSearch(await fetchTagThreads({ tag, sort })) : await fetchTag({ tag, sort });
   return context.json(data);
 });
 

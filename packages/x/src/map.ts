@@ -1,0 +1,311 @@
+import { X_BASE_URL } from './consts'
+import type {
+  XCard,
+  XCommunityData,
+  XCommunityPostsData,
+  XCommunityResult,
+  XMediaEntity,
+  XTimeline,
+  XTimelineData,
+  XTimelineInstruction,
+  XTweetData,
+  XTweetDetailData,
+  XTweetResult,
+  XUrlEntity,
+  XUserData,
+  XUserPostsData,
+  XUserResult,
+} from './types'
+
+const isoDate = (ms?: number) => (ms ? new Date(ms).toISOString() : null)
+
+const toNumber = (value?: string | number | null) => {
+  if (value == null || value === '') return null
+  const number = Number(value)
+  return Number.isFinite(number) ? number : null
+}
+
+const decodeEntities = (text: string) =>
+  text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+
+// t.co links back to their real address.
+const expandUrls = (text: string, urls: XUrlEntity[] = []) =>
+  urls.reduce((result, entity) => (entity.expanded_url ? result.split(entity.url).join(entity.expanded_url) : result), text)
+
+// Profile pictures come in 48px ("_normal"); 400px is the size the web shows.
+const largeAvatar = (url?: string) => url?.replace(/_normal(\.\w+)$/, '_400x400$1') ?? null
+
+export const mapUserRef = (user: XUserResult | null | undefined) => {
+  const username = user?.core?.screen_name ?? user?.legacy?.screen_name
+  return user && username
+    ? {
+        id: user.rest_id,
+        username,
+        name: user.core?.name ?? user.legacy?.name ?? username,
+        avatar_url: largeAvatar(user.avatar?.image_url ?? user.legacy?.profile_image_url_https),
+        is_verified: user.verification?.is_blue_verified ?? user.is_blue_verified ?? user.legacy?.verified ?? false,
+      }
+    : null
+}
+
+// A profile in a list (search results): who it is, its bio and followers.
+export const mapUserSummary = (user: XUserResult) => ({
+  ...mapUserRef(user)!,
+  bio: decodeEntities(expandUrls(user.profile_bio?.description ?? user.legacy?.description ?? '', user.profile_bio?.entities?.description?.urls)),
+  followers: user.relationship_counts?.followers ?? user.legacy?.followers_count ?? null,
+})
+
+export const mapUser = (data: XUserData) => {
+  const user = data.user_result_by_screen_name!.result!
+  const entities = user.profile_bio?.entities
+  const website = entities?.url?.urls?.[0]
+  return {
+    ...mapUserRef(user)!,
+    url: `${X_BASE_URL}/${user.core!.screen_name}`,
+    bio: decodeEntities(expandUrls(user.profile_bio?.description ?? '', entities?.description?.urls)),
+    website: website ? { url: website.expanded_url ?? website.url, label: website.display_url ?? website.expanded_url ?? website.url } : null,
+    location: user.location?.location || null,
+    banner_url: user.banner?.image_url ? `${user.banner.image_url}/1500x500` : null,
+    followers: user.relationship_counts?.followers ?? null,
+    following: user.relationship_counts?.following ?? null,
+    posts_count: user.tweet_counts?.tweets ?? null,
+    media_count: user.tweet_counts?.media_tweets ?? null,
+    created_at: isoDate(user.core?.created_at_ms),
+    // Business, Government... (gold and grey checks); null for the blue one.
+    verified_type: user.verification?.verified_type ?? null,
+    is_protected: user.privacy?.protected ?? false,
+    category: user.professional?.category?.[0]?.name ?? null,
+  }
+}
+
+// A photo or video, in the same shape as the other networks' media items.
+const mapMedia = (media: XMediaEntity) => {
+  const video = (media.video_info?.variants ?? [])
+    .filter((variant) => variant.content_type === 'video/mp4')
+    .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0]
+  const isVideo = media.type === 'video' || media.type === 'animated_gif'
+  const picture = `${media.media_url_https}?name=large`
+  return {
+    type: isVideo ? ('video' as const) : ('image' as const),
+    url: isVideo ? video?.url ?? null : picture,
+    thumbnail_url: isVideo ? picture : null,
+    width: media.original_info?.width ?? null,
+    height: media.original_info?.height ?? null,
+    alt_text: media.ext_alt_text || null,
+    is_gif: media.type === 'animated_gif',
+    duration_seconds: media.video_info?.duration_millis ? Math.round(media.video_info.duration_millis / 1000) : null,
+  }
+}
+
+const CARD_IMAGES = ['photo_image_full_size_large', 'summary_photo_image_large', 'thumbnail_image_large', 'thumbnail_image']
+
+// The preview of a shared link.
+const mapCard = (card: XCard | null | undefined, urls: XUrlEntity[] = []) => {
+  const values = new Map((card?.legacy?.binding_values ?? []).map((binding) => [binding.key, binding.value]))
+  const link = values.get('card_url')?.string_value ?? card?.legacy?.url
+  if (!link) return null
+  const image = CARD_IMAGES.map((key) => values.get(key)?.image_value).find(Boolean)
+  return {
+    url: urls.find((entity) => entity.url === link)?.expanded_url ?? link,
+    title: values.get('title')?.string_value ?? null,
+    description: values.get('description')?.string_value ?? null,
+    domain: values.get('vanity_url')?.string_value ?? values.get('domain')?.string_value ?? null,
+    image_url: image?.url ?? null,
+  }
+}
+
+// The tweet itself, unwrapping TweetWithVisibilityResults; null for deleted or
+// unavailable ones (tombstones).
+export const unwrapTweet = (result: XTweetResult | null | undefined): XTweetResult | null => {
+  if (!result) return null
+  if (result.__typename === 'TweetWithVisibilityResults') return unwrapTweet(result.tweet)
+  return result.__typename === 'Tweet' || (!result.__typename && (result.details || result.legacy?.full_text)) ? result : null
+}
+
+const tweetText = (tweet: XTweetResult) => {
+  const note = tweet.note_tweet?.note_tweet_results?.result?.text
+  let text = note ?? tweet.details?.full_text ?? tweet.legacy?.full_text ?? ''
+  // Without the @replies at the start and the media link at the end. The indices are in
+  // code points of the text as sent, still escaped ("&amp;" counts 5): checked against
+  // real posts, so entities are decoded after cutting.
+  const range = tweet.details?.display_text_range ?? tweet.legacy?.display_text_range
+  if (!note && range) text = Array.from(text).slice(range[0], range[1]).join('')
+  text = expandUrls(text, tweet.url_entities ?? tweet.legacy?.entities?.urls)
+  // A card's link is shown as the card, at the end of the text.
+  return decodeEntities(text.replace(/\s*https:\/\/t\.co\/\w+$/, '')).trim()
+}
+
+const mapTweetBody = (tweet: XTweetResult) => {
+  const author = mapUserRef(tweet.core?.user_results?.result)
+  const counts = { ...tweet.legacy, ...tweet.counts }
+  const created = tweet.details?.created_at_ms ?? (tweet.legacy?.created_at ? Date.parse(tweet.legacy.created_at) : undefined)
+  const urls = tweet.url_entities ?? tweet.legacy?.entities?.urls
+  return {
+    id: tweet.rest_id,
+    url: `${X_BASE_URL}/${author?.username ?? 'i/web'}/status/${tweet.rest_id}`,
+    author,
+    text: tweetText(tweet),
+    created_at: isoDate(created),
+    lang: tweet.legacy?.lang ?? null,
+    likes: counts.favorite_count ?? 0,
+    reposts: counts.retweet_count ?? 0,
+    replies: counts.reply_count ?? 0,
+    quotes: counts.quote_count ?? 0,
+    bookmarks: counts.bookmark_count ?? 0,
+    views: toNumber(tweet.views?.count),
+    media: (tweet.media_entities2 ?? tweet.legacy?.extended_entities?.media ?? tweet.legacy?.entities?.media ?? []).map(mapMedia),
+    link: mapCard(tweet.card, urls),
+    is_sensitive: tweet.legacy?.possibly_sensitive ?? false,
+  }
+}
+
+export const mapTweet = (result: XTweetResult) => {
+  const tweet = unwrapTweet(result)!
+  const quoted = unwrapTweet(tweet.quoted_tweet_results?.result)
+  return { ...mapTweetBody(tweet), quoted: quoted ? mapTweetBody(quoted) : null }
+}
+
+export type XPost = ReturnType<typeof mapTweet>
+
+type ItemContent = { tweet_results?: { result?: XTweetResult | null } }
+
+const tweetOfItem = (content: unknown) => {
+  const itemContent = (content as { itemContent?: ItemContent } | undefined)?.itemContent
+  const tweet = unwrapTweet(itemContent?.tweet_results?.result)
+  return tweet ? mapTweet(tweet) : null
+}
+
+const instructionsOf = (timeline: XTimeline | null | undefined): XTimelineInstruction[] => timeline?.instructions ?? []
+
+// Tweets of a timeline, in order, and the pinned one apart.
+export const timelineTweets = (timeline: XTimeline | null | undefined) => {
+  let pinned: XPost | null = null
+  const posts: XPost[] = []
+  for (const instruction of instructionsOf(timeline)) {
+    if (instruction.__typename === 'TimelinePinEntry' && instruction.entry) pinned = tweetOfItem(instruction.entry.content)
+    for (const entry of instruction.entries ?? []) {
+      const items = (entry.content as { items?: { item?: unknown }[] }).items
+      // Modules (conversations) hold several tweets.
+      for (const content of items ? items.map((item) => item.item) : [entry.content]) {
+        const post = tweetOfItem(content)
+        if (post && !posts.some((known) => known.id === post.id)) posts.push(post)
+      }
+    }
+  }
+  return { pinned, posts }
+}
+
+export const mapUserPosts = ({ username, sort, data }: { username: string; sort: string; data: XUserPostsData }) => {
+  const { pinned, posts } = timelineTweets(data.user_result_by_screen_name?.result?.profile_user_originals_timeline?.timeline)
+  return { username, sort, pinned, posts: posts.filter((post) => post.id !== pinned?.id) }
+}
+
+// The post, the ones it replies to (`parents`) and the replies X shows logged out.
+export const mapTweetPage = ({ tweet, detail }: { tweet: XTweetData; detail: XTweetDetailData | null }) => {
+  const post = mapTweet(tweet.tweet_result_by_rest_id!.result!)
+  const conversation = timelineTweets(detail?.threaded_conversation_with_injections_v2).posts
+  const index = conversation.findIndex((item) => item.id === post.id)
+  return {
+    ...post,
+    parents: index > 0 ? conversation.slice(0, index) : [],
+    reply_list: index >= 0 ? conversation.slice(index + 1) : conversation.filter((item) => item.id !== post.id),
+  }
+}
+
+const bannerOf = (community: XCommunityResult) =>
+  community.custom_banner_media_results?.result?.media_info?.original_img_url ??
+  community.default_banner_media_results?.result?.media_info?.original_img_url ??
+  null
+
+export const mapCommunity = (data: XCommunityData) => {
+  const community = data.community_results_by_rest_id!.result!
+  return {
+    id: community.rest_id,
+    name: community.name ?? '',
+    url: `${X_BASE_URL}/i/communities/${community.rest_id}`,
+    description: community.description ?? '',
+    question: community.question ?? null,
+    topic: community.primary_community_topic?.topic_name ?? null,
+    members: community.member_count ?? null,
+    created_at: isoDate(community.created_at),
+    is_open: community.join_policy === 'Open',
+    is_nsfw: community.is_nsfw ?? false,
+    banner_url: bannerOf(community),
+    creator: mapUserRef(community.creator_results?.result),
+    member_sample: (community.members_facepile_results ?? []).map((member) => mapUserRef(member.result)).filter((user) => user != null),
+    rules: (community.rules ?? []).map((rule) => ({ name: rule.name ?? '', description: rule.description ?? null })),
+  }
+}
+
+// The timeline is a few levels down; found by its `instructions`.
+export const findTimeline = (value: unknown, depth = 0): XTimeline | null => {
+  if (!value || typeof value !== 'object' || depth > 8) return null
+  if (Array.isArray((value as XTimeline).instructions)) return value as XTimeline
+  for (const child of Object.values(value)) {
+    const found = findTimeline(child, depth + 1)
+    if (found) return found
+  }
+  return null
+}
+
+export const mapCommunityPosts = ({ id, data }: { id: string; data: XCommunityPostsData }) => ({
+  id,
+  posts: timelineTweets(findTimeline(data)).posts,
+})
+
+// Profiles for a search (X has no logged-out search: these are exact @names that exist).
+export const mapSearchUsers = ({ query, users }: { query: string; users: XUserData[] }) => ({
+  query,
+  profiles: users.map(mapUser),
+})
+
+// Profiles in a timeline (the "people" tab of a search).
+export const timelineUsers = (timeline: XTimeline | null | undefined) => {
+  const users: ReturnType<typeof mapUserSummary>[] = []
+  for (const instruction of instructionsOf(timeline)) {
+    for (const entry of instruction.entries ?? []) {
+      const items = (entry.content as { items?: { item?: unknown }[] }).items
+      for (const content of items ? items.map((item) => item.item) : [entry.content]) {
+        const user = (content as { itemContent?: { user_results?: { result?: XUserResult | null } } } | undefined)?.itemContent?.user_results?.result
+        if (user && mapUserRef(user) && !users.some((known) => known.id === user.rest_id)) users.push(mapUserSummary(user))
+      }
+    }
+  }
+  return users
+}
+
+// Search results captured from x.com/search (one body per page loaded).
+export const mapSearch = ({ query, type, bodies }: { query: string; type: string; bodies: unknown[] }) => {
+  const posts: XPost[] = []
+  const users: ReturnType<typeof mapUserSummary>[] = []
+  for (const body of bodies) {
+    const timeline = findTimeline(body)
+    for (const post of timelineTweets(timeline).posts) if (!posts.some((known) => known.id === post.id)) posts.push(post)
+    for (const user of timelineUsers(timeline)) if (!users.some((known) => known.id === user.id)) users.push(user)
+  }
+  return { query, type, source: 'account' as const, posts, users }
+}
+
+// The cursor of a timeline's next page, if it has one.
+export const bottomCursor = (timeline: XTimeline | null | undefined) => {
+  for (const instruction of instructionsOf(timeline)) {
+    for (const entry of [...(instruction.entries ?? []), ...(instruction.entry ? [instruction.entry] : [])]) {
+      const content = entry.content as { cursor_type?: string; cursorType?: string; value?: string }
+      if ((content.cursor_type ?? content.cursorType) === 'Bottom' && content.value) return content.value
+    }
+  }
+  return null
+}
+
+export const mapUserHighlights = ({ username, data }: { username: string; data: XTimelineData }) => {
+  const timeline = findTimeline(data)
+  const posts = timelineTweets(timeline).posts
+  // X keeps giving a cursor after the last page: only follow it while posts come.
+  return { username, posts, next_cursor: posts.length ? bottomCursor(timeline) : null }
+}
+
+export const mapTrending = ({ period, language, data }: { period: string; language: string; data: XTimelineData }) => ({
+  period,
+  language,
+  posts: timelineTweets(findTimeline(data)).posts,
+})

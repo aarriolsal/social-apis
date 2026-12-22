@@ -1,6 +1,13 @@
-import type { ThreadsMedia } from '@social-apis/threads/api-types'
+// A photo or video, as both the Threads and the Instagram APIs return them.
+export type GalleryItem = {
+  type: string
+  url: string | null
+  thumbnail_url: string | null
+  width: number | null
+  height: number | null
+}
 
-const MediaItem = ({ item }: { item: ThreadsMedia }) => {
+const MediaItem = ({ item }: { item: GalleryItem }) => {
   const ratio = item.width && item.height ? `${item.width} / ${item.height}` : undefined
 
   if (item.type === 'video') {
@@ -25,7 +32,7 @@ const MediaItem = ({ item }: { item: ThreadsMedia }) => {
 }
 
 // One item fills the width; several scroll sideways like the Threads carousel.
-export const MediaGallery = ({ media }: { media: ThreadsMedia[] }) => {
+export const MediaGallery = ({ media }: { media: GalleryItem[] }) => {
   if (!media.length) return null
   return (
     <div className={media.length === 1 ? 'media single' : 'media carousel'}>

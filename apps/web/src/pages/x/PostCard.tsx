@@ -1,0 +1,110 @@
+import { Link } from 'react-router'
+import type { XPost, XPostBody } from '@social-apis/x/api-types'
+import { Avatar, VerifiedBadge } from '../../components/Avatar'
+import { Icon, type IconName } from '../../components/Icons'
+import { MediaGallery } from '../../components/MediaGallery'
+import { RichText } from '../../components/RichText'
+import { formatCount, formatDate, formatFullCount, formatRelative } from '../../lib/format'
+import { X_LINKS } from './shared'
+
+const Metric = ({ icon, value, label }: { icon: IconName; value: number; label: string }) => (
+  <span className="metric" title={`${formatFullCount(value)} ${label}`}>
+    <Icon name={icon} size={17} />
+    {value > 0 && <span>{formatCount(value)}</span>}
+  </span>
+)
+
+const Author = ({ post }: { post: XPostBody }) =>
+  post.author ? (
+    <Link to={`/x/@${post.author.username}`} className="post-author">
+      <strong>{post.author.name}</strong>
+      {post.author.is_verified && <VerifiedBadge />}
+      <span className="muted">@{post.author.username}</span>
+    </Link>
+  ) : null
+
+const LinkPreview = ({ link }: { link: NonNullable<XPostBody['link']> }) => (
+  <a className="link-card" href={link.url} target="_blank" rel="noreferrer noopener">
+    {link.image_url && <img src={link.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+    <span>
+      <small>{link.domain ?? new URL(link.url).hostname.replace(/^www\./, '')}</small>
+      {link.title && <strong>{link.title}</strong>}
+    </span>
+  </a>
+)
+
+// A quoted post, inside the one that quotes it.
+const QuotedPost = ({ post }: { post: XPostBody }) => (
+  <div className="quoted-post">
+    <header className="post-header">
+      {post.author && <Avatar src={post.author.avatar_url} name={post.author.username} size={20} />}
+      <Author post={post} />
+      {post.created_at && (
+        <Link to={`/x/status/${post.id}`} className="post-time" title={formatDate(post.created_at)}>
+          {formatRelative(post.created_at)}
+        </Link>
+      )}
+    </header>
+    {post.text && <RichText text={post.text} links={X_LINKS} />}
+    <MediaGallery media={post.media} />
+  </div>
+)
+
+// A post with avatar rail; `connected` draws the line down to the next one (a conversation).
+export const PostBody = ({ post, connected = false }: { post: XPost; connected?: boolean }) => (
+  <div className={connected ? 'post-row connected' : 'post-row'}>
+    <div className="post-rail">
+      {post.author && (
+        <Link to={`/x/@${post.author.username}`} aria-label={post.author.username}>
+          <Avatar src={post.author.avatar_url} name={post.author.username} size={38} />
+        </Link>
+      )}
+    </div>
+    <div className="post-main">
+      <header className="post-header">
+        <Author post={post} />
+        {post.created_at && (
+          <Link to={`/x/status/${post.id}`} className="post-time" title={formatDate(post.created_at)}>
+            {formatRelative(post.created_at)}
+          </Link>
+        )}
+        <a className="post-external" href={post.url} target="_blank" rel="noreferrer noopener" title="Abrir en X">
+          <Icon name="external" size={15} label="Abrir en X" />
+        </a>
+      </header>
+      {post.text && <RichText text={post.text} links={X_LINKS} />}
+      <MediaGallery media={post.media} />
+      {post.link && <LinkPreview link={post.link} />}
+      {post.quoted && <QuotedPost post={post.quoted} />}
+      <footer className="post-metrics">
+        <Metric icon="reply" value={post.replies} label="respuestas" />
+        <Metric icon="repost" value={post.reposts} label="reposts" />
+        <Metric icon="heart" value={post.likes} label="me gusta" />
+        <Metric icon="quote" value={post.quotes} label="citas" />
+        {post.views != null && (
+          <span className="metric muted" title={`${formatFullCount(post.views)} visualizaciones`}>
+            {formatCount(post.views)} vistas
+          </span>
+        )}
+      </footer>
+    </div>
+  </div>
+)
+
+export const PostCard = ({ post, note }: { post: XPost; note?: string }) => (
+  <article className="post-card">
+    {note && <p className="post-note">{note}</p>}
+    <PostBody post={post} />
+  </article>
+)
+
+export const PostList = ({ posts, empty = 'No hay publicaciones.' }: { posts: XPost[]; empty?: string }) =>
+  posts.length ? (
+    <div className="post-list">
+      {posts.map((post) => (
+        <PostCard key={post.id} post={post} />
+      ))}
+    </div>
+  ) : (
+    <p className="empty">{empty}</p>
+  )

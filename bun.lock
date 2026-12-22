@@ -9,7 +9,11 @@
       "name": "@social-apis/api",
       "version": "1.0.0",
       "dependencies": {
+        "@social-apis/browser": "workspace:*",
+        "@social-apis/instagram": "workspace:*",
         "@social-apis/threads": "workspace:*",
+        "@social-apis/tiktok": "workspace:*",
+        "@social-apis/x": "workspace:*",
         "hono": "^3.3.0",
       },
       "devDependencies": {
@@ -26,7 +30,12 @@
         "react-router": "^8.5.5",
       },
       "devDependencies": {
+        "@social-apis/browser": "workspace:*",
+        "@social-apis/core": "workspace:*",
+        "@social-apis/instagram": "workspace:*",
         "@social-apis/threads": "workspace:*",
+        "@social-apis/tiktok": "workspace:*",
+        "@social-apis/x": "workspace:*",
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
@@ -36,10 +45,69 @@
         "vite": "^8.4.5",
       },
     },
+    "packages/browser": {
+      "name": "@social-apis/browser",
+      "version": "1.0.0",
+      "dependencies": {
+        "hono": "^3.3.0",
+      },
+      "devDependencies": {
+        "bun-types": "latest",
+        "typescript": "~7.1.2",
+      },
+    },
+    "packages/core": {
+      "name": "@social-apis/core",
+      "version": "1.0.0",
+      "devDependencies": {
+        "bun-types": "latest",
+        "typescript": "~7.1.2",
+      },
+    },
+    "packages/instagram": {
+      "name": "@social-apis/instagram",
+      "version": "1.0.0",
+      "dependencies": {
+        "@social-apis/core": "workspace:*",
+        "@social-apis/threads": "workspace:*",
+        "hono": "^3.3.0",
+      },
+      "devDependencies": {
+        "bun-types": "latest",
+        "typescript": "~7.1.2",
+      },
+    },
     "packages/threads": {
       "name": "@social-apis/threads",
       "version": "1.0.0",
       "dependencies": {
+        "@social-apis/core": "workspace:*",
+        "hono": "^3.3.0",
+      },
+      "devDependencies": {
+        "bun-types": "latest",
+        "typescript": "~7.1.2",
+      },
+    },
+    "packages/tiktok": {
+      "name": "@social-apis/tiktok",
+      "version": "1.0.0",
+      "dependencies": {
+        "@social-apis/browser": "workspace:*",
+        "@social-apis/core": "workspace:*",
+        "hono": "^3.3.0",
+      },
+      "devDependencies": {
+        "bun-types": "latest",
+        "typescript": "~7.1.2",
+      },
+    },
+    "packages/x": {
+      "name": "@social-apis/x",
+      "version": "1.0.0",
+      "dependencies": {
+        "@social-apis/browser": "workspace:*",
+        "@social-apis/core": "workspace:*",
         "hono": "^3.3.0",
       },
       "devDependencies": {
@@ -127,9 +195,19 @@
 
     "@social-apis/api": ["@social-apis/api@workspace:apps/api"],
 
+    "@social-apis/browser": ["@social-apis/browser@workspace:packages/browser"],
+
+    "@social-apis/core": ["@social-apis/core@workspace:packages/core"],
+
+    "@social-apis/instagram": ["@social-apis/instagram@workspace:packages/instagram"],
+
     "@social-apis/threads": ["@social-apis/threads@workspace:packages/threads"],
 
+    "@social-apis/tiktok": ["@social-apis/tiktok@workspace:packages/tiktok"],
+
     "@social-apis/web": ["@social-apis/web@workspace:apps/web"],
+
+    "@social-apis/x": ["@social-apis/x@workspace:packages/x"],
 
     "@types/node": ["@types/node@26.6.12", "", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg=="],
 

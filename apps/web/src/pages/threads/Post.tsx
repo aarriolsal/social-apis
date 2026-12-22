@@ -9,6 +9,7 @@ import { JsonLinks } from '../../components/JsonLinks'
 import { PostChain, PostList } from '../../components/PostCard'
 import { Async } from '../../components/States'
 import { threadsApi, useApi } from '../../lib/api'
+import { useRecordVisit } from '../../lib/library'
 
 export const ThreadsPostPage = () => {
   const { code = '' } = useParams()
@@ -16,6 +17,19 @@ export const ThreadsPostPage = () => {
   const parents = useApi<ThreadsPostParents>(threadsApi.postParents(code))
   const replies = useApi<ThreadsPostReplies>(threadsApi.postReplies(code))
   const related = useApi<ThreadsPostRelated>(threadsApi.postRelated(code))
+  useRecordVisit(
+    'threads',
+    post.status === 'success'
+      ? {
+          kind: 'post',
+          key: post.data.code,
+          label: `@${post.data.author.username}`,
+          sublabel: post.data.text ? post.data.text.slice(0, 90) : undefined,
+          image: post.data.author.profile_pic_url,
+          path: `/threads/post/${post.data.code}`,
+        }
+      : null,
+  )
 
   return (
     <Async state={post} rows={1}>

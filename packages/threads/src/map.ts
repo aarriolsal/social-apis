@@ -1,3 +1,4 @@
+import type { SearchResponses, SearchSource } from './search'
 import type {
   ImageCandidate,
   MediaItem,
@@ -10,6 +11,7 @@ import type {
   ThreadsPostResponse,
   ThreadsSearchPostsResponse,
   ThreadsSearchProfilesResponse,
+  ThreadsSearchTagsResponse,
   ThreadsUserInterestsResponse,
   ThreadsUserLinksResponse,
   ThreadsUserProfileResponse,
@@ -134,6 +136,25 @@ const notNull = <T>(value: T | null): value is T => value !== null
 const mapSearchThreads = (response: ThreadsSearchPostsResponse) =>
   (response.data?.searchResults?.edges ?? []).map(({ node }) => mapSearchThread(node.thread)).filter(notNull)
 
+// Merges the tabs in the order given (the first one ranks first), dropping
+// repeated threads; `found_in` says which tabs each thread came from.
+const mergeSearchThreads = (responses: SearchResponses) => {
+  const byId = new Map<string, NonNullable<ReturnType<typeof mapSearchThread>> & { found_in: SearchSource[] }>()
+  const counts: Partial<Record<SearchSource, number>> = {}
+
+  for (const [source, response] of Object.entries(responses) as [SearchSource, ThreadsSearchPostsResponse][]) {
+    const threads = mapSearchThreads(response)
+    counts[source] = threads.length
+    for (const thread of threads) {
+      const existing = byId.get(thread.id)
+      if (existing) existing.found_in.push(source)
+      else byId.set(thread.id, { ...thread, found_in: [source] })
+    }
+  }
+
+  return { sources: counts, threads: [...byId.values()] }
+}
+
 const mapProfiles = (response: ThreadsSearchProfilesResponse) =>
   (response.data?.searchResults?.edges ?? []).map(({ node }) => ({
     id: node.pk,
@@ -152,7 +173,7 @@ export const mapTag = ({
   validation,
 }: {
   tag: string
-  threads: ThreadsSearchPostsResponse
+  threads: SearchResponses
   stats: { total_threads: string | null; recent_threads: string | null }
   validation: { is_valid: boolean; is_sensitive: boolean } | null
 }) => ({
@@ -162,7 +183,7 @@ export const mapTag = ({
   recent_threads: stats.recent_threads,
   is_valid: validation?.is_valid ?? null,
   is_sensitive: validation?.is_sensitive ?? null,
-  threads: mapSearchThreads(threads),
+  ...mergeSearchThreads(threads),
 })
 
 export const mapTagProfiles = ({ tag, response }: { tag: string; response: ThreadsSearchProfilesResponse }) => ({
@@ -170,9 +191,9 @@ export const mapTagProfiles = ({ tag, response }: { tag: string; response: Threa
   profiles: mapProfiles(response),
 })
 
-export const mapSearchPosts = ({ query, response }: { query: string; response: ThreadsSearchPostsResponse }) => ({
+export const mapSearchPosts = ({ query, responses }: { query: string; responses: SearchResponses }) => ({
   query,
-  threads: mapSearchThreads(response),
+  ...mergeSearchThreads(responses),
 })
 
 export const mapSearchProfiles = ({ query, response }: { query: string; response: ThreadsSearchProfilesResponse }) => ({
@@ -266,3 +287,12 @@ export const mapPostReplies = ({ postId, response }: { postId: string; response:
     .filter(notNull),
 })
 
+
+export const mapSearchTags = ({ query, response }: { query: string; response: ThreadsSearchTagsResponse }) => ({
+  query,
+  tags: (response.data?.xdt_text_app_tags_search?.edges ?? []).map(({ node }) => ({
+    id: node.entity.id,
+    name: node.entity.display_text,
+    url: `${THREADS_POST_URL}/tag/${encodeURIComponent(node.entity.display_text)}`,
+  })),
+})
