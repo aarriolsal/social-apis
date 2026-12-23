@@ -26,6 +26,7 @@ export type Target = {
 
 export type JobSettings = {
   enabled: boolean
+  workerSeen: string | null
   paused: boolean
   followMinutes: number
   indexMinutes: number

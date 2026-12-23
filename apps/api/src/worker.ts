@@ -13,6 +13,7 @@ import {
   pruneRuns,
   readSettings,
   recordRun,
+  saveSettings,
   syncFollowTargets,
   telegramCandidates,
   type Database,
@@ -26,8 +27,11 @@ const number = (name: string, fallback: number) => Number(process.env[name]) || 
 export const MIN_PACE_MS = number('JOBS_PACE_MS', 3000)
 
 export type JobSettings = {
-  // Off where JOBS_WORKER isn't 1 (can't be changed from the web).
+  // Whether some gateway does the jobs (JOBS_WORKER=1 there): it leaves a sign in the
+  // database at each round, so any instance can tell (can't be changed from the web).
   enabled: boolean
+  // The last sign of it.
+  workerSeen: string | null
   // Everything on hold (from the web).
   paused: boolean
   followMinutes: number
@@ -41,6 +45,7 @@ export type JobSettings = {
 // From the environment; the web's changes (job_settings) go on top.
 export const DEFAULT_SETTINGS: JobSettings = {
   enabled: process.env.JOBS_WORKER === '1',
+  workerSeen: null,
   paused: false,
   followMinutes: number('FOLLOW_REFRESH_MINUTES', 120),
   indexMinutes: number('INDEX_REFRESH_MINUTES', 180),
@@ -58,10 +63,18 @@ export const SETTING_LIMITS = {
   paceMs: [MIN_PACE_MS, 60_000],
 } as const satisfies Partial<Record<keyof JobSettings, readonly [number, number]>>
 
+const WORKER_SILENCE_MS = 2 * 60_000
+
 export const currentSettings = async (db: Database | null): Promise<JobSettings> => {
   const saved = db ? await readSettings(db).catch(() => ({})) : {}
   const settings = { ...DEFAULT_SETTINGS }
   if (typeof (saved as { paused?: unknown }).paused === 'boolean') settings.paused = (saved as { paused: boolean }).paused
+  const seen = (saved as { workerSeen?: unknown }).workerSeen
+  if (typeof seen === 'string') {
+    settings.workerSeen = seen
+    // A round is every 30 s: two minutes without one, and nobody is doing them.
+    if (Date.now() - new Date(seen).getTime() < WORKER_SILENCE_MS) settings.enabled = true
+  }
   for (const [name, [min, max]] of Object.entries(SETTING_LIMITS) as [keyof typeof SETTING_LIMITS, readonly [number, number]][]) {
     const value = (saved as Record<string, unknown>)[name]
     if (typeof value === 'number' && Number.isFinite(value)) settings[name] = Math.min(max, Math.max(min, Math.round(value)))
@@ -213,6 +226,7 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
     if (!db || busy) return
     busy = true
     try {
+      await saveSettings(db, { workerSeen: new Date().toISOString() })
       settings = await currentSettings(db)
       if (Date.now() - lastPrune > 60 * 60_000) {
         lastPrune = Date.now()
