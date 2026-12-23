@@ -12,6 +12,8 @@
   --verified: #0095f6;
   --line: #d9d9d9;
   --highlight: #f2f7ff;
+  --scroll-thumb: rgb(0 0 0 / 18%);
+  --scroll-thumb-hover: rgb(0 0 0 / 38%);
   --danger: #b42318;
   --ok: #067647;
   --star: #d97706;
@@ -48,6 +50,8 @@
     --accent: #5b9dff;
     --line: #333333;
     --highlight: #121a26;
+    --scroll-thumb: rgb(255 255 255 / 18%);
+    --scroll-thumb-hover: rgb(255 255 255 / 38%);
     --danger: #ff8a80;
     --ok: #4ade80;
     --star: #fbbf24;
@@ -99,5 +103,42 @@ code {
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* Scrollbars, everywhere (the page and anything that scrolls inside it): thin, rounded,
+   no track or arrows, darker when pointed at. Chrome and Safari draw them with
+   ::-webkit-scrollbar (which allows the rounding and hover); Firefox, with the standard
+   properties, set only there because Chrome would take those instead. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  /* The transparent border makes it look thinner, with room around it. */
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--scroll-thumb) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+  background: var(--scroll-thumb-hover) padding-box;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
   }
 }
