@@ -119,6 +119,9 @@ está en `--network`.
 - Fotos y vídeos de una publicación, siempre con `MediaGallery` (nunca `<img>`/`<video>` sueltos):
   así todos los posts tienen el mismo mosaico, visor y reproductor. Descargar pasa por
   `/api/download` (solo servidores de imágenes de las redes) cuando el archivo es de otra web.
+- Un post en una lista se abre al pulsarlo (`useOpenOnClick` de `lib/openOnClick.ts`, sin botón
+  «Abrir»); enlaces, botones, fotos y vídeos de dentro siguen haciendo lo suyo. La cuenta
+  (foto y nombre) abre su perfil. Contadores extra de cada red en `FeedEntry.extra`.
 - Listas por páginas: siempre `LoadMore` (nada de botones «Cargar más»). Con `onlyAfterScroll`
   cada página espera a que el usuario baje (TikTok responde con captchas a ráfagas).
 - Comprobar: `bun run typecheck`, `cd apps/web && bun run lint`, `bun run build`.

@@ -6,6 +6,7 @@ import { Icon, type IconName } from '../../components/Icons'
 import { MediaGallery } from '../../components/MediaGallery'
 import { RichText } from '../../components/RichText'
 import { THREADS_LINKS } from './links'
+import { useOpenOnClick } from '../../lib/openOnClick'
 
 const Metric = ({ icon, value, label }: { icon: IconName; value: number; label: string }) => (
   <span className="metric" title={`${formatFullCount(value)} ${label}`}>
@@ -72,14 +73,22 @@ const PostBody = ({ post, connected = false }: { post: ThreadsPost; connected?: 
   </div>
 )
 
+// One post of a chain: a click on it opens that post.
+const ChainItem = ({ post, highlight, connected }: { post: ThreadsPost; highlight: boolean; connected: boolean }) => {
+  const opens = useOpenOnClick(`/threads/post/${post.code}`)
+  return (
+    <div className={`${highlight ? 'highlight' : ''} ${opens.className}`} onClick={opens.onClick} onAuxClick={opens.onAuxClick}>
+      <PostBody post={post} connected={connected} />
+    </div>
+  )
+}
+
 // Posts joined by the thread line, as Threads shows a conversation.
 export const PostChain = ({ posts, note, highlightId }: { posts: ThreadsPost[]; note?: string; highlightId?: string }) => (
   <article className="post-card">
     {note && <p className="post-note">{note}</p>}
     {posts.map((item, index) => (
-      <div key={item.id} className={item.id === highlightId ? 'highlight' : undefined}>
-        <PostBody post={item} connected={index < posts.length - 1} />
-      </div>
+      <ChainItem key={item.id} post={item} highlight={item.id === highlightId} connected={index < posts.length - 1} />
     ))}
   </article>
 )

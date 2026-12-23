@@ -1402,12 +1402,6 @@ button.chip {
   color: var(--text);
 }
 
-.feed-post-link {
-  margin-left: auto;
-  font-weight: 600;
-  color: var(--text);
-}
-
 .feed-comments {
   list-style: none;
   margin: 0;
@@ -1973,4 +1967,9 @@ span.player-big-play {
 
 .account-link:hover strong {
   text-decoration: underline;
+}
+
+/* A post that opens when clicked anywhere that isn't a link, button or media. */
+.opens-post {
+  cursor: pointer;
 }

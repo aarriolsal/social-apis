@@ -8,6 +8,7 @@ import { RichText } from '../../components/RichText'
 import { formatCount, formatDate, formatFullCount, formatRelative } from '../../lib/format'
 import { telegramMedia } from './feed'
 import { resolveTelegramLink, TELEGRAM_LINKS } from './links'
+import { useOpenOnClick } from '../../lib/openOnClick'
 
 // A link of a post: inside the app when it's a Telegram channel or post, else outside.
 const AnyLink = ({ href, className, children }: { href: string; className?: string; children: ReactNode }) => {
@@ -87,6 +88,8 @@ const Attachments = ({ post }: { post: TelegramPost }) => (
 // A channel post. `comments`: link to its page (where the comments are).
 export const PostCard = ({ post, comments = true }: { post: TelegramPost; comments?: boolean }) => {
   const path = `/telegram/@${post.channel}/${post.id}`
+  // The hook before the early return (hooks always run in the same order).
+  const opens = useOpenOnClick(path)
   if (post.is_service)
     return (
       <p className="tg-service muted">
@@ -94,7 +97,7 @@ export const PostCard = ({ post, comments = true }: { post: TelegramPost; commen
       </p>
     )
   return (
-    <article className="post-card">
+    <article className={`post-card ${opens.className}`} onClick={opens.onClick} onAuxClick={opens.onAuxClick}>
       {post.forwarded_from && (
         <p className="post-note">
           Reenviado

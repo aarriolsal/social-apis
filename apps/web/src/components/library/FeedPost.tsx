@@ -8,6 +8,7 @@ import { Icon } from '../Icons'
 import { MediaGallery, type GalleryItem } from '../MediaGallery'
 import { NetworkMark } from '../NetworkMark'
 import { RichText, type TextLinks } from '../RichText'
+import { useOpenOnClick } from '../../lib/openOnClick'
 
 // Where @mentions, #tags and links in a post's text go: its network says (every entry
 // comes from a registered network).
@@ -124,9 +125,10 @@ export const FeedPost = ({ entry: given }: { entry: FeedEntry }) => {
   }
   const media: GalleryItem[] | null = given.media.length ? given.media : detail.media?.length ? detail.media : null
   const authorPath = profilePath(entry.network, entry.author.handle)
+  const opens = useOpenOnClick(entry.path)
 
   return (
-    <article className="feed-post">
+    <article className={`feed-post ${opens.className}`} onClick={opens.onClick} onAuxClick={opens.onAuxClick}>
       <header className="feed-post-head">
         <AccountLink path={authorPath}>
           <Avatar src={entry.author.avatar} name={entry.author.name} size={42} />
@@ -193,9 +195,6 @@ export const FeedPost = ({ entry: given }: { entry: FeedEntry }) => {
             </span>
           ))}
         {entry.views != null && <span className="muted">{formatCount(entry.views)} vistas</span>}
-        <Link to={entry.path} className="feed-post-link">
-          Abrir
-        </Link>
       </footer>
 
       {open && entry.loadComments && <Comments load={entry.loadComments} network={entry.network} />}

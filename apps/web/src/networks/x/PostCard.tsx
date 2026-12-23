@@ -8,6 +8,7 @@ import { formatCount, formatDate, formatFullCount, formatRelative } from '../../
 import { ArticleCard } from './Article'
 import { postMedia, sharedBroadcast } from './broadcast'
 import { X_LINKS } from './shared'
+import { useOpenOnClick } from '../../lib/openOnClick'
 
 const Metric = ({ icon, value, label }: { icon: IconName; value: number; label: string }) => (
   <span className="metric" title={`${formatFullCount(value)} ${label}`}>
@@ -102,12 +103,15 @@ export const PostBody = ({ post, connected = false, article = true }: { post: XP
   </div>
 )
 
-export const PostCard = ({ post, note }: { post: XPost; note?: string }) => (
-  <article className="post-card">
-    {note && <p className="post-note">{note}</p>}
-    <PostBody post={post} />
-  </article>
-)
+export const PostCard = ({ post, note }: { post: XPost; note?: string }) => {
+  const opens = useOpenOnClick(`/x/status/${post.id}`)
+  return (
+    <article className={`post-card ${opens.className}`} onClick={opens.onClick} onAuxClick={opens.onAuxClick}>
+      {note && <p className="post-note">{note}</p>}
+      <PostBody post={post} />
+    </article>
+  )
+}
 
 export const PostList = ({ posts, empty = 'No hay publicaciones.' }: { posts: XPost[]; empty?: string }) =>
   posts.length ? (
