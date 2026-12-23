@@ -115,7 +115,12 @@ export const mastodonApi = defineApi({
 Para que los trabajos en segundo plano mantengan al día lo que se sigue de la red, `defineApi`
 recibe `refresh`: por cada tipo de cosa seguible, las rutas que hay que pedir
 (`refresh: { profile: (key) => [`/users/${key}`, `/users/${key}/posts`] }`). Si sus listas se
-pueden leer hacia atrás para un índice, también `backfill` (ver la de Telegram).
+pueden leer hacia atrás para un índice, también `backfill` (ver la de Telegram). Lo que se
+puede recoger con horario en **Recolección** sin ser algo seguido (tendencias, una búsqueda) va
+en `collect`: su etiqueta, sus parámetros (con opciones o texto), las rutas para unos valores y
+un nombre corto (ver X o TikTok). Solo lo que se lee sin el Chrome de una cuenta: nada se
+ejecuta solo en él. Para que el Archivo sepa de dónde vino lo traído, su `store` devuelve
+`source: { kind: 'trend' | 'search' | …, key }`.
 
 Usa las mismas rutas que las demás redes cuando existan: `/users/:username` (y
 `/users/:username/<pestaña>`), `/posts/:id`, `/search?q=`, `/search/users?q=`, `/trending`.

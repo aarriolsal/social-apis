@@ -1,0 +1,142 @@
+// The collection page's API (/api/jobs) and its shapes.
+
+export type TargetSource = 'follow' | 'seed' | 'discovered' | 'schedule'
+export type TargetState = 'active' | 'pending' | 'rejected' | 'paused'
+
+export type Target = {
+  id: number
+  network: string
+  kind: string
+  key: string
+  source: TargetSource
+  state: TargetState
+  interval_minutes: number
+  next_run: string
+  last_run: string | null
+  last_ok: string | null
+  last_error: string | null
+  fails: number
+  cursor: { before?: number | null; pages?: number }
+  note: string | null
+  size: number | null
+  name: string | null
+  params: Record<string, string>
+  last_posts?: number | null
+}
+
+export type JobSettings = {
+  enabled: boolean
+  paused: boolean
+  followMinutes: number
+  indexMinutes: number
+  telegramIndexMax: number
+  telegramMinSubscribers: number
+  paceMs: number
+}
+
+export type Jobs = {
+  settings: JobSettings
+  groups: { network: string; source: TargetSource; state: TargetState; targets: number; due: number; last_ok: string | null }[]
+  errors: { network: string; kind: string; key: string; last_error: string; fails: number; last_run: string }[]
+  days: { day: string; posts: number }[]
+  today: { runs: number; failed: number; posts: number }
+  next: Target[]
+}
+
+export type CollectParam = {
+  name: string
+  label: string
+  options?: { value: string; label: string }[]
+  default?: string
+  placeholder?: string
+}
+export type Collector = { network: string; kind: string; group: 'trend' | 'search' | 'item'; label: string; params: CollectParam[] }
+
+export type Run = {
+  id: number
+  target_id: number | null
+  network: string
+  kind: string
+  key: string
+  source: TargetSource
+  name: string | null
+  started_at: string
+  duration_ms: number
+  ok: boolean
+  posts: number
+  error: string | null
+}
+
+export type Runs = { total: number; kept_days: number; runs: Run[] }
+export type SettingsAnswer = { settings: JobSettings; limits: Record<string, [number, number]>; min_pace_ms: number }
+
+export const JOBS_PATH = '/api/jobs'
+
+export const collectApi = {
+  summary: () => JOBS_PATH,
+  collectors: () => `${JOBS_PATH}/collectors`,
+  targets: (source: 'follow' | 'schedule' | 'index') => `${JOBS_PATH}/targets?source=${source}`,
+  target: (id: number) => `${JOBS_PATH}/targets/${id}`,
+  schedules: () => `${JOBS_PATH}/schedules`,
+  runs: (filter: { network?: string | null; failed?: boolean }, offset = 0) => {
+    const query = new URLSearchParams()
+    if (filter.network) query.set('network', filter.network)
+    if (filter.failed) query.set('failed', '1')
+    if (offset) query.set('offset', String(offset))
+    return `${JOBS_PATH}/runs${query.size ? `?${query}` : ''}`
+  },
+  settings: () => `${JOBS_PATH}/settings`,
+}
+
+// How often a job can run, as offered.
+export const INTERVALS = [
+  { minutes: 60, label: '1 h' },
+  { minutes: 120, label: '2 h' },
+  { minutes: 180, label: '3 h' },
+  { minutes: 360, label: '6 h' },
+  { minutes: 720, label: '12 h' },
+  { minutes: 1440, label: '24 h' },
+]
+
+export const formatInterval = (minutes: number) =>
+  minutes % 1440 === 0 ? `${minutes / 1440} d` : minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`
+
+export const formatDuration = (ms: number) =>
+  ms < 1000 ? `${ms} ms` : ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 60_000)} min`
+
+export const SOURCE_LABEL: Record<TargetSource, string> = {
+  follow: 'Seguido',
+  seed: 'Índice',
+  discovered: 'Índice',
+  schedule: 'Programada',
+}
+
+// A job's state as a tag: its text and the badge's look.
+export const stateTag = (target: Pick<Target, 'state' | 'last_error'>) =>
+  target.state === 'paused'
+    ? { label: 'En pausa', tone: 'warn' }
+    : target.state === 'rejected'
+      ? { label: 'Descartado', tone: 'outline' }
+      : target.state === 'pending'
+        ? { label: 'Por comprobar', tone: '' }
+        : target.last_error
+          ? { label: 'Con errores', tone: 'warn' }
+          : { label: 'Activa', tone: 'ok' }
+
+// What a kind of job is called (a collector's own label comes from /api/jobs/collectors).
+const KIND_LABEL: Record<string, string> = {
+  profile: 'Perfil',
+  tag: 'Hashtag o tema',
+  place: 'Lugar',
+  community: 'Comunidad',
+  trending: 'Tendencias',
+  explore: 'Populares',
+  search: 'Búsqueda',
+}
+
+export const kindLabel = (kind: string, collectors: Collector[] = [], network?: string) =>
+  collectors.find((item) => item.kind === kind && (!network || item.network === network))?.label ?? KIND_LABEL[kind] ?? kind
+
+// How a job is shown: its name, or its key with the kind's sign.
+export const targetName = (target: Pick<Target, 'name' | 'kind' | 'key'>) =>
+  target.name ?? (target.kind === 'profile' ? `@${target.key}` : target.kind === 'tag' ? `#${target.key}` : target.key)

@@ -102,10 +102,17 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
 - **Trabajos en segundo plano** (la pasarela con `JOBS_WORKER=1`, la de Docker): refrescan
   solos lo que se sigue (cada `FOLLOW_REFRESH_MINUTES`, 120) y los canales del **índice de
   Telegram** (cada `INDEX_REFRESH_MINUTES`, 180), con su historia. El índice se empieza
-  añadiendo canales en **Archivo → Índice y trabajos** y crece con los canales que mencionan
+  añadiendo canales en **Recolección → Índice** y crece con los canales que mencionan
   (con al menos `TELEGRAM_INDEX_MIN_SUBSCRIBERS` suscriptores, 1000, hasta `TELEGRAM_INDEX_MAX`,
   500). Lo que traen se guarda en el Archivo y «Para ti» lo enseña al momento. De TikTok solo se
   refresca el perfil (sus vídeos se leen con Chrome y pedirlos solos traería captchas).
+- **Recolección** (`/recoleccion`): resumen (publicaciones por día, por red, lo siguiente y los
+  errores), recolecciones **programadas** (tendencias de X por país o idioma, populares de
+  TikTok por categoría, búsquedas de Threads y perfiles, hashtags, lugares o comunidades sin
+  seguirlos; cada 1-24 h, con pausar, ejecutar ya y quitar), lo **seguido**, el **índice** de
+  Telegram, la **actividad** (cada ejecución: qué trajo, cuánto tardó o por qué falló) y los
+  **ajustes** (intervalos, tamaño del índice, ritmo) y una pausa general. Lo traído queda
+  marcado con su origen: el Archivo lo filtra («Origen: Tendencias», `origin=trend`).
 - **Usuarios:** sin login todavía; todo es del usuario por defecto. La API ya acepta otro con la
   cabecera `x-user-id` (`GET`/`POST /api/users`).
 

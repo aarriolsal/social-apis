@@ -1497,3 +1497,343 @@
 .index-table td {
   white-space: nowrap;
 }
+
+/* Recolección: what the server collects on its own. */
+.collect-page {
+  gap: 26px;
+}
+
+.collect-page .archive-hero {
+  gap: 12px;
+}
+
+.collect-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.collect-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text);
+}
+
+.collect-name > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.collect-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collect-name small {
+  font-size: 0.78rem;
+}
+
+.collect-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.collect-actions .icon-button {
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+}
+
+.collect-actions .icon-button:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.collect-table td {
+  white-space: nowrap;
+}
+
+.collect-empty {
+  width: 100%;
+  background: none;
+  cursor: pointer;
+}
+
+.collect-empty:hover {
+  border-color: var(--muted);
+  color: var(--text);
+}
+
+.collect-more {
+  margin-left: auto;
+}
+
+/* Collections set up by hand, as cards. */
+.collect-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.collect-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.collect-card.paused {
+  opacity: 0.65;
+}
+
+.collect-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.collect-card-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.collect-card-facts dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.collect-card-facts dd {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.collect-card-error {
+  margin: 0;
+  overflow: hidden;
+  color: var(--danger);
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collect-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* The new collection's fields. */
+.collect-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.collect-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.collect-field select,
+.collect-field input,
+.collect-setting input {
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+/* Posts kept per day. */
+.collect-chart {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+  height: 180px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.collect-chart li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+  min-width: 0;
+}
+
+.collect-bar {
+  width: 100%;
+  max-width: 44px;
+  height: calc(var(--share) * 120px);
+  min-height: 2px;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--line);
+}
+
+.collect-chart li:hover .collect-bar,
+.collect-chart li:last-child .collect-bar {
+  background: var(--text);
+}
+
+.collect-bar-value {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.collect-bar-day {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collect-bar-day.today {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Runs (and what comes next), one per line. */
+.collect-runs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.collect-runs li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+}
+
+.collect-runs li + li {
+  border-top: 1px solid var(--border);
+}
+
+.collect-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.collect-dot.ok {
+  background: var(--ok);
+}
+
+.collect-run-error {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--danger);
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collect-run-figure {
+  white-space: nowrap;
+}
+
+.collect-runs time {
+  min-width: 110px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Settings. */
+.collect-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.collect-settings .profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.collect-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.collect-setting input {
+  width: 140px;
+}
+
+.collect-settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .collect-chart {
+    gap: 3px;
+  }
+
+  .collect-bar-day,
+  .collect-bar-value {
+    display: none;
+  }
+
+  .collect-runs li {
+    flex-wrap: wrap;
+  }
+
+  .collect-run-error {
+    order: 9;
+    flex-basis: 100%;
+  }
+
+  .collect-runs time {
+    min-width: 0;
+    margin-left: auto;
+  }
+
+  .collect-card-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -91,7 +91,7 @@ app.route('/api', libraryRoutes)
 app.route('/api/content', contentRoutes)
 startRetention()
 // Background jobs: followed items and the Telegram index kept up to date (JOBS_WORKER=1).
-app.route('/api/jobs', jobRoutes)
+app.route('/api/jobs', jobRoutes(NETWORK_APIS))
 // Photos and videos of posts as downloads (only from the networks' media servers).
 app.route('/api/download', downloadRoutes)
 startWorker({ apis: NETWORK_APIS, port, database: currentDatabase })

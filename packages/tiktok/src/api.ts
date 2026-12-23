@@ -26,12 +26,49 @@ const ifVideo = async <T>(id: string, load: () => Promise<T>) => ((await fetchVi
 // Headers of TikTok's video file passed on to the player.
 const MEDIA_HEADERS = ['content-type', 'content-length', 'content-range', 'accept-ranges', 'last-modified']
 
+// «Explorar»'s categories (as /explore/categories gives them), for choosing one to collect.
+const EXPLORE_CATEGORIES = (
+  [
+    [120, 'Todo'],
+    [101, 'Programas'],
+    [104, 'Humor'],
+    [100, 'Anime y cómics'],
+    [103, 'Videojuegos'],
+    [105, 'Día a día'],
+    [112, 'Deportes'],
+    [116, 'Educación'],
+    [111, 'Comida'],
+    [114, 'Sociedad'],
+    [107, 'Relaciones'],
+    [102, 'Belleza'],
+    [113, 'Animales'],
+    [115, 'Coches'],
+    [106, 'Familia'],
+    [109, 'Moda'],
+    [118, 'Tecnología'],
+    [108, 'Drama'],
+    [117, 'Fitness y salud'],
+    [119, 'Canto y baile'],
+    [110, 'Playback'],
+  ] as const
+).map(([value, label]) => ({ value: String(value), label }))
+
 export const tiktokApi = defineApi({
   id: 'tiktok',
   // What the background jobs ask to keep a followed profile up to date: only its card and
   // figures (its videos are read with Chrome: asking for them unattended brings captchas).
   refresh: {
     profile: (key) => [`/users/${encodeURIComponent(key)}`],
+  },
+  // What's popular, by category, on a schedule (read without the browser).
+  collect: {
+    explore: {
+      group: 'trend',
+      label: 'Populares',
+      params: [{ name: 'category', label: 'Categoría', options: EXPLORE_CATEGORIES, default: '120' }],
+      paths: ({ category }) => [`/explore?category=${Number(category) || 120}`],
+      title: ({ category }) => EXPLORE_CATEGORIES.find((item) => item.value === category)?.label ?? `Categoría ${category}`,
+    },
   },
   endpoints: [
     // ---------------------------------------------------------------- profiles
@@ -125,7 +162,7 @@ export const tiktokApi = defineApi({
       load: fetchExplore,
       map: (data, { category }) => mapExplore({ category, data }),
       notFound: 'Unknown category',
-      store: (page) => ({ posts: page.videos.map(tiktokVideo) }),
+      store: (page, { category }) => ({ posts: page.videos.map(tiktokVideo), source: { kind: 'trend', key: `explore:${category}` } }),
     }),
     endpoint({
       path: '/live',

@@ -1,15 +1,18 @@
-// The background worker: brings followed items and the Telegram index up to date, without
-// anyone opening them. Runs where JOBS_WORKER=1 (one gateway is enough; two would share the
-// work: a job is never taken twice).
+// The background worker: brings followed items, the Telegram index and the collections set
+// up by hand up to date, without anyone opening them. Runs where JOBS_WORKER=1 (one gateway
+// is enough; two would share the work: a job is never taken twice).
 //
 // For each due job it asks this same gateway for the paths the network gives in its
-// `refresh` (see defineApi), so what comes back is kept like any other answer.
+// `refresh` or `collect` (see defineApi), so what comes back is kept like any other answer.
 
 import {
   addTarget,
   claimDue,
   finishTarget,
   indexSize,
+  pruneRuns,
+  readSettings,
+  recordRun,
   syncFollowTargets,
   telegramCandidates,
   type Database,
@@ -17,16 +20,53 @@ import {
 } from '@social-apis/db'
 import type { NetworkApi } from '@social-apis/core/server'
 
-const minutes = (name: string, fallback: number) => Number(process.env[name]) || fallback
+const number = (name: string, fallback: number) => Number(process.env[name]) || fallback
 
-export const SETTINGS = {
-  enabled: process.env.JOBS_WORKER === '1',
-  followMinutes: minutes('FOLLOW_REFRESH_MINUTES', 120),
-  indexMinutes: minutes('INDEX_REFRESH_MINUTES', 180),
-  telegramIndexMax: minutes('TELEGRAM_INDEX_MAX', 500),
-  telegramMinSubscribers: minutes('TELEGRAM_INDEX_MIN_SUBSCRIBERS', 1000),
+// Requests to one network are never closer than this, whatever the settings say.
+export const MIN_PACE_MS = number('JOBS_PACE_MS', 3000)
+
+export type JobSettings = {
+  // Off where JOBS_WORKER isn't 1 (can't be changed from the web).
+  enabled: boolean
+  // Everything on hold (from the web).
+  paused: boolean
+  followMinutes: number
+  indexMinutes: number
+  telegramIndexMax: number
+  telegramMinSubscribers: number
   // Between two requests to the same network.
-  paceMs: minutes('JOBS_PACE_MS', 3000),
+  paceMs: number
+}
+
+// From the environment; the web's changes (job_settings) go on top.
+export const DEFAULT_SETTINGS: JobSettings = {
+  enabled: process.env.JOBS_WORKER === '1',
+  paused: false,
+  followMinutes: number('FOLLOW_REFRESH_MINUTES', 120),
+  indexMinutes: number('INDEX_REFRESH_MINUTES', 180),
+  telegramIndexMax: number('TELEGRAM_INDEX_MAX', 500),
+  telegramMinSubscribers: number('TELEGRAM_INDEX_MIN_SUBSCRIBERS', 1000),
+  paceMs: MIN_PACE_MS,
+}
+
+// What can be changed from the web, and within what.
+export const SETTING_LIMITS = {
+  followMinutes: [30, 24 * 60],
+  indexMinutes: [30, 7 * 24 * 60],
+  telegramIndexMax: [0, 5000],
+  telegramMinSubscribers: [0, 10_000_000],
+  paceMs: [MIN_PACE_MS, 60_000],
+} as const satisfies Partial<Record<keyof JobSettings, readonly [number, number]>>
+
+export const currentSettings = async (db: Database | null): Promise<JobSettings> => {
+  const saved = db ? await readSettings(db).catch(() => ({})) : {}
+  const settings = { ...DEFAULT_SETTINGS }
+  if (typeof (saved as { paused?: unknown }).paused === 'boolean') settings.paused = (saved as { paused: boolean }).paused
+  for (const [name, [min, max]] of Object.entries(SETTING_LIMITS) as [keyof typeof SETTING_LIMITS, readonly [number, number]][]) {
+    const value = (saved as Record<string, unknown>)[name]
+    if (typeof value === 'number' && Number.isFinite(value)) settings[name] = Math.min(max, Math.max(min, Math.round(value)))
+  }
+  return settings
 }
 
 const TICK_MS = 30_000
@@ -35,16 +75,38 @@ const BATCH = 8
 // Pages of an index's history read per run (then the next run comes soon).
 const BACKFILL_PER_RUN = 3
 const DISCOVER_PER_RUN = 10
+// The activity page keeps this much.
+export const RUNS_KEPT_DAYS = 30
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 type Fetched = { status: number; body: unknown }
+type Outcome = { ok: boolean; error?: string; posts: number }
+
+// Posts in an answer, whatever the network calls its list.
+const POST_LISTS = ['posts', 'videos', 'threads', 'reels', 'replies']
+const countPosts = (body: unknown) => {
+  if (!body || typeof body !== 'object') return 0
+  return POST_LISTS.reduce((sum, name) => {
+    const list = (body as Record<string, unknown>)[name]
+    return sum + (Array.isArray(list) ? list.length : 0)
+  }, 0)
+}
+
+// The paths a job asks for: a network's collector (with its values) or an item's refresh.
+export const jobPaths = (api: NetworkApi | undefined, target: Target) => {
+  if (!api) return null
+  if (target.source === 'schedule' && api.collect[target.kind]) return api.collect[target.kind].paths(target.params)
+  return api.refresh[target.kind]?.(target.key) ?? null
+}
 
 export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port: number; database: () => Database | null }) => {
-  if (!SETTINGS.enabled) return
+  if (!DEFAULT_SETTINGS.enabled) return
   const base = `http://127.0.0.1:${port}`
   const byId = new Map(apis.map((api) => [api.id, api]))
   const refreshable = Object.fromEntries(apis.map((api) => [api.id, Object.keys(api.refresh)]).filter(([, kinds]) => kinds.length))
+  const networks = apis.filter((api) => Object.keys(api.refresh).length || Object.keys(api.collect).length).map((api) => api.id)
+  let settings = DEFAULT_SETTINGS
 
   const get = async (path: string): Promise<Fetched> => {
     const response = await fetch(base + path, { signal: AbortSignal.timeout(120_000) })
@@ -53,30 +115,37 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
 
   // A found Telegram channel enters the index only if it's a public channel with a web
   // preview and enough subscribers.
-  const check = async (db: Database, target: Target) => {
+  const check = async (db: Database, target: Target): Promise<Outcome> => {
     const card = await get(`/api/telegram/users/${encodeURIComponent(target.key)}`)
     const data = card.body as { type?: string; has_preview?: boolean; subscribers?: number | null } | null
-    if (card.status === 404) return finishTarget(db, target.id, { ok: true, state: 'rejected', note: 'No existe' })
-    if (card.status !== 200 || !data) return finishTarget(db, target.id, { ok: false, error: `HTTP ${card.status}` })
+    if (card.status === 404) {
+      await finishTarget(db, target.id, { ok: true, state: 'rejected', note: 'No existe' })
+      return { ok: true, posts: 0 }
+    }
+    if (card.status !== 200 || !data) {
+      await finishTarget(db, target.id, { ok: false, error: `HTTP ${card.status}` })
+      return { ok: false, error: `HTTP ${card.status}`, posts: 0 }
+    }
     const reason =
       data.type !== 'channel'
         ? `Es ${data.type === 'group' ? 'un grupo' : data.type === 'bot' ? 'un bot' : 'una persona'}`
         : !data.has_preview
           ? 'Sin vista pública'
-          : (data.subscribers ?? 0) < SETTINGS.telegramMinSubscribers
-            ? `Menos de ${SETTINGS.telegramMinSubscribers} suscriptores`
+          : (data.subscribers ?? 0) < settings.telegramMinSubscribers
+            ? `Menos de ${settings.telegramMinSubscribers} suscriptores`
             : null
-    return finishTarget(db, target.id, {
+    await finishTarget(db, target.id, {
       ok: true,
       state: reason ? 'rejected' : 'active',
       note: reason,
       size: data.subscribers ?? null,
       delayMinutes: reason ? undefined : 0,
     })
+    return { ok: true, posts: 0 }
   }
 
   const discover = async (db: Database, target: Target) => {
-    const room = SETTINGS.telegramIndexMax - (await indexSize(db, 'telegram'))
+    const room = settings.telegramIndexMax - (await indexSize(db, 'telegram'))
     if (room <= 0) return
     for (const candidate of await telegramCandidates(db, target.key, Math.min(room, DISCOVER_PER_RUN))) {
       await addTarget(db, {
@@ -85,65 +154,87 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
         key: candidate.username,
         source: 'discovered',
         state: 'pending',
-        intervalMinutes: SETTINGS.indexMinutes,
+        intervalMinutes: settings.indexMinutes,
         note: `Mencionado por @${target.key}`,
       })
     }
   }
 
-  const run = async (db: Database, target: Target) => {
+  const run = async (db: Database, target: Target): Promise<Outcome> => {
     const api = byId.get(target.network)
-    const paths = api?.refresh[target.kind]?.(target.key)
-    if (!api || !paths) return finishTarget(db, target.id, { ok: true, state: 'paused', note: 'La red ya no lo refresca' })
+    const paths = jobPaths(api, target)
+    if (!api || !paths) {
+      await finishTarget(db, target.id, { ok: true, state: 'paused', note: 'La red ya no lo refresca' })
+      return { ok: true, posts: 0 }
+    }
     if (target.state === 'pending') return check(db, target)
 
+    const fail = async (error: string, posts: number): Promise<Outcome> => {
+      await finishTarget(db, target.id, { ok: false, error })
+      return { ok: false, error, posts }
+    }
     let size: number | null = null
+    let posts = 0
     for (const [index, path] of paths.entries()) {
-      if (index) await sleep(SETTINGS.paceMs)
+      if (index) await sleep(settings.paceMs)
       const answer = await get(`/api/${target.network}${path}`)
       // The first path is the item itself: without it there's nothing to keep up to date.
-      if (answer.status === 404 && index === 0) return finishTarget(db, target.id, { ok: false, error: 'No encontrado' })
-      if (answer.status >= 500 || (answer.status >= 400 && answer.status !== 404))
-        return finishTarget(db, target.id, { ok: false, error: `HTTP ${answer.status} en ${path}` })
+      if (answer.status === 404 && index === 0) return fail('No encontrado', posts)
+      if (answer.status >= 500 || (answer.status >= 400 && answer.status !== 404)) return fail(`HTTP ${answer.status} en ${path}`, posts)
+      posts += countPosts(answer.body)
       const body = answer.body as { subscribers?: number; followers?: number; follower_count?: number } | null
       if (index === 0) size = body?.subscribers ?? body?.followers ?? body?.follower_count ?? null
     }
 
     // An index's channel: its history, a few pages a run, and the channels it mentions.
-    const backfill = target.source !== 'follow' ? api.backfill[target.kind] : undefined
+    const indexed = target.source === 'seed' || target.source === 'discovered'
+    const backfill = indexed ? api.backfill[target.kind] : undefined
     let cursor = target.cursor
     if (backfill && (cursor.pages ?? 0) < backfill.pages) {
       for (let page = 0; page < BACKFILL_PER_RUN && (cursor.pages ?? 0) < backfill.pages; page++) {
-        await sleep(SETTINGS.paceMs)
+        await sleep(settings.paceMs)
         const answer = await get(`/api/${target.network}${backfill.path(target.key, cursor.before ?? null)}`)
         if (answer.status !== 200) break
+        posts += countPosts(answer.body)
         const next = backfill.next(answer.body)
         cursor = { before: next, pages: next ? (cursor.pages ?? 0) + 1 : backfill.pages }
       }
     }
-    if (target.network === 'telegram' && target.source !== 'follow') await discover(db, target)
+    if (target.network === 'telegram' && indexed) await discover(db, target)
     const reading = backfill ? (cursor.pages ?? 0) < backfill.pages : false
-    return finishTarget(db, target.id, { ok: true, size, cursor, delayMinutes: reading ? 5 : undefined })
+    await finishTarget(db, target.id, { ok: true, size, cursor, delayMinutes: reading ? 5 : undefined })
+    return { ok: true, posts }
   }
 
   let busy = false
+  let lastPrune = 0
   const tick = async () => {
     const db = database()
     if (!db || busy) return
     busy = true
     try {
+      settings = await currentSettings(db)
+      if (Date.now() - lastPrune > 60 * 60_000) {
+        lastPrune = Date.now()
+        await pruneRuns(db, RUNS_KEPT_DAYS)
+      }
+      if (settings.paused) return
       // Cheap (one query): what was just followed is picked up within a tick.
-      await syncFollowTargets(db, refreshable, SETTINGS.followMinutes)
-      const due = await claimDue(db, BATCH, Object.keys(refreshable))
+      await syncFollowTargets(db, refreshable, settings.followMinutes)
+      const due = await claimDue(db, BATCH, networks)
       // Networks in parallel; within one, one job at a time, paced.
       const groups = Map.groupBy(due, (target) => target.network)
       await Promise.all(
         [...groups.values()].map(async (targets) => {
           for (const [index, target] of targets.entries()) {
-            if (index) await sleep(SETTINGS.paceMs)
-            await run(db, target).catch((error: unknown) =>
-              finishTarget(db, target.id, { ok: false, error: error instanceof Error ? error.message : String(error) }),
-            )
+            if (index) await sleep(settings.paceMs)
+            const startedAt = new Date()
+            const outcome = await run(db, target).catch(async (error: unknown): Promise<Outcome> => {
+              const message = error instanceof Error ? error.message : String(error)
+              await finishTarget(db, target.id, { ok: false, error: message })
+              return { ok: false, error: message, posts: 0 }
+            })
+            await recordRun(db, { target, startedAt, ...outcome }).catch(() => {})
           }
         }),
       )
@@ -153,7 +244,7 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
       busy = false
     }
   }
-  console.log(`Background jobs on: follows every ${SETTINGS.followMinutes} min, Telegram index up to ${SETTINGS.telegramIndexMax} channels`)
+  console.log(`Background jobs on: follows every ${DEFAULT_SETTINGS.followMinutes} min (settings can change from the web)`)
   setInterval(() => void tick(), TICK_MS)
   setTimeout(() => void tick(), 5_000)
 }

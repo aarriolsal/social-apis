@@ -84,7 +84,16 @@ const SORTS = [
   ['relevance', 'Relevantes'],
 ] as const
 
-const FILTER_KEYS = ['network', 'hashtag', 'hashtag_mode', 'media', 'from', 'to', 'sort', 'author'] as const
+const FILTER_KEYS = ['network', 'origin', 'hashtag', 'hashtag_mode', 'media', 'from', 'to', 'sort', 'author'] as const
+
+// Where posts were kept from besides their author (as /api/content/search's origin=).
+const ORIGINS = [
+  ['trend', 'Tendencias'],
+  ['search', 'Búsquedas'],
+  ['tag', 'Hashtags y temas'],
+  ['place', 'Lugares'],
+  ['community', 'Comunidades'],
+] as const
 
 // The chosen hashtags travel as ?hashtag=a,b (&hashtag_mode=all to need every one).
 const tagsOf = (params: URLSearchParams) => (params.get('hashtag') ?? '').split(',').filter(Boolean)
@@ -167,6 +176,22 @@ const FilterDialog = ({
           </div>
         </section>
         <NetworkPicker network={params.get('network')} onNetwork={(id) => update({ network: id })} />
+        <section className="filter-panel-section">
+          <h3>Origen</h3>
+          <div className="filter-options">
+            {ORIGINS.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={params.get('origin') === id ? 'filter-option active' : 'filter-option'}
+                aria-pressed={params.get('origin') === id}
+                onClick={() => update({ origin: params.get('origin') === id ? null : id })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </section>
         <HashtagCloud params={params} update={update} />
       </div>
     </Dialog>
@@ -183,6 +208,8 @@ const ActiveFilters = ({ params, update }: { params: URLSearchParams; update: Up
       label: network?.name ?? params.get('network')!,
       icon: network && <NetworkMark network={network} size={14} />,
     })
+  const origin = ORIGINS.find(([id]) => id === params.get('origin'))
+  if (origin) pills.push({ key: 'origin', label: origin[1] })
   if (params.get('sort') === 'relevance') pills.push({ key: 'sort', label: 'Relevantes' })
   if (params.get('media') === '1') pills.push({ key: 'media', label: 'Con fotos o vídeos', icon: <Icon name="image" size={14} /> })
   if (params.get('from')) pills.push({ key: 'from', label: `Desde ${params.get('from')}`, icon: <Icon name="calendar" size={14} /> })
@@ -411,9 +438,6 @@ export const ArchivePage = () => {
       <header className="archive-hero">
         <div className="archive-hero-top">
           <h1>Archivo</h1>
-          <Link to="/archivo/indice" className="icon-pill" title="Índice y trabajos en segundo plano">
-            <Icon name="clock" size={16} /> Índice
-          </Link>
         </div>
         <form className="archive-query" onSubmit={submit} role="search">
           <Icon name="search" size={20} />
@@ -457,7 +481,11 @@ export const ArchivePage = () => {
       <FilterDialog open={filtersOpen} onClose={() => setFiltersOpen(false)} params={params} update={update} />
 
       {q && !q.startsWith('#') && <ProfileMatches key={`${q}:${network}`} query={q} network={network} />}
-      <Results key={search.toString()} params={search} title={q || params.get('hashtag') ? 'Publicaciones' : 'Lo último'} />
+      <Results
+        key={search.toString()}
+        params={search}
+        title={q || params.get('hashtag') || params.get('origin') ? 'Publicaciones' : 'Lo último'}
+      />
       <JsonLinks paths={[archiveApi.search(search), archiveApi.stats()]} />
     </div>
   )

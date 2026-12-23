@@ -4,7 +4,7 @@
 import { sql } from 'drizzle-orm'
 import type { Database } from './client'
 
-export type TargetSource = 'follow' | 'seed' | 'discovered'
+export type TargetSource = 'follow' | 'seed' | 'discovered' | 'schedule'
 export type TargetState = 'active' | 'pending' | 'rejected' | 'paused'
 
 export type Target = {
@@ -23,6 +23,10 @@ export type Target = {
   cursor: { before?: number | null; pages?: number }
   note: string | null
   size: number | null
+  name: string | null
+  params: Record<string, string>
+  // Posts its latest run brought (in lists only).
+  last_posts?: number | null
 }
 
 type TargetRow = Omit<Target, 'next_run' | 'last_run' | 'last_ok' | 'size'> & {
@@ -59,7 +63,7 @@ export const syncFollowTargets = async (db: Database, refreshable: Record<string
       pairs.map((pair) => sql`${pair}`),
       sql`, `,
     )})
-    ON CONFLICT (network, kind, lower(key)) DO UPDATE SET
+    ON CONFLICT (network, kind, lower(key)) WHERE source <> 'schedule' DO UPDATE SET
       source = 'follow', state = CASE WHEN crawl_targets.state = 'paused' THEN 'paused' ELSE 'active' END,
       interval_minutes = least(crawl_targets.interval_minutes, excluded.interval_minutes)
       WHERE crawl_targets.source <> 'follow'`)
@@ -85,7 +89,7 @@ export const addTarget = async (
   const rows = await db.execute<TargetRow>(sql`
     INSERT INTO crawl_targets (network, kind, key, source, state, interval_minutes, note)
     VALUES (${target.network}, ${target.kind}, ${target.key}, ${target.source}, ${target.state ?? 'active'}, ${target.intervalMinutes}, ${target.note ?? null})
-    ON CONFLICT (network, kind, lower(key)) DO UPDATE SET
+    ON CONFLICT (network, kind, lower(key)) WHERE source <> 'schedule' DO UPDATE SET
       source = CASE WHEN crawl_targets.source = 'follow' THEN 'follow' ELSE excluded.source END,
       state = excluded.state, next_run = now(), fails = 0
       WHERE excluded.source = 'seed' AND crawl_targets.source <> 'follow'
@@ -95,7 +99,8 @@ export const addTarget = async (
 
 export const removeTarget = (db: Database, target: { network: string; kind: string; key: string }) =>
   db.execute(
-    sql`DELETE FROM crawl_targets WHERE network = ${target.network} AND kind = ${target.kind} AND lower(key) = lower(${target.key})`,
+    sql`DELETE FROM crawl_targets WHERE network = ${target.network} AND kind = ${target.kind} AND lower(key) = lower(${target.key})
+      AND source <> 'schedule'`,
   )
 
 // Takes up to `limit` due jobs (of `networks`), oldest due first, leasing them.
@@ -147,7 +152,8 @@ export const finishTarget = async (
 // The targets of a network (and source), for the index's page.
 export const listTargets = async (db: Database, { network, sources }: { network?: string | null; sources?: TargetSource[] } = {}) => {
   const rows = await db.execute<TargetRow>(sql`
-    SELECT * FROM crawl_targets
+    SELECT t.*, (SELECT r.posts FROM crawl_runs r WHERE r.target_id = t.id ORDER BY r.started_at DESC LIMIT 1) AS last_posts
+    FROM crawl_targets t
     WHERE true ${network ? sql`AND network = ${network}` : sql``}
       ${
         sources?.length
@@ -201,4 +207,166 @@ export const indexSize = async (db: Database, network: string) => {
   const rows = await db.execute<{ total: number }>(sql`
     SELECT count(*)::int AS total FROM crawl_targets WHERE network = ${network} AND source IN ('seed', 'discovered') AND state <> 'rejected'`)
   return rows[0].total
+}
+
+// ---------------------------------------------------------------- collections set up by hand
+
+// A collection (a network's collector or a kind of item, with its values). The same one
+// twice is the one there already.
+export const addSchedule = async (
+  db: Database,
+  schedule: { network: string; kind: string; key: string; name: string; params: Record<string, string>; intervalMinutes: number },
+) => {
+  const rows = await db.execute<TargetRow>(sql`
+    INSERT INTO crawl_targets (network, kind, key, source, state, interval_minutes, name, params)
+    VALUES (${schedule.network}, ${schedule.kind}, ${schedule.key}, 'schedule', 'active', ${schedule.intervalMinutes}, ${schedule.name},
+      ${JSON.stringify(schedule.params)}::text::jsonb)
+    ON CONFLICT (network, kind, lower(key)) WHERE source = 'schedule' DO UPDATE SET
+      name = excluded.name, interval_minutes = excluded.interval_minutes, state = 'active', next_run = now()
+    RETURNING *`)
+  return toTarget(rows[0] as TargetRow)
+}
+
+export const getTarget = async (db: Database, id: number) => {
+  const rows = await db.execute<TargetRow>(sql`SELECT * FROM crawl_targets WHERE id = ${id}`)
+  return rows[0] ? toTarget(rows[0] as TargetRow) : null
+}
+
+// Pauses or resumes one, changes how often it runs or its name.
+export const updateTarget = async (
+  db: Database,
+  id: number,
+  change: { state?: 'active' | 'paused'; intervalMinutes?: number; name?: string },
+) => {
+  const state = change.state ?? null
+  const rows = await db.execute<TargetRow>(sql`
+    UPDATE crawl_targets SET
+      -- A rejected one stays so: it doesn't qualify.
+      state = CASE WHEN state = 'rejected' THEN state ELSE coalesce(${state}::text, state) END,
+      interval_minutes = coalesce(${change.intervalMinutes ?? null}::int, interval_minutes),
+      name = coalesce(${change.name ?? null}::text, name),
+      next_run = CASE WHEN ${state}::text = 'active' AND state = 'paused' THEN now() ELSE next_run END
+    WHERE id = ${id}
+    RETURNING *`)
+  return rows[0] ? toTarget(rows[0] as TargetRow) : null
+}
+
+// Due at the next round (a few seconds).
+export const runTargetNow = async (db: Database, id: number) => {
+  const rows = await db.execute<TargetRow>(sql`
+    UPDATE crawl_targets SET next_run = now(), fails = 0, state = CASE WHEN state = 'paused' THEN 'active' ELSE state END
+    WHERE id = ${id} RETURNING *`)
+  return rows[0] ? toTarget(rows[0] as TargetRow) : null
+}
+
+export const removeTargetById = (db: Database, id: number) => db.execute(sql`DELETE FROM crawl_targets WHERE id = ${id}`)
+
+// What a whole kind of job runs every (follows, an index) when its setting changes.
+export const setSourceInterval = (db: Database, sources: TargetSource[], minutes: number) =>
+  db.execute(
+    sql`UPDATE crawl_targets SET interval_minutes = ${minutes} WHERE source IN (${sql.join(
+      sources.map((source) => sql`${source}`),
+      sql`, `,
+    )})`,
+  )
+
+// ---------------------------------------------------------------- runs
+
+export type Run = {
+  id: number
+  target_id: number | null
+  network: string
+  kind: string
+  key: string
+  source: TargetSource
+  name: string | null
+  started_at: string
+  duration_ms: number
+  ok: boolean
+  posts: number
+  error: string | null
+}
+
+type RunRow = Omit<Run, 'started_at' | 'id' | 'target_id'> & { id: string | number; target_id: string | number | null; started_at: Date }
+
+export const recordRun = (db: Database, run: { target: Target; startedAt: Date; ok: boolean; posts: number; error?: string | null }) =>
+  db.execute(sql`
+    INSERT INTO crawl_runs (target_id, network, kind, key, source, name, started_at, duration_ms, ok, posts, error)
+    VALUES (${run.target.id}, ${run.target.network}, ${run.target.kind}, ${run.target.key}, ${run.target.source}, ${run.target.name},
+      ${run.startedAt.toISOString()}, ${Date.now() - run.startedAt.getTime()}, ${run.ok}, ${run.posts}, ${run.error?.slice(0, 500) ?? null})`)
+
+// The latest runs (of a network, a job, or only failed ones), newest first.
+export const listRuns = async (
+  db: Database,
+  {
+    network,
+    target,
+    failed,
+    limit = 50,
+    offset = 0,
+  }: { network?: string | null; target?: number | null; failed?: boolean; limit?: number; offset?: number } = {},
+) => {
+  const where = sql.join(
+    [
+      sql`true`,
+      ...(network ? [sql`network = ${network}`] : []),
+      ...(target ? [sql`target_id = ${target}`] : []),
+      ...(failed ? [sql`NOT ok`] : []),
+    ],
+    sql` AND `,
+  )
+  const [rows, total] = await Promise.all([
+    db.execute(sql`
+      SELECT * FROM crawl_runs WHERE ${where} ORDER BY started_at DESC
+      LIMIT ${Math.min(Math.max(limit, 1), 200)} OFFSET ${Math.max(offset, 0)}`),
+    db.execute<{ total: number }>(sql`SELECT count(*)::int AS total FROM crawl_runs WHERE ${where}`),
+  ])
+  return {
+    total: total[0].total,
+    runs: [...rows].map((found): Run => {
+      const row = found as unknown as RunRow
+      return {
+        ...row,
+        id: Number(row.id),
+        target_id: row.target_id == null ? null : Number(row.target_id),
+        started_at: row.started_at.toISOString(),
+      }
+    }),
+  }
+}
+
+export const pruneRuns = async (db: Database, days: number) =>
+  (await db.execute(sql`DELETE FROM crawl_runs WHERE started_at < now() - make_interval(days => ${days}) RETURNING 1`)).length
+
+// For the summary: posts kept per day (two weeks), today's runs and what comes next.
+export const collectionStats = async (db: Database) => {
+  const [days, today, next] = await Promise.all([
+    db.execute<{ day: string; posts: number }>(sql`
+      SELECT to_char(d, 'YYYY-MM-DD') AS day, (SELECT count(*)::int FROM posts p WHERE p.first_seen >= d AND p.first_seen < d + interval '1 day') AS posts
+      FROM generate_series(date_trunc('day', now()) - interval '13 days', date_trunc('day', now()), interval '1 day') AS d ORDER BY d`),
+    db.execute<{ runs: number; failed: number; posts: number }>(sql`
+      SELECT count(*)::int AS runs, count(*) FILTER (WHERE NOT ok)::int AS failed, coalesce(sum(posts), 0)::int AS posts
+      FROM crawl_runs WHERE started_at >= date_trunc('day', now())`),
+    db.execute<TargetRow>(sql`
+      SELECT * FROM crawl_targets WHERE state IN ('active', 'pending') ORDER BY next_run LIMIT 6`),
+  ])
+  return {
+    days: [...days],
+    today: today[0],
+    next: [...next].map((row) => toTarget(row as TargetRow)),
+  }
+}
+
+// ---------------------------------------------------------------- settings
+
+export const readSettings = async (db: Database) => {
+  const rows = await db.execute<{ key: string; value: unknown }>(sql`SELECT key, value FROM job_settings`)
+  return Object.fromEntries([...rows].map((row) => [row.key, row.value])) as Record<string, unknown>
+}
+
+export const saveSettings = async (db: Database, values: Record<string, unknown>) => {
+  for (const [key, value] of Object.entries(values))
+    await db.execute(sql`
+      INSERT INTO job_settings (key, value) VALUES (${key}, ${JSON.stringify(value)}::text::jsonb)
+      ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`)
 }

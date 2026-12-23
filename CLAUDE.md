@@ -45,8 +45,9 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
 - **Base de datos** (`packages/db`, PostgreSQL + Drizzle): usuarios, seguidos e historial (la
   pasarela) y el archivo del contenido que pasa por la app (cada servicio lo guarda: endpoints
   con `store`, funciones en `store.ts` de cada red, `startRecorder()` en `server.ts`). Los
-  trabajos en segundo plano (`apps/api/src/worker.ts`, `JOBS_WORKER=1`) usan el `refresh` y
-  `backfill` que cada red declara en `defineApi`; nunca piden más rápido que `JOBS_PACE_MS` ni
+  trabajos en segundo plano (`apps/api/src/worker.ts`, `JOBS_WORKER=1`; página «Recolección»)
+  usan el `refresh`, `collect` y `backfill` que cada red declara en `defineApi` (`collect`
+  solo con lo que se lee sin el Chrome de una cuenta); nunca piden más rápido que `JOBS_PACE_MS` ni
   rotan IPs o cuentas. Para cambiar el esquema: editar `src/schema.ts` y `bun run generate`
   en el paquete (escribe la migración en `drizzle/`, que se aplica sola al arrancar). Todo lo
   personal lleva `user_id`. Nunca guardar ahí cookies ni sesiones de las cuentas.

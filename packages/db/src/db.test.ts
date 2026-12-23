@@ -13,7 +13,23 @@ import {
   storeContent,
   topHashtags,
 } from './content'
-import { addTarget, claimDue, finishTarget, indexSize, listTargets, syncFollowTargets, telegramCandidates } from './jobs'
+import {
+  addSchedule,
+  addTarget,
+  claimDue,
+  finishTarget,
+  indexSize,
+  listRuns,
+  listTargets,
+  readSettings,
+  recordRun,
+  removeTargetById,
+  runTargetNow,
+  saveSettings,
+  syncFollowTargets,
+  telegramCandidates,
+  updateTarget,
+} from './jobs'
 import { clearHistory, follow, HISTORY_LIMIT, importLibrary, listLibrary, recordVisit, removeVisit, unfollow } from './library'
 import { createUser, defaultUser } from './users'
 
@@ -26,7 +42,7 @@ describe.skipIf(!url)('database', () => {
 
   beforeAll(async () => {
     ;({ db, close } = await openDatabase(url))
-    await db.execute(sql`TRUNCATE users, profiles, posts, hashtags, crawl_targets CASCADE`)
+    await db.execute(sql`TRUNCATE users, profiles, posts, hashtags, crawl_targets, crawl_runs, job_settings CASCADE`)
     userId = (await defaultUser(db)).id
   })
   afterAll(() => close())
@@ -139,7 +155,10 @@ describe.skipIf(!url)('database', () => {
         (await searchPosts(db, { hashtag: ['luna', '#Artemis'], hashtagMode: mode })).posts.map((item) => item.id).sort()
       expect(await ids('any')).toEqual(['1', '4', '5'])
       expect(await ids('all')).toEqual(['5'])
-      await db.execute(sql`DELETE FROM posts WHERE external_id = '5'`)
+      // Where they were kept from.
+      await storeContent(db, { posts: [post('6', 'En tendencia')], source: { kind: 'trend', key: 'place:ES' } })
+      expect((await searchPosts(db, { origin: 'trend' })).posts.map((item) => item.id)).toEqual(['6'])
+      await db.execute(sql`DELETE FROM posts WHERE external_id IN ('5', '6')`)
     })
 
     test('finds profiles by similar names, with their figures over time', async () => {
@@ -197,6 +216,64 @@ describe.skipIf(!url)('database', () => {
         size: 9_000_000,
       })
       expect(await indexSize(db, 'telegram')).toBe(1)
+    })
+
+    test('collections set up by hand: apart from what is followed, paused, run now and their runs', async () => {
+      // The same as a followed profile, but its own job.
+      const nasa = await addSchedule(db, {
+        network: 'x',
+        kind: 'profile',
+        key: 'nasa',
+        name: '@nasa',
+        params: { key: 'nasa' },
+        intervalMinutes: 60,
+      })
+      const trends = await addSchedule(db, {
+        network: 'x',
+        kind: 'trending',
+        key: 'place=ES&lang=es&period=day',
+        name: 'España · Hoy',
+        params: { place: 'ES', lang: 'es', period: 'day' },
+        intervalMinutes: 180,
+      })
+      // Twice is the same one.
+      expect(
+        (
+          await addSchedule(db, {
+            ...trends,
+            kind: 'trending',
+            key: trends.key,
+            name: 'España',
+            params: trends.params,
+            intervalMinutes: 360,
+          })
+        ).id,
+      ).toBe(trends.id)
+      const keys = (await listTargets(db, { network: 'x' })).map((target) => `${target.source}:${target.kind}:${target.key}`).sort()
+      expect(keys).toEqual(['follow:profile:NASA', 'schedule:profile:nasa', 'schedule:trending:place=ES&lang=es&period=day'])
+
+      expect((await updateTarget(db, trends.id, { state: 'paused', intervalMinutes: 720 }))?.state).toBe('paused')
+      expect((await claimDue(db, 10, ['x'])).map((target) => target.id)).not.toContain(trends.id)
+      // Running it now resumes it.
+      expect((await runTargetNow(db, trends.id))?.state).toBe('active')
+      const [taken] = (await claimDue(db, 10, ['x'])).filter((target) => target.id === trends.id)
+      expect(taken.params).toEqual({ place: 'ES', lang: 'es', period: 'day' })
+
+      await recordRun(db, { target: taken, startedAt: new Date(Date.now() - 1500), ok: true, posts: 25 })
+      await recordRun(db, { target: taken, startedAt: new Date(), ok: false, posts: 0, error: 'HTTP 503' })
+      expect((await listRuns(db, { target: trends.id })).runs.map((run) => [run.ok, run.posts, run.name])).toEqual([
+        [false, 0, 'España'],
+        [true, 25, 'España'],
+      ])
+      expect((await listRuns(db, { failed: true })).total).toBe(1)
+      // The runs stay when the collection goes.
+      await removeTargetById(db, trends.id)
+      await removeTargetById(db, nasa.id)
+      expect((await listRuns(db, {})).runs[0].target_id).toBeNull()
+
+      await saveSettings(db, { paused: true, followMinutes: 90 })
+      await saveSettings(db, { followMinutes: 60 })
+      expect(await readSettings(db)).toEqual({ paused: true, followMinutes: 60 })
     })
 
     test('channels mentioned or linked in kept Telegram posts are candidates', async () => {

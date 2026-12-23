@@ -25,6 +25,10 @@ src/
     Profile.tsx         «Perfil» (botón de abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red) y cuentas;
                         el usuario (nombre, @usuario y rol) sale de `lib/user.ts`: «admin», administrador, hasta que haya login
     ProfileAccounts.tsx Sus cuentas de las redes: conectar, comprobar y desconectar (y el login remoto)
+    Archive.tsx         Archivo: buscador, filtros en un diálogo (red, origen, hashtags con o/y, fechas…) y resultados
+    ArchiveProfile.tsx  Lo guardado de un perfil y cómo cambiaron sus cifras
+    Collect.tsx         «Recolección», por pestañas: resumen, programadas, seguidos, índice, actividad y ajustes
+    Collect*.tsx        Cada pestaña (la nueva recolección se crea con lo que da /api/jobs/collectors: sin redes a mano)
     Explorer.tsx        Explorador de la API (lee el catálogo de cada red)
   networks/           Una carpeta por red y el registro
     index.ts            Registro: la lista de redes y funciones para consultarla

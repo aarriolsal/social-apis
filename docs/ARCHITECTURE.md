@@ -135,7 +135,13 @@ contesta con los datos crudos (`?raw=1`). La cuenta de TikTok se conecta en esa 
   Sin `DATABASE_URL` la web guarda eso en el navegador (`localStorage`), como antes.
 - **Trabajos en segundo plano** (`apps/api/src/worker.ts`, con `JOBS_WORKER=1`; tabla
   `crawl_targets`): cada red dice en su `api.ts` qué rutas refrescan cada cosa seguible
-  (`refresh`) y, en Telegram, cómo leer hacia atrás un canal del índice (`backfill`). El
+  (`refresh`), qué más se puede recoger con horario (`collect`: tendencias, búsquedas) y, en
+  Telegram, cómo leer hacia atrás un canal del índice (`backfill`). Las tareas son lo seguido
+  (`follow`), el índice (`seed`, `discovered`) y las recolecciones creadas en la página
+  **Recolección** (`schedule`, con su nombre y valores). Cada ejecución queda en `crawl_runs`
+  (30 días) y los ajustes cambiados desde la web en `job_settings` (por encima de las variables
+  de entorno; el ritmo nunca baja de `JOBS_PACE_MS`). Todo eso sale por `/api/jobs` (resumen,
+  `/collectors`, `/targets`, `/schedules`, `/runs`, `/settings`). El
   trabajador sincroniza lo que se sigue con la lista, coge cada 30 s lo que toca
   (`FOR UPDATE SKIP LOCKED`: dos trabajadores nunca hacen lo mismo), pide esas rutas a la propia
   pasarela (así lo traído se guarda como cualquier respuesta) con 3 s entre peticiones a una red,

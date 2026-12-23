@@ -246,8 +246,12 @@ export const crawlTargets = pgTable(
     network: text('network').notNull(),
     kind: text('kind').notNull(),
     key: text('key').notNull(),
-    // follow: someone follows it; seed: added to the index by hand; discovered: found in posts.
+    // follow: someone follows it; seed: added to the index by hand; discovered: found in posts;
+    // schedule: a collection set up by hand (its kind is a network's collector or item kind).
     source: text('source').notNull(),
+    // A collection's name and the values it was set up with (see Collector in core).
+    name: text('name'),
+    params: jsonb('params').$type<Record<string, string>>().notNull().default({}),
     // active, pending (discovered, not checked yet), rejected (doesn't qualify) or paused.
     state: text('state').notNull().default('active'),
     intervalMinutes: integer('interval_minutes').notNull(),
@@ -265,7 +269,41 @@ export const crawlTargets = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex('crawl_targets_item').on(table.network, table.kind, sql`lower(${table.key})`),
+    // A collection may ask for the same as a followed item, so they're unique apart.
+    uniqueIndex('crawl_targets_item')
+      .on(table.network, table.kind, sql`lower(${table.key})`)
+      .where(sql`source <> 'schedule'`),
+    uniqueIndex('crawl_targets_schedule')
+      .on(table.network, table.kind, sql`lower(${table.key})`)
+      .where(sql`source = 'schedule'`),
     index('crawl_targets_due').on(table.state, table.nextRun),
   ],
 )
+
+// Each time a job ran: for the activity page and how much each collection brings.
+export const crawlRuns = pgTable(
+  'crawl_runs',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    targetId: bigint('target_id', { mode: 'number' }).references(() => crawlTargets.id, { onDelete: 'set null' }),
+    network: text('network').notNull(),
+    kind: text('kind').notNull(),
+    key: text('key').notNull(),
+    source: text('source').notNull(),
+    name: text('name'),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    durationMs: integer('duration_ms').notNull(),
+    ok: boolean('ok').notNull(),
+    // Posts in the answers (new or seen again).
+    posts: integer('posts').notNull().default(0),
+    error: text('error'),
+  },
+  (table) => [index('crawl_runs_started').on(table.startedAt), index('crawl_runs_target').on(table.targetId, table.startedAt)],
+)
+
+// The jobs' settings changed from the web (each overrides its environment variable).
+export const jobSettings = pgTable('job_settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})

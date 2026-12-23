@@ -62,7 +62,7 @@ export const apiGet = async <T>(path: string, signal?: AbortSignal): Promise<T> 
 }
 
 // Requests that change something (never cached).
-export const apiSend = async <T>(method: 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> =>
+export const apiSend = async <T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> =>
   parse<T>(
     await fetch(path, {
       method,

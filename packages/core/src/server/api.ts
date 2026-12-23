@@ -163,6 +163,29 @@ export type Refresh = {
 // the page before `cursor` and where the next one starts in its answer.
 export type Backfill = { path: (key: string, cursor: number | null) => string; next: (answer: unknown) => number | null; pages: number }
 
+// Something that can be collected on a schedule besides followed items (a country's trends,
+// a search…): what to ask for and how to name it. Only what reads without an account's
+// browser, so nothing runs unattended in it.
+export type CollectParam = {
+  name: string
+  label: string
+  // A choice among these; without them, free text.
+  options?: { value: string; label: string }[]
+  default?: string
+  placeholder?: string
+}
+
+export type Collector = {
+  // trend: what's popular; search: a query.
+  group: 'trend' | 'search'
+  label: string
+  params: CollectParam[]
+  // The paths of this API to ask, relative to /api/<id>, for the chosen values.
+  paths: (values: Record<string, string>) => string[]
+  // A short name for it, e.g. «España · hoy».
+  title: (values: Record<string, string>) => string
+}
+
 export type NetworkApi = {
   // Its id: mounted under /api/<id>.
   id: string
@@ -170,6 +193,7 @@ export type NetworkApi = {
   catalog: ApiCatalog
   refresh: Refresh
   backfill: Record<string, Backfill>
+  collect: Record<string, Collector>
 }
 
 // The router and catalog of a network's endpoints. GET / of the router is the catalog.
@@ -178,11 +202,13 @@ export const defineApi = ({
   endpoints,
   refresh = {},
   backfill = {},
+  collect = {},
 }: {
   id: string
   endpoints: Endpoint[]
   refresh?: Refresh
   backfill?: Record<string, Backfill>
+  collect?: Record<string, Collector>
 }): NetworkApi => {
   const catalog: ApiCatalog = { network: id, basePath: `/api/${id}`, endpoints: [] }
   const routes = new Hono()
@@ -220,5 +246,5 @@ export const defineApi = ({
       return json(answer)
     })
   }
-  return { id, routes, catalog, refresh, backfill }
+  return { id, routes, catalog, refresh, backfill, collect }
 }

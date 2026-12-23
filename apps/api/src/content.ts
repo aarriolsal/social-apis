@@ -19,10 +19,13 @@ const intParam = (value: string | undefined, fallback: number) => {
 }
 const network = (value: string | undefined) => (value && /^[a-z0-9-]{1,40}$/.test(value) ? value : null)
 
+// Where posts can have been kept from (post_sources' kinds).
+const ORIGINS = ['trend', 'search', 'tag', 'place', 'community']
+
 export const contentRoutes = new Hono()
 
 // Posts kept: ?q= (words, "phrase", or, -without, #tag), &network=, &author=,
-// &hashtag=a,b (with &hashtag_mode=any|all), &from=&to= (YYYY-MM-DD), &media=1,
+// &hashtag=a,b (with &hashtag_mode=any|all), &origin=trend|search|tag|place|community, &from=&to= (YYYY-MM-DD), &media=1,
 // &sort=date|relevance, &limit=, &offset=.
 contentRoutes.get('/search', async (context) => {
   const db = currentDatabase()
@@ -36,6 +39,7 @@ contentRoutes.get('/search', async (context) => {
       author: query.author?.replace(/^@/, '') || null,
       hashtag: query.hashtag ? query.hashtag.split(',').filter(Boolean) : null,
       hashtagMode: query.hashtag_mode === 'all' ? 'all' : 'any',
+      origin: ORIGINS.includes(query.origin) ? query.origin : null,
       from: dateParam(query.from),
       to: dateParam(query.to),
       withMedia: query.media === '1',

@@ -58,12 +58,55 @@ const communityId = param.path('ID de /i/communities/<id>', '1493446837214187523
 // A community's posts only make sense if it exists (an unknown id gives an empty timeline).
 const ifCommunity = async <T>(id: string, load: () => Promise<T>) => ((await fetchCommunity({ id })) ? load() : null)
 
+const regions = new Intl.DisplayNames('es', { type: 'region' })
+const languages = new Intl.DisplayNames('es', { type: 'language' })
+const placeName = (code: string) => regions.of(code.toUpperCase()) ?? code
+const languageName = (code: string) => {
+  const name = languages.of(code) ?? code
+  return name[0].toUpperCase() + name.slice(1)
+}
+const PERIOD_OPTIONS = [
+  { value: 'day', label: 'Hoy' },
+  { value: 'week', label: 'Semana' },
+  { value: 'month', label: 'Mes' },
+]
+
 export const xApi = defineApi({
   id: 'x',
   // What the background jobs ask to keep a followed profile or community up to date.
   refresh: {
     profile: (key) => [`/users/${encodeURIComponent(key)}`, `/users/${encodeURIComponent(key)}/posts`],
     community: (key) => [`/communities/${encodeURIComponent(key)}/posts`],
+  },
+  // Trends on a schedule (the search needs the account's browser: not unattended).
+  collect: {
+    trending: {
+      group: 'trend',
+      label: 'Tendencias',
+      params: [
+        {
+          name: 'place',
+          label: 'País',
+          options: [
+            { value: '', label: 'Por idioma' },
+            ...TRENDING_PLACES.map((place) => ({ value: place.code, label: placeName(place.code) })),
+          ].sort((a, b) => (a.value ? 1 : 0) - (b.value ? 1 : 0) || a.label.localeCompare(b.label, 'es')),
+          default: 'ES',
+        },
+        {
+          name: 'lang',
+          label: 'Idioma',
+          options: TRENDING_LANGUAGES.map((lang) => ({ value: lang, label: languageName(lang) })),
+          default: 'es',
+        },
+        { name: 'period', label: 'Periodo', options: PERIOD_OPTIONS, default: 'day' },
+      ],
+      paths: ({ place, lang, period }) => [
+        `/trending?period=${period || 'day'}&lang=${lang || 'es'}${place ? `&place=${encodeURIComponent(place)}` : ''}`,
+      ],
+      title: ({ place, lang, period }) =>
+        `${place ? placeName(place) : languageName(lang || 'es')} · ${PERIOD_OPTIONS.find((item) => item.value === (period || 'day'))?.label}`,
+    },
   },
   endpoints: [
     // ---------------------------------------------------------------- profiles
@@ -200,7 +243,11 @@ export const xApi = defineApi({
       map: (data, { period, lang, place, topic }) =>
         mapTrending({ period, language: lang, place: place?.toUpperCase() ?? null, topic, data }),
       notFound: 'Nothing trending',
-      store: (page) => ({ posts: page.posts.map(xPost) }),
+      // What was trending, and where: the Archive can find it by that.
+      store: (page) => ({
+        posts: page.posts.map(xPost),
+        source: { kind: 'trend', key: page.topic ? `topic:${page.topic}` : page.place ? `place:${page.place}` : `lang:${page.language}` },
+      }),
     }),
     endpoint({
       path: '/trending/places',

@@ -67,7 +67,17 @@ export const threadsApi = defineApi({
   refresh: {
     profile: (key) => [`/users/${encodeURIComponent(key)}`, `/users/${encodeURIComponent(key)}/threads`],
     tag: (key) => [`/tags/${encodeURIComponent(key)}`],
+  }, // A search on a schedule.
+  collect: {
+    search: {
+      group: 'search',
+      label: 'Búsqueda',
+      params: [{ name: 'q', label: 'Buscar', placeholder: 'Palabras o #tag' }],
+      paths: ({ q }) => [`/search?q=${encodeURIComponent(q)}`],
+      title: ({ q }) => q,
+    },
   },
+
   endpoints: [
     // ---------------------------------------------------------------- profiles
     endpoint({
@@ -190,7 +200,7 @@ export const threadsApi = defineApi({
       load: ({ q, sort }) => fetchSearchPosts({ query: q, sort }),
       map: (responses, { q }) => mapSearchPosts({ query: q, responses }),
       raw: rawSearch,
-      store: (found) => ({ posts: found.threads.map(threadsPost) }),
+      store: (found, { q }) => ({ posts: found.threads.map(threadsPost), source: { kind: 'search', key: q } }),
     }),
     endpoint({
       path: '/search/users',

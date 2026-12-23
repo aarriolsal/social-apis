@@ -211,6 +211,8 @@ export type PostSearch = {
   // One or more hashtags: posts with any of them, or with all ('all').
   hashtag?: string | string[] | null
   hashtagMode?: 'any' | 'all'
+  // Where they were kept from besides their author: trend, search, tag, place, community.
+  origin?: string | null
   from?: string | null
   to?: string | null
   withMedia?: boolean
@@ -291,6 +293,7 @@ export const searchPosts = async (db: Database, search: PostSearch): Promise<Con
       : search.hashtagMode === 'all' && tags.length > 1
         ? sql`(SELECT count(*) FROM (${hasTags}) AS found) = ${tags.length}`
         : sql`EXISTS (${hasTags})`,
+    search.origin ? sql`EXISTS (SELECT 1 FROM post_sources ps WHERE ps.post_id = p.id AND ps.kind = ${search.origin})` : null,
     search.from ? sql`p.created_at >= ${date(search.from)}` : null,
     search.to ? sql`p.created_at < ${date(search.to)}::timestamptz + interval '1 day'` : null,
     search.withMedia ? sql`jsonb_array_length(p.media) > 0` : null,
