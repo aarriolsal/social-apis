@@ -82,7 +82,7 @@
 
 /* Pages that use the whole width: home, explorer, search, network homes. */
 .page:has(.wide) {
-  max-width: 1180px;
+  max-width: 1440px;
 }
 
 @media (max-width: 860px) {
@@ -1044,7 +1044,7 @@ button.chip {
 
 /* Network pages always take the full width, so nothing moves when switching tabs. */
 .page:has(.network-page) {
-  max-width: 1180px;
+  max-width: 1440px;
 }
 
 .network-page.reading {
@@ -1286,16 +1286,146 @@ button.chip {
   gap: 6px;
 }
 
-/* One column, like a social network's: each post whole, with its media large. */
-.feed-timeline,
+/* The accounts on the left, the posts on the right (one column, like a social network's:
+   each post whole, with its media large). */
+.feed-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.feed-layout:has(> .feed-timeline:only-child) {
+  grid-template-columns: minmax(0, 680px);
+  justify-content: center;
+}
+
+.shown-accounts {
+  position: sticky;
+  top: 76px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.shown-accounts h2 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.shown-accounts ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shown-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.shown-account:hover {
+  background: var(--surface-2);
+}
+
+.shown-account-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.shown-account-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.shown-account-name strong,
+.shown-account-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shown-account-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shown-account-row .shown-account {
+  flex: 1;
+  min-width: 0;
+}
+
+.shown-account-follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shown-account-follow.saved {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.shown-accounts-more {
+  margin-top: 8px;
+  width: 100%;
+  justify-content: center;
+}
+
+.feed-layout .feed-timeline,
 .for-you > .tab-toolbar,
 .for-you > .hint,
 .for-you > .load-more,
 .for-you > .feed-failed,
 .for-you > .skeleton-card {
-  max-width: 620px;
+  max-width: 1400px;
   margin-left: auto;
   margin-right: auto;
+}
+
+@media (max-width: 1100px) {
+  .feed-layout {
+    grid-template-columns: minmax(0, 680px);
+    justify-content: center;
+  }
+
+  .shown-accounts {
+    position: static;
+  }
+
+  .for-you > .tab-toolbar,
+  .for-you > .hint,
+  .for-you > .load-more,
+  .for-you > .feed-failed,
+  .for-you > .skeleton-card {
+    max-width: 680px;
+  }
 }
 
 .feed-timeline {

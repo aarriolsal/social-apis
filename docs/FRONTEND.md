@@ -119,6 +119,9 @@ está en `--network`.
 - Fotos y vídeos de una publicación, siempre con `MediaGallery` (nunca `<img>`/`<video>` sueltos):
   así todos los posts tienen el mismo mosaico, visor y reproductor. Descargar pasa por
   `/api/download` (solo servidores de imágenes de las redes) cuando el archivo es de otra web.
+- Listas de posts (`FeedTimeline`): a la izquierda las cuentas que salen (`ShownAccounts`, 5 y
+  «Mostrar más», en orden de aparición para que lo que carga al bajar vaya al final), con
+  «Seguir» en las que no se siguen; a la derecha los posts.
 - Un post en una lista se abre al pulsarlo (`useOpenOnClick` de `lib/openOnClick.ts`, sin botón
   «Abrir»); enlaces, botones, fotos y vídeos de dentro siguen haciendo lo suyo. La cuenta
   (foto y nombre) abre su perfil. Contadores extra de cada red en `FeedEntry.extra`.

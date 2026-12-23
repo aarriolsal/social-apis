@@ -27,12 +27,22 @@ export const instagramEntry = (post: InstagramMediaSummary, fallbackAuthor?: Ins
   id: post.id,
   network: 'instagram',
   path: `/instagram/p/${post.code}`,
-  author: {
-    name: post.author?.full_name || fallbackAuthor?.full_name || post.author?.username || fallbackAuthor?.username || 'Instagram',
-    handle: post.author?.username ?? fallbackAuthor?.username ?? null,
-    avatar: post.author?.profile_pic_url ?? fallbackAuthor?.profile_pic_url ?? null,
-    verified: Boolean(post.author?.is_verified || fallbackAuthor?.is_verified),
-  },
+  // The followed profile fills in what its own posts leave out; a collab's author is
+  // someone else (their name and picture, not the profile's).
+  author:
+    post.author && post.author.username !== fallbackAuthor?.username
+      ? {
+          name: post.author.full_name || post.author.username,
+          handle: post.author.username,
+          avatar: post.author.profile_pic_url ?? null,
+          verified: Boolean(post.author.is_verified),
+        }
+      : {
+          name: post.author?.full_name || fallbackAuthor?.full_name || post.author?.username || fallbackAuthor?.username || 'Instagram',
+          handle: post.author?.username ?? fallbackAuthor?.username ?? null,
+          avatar: post.author?.profile_pic_url ?? fallbackAuthor?.profile_pic_url ?? null,
+          verified: Boolean(post.author?.is_verified || fallbackAuthor?.is_verified),
+        },
   text: post.caption ?? '',
   created_at: post.created_at ?? dateFromId(post.id),
   media: post.media,

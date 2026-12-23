@@ -8,6 +8,7 @@ import { networkById } from '../../networks'
 import { FeedPost } from './FeedPost'
 import { Icon } from '../Icons'
 import { LoadMore } from '../LoadMore'
+import { ShownAccounts } from './ShownAccounts'
 
 const PAGE = 20
 
@@ -26,11 +27,15 @@ const useKept = (reload: number) => {
 }
 
 // Posts of any network one under another, like a social network's timeline (also X's trends).
+// On the left, the accounts that published them.
 export const FeedTimeline = ({ entries }: { entries: FeedEntry[] }) => (
-  <div className="feed-timeline">
-    {entries.map((entry) => (
-      <FeedPost key={`${entry.network}:${entry.id}`} entry={entry} />
-    ))}
+  <div className="feed-layout">
+    <ShownAccounts entries={entries} />
+    <div className="feed-timeline">
+      {entries.map((entry) => (
+        <FeedPost key={`${entry.network}:${entry.id}`} entry={entry} />
+      ))}
+    </div>
   </div>
 )
 

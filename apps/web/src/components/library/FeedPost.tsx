@@ -7,12 +7,9 @@ import { Avatar, VerifiedBadge } from '../Avatar'
 import { Icon } from '../Icons'
 import { MediaGallery, type GalleryItem } from '../MediaGallery'
 import { NetworkMark } from '../NetworkMark'
-import { RichText, type TextLinks } from '../RichText'
+import { RichText } from '../RichText'
+import { profilePath, textLinksOf } from './accounts'
 import { useOpenOnClick } from '../../lib/openOnClick'
-
-// Where @mentions, #tags and links in a post's text go: its network says (every entry
-// comes from a registered network).
-const textLinksOf = (network: string): TextLinks => networkById(network)!.textLinks
 
 type Load<T> = { status: 'idle' } | { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; data: T }
 
@@ -94,9 +91,6 @@ const Comments = ({ load, network }: { load: (signal: AbortSignal) => Promise<Fe
     </ul>
   )
 }
-
-// Where an account of that network opens (its profile, as @mentions do).
-const profilePath = (network: string, handle: string | null) => (handle ? textLinksOf(network).mention(handle) : null)
 
 // The avatar or name of an account, opening its profile when there is one.
 const AccountLink = ({ path, children, className }: { path: string | null; children: ReactNode; className?: string }) =>
