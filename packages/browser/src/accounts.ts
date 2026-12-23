@@ -15,6 +15,7 @@ import { RemoteView } from './remote'
 
 // Shared with the API server, which answers it the same way for every network.
 import { AccountError } from '@social-apis/core/server'
+import { parsePastedCookies } from './cookies'
 export { AccountError, type AccountErrorCode } from '@social-apis/core/server'
 
 // ---- Metadata (no secrets: ids, names and dates) ----
@@ -302,6 +303,55 @@ export const checkAccount = (network: AccountNetwork) =>
     return true
   })
 
+// ---- Connecting with a pasted session ----
+
+export type ImportResult = { ok: true; account: AccountStatus } | { ok: false; reason: 'missing' | 'rejected'; missing?: string[] }
+
+// Connects with the cookies of a session the user copied from their own browser (where
+// they logged in themselves): they go into the account's Chrome profile, as if it had
+// logged in, and a page that needs a session confirms them. Replaces the session there was.
+// The cookies are never logged, returned or kept anywhere but that profile.
+export const importSession = async (network: AccountNetwork, pasted: string): Promise<ImportResult> => {
+  const config = ACCOUNT_NETWORKS[network]
+  const cookies = parsePastedCookies(pasted, config.domain)
+  const missing = config.sessionCookies.filter((name) => !cookies.some((cookie) => cookie.name === name))
+  if (missing.length) return { ok: false, reason: 'missing', missing }
+  if (connecting.get(network)?.status === 'waiting') throw new AccountError('A login window is open', 'busy')
+
+  // A clean profile: nothing of an older session mixes with this one.
+  await disconnectAccount(network)
+  const chrome = await launchChrome({ profileDir: profileOf(network), headless: true })
+  try {
+    await chrome.cdp.send('Storage.setCookies', {
+      cookies: cookies.map((cookie) => ({
+        name: cookie.name,
+        value: cookie.value,
+        domain: `.${cookie.domain}`,
+        path: cookie.path,
+        secure: cookie.secure,
+        httpOnly: cookie.httpOnly,
+        ...(cookie.sameSite ? { sameSite: cookie.sameSite } : {}),
+        expires: cookie.expires,
+      })),
+    })
+  } finally {
+    // Closing writes them to disk.
+    await chrome.close()
+  }
+  writeMeta(network, {
+    user_id: userIdOf(network, cookies),
+    username: null,
+    connected_at: new Date().toISOString(),
+    checked_at: null,
+    status: 'ok',
+  })
+  if (!(await checkAccount(network).catch(() => false))) {
+    await disconnectAccount(network)
+    return { ok: false, reason: 'rejected' }
+  }
+  return { ok: true, account: accountsStatus([network])[0] }
+}
+
 // Forgets the account: closes its browser and deletes its profile (and so the session).
 export const disconnectAccount = async (network: AccountNetwork) => {
   cancelConnect(network)
@@ -318,6 +368,9 @@ export const accountsStatus = (networks = Object.keys(ACCOUNT_NETWORKS) as Accou
   return networks.map((network) => ({
     network,
     name: ACCOUNT_NETWORKS[network].name,
+    // Which cookies make its session and where they're from (to paste one).
+    session_cookies: ACCOUNT_NETWORKS[network].sessionCookies,
+    domain: ACCOUNT_NETWORKS[network].domain,
     connected: Boolean(meta[network]),
     status: meta[network]?.status ?? null,
     user_id: meta[network]?.user_id ?? null,

@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { accountsStatus, cancelConnect, checkAccount, disconnectAccount, remoteViewOf, startConnect } from './accounts'
+import { accountsStatus, cancelConnect, checkAccount, disconnectAccount, importSession, remoteViewOf, startConnect } from './accounts'
 import { parseInput, VIEWPORT } from './remote'
 import { canOpenWindow } from './chrome'
 import { ACCOUNT_NETWORKS, type AccountNetwork } from './networks'
@@ -48,6 +48,24 @@ export const accountRoutesFor = (networks: AccountNetwork[]) => {
     if (!event) return context.json({ error: 'Invalid input', viewport: VIEWPORT }, 400)
     await view.input(event)
     return context.json({ ok: true })
+  })
+
+  // Connects with a session pasted from the user's browser: body { cookies } (a `cookie`
+  // header, a cookie extension's JSON or cookies.txt). Never logged: it is the session.
+  accountRoutes.post('/:network/session', async (context) => {
+    const network = context.req.param('network')
+    if (!isAccountNetwork(network)) return context.json({ error: 'Unknown network' }, 404)
+    const body = (await context.req.json().catch(() => null)) as { cookies?: unknown } | null
+    if (typeof body?.cookies !== 'string' || !body.cookies.trim() || body.cookies.length > 100_000)
+      return context.json({ error: 'Invalid cookies' }, 400)
+    const result = await importSession(network, body.cookies)
+    if (!('reason' in result)) return context.json(result)
+    return context.json(
+      result.reason === 'missing'
+        ? { error: `Missing cookies: ${result.missing?.join(', ')}`, missing: result.missing }
+        : { error: 'The network did not accept the session', rejected: true },
+      400,
+    )
   })
 
   accountRoutes.post('/:network/cancel', (context) => {

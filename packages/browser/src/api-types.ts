@@ -13,6 +13,8 @@ export type ConnectState = {
 export type AccountStatus = {
   network: AccountNetworkId
   name: string
+  session_cookies: string[]
+  domain: string
   connected: boolean
   status: 'ok' | 'expired' | null
   user_id: string | null

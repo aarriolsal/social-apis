@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { AccountStatus } from '@social-apis/browser/api-types'
 import { ConfirmDialog } from '../components/Dialog'
 import { RemoteLogin } from '../components/RemoteLogin'
+import { PasteSession } from './PasteSession'
 import { ACCOUNTS_PATH, apiSend, invalidate } from '../lib/api'
 import { formatRelative } from '../lib/format'
 import { NetworkMark } from '../components/NetworkMark'
@@ -42,6 +43,7 @@ const ElsewhereRow = ({ account }: { account: AccountStatus }) => (
 
 const AccountRow = ({ account, onChange }: { account: AccountStatus; onChange: () => void }) => {
   const [confirming, setConfirming] = useState(false)
+  const [pasting, setPasting] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const waiting = account.connect?.status === 'waiting'
@@ -120,6 +122,10 @@ const AccountRow = ({ account, onChange }: { account: AccountStatus; onChange: (
               >
                 <p>Se borrará la sesión guardada.</p>
               </ConfirmDialog>
+              <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => setPasting(true)}>
+                Pegar sesión
+              </button>
+              <PasteSession account={account} open={pasting} onClose={() => setPasting(false)} onDone={onChange} />
               <button
                 type="button"
                 className={account.status === 'ok' ? 'text-button' : 'primary-button small'}

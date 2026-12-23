@@ -1842,3 +1842,71 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Pasting a session (Perfil → Cuentas). */
+.paste-session {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.paste-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.92rem;
+}
+
+.paste-steps kbd,
+.paste-steps code {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-size: 0.82rem;
+}
+
+.paste-input {
+  width: 100%;
+  min-height: 110px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font:
+    0.85rem/1.4 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  resize: vertical;
+  word-break: break-all;
+}
+
+.paste-input:focus {
+  border-color: var(--muted);
+  outline: none;
+}
+
+.paste-needed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paste-needed li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.paste-note {
+  margin: 0;
+  font-size: 0.85rem;
+}

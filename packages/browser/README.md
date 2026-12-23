@@ -14,6 +14,18 @@ Cuentas de las redes para lo que solo se ve con sesión, usando Chrome.
    las páginas de la red como una persona y lee las respuestas de su API. Así es el propio
    cliente web de la red quien firma las peticiones y renueva las cookies.
 
+## Pegando la sesión del propio navegador
+
+Donde el login del servidor no funciona (la red no se fía de ese navegador o de su IP), en
+**Perfil → Cuentas → Pegar sesión** se pegan las cookies de la sesión iniciada en tu navegador:
+la cabecera `cookie` de una petición (F12 → Red), el JSON de una extensión como Cookie-Editor
+o un `cookies.txt` (`src/cookies.ts` lee los tres). `POST /api/accounts/:red/session`
+(`{ cookies }`) se queda solo con las del dominio de la red, exige las de su sesión
+(`sessionCookies`: X `auth_token` y `ct0`; Instagram, Threads y TikTok `sessionid`), las mete
+en un perfil limpio de la cuenta (`Storage.setCookies`; las de sesión, con un año de vida para
+que Chrome las guarde) y abre una página que pide sesión: si la red no la acepta, se borra todo.
+Igual que en el login, las cookies no se registran, no se devuelven y solo quedan en ese perfil.
+
 ## Sin pantalla (Docker)
 
 Si el servidor no tiene pantalla (sin `DISPLAY`/`WAYLAND_DISPLAY`, o con
