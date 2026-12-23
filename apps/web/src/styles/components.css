@@ -948,10 +948,6 @@
 }
 
 /* Login shown inside the web (server without a screen) */
-.account-card.remote {
-  grid-column: 1 / -1;
-}
-
 .remote-login {
   display: flex;
   flex-direction: column;

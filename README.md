@@ -149,7 +149,7 @@ puede pedir a otra instancia de la app que corre en el host:
 2. El servicio de TikTok de Docker, con la URL del host: ya viene en `docker-compose.yml`
    (`TIKTOK_DELEGATE_URL=http://host.docker.internal:3001`).
 
-Así, la cuenta de TikTok (para buscar) se conecta en «Cuentas» de la instancia del host (3001).
+Así, la cuenta de TikTok (para buscar) se conecta en «Perfil» de la instancia del host (3001).
 
 ## Redes
 
@@ -174,7 +174,7 @@ solos de la definición. Paso a paso en [docs/ADDING_A_NETWORK.md](docs/ADDING_A
   puede usarla, también las cuentas conectadas (para buscar con ellas). Ábrela solo en
   `localhost` o en una red de confianza; no la publiques en Internet. Solo se rechazan las
   peticiones que cambian algo (conectar o quitar cuentas) si vienen de otra web.
-- **Cuentas de las redes** (página «Cuentas»): login asistido en una ventana de Chrome del
+- **Cuentas de las redes** (en «Perfil»): login asistido en una ventana de Chrome del
   servidor, con la sesión cifrada por el llavero del sistema. Ver
   [`packages/browser`](packages/browser/README.md).
 - `DATA_DIR` (por defecto `~/.local/share/social-apis`) guarda las cuentas y los perfiles de

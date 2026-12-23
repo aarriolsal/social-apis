@@ -27,7 +27,7 @@ const readCollapsed = () => {
   }
 }
 
-// Connected accounts, as a small count next to "Cuentas".
+// Connected accounts, as a small count next to «Perfil».
 const AccountsBadge = () => {
   const accounts = useAccounts()
   if (!accounts) return null
@@ -120,9 +120,9 @@ export const Layout = () => {
         </details>
 
         <nav className="nav-group sidebar-footer" aria-label="Aplicación">
-          <NavLink to="/accounts" className="nav-item" title="Cuentas">
+          <NavLink to="/perfil" className="nav-item" title="Tu perfil: cuentas de las redes, seguidos e historial">
             <Icon name="user" size={18} />
-            <span>Cuentas</span>
+            <span>Perfil</span>
             <AccountsBadge />
           </NavLink>
         </nav>

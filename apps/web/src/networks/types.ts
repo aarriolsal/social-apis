@@ -39,7 +39,7 @@ export type NetworkDefinition = {
 
   // Its tabs between its home (under its logo) and «Perfil», e.g. trends and lives.
   sections?: NetworkLink[]
-  // Its pages, relative to /<id> (its home and /<id>/perfil are added by the app).
+  // Its pages, relative to /<id> (its home is added by the app).
   // Its profile page usually goes last, as ':handle' (/<id>/@username).
   routes: { path: string; element: ReactNode }[]
   // Shortcuts on its home while nothing of it is followed.

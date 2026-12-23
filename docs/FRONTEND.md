@@ -9,7 +9,7 @@ datos se piden con un hook propio (`useApi`) y el CSS es CSS normal con variable
 src/
   main.tsx            Entrada: estilos comunes y <App />
   app/                El armazón, construido a partir del registro de redes
-    App.tsx             Rutas: las de la app y, por cada red, /<id>, /<id>/perfil y las suyas
+    App.tsx             Rutas: las de la app (/perfil…) y, por cada red, /<id> y las suyas
     Layout.tsx          Menú lateral, barra superior (pestañas de la red + buscador)
     NetworkLayout.tsx   Pestañas de una red; ancho completo en sus pestañas, columna de lectura en lo demás
     HomeTabs.tsx        Pestañas del inicio en la barra superior (cuando se sigue algo)
@@ -19,10 +19,11 @@ src/
   pages/              Páginas que no son de una red
     Home.tsx            Inicio: Redes · Tendencias · Directos · Perfil (y «Para ti» si se sigue algo)
     HomeDiscover.tsx    Tendencias y Directos de todas las redes mezclados
-    Network.tsx         Inicio y «Perfil» de cualquier red (el mismo componente para todas)
+    Network.tsx         Inicio de cualquier red (el mismo componente para todas)
     Search.tsx          Búsqueda general: filtro Todas / cada red
     SearchResults.tsx   Las dos columnas (perfiles y publicaciones) de una red o de todas mezcladas
-    Accounts.tsx        Cuentas de las redes
+    Profile.tsx         «Perfil» (botón de abajo del menú): cuentas de las redes, seguidos e historial, con filtro por red
+    ProfileAccounts.tsx Sus cuentas de las redes: conectar, comprobar y desconectar (y el login remoto)
     Explorer.tsx        Explorador de la API (lee el catálogo de cada red)
   networks/           Una carpeta por red y el registro
     index.ts            Registro: la lista de redes y funciones para consultarla
@@ -72,7 +73,7 @@ ahí:
 | Parte de la app | Campo de la definición |
 |---|---|
 | Menú, pestañas, colores | `name`, `color`, `sections` |
-| Rutas | `routes` (más su inicio y `/perfil`, que pone `App.tsx`) |
+| Rutas | `routes` (más su inicio, que pone `App.tsx`) |
 | Inicio de la red | `examples` |
 | Buscadores | `search` |
 | «Para ti» | `feed` |

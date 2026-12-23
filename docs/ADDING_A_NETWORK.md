@@ -191,10 +191,10 @@ export const mastodon: NetworkDefinition = {
 
 Campos opcionales, según lo que la red permita:
 
-- `sections`: pestañas propias entre su inicio y «Perfil» (p. ej. `{ to: '/mastodon/trending', label: 'Tendencias' }`; su página va en `routes`).
+- `sections`: pestañas propias tras su inicio (p. ej. `{ to: '/mastodon/trending', label: 'Tendencias' }`; su página va en `routes`).
 - `trends`: un `source(...)` con lo que es tendencia: aparece mezclado en «Tendencias» del inicio.
 - `live`: `{ Rooms, path }`, un componente con los directos en emisión: aparece en «Directos» del inicio.
-- `account`: `{ unlocks: '…' }` si conectar una cuenta en «Cuentas» añade algo (necesita además su soporte en `packages/browser`).
+- `account`: `{ unlocks: '…' }` si conectar una cuenta en «Perfil» añade algo (necesita además su soporte en `packages/browser`).
 - `find.more`: enlace a su propia página de búsqueda; `find.accountGroup`: redes que comparten cuentas (Threads e Instagram usan `'meta'`).
 - `commentsNote`: aviso mientras cargan sus comentarios, si tardan.
 
@@ -219,13 +219,13 @@ ahí: el icono ya está.
 
 Con eso, sin tocar nada más:
 
-- Entrada en el menú lateral y pestañas en la barra superior (su logo, `sections`, «Perfil»).
+- Entrada en el menú lateral y pestañas en la barra superior (su logo y `sections`).
 - `/mastodon`: su inicio (buscador grande, atajos `examples`) y, cuando se sigue algo, «Para ti».
-- `/mastodon/perfil`: lo seguido y el historial de esa red.
+- Filtro «Mastodon» en «Perfil» (`/perfil?red=mastodon`): lo seguido y el historial de esa red.
 - Buscador de la barra superior dentro de la red, y sus sugerencias en el buscador general.
 - Búsqueda general (`/search?q=`): su pestaña con dos columnas y su parte en «Todas».
 - «Tendencias» y «Directos» del inicio, si define `trends` o `live`.
-- Tarjeta en «Redes» del inicio, tarjeta en «Cuentas» (si define `account`).
+- Tarjeta en «Redes» del inicio, fila en las cuentas de «Perfil» (si define `account`).
 - Sus endpoints en el explorador de la API (`/explorer`), leídos de `GET /api/mastodon`.
 - Los enlaces, @menciones y #tags de sus posts en cualquier lista mezclada.
 

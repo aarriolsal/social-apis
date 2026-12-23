@@ -70,7 +70,7 @@ canales públicos y lectura de canales sin vista web.
 
 Cómo se gestionaría:
 
-- **Login dentro de la app, hecho por el usuario.** Página «Cuentas» → Telegram → número →
+- **Login dentro de la app, hecho por el usuario.** Página «Perfil» (cuentas de las redes) → Telegram → número →
   código → contraseña 2FA si hay. La app no guarda nunca el código ni la contraseña.
 - **Sesión cifrada** en `DATA_DIR`, con permisos solo para el usuario de la app, como los
   perfiles de Chrome. Nunca sale por la API ni en el log. «Desconectar» la borra y cierra la

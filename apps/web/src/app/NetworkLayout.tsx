@@ -2,7 +2,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { isNetworkTab, networkTabs, type Network } from '../networks'
 import { NetworkMark } from '../components/NetworkMark'
 
-// A network's tabs, in the top bar: its logo (its «Para ti»), trends, live and «Perfil».
+// A network's tabs, in the top bar: its logo (its «Para ti»), trends and live.
 export const NetworkTabs = ({ network }: { network: Network }) => (
   <nav className="network-bar" aria-label={network.name}>
     {networkTabs(network).map((tab, index) => (

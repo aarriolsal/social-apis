@@ -1,4 +1,4 @@
-/* The app's own pages (src/pages): home, general search, API explorer, accounts. */
+/* The app's own pages (src/pages): home, general search, API explorer, profile. */
 
 .see-more {
   margin-top: 12px;
@@ -13,37 +13,180 @@
   text-decoration: underline;
 }
 
-/* Accounts page */
-.account-grid {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  margin: 20px 0 32px;
-}
-
-.account-card {
+/* Profile page: a header with a summary, the networks' accounts, what you follow and saw. */
+.profile-page {
+  max-width: 1100px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
+  gap: 36px;
+}
+
+.me-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.me-avatar {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.me-title {
+  flex: 1;
+  min-width: 220px;
+}
+
+.me-title h1 {
+  margin: 0;
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
+}
+
+.me-title p {
+  margin: 2px 0 0;
+}
+
+.me-stats {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.me-stats li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+
+.me-stats strong {
+  font-size: 1.35rem;
+}
+
+.me-stats span {
+  font-size: 0.82rem;
+}
+
+.me-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 14px;
+}
+
+.me-section-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.me-section-head p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.me-section-head.with-filter {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  padding: 18px;
+}
+
+/* The networks' accounts: one row each, the login (when open) under its row. */
+.account-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  overflow: hidden;
 }
 
-.account-card header {
+.net-account + .net-account {
+  border-top: 1px solid var(--border);
+}
+
+.net-account-main {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+  padding: 12px 16px;
 }
 
-.account-card h2 {
-  margin: 0;
-  font-size: 1.1rem;
+.net-account-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
 }
 
-.account-card p {
-  margin: 0;
+.net-account-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.net-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.net-account-login {
+  margin: 0 16px 14px;
+}
+
+.primary-button.small {
+  padding: 6px 14px;
+  font-size: 0.86rem;
+}
+
+.accounts-help {
+  margin-top: 10px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.accounts-help summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.accounts-help p {
+  margin: 8px 0 0;
+  max-width: 760px;
+}
+
+@media (max-width: 720px) {
+  .me-stats li {
+    align-items: flex-start;
+  }
+
+  .net-account-main {
+    flex-wrap: wrap;
+  }
+
+  .net-account-text {
+    flex-basis: calc(100% - 140px);
+  }
+
+  .net-account-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 
 .account-badge {

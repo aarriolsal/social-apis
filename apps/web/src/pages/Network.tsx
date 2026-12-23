@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ForYouTab, ProfileTab } from '../components/library/PersonalSpace'
+import { ForYouTab } from '../components/library/PersonalSpace'
 import { NetworkMark } from '../components/NetworkMark'
 import { SmartSearch } from '../components/SmartSearch'
 import { networkSearch } from '../app/globalSource'
@@ -33,6 +33,3 @@ const NetworkStart = ({ network }: { network: Network }) => (
 export const NetworkHomePage = ({ network }: { network: Network }) => (
   <ForYouTab networks={[network.id]} start={<NetworkStart network={network} />} />
 )
-
-// A network's «Perfil» tab: what you follow in it and what you opened.
-export const NetworkProfilePage = ({ network }: { network: Network }) => <ProfileTab networks={[network.id]} />

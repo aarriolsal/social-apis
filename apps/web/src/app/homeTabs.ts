@@ -2,7 +2,7 @@ import { NETWORKS } from '../networks'
 import { useAllLibrary } from '../lib/library'
 import type { Tab } from '../lib/useTab'
 
-export type HomeTab = 'for-you' | 'networks' | 'trends' | 'live' | 'profile'
+export type HomeTab = 'for-you' | 'networks' | 'trends' | 'live'
 
 export const homeNetworks = () => NETWORKS.map((network) => network.id)
 
@@ -17,6 +17,5 @@ export const homeTabs = (following: boolean): Tab<HomeTab>[] => {
     ...(NETWORKS.some((network) => network.live) ? [{ id: 'live', label: 'Directos' } as const] : []),
   ]
   const networks: Tab<HomeTab> = { id: 'networks', label: 'Redes' }
-  const profile: Tab<HomeTab> = { id: 'profile', label: 'Perfil' }
-  return following ? [{ id: 'for-you', label: 'Para ti' }, ...discover, networks, profile] : [networks, ...discover, profile]
+  return following ? [{ id: 'for-you', label: 'Para ti' }, ...discover, networks] : [networks, ...discover]
 }

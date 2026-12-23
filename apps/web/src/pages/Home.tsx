@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import type { AccountStatus } from '@social-apis/browser/api-types'
 import { Icon } from '../components/Icons'
-import { ForYouTab, ProfileTab } from '../components/library/PersonalSpace'
+import { ForYouTab } from '../components/library/PersonalSpace'
 import { NetworkMark } from '../components/NetworkMark'
 import { SmartSearch } from '../components/SmartSearch'
 import { Tabs } from '../components/Tabs'
@@ -74,7 +74,7 @@ const TabContent = ({ tab }: { tab: HomeTab }) => {
   if (tab === 'for-you') return <ForYouTab networks={homeNetworks()} />
   if (tab === 'trends') return <HomeTrends />
   if (tab === 'live') return <HomeLive />
-  return <ProfileTab networks={homeNetworks()} />
+  return <Networks />
 }
 
 export const HomePage = () => {

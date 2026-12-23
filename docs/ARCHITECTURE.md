@@ -87,7 +87,7 @@ navegador ──GET /api/x/users/NASA──▶ pasarela (apps/api) ──▶ ser
 
 ## Cómo obtiene los datos cada red
 
-| Red | Sin cuenta | Con cuenta (página «Cuentas») |
+| Red | Sin cuenta | Con cuenta (en «Perfil», `/perfil`) |
 |---|---|---|
 | Threads | GraphQL de la web con el token LSD de una página pública | — |
 | Instagram | Páginas públicas y su GraphQL; perfiles a través de la búsqueda de Threads | — |
