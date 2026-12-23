@@ -13,7 +13,8 @@ packages/
   threads/        Cliente de Threads   ┐
   instagram/      Cliente de Instagram │ cada uno: cliente, tipos crudos, mapeos,
   x/              Cliente de X         │ api-types y su API (api.ts)
-  tiktok/         Cliente de TikTok    ┘
+  tiktok/         Cliente de TikTok    │
+  telegram/       Cliente de Telegram  ┘
 docs/             Esta documentación
 ```
 
@@ -63,6 +64,7 @@ navegador ──GET /api/x/users/NASA──▶ apps/api (Hono)
 | Instagram | Páginas públicas y su GraphQL; perfiles a través de la búsqueda de Threads | — |
 | X | GraphQL con token de invitado (`api.x.com`), API REST 1.1 para directos | Búsqueda: se hace en su Chrome sin ventana, que firma las peticiones |
 | TikTok | Páginas y JSON públicos; lo firmado, en Chrome sin ventana | Búsqueda |
+| Telegram | Páginas públicas de `t.me` (fichas, vista pública de canales, widgets de mensaje y comentarios) | — |
 
 Los detalles (endpoints, límites, de dónde sale cada campo) están en el README de cada paquete.
 

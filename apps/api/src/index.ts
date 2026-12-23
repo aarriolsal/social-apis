@@ -5,6 +5,7 @@ import { serveStatic } from 'hono/bun'
 import { AccountError, accountRoutes, closeAllBrowsers } from '@social-apis/browser'
 import { errorResponse, NetworkError, type NetworkApi } from '@social-apis/core/server'
 import { instagramApi } from '@social-apis/instagram'
+import { telegramApi } from '@social-apis/telegram'
 import { threadsApi } from '@social-apis/threads'
 import { tiktokApi } from '@social-apis/tiktok'
 import { xApi } from '@social-apis/x'
@@ -30,7 +31,7 @@ app.route('/api/accounts', accountRoutes)
 
 // Each network's API (packages/<network>/src/api.ts), under /api/<network>. To add a
 // network, add its API here (see docs/ADDING_A_NETWORK.md).
-const NETWORK_APIS: NetworkApi[] = [threadsApi, instagramApi, xApi, tiktokApi]
+const NETWORK_APIS: NetworkApi[] = [threadsApi, instagramApi, xApi, tiktokApi, telegramApi]
 for (const api of NETWORK_APIS) app.route(`/api/${api.id}`, api.routes)
 
 app.get('/api/health', (context) => context.json({ ok: true }))

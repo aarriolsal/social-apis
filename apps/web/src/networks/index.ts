@@ -1,4 +1,5 @@
 import { instagram } from './instagram'
+import { telegram } from './telegram'
 import { threads } from './threads'
 import { tiktok } from './tiktok'
 import type { NetworkDefinition, NetworkLink } from './types'
@@ -9,7 +10,7 @@ export { UPCOMING, type UpcomingNetwork } from './upcoming'
 
 // The networks of the app, in the order of the menu. To add one, write its folder
 // (see docs/ADDING_A_NETWORK.md) and add it here.
-const DEFINITIONS: NetworkDefinition[] = [threads, instagram, x, tiktok]
+const DEFINITIONS: NetworkDefinition[] = [threads, instagram, x, tiktok, telegram]
 
 // A network with the paths that follow from its id.
 export type Network = NetworkDefinition & {

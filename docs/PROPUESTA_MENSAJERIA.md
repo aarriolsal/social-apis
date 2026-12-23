@@ -1,7 +1,7 @@
 # Propuesta: Telegram, WhatsApp, WeChat y otras apps de mensajería
 
-Estado: propuesta, sin implementar. Comprobaciones hechas desde el servidor de la app el
-23-12-2026.
+Estado: fase 1 (canales públicos de Telegram) **hecha**: ver `packages/telegram`. El resto,
+propuesta. Comprobaciones hechas desde el servidor de la app el 23-12-2026.
 
 ## Resumen
 
@@ -32,7 +32,7 @@ público, o solo se puede leer con métodos que van contra sus normas.
 
 ## Telegram
 
-### Fase 1: canales públicos, sin cuenta (esfuerzo pequeño-medio)
+### Fase 1: canales públicos, sin cuenta (hecha)
 
 Encaja tal cual en la arquitectura actual, como una red más:
 
@@ -131,9 +131,8 @@ Propuesta: no integrar. Como mucho, mantener el enlace hacia WeChat cuando apare
 
 | Fase | Qué | Esfuerzo | Requisitos |
 |---|---|---|---|
-| 1 | Telegram, canales públicos, como red nueva (paquete + carpeta web) | Pequeño-medio | Ninguno |
+| 1 | Telegram, canales públicos, como red nueva (paquete + carpeta web) | **Hecha** | Ninguno |
 | 2 | Tarjeta de canales de WhatsApp en los enlaces de los posts | Pequeño | Ninguno |
 | 3 | Telegram con cuenta: sección «Mensajes» de solo lectura | Grande | Restringir el acceso a la app (solo `localhost` o contraseña para esa sección), `api_id` propio de Telegram |
 | — | WhatsApp (chats), WeChat, Signal | — | No viables sin ir contra sus normas |
 
-Mientras tanto, Telegram puede ir en la lista «Próximamente» (`apps/web/src/networks/upcoming.ts`).

@@ -21,6 +21,7 @@ packages/
   x/          Cliente de X (Twitter): token de invitado, GraphQL, mapeos, tipos y sus rutas Hono.
   threads/    Cliente de Threads: consultas, mapeos, tipos y sus rutas Hono.
   tiktok/     Cliente de TikTok: páginas, JSON sin firmar, Chrome sin pantalla para lo firmado y sus rutas Hono.
+  telegram/   Cliente de Telegram: páginas públicas de t.me (fichas, canales, mensajes y comentarios).
 docs/         Arquitectura, frontend y cómo añadir una red.
 ```
 
@@ -100,6 +101,7 @@ Así, la cuenta de TikTok (para buscar) se conecta en «Cuentas» de la instanci
 | Instagram | [`packages/instagram`](packages/instagram/README.md) | `/api/instagram/...` | Disponible |
 | X / Twitter | [`packages/x`](packages/x/README.md) | `/api/x/...` | Disponible (sin sesión: perfiles, posts, artículos, comunidades, tendencias, directos, Spaces y deportes) |
 | TikTok | [`packages/tiktok`](packages/tiktok/README.md) | `/api/tiktok/...` | Disponible (sin sesión: perfiles, vídeos, comentarios, explorar y directos; búsqueda con cuenta) |
+| Telegram | [`packages/telegram`](packages/telegram/README.md) | `/api/telegram/...` | Disponible (sin cuenta: canales públicos con mensajes, búsqueda y comentarios; fichas de grupos, personas y bots) |
 
 ### Añadir una red
 

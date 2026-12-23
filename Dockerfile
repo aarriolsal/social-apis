@@ -10,6 +10,7 @@ COPY packages/instagram/package.json packages/instagram/
 COPY packages/x/package.json packages/x/
 COPY packages/threads/package.json packages/threads/
 COPY packages/tiktok/package.json packages/tiktok/
+COPY packages/telegram/package.json packages/telegram/
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build
