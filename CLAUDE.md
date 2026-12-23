@@ -63,7 +63,10 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   `networks/<red>/feed.ts`. Listas de varias redes: `Source` + `useSources` + `interleave`
   (`lib/sources.ts`).
 - CSS: `styles/{base,components,app,pages}.css` y `networks/<red>/styles.css` (lo que solo usa
-  esa red). Variables en `base.css`; el color de la red actual en `--network`.
+  esa red). Variables en `base.css`; el color de la red actual en `--network`. Nada de colores
+  fijos para texto o fondos: las variables tienen valor en modo claro y oscuro (estados:
+  `--ok-text`/`--ok-bg`, `--warn-*`, `--danger-*`), y todo texto debe tener al menos 4,5:1 de
+  contraste en los dos; compruébalo en el navegador en ambos modos.
 
 ## Convenciones
 

@@ -326,8 +326,13 @@
 }
 
 .account-badge.warn {
-  background: #fff4d6;
-  color: #9a6700;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.account-badge.danger {
+  background: var(--danger-bg);
+  color: var(--danger-text);
 }
 
 .account-waiting {

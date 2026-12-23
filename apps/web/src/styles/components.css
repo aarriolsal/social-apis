@@ -749,8 +749,8 @@
   font-weight: 800;
   padding: 2px 8px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--ok) 15%, transparent);
-  color: var(--ok);
+  background: var(--ok-bg);
+  color: var(--ok-text);
 }
 
 .status {
@@ -761,13 +761,13 @@
 }
 
 .status.ok {
-  color: var(--ok);
-  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok-text);
+  background: var(--ok-bg);
 }
 
 .status.error {
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger-text);
+  background: var(--danger-bg);
 }
 
 .json-view {
@@ -939,12 +939,12 @@
 }
 
 .account-badge.ok {
-  background: #e3f6e8;
-  color: #1a7f37;
+  background: var(--ok-bg);
+  color: var(--ok-text);
 }
 
 .text-button.danger {
-  color: #cf222e;
+  color: var(--danger-text);
 }
 
 /* Login shown inside the web (server without a screen) */
@@ -1268,13 +1268,13 @@ button.chip {
 }
 
 .account-pill.ok {
-  background: color-mix(in srgb, var(--ok) 14%, transparent);
-  color: var(--ok);
+  background: var(--ok-bg);
+  color: var(--ok-text);
 }
 
 .account-pill.warning {
-  background: color-mix(in srgb, #f59e0b 20%, transparent);
-  color: #b45309;
+  background: var(--warn-bg);
+  color: var(--warn-text);
 }
 
 .chips.tab-toolbar {
