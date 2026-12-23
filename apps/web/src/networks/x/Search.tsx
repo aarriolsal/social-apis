@@ -8,7 +8,9 @@ import { useApi, type ApiState } from '../../lib/api'
 import { xApi } from './api'
 import { useTab, type Tab } from '../../lib/useTab'
 import { PostList } from './PostCard'
-import { useConnected } from '../../lib/accounts'
+import { useAccountName } from '../../lib/accounts'
+import { AccountTag } from '../../components/AccountTag'
+import { useRecordVisit } from '../../lib/library'
 
 type SearchType = 'top' | 'latest' | 'people' | 'media'
 
@@ -80,10 +82,17 @@ export const XSearchPage = () => {
   const [params] = useSearchParams()
   const query = params.get('q')?.trim() ?? ''
   const [type, setType] = useTab(SEARCH_TABS)
-  const connected = useConnected('x')
+  const account = useAccountName('x')
+  const connected = account == null ? account : true
+  useRecordVisit(
+    'x',
+    query && account !== undefined
+      ? { kind: 'search', key: query, label: `«${query}»`, path: `/x/search?q=${encodeURIComponent(query)}`, account: account || null }
+      : null,
+  )
 
   if (!query) return <p className="empty">Escribe algo en el buscador.</p>
-  if (connected == null) return null
+  if (connected === undefined) return null
 
   // Without an account X can't be searched: its trends about the word instead.
   if (!connected) {
@@ -108,8 +117,8 @@ export const XSearchPage = () => {
   return (
     <>
       <header className="page-header">
-        <p className="muted">Búsqueda en X (con tu cuenta)</p>
         <h1>{query}</h1>
+        <AccountTag username={account ?? ''} />
       </header>
       <Tabs tabs={SEARCH_TABS} current={type} onSelect={setType} />
       <XSearchResults key={`${query}:${type}`} query={query} type={type} />

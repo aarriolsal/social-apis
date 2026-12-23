@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { AccountTag } from '../../components/AccountTag'
+import { useAccountName } from '../../lib/accounts'
+import { useRecordVisit } from '../../lib/library'
 import type { TikTokSearch } from '@social-apis/tiktok/api-types'
 import { JsonLinks } from '../../components/JsonLinks'
 import { ProfileList } from '../../components/ProfileList'
@@ -67,14 +70,21 @@ export const TikTokSearchPage = () => {
   const [params] = useSearchParams()
   const query = params.get('q')?.trim() ?? ''
   const [type, setType] = useTab(SEARCH_TABS)
+  const account = useAccountName('tiktok')
+  useRecordVisit(
+    'tiktok',
+    query && account !== undefined
+      ? { kind: 'search', key: query, label: `«${query}»`, path: `/tiktok/search?q=${encodeURIComponent(query)}`, account: account || null }
+      : null,
+  )
 
   if (!query) return <p className="empty">Escribe algo en el buscador.</p>
 
   return (
     <>
       <header className="page-header">
-        <p className="muted">Búsqueda en TikTok (con tu cuenta)</p>
         <h1>{query}</h1>
+        {account != null && <AccountTag username={account} />}
       </header>
       <Tabs tabs={SEARCH_TABS} current={type} onSelect={setType} />
       <TikTokSearchResults key={`${query}:${type}`} query={query} type={type} />

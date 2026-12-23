@@ -5,7 +5,7 @@ import { History } from '../components/library/History'
 import { NetworkMark } from '../components/NetworkMark'
 import { Tabs } from '../components/Tabs'
 import { useAccounts } from '../lib/accounts'
-import { useAllLibrary } from '../lib/library'
+import { ALL_NETWORKS, useAllLibrary } from '../lib/library'
 import { useTab, type Tab } from '../lib/useTab'
 import { ROLE_LABEL, useCurrentUser } from '../lib/user'
 import { NETWORKS } from '../networks'
@@ -21,6 +21,7 @@ const TABS: Tab<ProfileTab>[] = [
 ]
 
 const ALL = NETWORKS.map((network) => network.id)
+const ALL_WITH_GENERAL = [...ALL, ALL_NETWORKS]
 
 // A network's account, as a tag: connected (with its @name), expired, not connected, or not
 // needed (networks that work without a session).
@@ -75,7 +76,7 @@ const NetworkFilter = ({ only, onChoose }: { only: string | null; onChoose: (id:
 const Overview = ({ onOpen }: { onOpen: (tab: ProfileTab) => void }) => {
   const user = useCurrentUser()
   const following = useAllLibrary(ALL, 'favorites')
-  const history = useAllLibrary(ALL, 'history')
+  const history = useAllLibrary(ALL_WITH_GENERAL, 'history')
   const accounts = useAccounts()
   const connected = accounts?.filter((account) => account.status === 'ok').length
   const count = (items: { network: string }[], id: string) => items.filter((item) => item.network === id).length
@@ -164,7 +165,8 @@ const FollowingTab = () => {
 
 const HistoryTab = () => {
   const [only, choose] = useNetworkFilter()
-  const networks = only ? [only.id] : ALL
+  // All of them also brings the general searches.
+  const networks = only ? [only.id] : [...ALL, ALL_NETWORKS]
   const items = useAllLibrary(networks, 'history')
   return (
     <>

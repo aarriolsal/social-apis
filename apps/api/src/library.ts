@@ -77,6 +77,7 @@ const parseItem = (value: unknown): LibraryItem | null => {
     sublabel: raw.sublabel == null ? null : text(raw.sublabel, 500),
     image: image && /^(https?:)?\/\//.test(image) ? image : null,
     path,
+    account: raw.account == null ? null : text(raw.account, 200),
     at,
   }
 }

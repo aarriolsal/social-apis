@@ -15,6 +15,8 @@ export type LibraryItem = {
   sublabel?: string | null
   image?: string | null
   path: string
+  // History only: the network account (@name) a search was made with.
+  account?: string | null
   at?: number
 }
 
@@ -53,6 +55,7 @@ export const listLibrary = async (db: Database, userId: string, collection: Coll
     sublabel: row.sublabel,
     image: row.image,
     path: row.path,
+    ...('account' in row ? { account: row.account } : {}),
     at: ('createdAt' in row ? row.createdAt : row.visitedAt).getTime(),
   }))
 }
@@ -63,6 +66,12 @@ const ITEM_CONFLICT = sql.raw('(user_id, network, kind, lower(key))')
 const values = (userId: string, item: LibraryItem) => {
   const row = fields(item)
   return sql`(${userId}, ${row.network}, ${row.kind}, ${row.key}, ${row.label}, ${row.sublabel}, ${row.image}, ${row.path}, ${at(item).toISOString()})`
+}
+
+// A visit's row: an item's, and the account it was made with.
+const visitValues = (userId: string, item: LibraryItem) => {
+  const row = fields(item)
+  return sql`(${userId}, ${row.network}, ${row.kind}, ${row.key}, ${row.label}, ${row.sublabel}, ${row.image}, ${row.path}, ${at(item).toISOString()}, ${item.account ?? null})`
 }
 
 // Follows an item (again: refreshes how it's shown, keeps when it was first followed).
@@ -79,10 +88,10 @@ export const unfollow = (db: Database, userId: string, item: Pick<LibraryItem, '
 // Records a visit: the item goes to the top of the history (and counts one more).
 export const recordVisit = async (db: Database, userId: string, item: LibraryItem) => {
   await db.execute(sql`
-    INSERT INTO visits (user_id, network, kind, key, label, sublabel, image, path, visited_at)
-    VALUES ${values(userId, item)}
+    INSERT INTO visits (user_id, network, kind, key, label, sublabel, image, path, visited_at, account)
+    VALUES ${visitValues(userId, item)}
     ON CONFLICT ${ITEM_CONFLICT} DO UPDATE SET
-      label = excluded.label, sublabel = excluded.sublabel, image = excluded.image, path = excluded.path,
+      label = excluded.label, sublabel = excluded.sublabel, image = excluded.image, path = excluded.path, account = excluded.account,
       visited_at = greatest(visits.visited_at, excluded.visited_at), count = visits.count + 1`)
   // Only what's beyond the limit is removed.
   await db.execute(sql`
@@ -108,8 +117,8 @@ export const importLibrary = async (
     for (const item of favorites) await follow(tx as unknown as Database, userId, item)
     for (const item of history) {
       await tx.execute(sql`
-        INSERT INTO visits (user_id, network, kind, key, label, sublabel, image, path, visited_at)
-        VALUES ${values(userId, item)}
+        INSERT INTO visits (user_id, network, kind, key, label, sublabel, image, path, visited_at, account)
+        VALUES ${visitValues(userId, item)}
         ON CONFLICT ${ITEM_CONFLICT} DO UPDATE SET visited_at = greatest(visits.visited_at, excluded.visited_at)`)
     }
   })

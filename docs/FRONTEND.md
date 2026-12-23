@@ -109,6 +109,8 @@ Ver [ADDING_A_NETWORK.md](ADDING_A_NETWORK.md) para añadir una.
   después (si fallan, se recarga del servidor). La primera vez importa lo que el navegador tenía
   en `localStorage`. Sin base de datos, en `localStorage` por red (`social-apis:<red>:favorites`
   / `:history`). Las páginas registran visitas con `useRecordVisit` y siguen con `FollowButton`.
+  Las búsquedas también (las de cada red y la general, con la red `ALL_NETWORKS`), con la
+  cuenta con que se hicieron (`account`), que el historial enseña a la izquierda del logo.
 
 ## Estilos
 

@@ -76,6 +76,8 @@ export const visits = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     ...item,
+    // The network account (its @name) a search was made with, if one was connected.
+    account: text('account'),
     visitedAt: timestamp('visited_at', { withTimezone: true }).notNull().defaultNow(),
     count: integer('count').notNull().default(1),
   },

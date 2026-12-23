@@ -3,6 +3,8 @@ import { Link, Navigate, useSearchParams } from 'react-router'
 import type { ContentSearch } from '@social-apis/db/api-types'
 import { NetworkMark } from '../components/NetworkMark'
 import { useApi } from '../lib/api'
+import { useAccountNames } from '../lib/accounts'
+import { ALL_NETWORKS, useRecordVisit } from '../lib/library'
 import { NETWORKS } from '../networks'
 import { SearchResults } from './SearchResults'
 
@@ -27,6 +29,21 @@ export const GlobalSearchPage = () => {
   const [params, setParams] = useSearchParams()
   const query = params.get('q')?.trim() ?? ''
   const current = NETWORKS.find((network) => network.id === params.get('tab'))
+  // The accounts its results use: those of the networks that search with one.
+  const accounts = useAccountNames(NETWORKS.filter((network) => network.account).map((network) => network.id))
+  useRecordVisit(
+    ALL_NETWORKS,
+    query && accounts !== undefined
+      ? {
+          kind: 'search',
+          key: query,
+          label: `«${query}»`,
+          sublabel: 'Todas las redes',
+          path: `/search?q=${encodeURIComponent(query)}`,
+          account: accounts,
+        }
+      : null,
+  )
 
   const select = (id: string | null) =>
     setParams(

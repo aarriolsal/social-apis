@@ -83,6 +83,23 @@ describe.skipIf(!url)('database', () => {
     expect(await listLibrary(db, userId, 'history')).toEqual([])
   })
 
+  test('history: a search keeps the account it was made with (the last one)', async () => {
+    const search = { network: 'x', kind: 'search', key: 'navidad', label: '«navidad»', path: '/x/search?q=navidad' }
+    await recordVisit(db, userId, { ...search, account: 'first' })
+    await recordVisit(db, userId, { ...search, account: 'second' })
+    await recordVisit(db, userId, { network: 'threads', kind: 'search', key: 'hola', label: '«hola»', path: '/threads/search?q=hola' })
+    const history = await listLibrary(db, userId, 'history')
+    expect(history.map((item) => [item.key, item.account])).toEqual([
+      ['hola', null],
+      ['navidad', 'second'],
+    ])
+    // What is followed has no account.
+    await follow(db, userId, search)
+    expect('account' in (await listLibrary(db, userId, 'favorites'))[0]).toBe(false)
+    await clearHistory(db, userId, ['x', 'threads'])
+    await unfollow(db, userId, search)
+  })
+
   test(`history keeps the latest ${HISTORY_LIMIT}`, async () => {
     for (let index = 0; index <= HISTORY_LIMIT; index++)
       await recordVisit(db, userId, {

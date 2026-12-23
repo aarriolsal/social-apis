@@ -46,6 +46,8 @@ export const History = ({ items, networks }: { items: NetworkLibraryItem[]; netw
   const [confirming, setConfirming] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const visible = items.filter((item) => matches(filter, item.kind))
+  // The account column only when some item has one.
+  const withAccounts = visible.some((item) => item.account)
   const [today] = useState(startOfToday)
 
   const groups: { label: string; items: NetworkLibraryItem[] }[] = []
@@ -117,7 +119,18 @@ export const History = ({ items, networks }: { items: NetworkLibraryItem[]; netw
                           </small>
                         </span>
                         <span className="library-meta">
-                          {network && <NetworkMark network={network} size={16} />}
+                          {withAccounts && (
+                            <small className="library-account muted" title={item.account ? `Con la cuenta ${item.account}` : undefined}>
+                              {item.account ? (item.account.startsWith('@') ? item.account : `@${item.account}`) : ''}
+                            </small>
+                          )}
+                          {network ? (
+                            <NetworkMark network={network} size={16} />
+                          ) : (
+                            <span className="library-all" title="Todas las redes">
+                              <Icon name="layers" size={14} />
+                            </span>
+                          )}
                           <small className="muted">
                             {group.label === 'Hoy' || group.label === 'Ayer' ? time.format(item.at) : date.format(item.at)}
                           </small>

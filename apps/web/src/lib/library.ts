@@ -15,8 +15,13 @@ export type LibraryItem = {
   sublabel?: string
   image?: string | null
   path: string
+  // History: the network account(s) a search was made with (@name), if any was connected.
+  account?: string | null
   at: number
 }
+
+// The «network» of what isn't of one network: the general search, over all of them.
+export const ALL_NETWORKS = 'all'
 
 export type NetworkLibraryItem = LibraryItem & { network: string }
 

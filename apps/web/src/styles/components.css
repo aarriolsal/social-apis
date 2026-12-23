@@ -1138,6 +1138,39 @@ button.chip {
   flex: none;
 }
 
+/* History: the account a search was made with, as a column left of the network. */
+.library-account {
+  width: 150px;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-all {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+/* Under a search's title: «Conectado» and the account. */
+.account-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 720px) {
+  .library-account {
+    width: auto;
+    max-width: 90px;
+  }
+}
+
 .page:has(.console) {
   max-width: none;
   padding: 0;
