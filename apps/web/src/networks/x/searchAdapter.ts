@@ -38,6 +38,8 @@ export const xSearch: SearchAdapter = {
       path: `/x/search?q=${encodeURIComponent(value)}`,
     }
     if (value.startsWith('#')) return [search]
-    return [...(await profiles(value, signal).catch(() => [])), search]
+    const found = await profiles(value, signal).catch(() => [])
+    // Typing an @ means a profile: those first; otherwise the search.
+    return value.startsWith('@') ? [...found, search] : [search, ...found]
   },
 }

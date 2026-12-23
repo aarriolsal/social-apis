@@ -41,7 +41,9 @@ export const resolveXInput = (input: string): string | null => {
   if (!value) return null
   const link = resolveXLink(value)
   if (link) return link
-  if (/^@?[A-Za-z0-9_]{1,15}$/.test(value) && !/^\d+$/.test(value)) return `/x/@${value.replace(/^@/, '')}`
+  // An @name opens the profile; any other text is searched (with an account; without
+  // one, the search page shows what's trending about it).
+  if (/^@[A-Za-z0-9_]{1,15}$/.test(value)) return `/x/${value}`
   if (/^\d{10,25}$/.test(value)) return `/x/status/${value}`
   return `/x/search?q=${encodeURIComponent(value)}`
 }
