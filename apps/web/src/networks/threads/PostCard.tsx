@@ -7,6 +7,8 @@ import { MediaGallery } from '../../components/MediaGallery'
 import { RichText } from '../../components/RichText'
 import { THREADS_LINKS } from './links'
 import { useOpenOnClick } from '../../lib/openOnClick'
+import { FeedPost } from '../../components/library/FeedPost'
+import { threadsEntry } from './feed'
 
 const Metric = ({ icon, value, label }: { icon: IconName; value: number; label: string }) => (
   <span className="metric" title={`${formatFullCount(value)} ${label}`}>
@@ -60,7 +62,7 @@ const PostBody = ({ post, connected = false }: { post: ThreadsPost; connected?: 
     <div className="post-main">
       <PostHeader post={post} />
       {post.text && <RichText text={post.text} links={THREADS_LINKS} />}
-      <MediaGallery media={post.media} />
+      <MediaGallery media={post.media} name={`threads-${post.code}`} aside={<FeedPost entry={threadsEntry(post)} aside />} />
       {post.link && <LinkPreview link={post.link} />}
       <footer className="post-metrics">
         <Metric icon="heart" value={post.likes} label="me gusta" />

@@ -199,8 +199,11 @@ export type XPost = ReturnType<typeof mapTweet>
 
 type ItemContent = { tweet_results?: { result?: XTweetResult | null } }
 
+// Ads come as tweets too (in replies, timelines…), marked with their promotion: left out.
 const tweetOfItem = (content: unknown) => {
   const itemContent = (content as { itemContent?: ItemContent } | undefined)?.itemContent
+  const promoted = itemContent as { promotedMetadata?: unknown; promoted_metadata?: unknown } | undefined
+  if (promoted?.promotedMetadata || promoted?.promoted_metadata) return null
   const tweet = unwrapTweet(itemContent?.tweet_results?.result)
   return tweet ? mapTweet(tweet) : null
 }
@@ -244,6 +247,15 @@ export const mapUserTimeline = ({
 }) => {
   const { pinned, posts } = mapUserPosts({ username, sort: 'recent', data })
   return { username, page, pinned: page === 1 ? pinned : null, posts, next_cursor: more ? String(page + 1) : null }
+}
+
+// A page of a post's replies with the account (account-replies.ts): without the post itself
+// and those it replies to, which come first in page 1.
+export const mapPostReplies = ({ id, page, data, more }: { id: string; page: number; data: XTweetDetailData; more: boolean }) => {
+  const posts = timelineTweets(data.threaded_conversation_with_injections_v2).posts
+  const index = posts.findIndex((post) => post.id === id)
+  const replies = index >= 0 ? posts.slice(index + 1) : posts.filter((post) => post.id !== id)
+  return { id, page, posts: replies, next_cursor: more && replies.length ? String(page + 1) : null }
 }
 
 // The post, the ones it replies to (`parents`) and the replies X shows logged out.

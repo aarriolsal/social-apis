@@ -24,6 +24,8 @@ export const VideoPlayer = ({
   fit = 'cover',
   startAt = 0,
   startMuted = false,
+  download,
+  onExpand,
 }: {
   src: string | null
   // When there's no `src`: asks for it on play.
@@ -40,6 +42,10 @@ export const VideoPlayer = ({
   startAt?: number
   // Starts without sound (browsers only let videos start by themselves when silent).
   startMuted?: boolean
+  // «Descargar» in the controls: where and with what file name.
+  download?: { href: string; name: string }
+  // «Ver en grande» in the controls (the viewer, with the post beside): the second it was at.
+  onExpand?: (at: number) => void
 }) => {
   const box = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
@@ -84,6 +90,14 @@ export const VideoPlayer = ({
       cancelled = true
     }
   }, [autoPlay, initialSrc, load])
+
+  // In full screen «Ver en grande» has nothing to add: hidden.
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    const onChange = () => setFull(document.fullscreenElement !== null && document.fullscreenElement === box.current)
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
 
   // Stop when it leaves the screen (scrolling a timeline), like the networks do.
   useEffect(() => {
@@ -213,7 +227,25 @@ export const VideoPlayer = ({
           <button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Activar sonido' : 'Silenciar'}>
             <Icon name={muted ? 'mute' : 'volume'} size={18} />
           </button>
-          <button type="button" onClick={fullscreen} aria-label="Pantalla completa">
+          {download && (
+            <a href={download.href} download={download.name} aria-label="Descargar" title="Descargar">
+              <Icon name="download" size={18} />
+            </a>
+          )}
+          {onExpand && !full && (
+            <button
+              type="button"
+              onClick={() => {
+                video.current?.pause()
+                onExpand(video.current?.currentTime ?? 0)
+              }}
+              aria-label="Ver en grande"
+              title="Ver en grande"
+            >
+              <Icon name="expand" size={18} />
+            </button>
+          )}
+          <button type="button" onClick={fullscreen} aria-label="Pantalla completa" title="Pantalla completa">
             <Icon name="fullscreen" size={18} />
           </button>
         </div>

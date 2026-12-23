@@ -44,4 +44,5 @@ export const storedEntry = (post: StoredPost): FeedEntry => ({
   replies: post.replies,
   views: post.views,
   extra: [{ icon: 'repost', label: 'reposts', value: post.reposts }],
+  loadComments: networkById(post.network)?.comments?.(post.id),
 })

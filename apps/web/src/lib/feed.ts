@@ -18,6 +18,9 @@ export type FeedCount = { icon: IconName; label: string; value: number | null }
 export type FeedDetail = Partial<Pick<FeedEntry, 'media' | 'likes' | 'replies' | 'views' | 'created_at'>>
 
 // One post, video or reel in «Para ti», whatever network it comes from.
+// Some comments, and the next ones when the network has more to give.
+export type CommentPage = { comments: FeedComment[]; next?: (signal: AbortSignal) => Promise<CommentPage> }
+
 export type FeedEntry = {
   // Unique within its network.
   id: string
@@ -39,8 +42,8 @@ export type FeedEntry = {
   views: number | null
   // Other counts the network gives (reposts, quotes, shares, saves…), after the likes and comments.
   extra?: FeedCount[]
-  // Its comments, loaded only when asked for.
-  loadComments?: (signal: AbortSignal) => Promise<FeedComment[]>
+  // Its comments, loaded only when asked for (a page with the way to the next, if there are more).
+  loadComments?: (signal: AbortSignal) => Promise<FeedComment[] | CommentPage>
 }
 
 // What a followed item has published lately: a network's adapter for «Para ti».

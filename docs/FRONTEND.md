@@ -41,7 +41,7 @@ src/
   components/         Componentes sin red concreta: listas, pestañas, estados, buscador…
     MediaGallery.tsx    Fotos y vídeos de cualquier post: mosaico (1, 2, o 3+ con «+N») y visor al pulsar
     Dialog.tsx          Diálogos propios (Dialog y ConfirmDialog): nunca window.alert/confirm/prompt
-    Lightbox.tsx        Visor a pantalla completa: pasar (flechas, teclado, deslizar), contador, Descargar y ✕
+    Lightbox.tsx        Visor a pantalla completa: pasar (flechas, teclado, deslizar), contador, Descargar, ✕ y el post a la derecha
     VideoPlayer.tsx     Reproductor propio: play en el centro, se reproduce en el post; posición, tiempo, sonido, pantalla completa
                         (también directos HLS, y vídeos cuya dirección se pide al pulsar play: `load` en GalleryItem)
     LoadMore.tsx        Final de una lista que sigue sola: al acercarse, carga la siguiente página; sin más, no enseña nada
@@ -130,6 +130,11 @@ está en `--network`.
 - Fotos y vídeos de una publicación, siempre con `MediaGallery` (nunca `<img>`/`<video>` sueltos):
   así todos los posts tienen el mismo mosaico, visor y reproductor. Descargar pasa por
   `/api/download` (solo servidores de imágenes de las redes) cuando el archivo es de otra web.
+  Pásale `aside={<FeedPost entry={<red>Entry(post)} aside />}`: el visor enseña a la derecha
+  el post con sus comentarios (como X; no en pantallas estrechas). El reproductor lleva
+  Descargar y «Ver en grande» (abre el visor) junto a pantalla completa. Los comentarios
+  (`FeedEntry.loadComments`) pueden venir por páginas (`CommentPage`, con «Cargar más»); los
+  de un post guardado salen de `NetworkDefinition.comments`.
 - Listas de posts (`FeedTimeline`): a la izquierda las cuentas que salen (`ShownAccounts`, 5 y
   «Mostrar más», en orden de aparición para que lo que carga al bajar vaya al final), con
   «Seguir» en las que no se siguen; a la derecha los posts.

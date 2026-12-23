@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import type { FeedComment, FeedDetail, FeedEntry } from '../../lib/feed'
+import type { CommentPage, FeedComment, FeedDetail, FeedEntry } from '../../lib/feed'
+import { LoadMore } from '../LoadMore'
 import { formatCount, formatFullCount, formatRelative } from '../../lib/format'
 import { networkById } from '../../networks'
 import { Avatar, VerifiedBadge } from '../Avatar'
@@ -43,12 +44,13 @@ const useWhenVisible = (load: ((signal: AbortSignal) => Promise<FeedDetail>) | u
   return [ref, state] as const
 }
 
-const Comments = ({ load, network }: { load: (signal: AbortSignal) => Promise<FeedComment[]>; network: string }) => {
-  const [state, setState] = useState<Load<FeedComment[]>>({ status: 'loading' })
+const Comments = ({ load, network }: { load: (signal: AbortSignal) => Promise<FeedComment[] | CommentPage>; network: string }) => {
+  const [state, setState] = useState<Load<CommentPage>>({ status: 'loading' })
+  const [more, setMore] = useState<{ loading: boolean; error: string | null }>({ loading: false, error: null })
   useEffect(() => {
     const controller = new AbortController()
     load(controller.signal)
-      .then((data) => setState({ status: 'done', data }))
+      .then((data) => setState({ status: 'done', data: Array.isArray(data) ? { comments: data } : data }))
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setState({ status: 'error', message: error instanceof Error ? error.message : String(error) })
       })
@@ -62,11 +64,28 @@ const Comments = ({ load, network }: { load: (signal: AbortSignal) => Promise<Fe
       </p>
     )
   if (state.status === 'error') return <p className="error-text feed-comments-note">No se pudieron cargar: {state.message}</p>
-  if (!state.data.length) return <p className="muted feed-comments-note">No hay comentarios visibles.</p>
+  if (!state.data.comments.length) return <p className="muted feed-comments-note">No hay comentarios visibles.</p>
+
+  const { comments, next } = state.data
+  const loadMore = async () => {
+    if (!next) return
+    setMore({ loading: true, error: null })
+    try {
+      const page = await next(new AbortController().signal)
+      const known = new Set(comments.map((comment) => comment.id))
+      setState({
+        status: 'done',
+        data: { comments: [...comments, ...page.comments.filter((comment) => !known.has(comment.id))], next: page.next },
+      })
+      setMore({ loading: false, error: null })
+    } catch (error) {
+      setMore({ loading: false, error: error instanceof Error ? error.message : String(error) })
+    }
+  }
 
   return (
     <ul className="feed-comments">
-      {state.data.map((comment) => (
+      {comments.map((comment) => (
         <li key={comment.id} className="feed-comment">
           <AccountLink path={profilePath(network, comment.author.handle)}>
             <Avatar src={comment.author.avatar} name={comment.author.name} size={30} />
@@ -88,6 +107,11 @@ const Comments = ({ load, network }: { load: (signal: AbortSignal) => Promise<Fe
           </div>
         </li>
       ))}
+      {next && (
+        <li className="feed-comments-more">
+          <LoadMore hasMore loading={more.loading} error={more.error} onLoad={() => void loadMore()} />
+        </li>
+      )}
     </ul>
   )
 }
@@ -103,10 +127,11 @@ const AccountLink = ({ path, children, className }: { path: string | null; child
   )
 
 // A post of any network, as a social network shows it: whole text and media; its comments
-// only when asked for.
-export const FeedPost = ({ entry: given }: { entry: FeedEntry }) => {
+// only when asked for. `aside`: beside its photo or video in the viewer (no media, and its
+// comments open).
+export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; aside?: boolean }) => {
   const network = networkById(given.network)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(aside)
   const [mediaRef, loaded] = useWhenVisible(given.loadDetail)
   // What the post itself added (only what it knows: an empty list or null keeps what there was).
   const detail = loaded.status === 'done' ? loaded.data : {}
@@ -146,9 +171,13 @@ export const FeedPost = ({ entry: given }: { entry: FeedEntry }) => {
 
       {entry.text && <RichText text={entry.text} links={textLinksOf(entry.network)} />}
 
-      <div ref={mediaRef} className="feed-post-media">
-        {media ? (
-          <MediaGallery media={media} name={`${entry.network}-${entry.author.handle ?? 'post'}-${entry.id}`} />
+      <div ref={mediaRef} className="feed-post-media" hidden={aside}>
+        {aside ? null : media ? (
+          <MediaGallery
+            media={media}
+            name={`${entry.network}-${entry.author.handle ?? 'post'}-${entry.id}`}
+            aside={<FeedPost entry={entry} aside />}
+          />
         ) : (
           entry.cover && (
             <Link to={entry.path} className="feed-post-cover">

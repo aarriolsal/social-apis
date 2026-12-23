@@ -1621,6 +1621,10 @@ a.shown-account:hover {
   gap: 4px;
 }
 
+.feed-comments-more {
+  list-style: none;
+}
+
 .feed-comments-note {
   padding-top: 12px;
   border-top: 1px solid var(--border);
@@ -1671,6 +1675,8 @@ a.shown-account:hover {
 
 .mosaic-single {
   display: block;
+  /* Narrower than the post (a tall photo or video): in its middle. */
+  margin-inline: auto;
   background: var(--surface-2);
 }
 
@@ -1699,7 +1705,7 @@ a.shown-account:hover {
   padding: 0;
   border: 0;
   background: var(--surface-2);
-  cursor: zoom-in;
+  cursor: pointer;
   overflow: hidden;
 }
 
@@ -1758,30 +1764,6 @@ div.mosaic-tile {
   min-height: 120px;
   color: var(--muted);
   font-size: 0.85rem;
-}
-
-/* «See in big» on a video tile (a click on the video plays it). */
-.mosaic-expand {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 8px;
-  background: rgb(0 0 0 / 0.55);
-  color: #fff;
-  cursor: zoom-in;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-
-.mosaic-tile:hover .mosaic-expand,
-.mosaic-expand:focus-visible {
-  opacity: 1;
 }
 
 /* ------------------------------------------------------------ video player */
@@ -1876,7 +1858,7 @@ span.player-big-play {
   opacity: 1;
 }
 
-.player-controls button {
+.player-controls :is(button, a) {
   display: grid;
   place-items: center;
   width: 30px;
@@ -1889,7 +1871,7 @@ span.player-big-play {
   cursor: pointer;
 }
 
-.player-controls button:hover {
+.player-controls :is(button, a):hover {
   background: rgb(255 255 255 / 0.15);
 }
 
@@ -1980,14 +1962,59 @@ span.player-big-play {
 /* ------------------------------------------------------------ viewer (photos and videos in big) */
 
 .lightbox {
+  /* The aside's width: the photo or video fits in what's left. */
+  --aside: 0px;
   position: fixed;
   inset: 0;
   z-index: 100;
   display: flex;
-  flex-direction: column;
   background: rgb(0 0 0 / 0.92);
   color: #fff;
+}
+
+.lightbox.has-aside {
+  --aside: 380px;
+}
+
+.lightbox-main {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   touch-action: pan-y;
+}
+
+/* The post and its comments, beside the photo or video (as X shows them). */
+.lightbox-aside {
+  width: var(--aside);
+  flex: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.lightbox-aside .feed-post-actions {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.lightbox-aside .feed-post {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 900px) {
+  .lightbox.has-aside {
+    --aside: 0px;
+  }
+
+  .lightbox-aside {
+    display: none;
+  }
 }
 
 .lightbox-bar {
@@ -2039,7 +2066,7 @@ span.player-big-play {
   display: block;
   width: auto;
   height: auto;
-  max-width: calc(100vw - 144px);
+  max-width: calc(100vw - var(--aside) - 144px);
   max-height: calc(100dvh - 120px);
   object-fit: contain;
   border-radius: 6px;
@@ -2048,7 +2075,7 @@ span.player-big-play {
 }
 
 .lightbox-stage .player {
-  width: min(calc(100vw - 144px), 1200px);
+  width: min(calc(100vw - var(--aside) - 144px), 1200px);
   height: calc(100dvh - 120px);
   background: transparent;
 }

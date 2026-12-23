@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { downloadHref, downloadName } from '../lib/download'
 import { isGif, isVideo } from '../lib/media'
 import { Icon } from './Icons'
 import { Lightbox } from './Lightbox'
@@ -27,6 +28,13 @@ const SINGLE_MAX_HEIGHT = 640
 const singleWidth = (item: GalleryItem) =>
   item.width && item.height ? `min(100%, ${Math.round((SINGLE_MAX_HEIGHT * item.width) / item.height)}px)` : undefined
 
+// A video's file to download (streams loaded on play, like lives, are not files).
+const downloadOf = (item: GalleryItem, name: string, index: number) => {
+  if (item.load || !item.url || !isVideo(item)) return undefined
+  const file = downloadName(item.url, name, index, true)
+  return { href: downloadHref(item.url, file), name: file }
+}
+
 // One tile: a photo opens the viewer; a video plays right there (its cover until then).
 // `more`: how many aren't shown (the last tile, blurred, says «+N» and opens the viewer).
 const Tile = ({
@@ -35,8 +43,10 @@ const Tile = ({
   more = 0,
   single = false,
   onMeasure,
+  download,
 }: {
   item: GalleryItem
+  download?: { href: string; name: string }
   // `at`: the second its video was at, if it was playing here.
   onOpen: (at?: number) => void
   more?: number
@@ -56,16 +66,9 @@ const Tile = ({
           gif={isGif(item)}
           ratio={single ? ratioOf(item) : undefined}
           fit={single ? 'contain' : 'cover'}
+          download={download}
+          onExpand={onOpen}
         />
-        <button
-          type="button"
-          className="mosaic-expand"
-          onClick={(event) => onOpen(event.currentTarget.closest('.mosaic-tile')?.querySelector('video')?.currentTime)}
-          aria-label="Ver en grande"
-          title="Ver en grande"
-        >
-          <Icon name="fullscreen" size={16} />
-        </button>
       </div>
     )
   return (
@@ -105,7 +108,8 @@ const Tile = ({
 // side; three or more, the first big on the left, the second top right and the third below
 // it (blurred with «+N» when there are more). A click opens them in big (see Lightbox).
 // `name`: for the downloaded files' names.
-export const MediaGallery = ({ media, name = 'social-apis' }: { media: GalleryItem[]; name?: string }) => {
+// `aside`: what the viewer shows beside the photo or video (the post and its comments).
+export const MediaGallery = ({ media, name = 'social-apis', aside }: { media: GalleryItem[]; name?: string; aside?: ReactNode }) => {
   const [open, setOpen] = useState<{ index: number; at: number } | null>(null)
   // The size of a photo alone that came without one (e.g. kept before sizes were).
   const [measured, setMeasured] = useState<{ width: number; height: number } | null>(null)
@@ -132,10 +136,13 @@ export const MediaGallery = ({ media, name = 'social-apis' }: { media: GalleryIt
             onMeasure={layout === 'single' && !(item.width && item.height) && !isVideo(item) ? setMeasured : undefined}
             more={index === 2 ? more : 0}
             onOpen={(at) => setOpen({ index, at: at ?? 0 })}
+            download={downloadOf(item, name, index)}
           />
         ))}
       </div>
-      {open !== null && <Lightbox media={media} start={open.index} startAt={open.at} name={name} onClose={() => setOpen(null)} />}
+      {open !== null && (
+        <Lightbox media={media} start={open.index} startAt={open.at} name={name} aside={aside} onClose={() => setOpen(null)} />
+      )}
     </>
   )
 }

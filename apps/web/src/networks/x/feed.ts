@@ -1,16 +1,44 @@
-import type { XCommunityPosts, XPost, XPostPage, XUserPosts } from '@social-apis/x/api-types'
-import { apiGet } from '../../lib/api'
+import type { XCommunityPosts, XPostBody, XPostPage, XPostReplies, XUserPosts } from '@social-apis/x/api-types'
+import { ApiError, apiGet } from '../../lib/api'
 import { xApi } from './api'
 import { postMedia } from './broadcast'
-import type { FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
+import type { CommentPage, FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
 
-const author = (post: XPost, fallback?: { label: string; image?: string | null }) =>
+const author = (post: XPostBody, fallback?: { label: string; image?: string | null }) =>
   post.author
     ? { name: post.author.name, handle: post.author.username, avatar: post.author.avatar_url, verified: post.author.is_verified }
     : { name: fallback?.label ?? 'X', handle: null, avatar: fallback?.image ?? null, verified: false }
 
+const commentOf = (reply: XPostBody): FeedComment => ({
+  id: reply.id,
+  author: author(reply),
+  text: reply.text,
+  created_at: reply.created_at,
+  likes: reply.likes,
+})
+
+// With the account, a page of all the replies (and the way to the next).
+const repliesPage =
+  (id: string, page: number) =>
+  async (signal: AbortSignal): Promise<CommentPage> => {
+    const data = await apiGet<XPostReplies>(xApi.postReplies(id, page), signal)
+    return { comments: data.posts.map(commentOf), next: data.next_cursor ? repliesPage(id, page + 1) : undefined }
+  }
+
+// A post's comments: all of them with the account; without it (412), the few X shows.
+export const xComments =
+  (id: string) =>
+  async (signal: AbortSignal): Promise<FeedComment[] | CommentPage> => {
+    try {
+      return await repliesPage(id, 1)(signal)
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 412)) throw error
+    }
+    return (await apiGet<XPostPage>(xApi.post(id), signal)).reply_list.map(commentOf)
+  }
+
 // An X post in «Para ti». `fallback`: who to show when X leaves out the author (the followed item).
-export const xEntry = (post: XPost, fallback?: { label: string; image?: string | null }): FeedEntry => ({
+export const xEntry = (post: XPostBody, fallback?: { label: string; image?: string | null }): FeedEntry => ({
   id: post.id,
   network: 'x',
   path: `/x/status/${post.id}`,
@@ -27,17 +55,7 @@ export const xEntry = (post: XPost, fallback?: { label: string; image?: string |
     { icon: 'quote', label: 'citas', value: post.quotes },
     { icon: 'bookmark', label: 'guardados', value: post.bookmarks },
   ],
-  // X shows some replies to someone without a session: those are its comments here.
-  loadComments: async (signal) => {
-    const detail = await apiGet<XPostPage>(xApi.post(post.id), signal)
-    return detail.reply_list.map((reply): FeedComment => ({
-      id: reply.id,
-      author: author(reply),
-      text: reply.text,
-      created_at: reply.created_at,
-      likes: reply.likes,
-    }))
-  },
+  loadComments: xComments(post.id),
 })
 
 // A profile's latest posts (the pinned one too, by its date), or a community's highlighted ones.

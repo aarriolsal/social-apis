@@ -9,6 +9,8 @@ import { formatCount, formatDate, formatFullCount, formatRelative } from '../../
 import { telegramMedia } from './feed'
 import { resolveTelegramLink, TELEGRAM_LINKS } from './links'
 import { useOpenOnClick } from '../../lib/openOnClick'
+import { FeedPost } from '../../components/library/FeedPost'
+import { telegramEntry } from './feed'
 
 // A link of a post: inside the app when it's a Telegram channel or post, else outside.
 const AnyLink = ({ href, className, children }: { href: string; className?: string; children: ReactNode }) => {
@@ -153,7 +155,11 @@ export const PostCard = ({ post, comments = true }: { post: TelegramPost; commen
               ))}
             </p>
           )}
-          <MediaGallery media={telegramMedia(post)} />
+          <MediaGallery
+            media={telegramMedia(post)}
+            name={`telegram-${post.channel}-${post.id}`}
+            aside={<FeedPost entry={telegramEntry(post)} aside />}
+          />
           <Attachments post={post} />
           <footer className="post-metrics">
             <Reactions post={post} />

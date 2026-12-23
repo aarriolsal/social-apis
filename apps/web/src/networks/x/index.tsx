@@ -4,7 +4,7 @@ import type { NetworkDefinition } from '../types'
 import './styles.css'
 import { xApi } from './api'
 import { XCommunityPage } from './Community'
-import { xEntry, xFeed } from './feed'
+import { xEntry, xComments, xFeed } from './feed'
 import { XBroadcastPage, XSpacePage } from './Live'
 import { XPostPage } from './Post'
 import { XProfilePage } from './Profile'
@@ -44,6 +44,7 @@ export const x: NetworkDefinition = {
   search: xSearch,
   textLinks: X_LINKS,
   feed: xFeed,
+  comments: xComments,
   find: {
     // Without login X only says whether an @name exists.
     profiles: (query) =>

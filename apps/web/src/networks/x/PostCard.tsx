@@ -9,6 +9,8 @@ import { ArticleCard } from './Article'
 import { postMedia, sharedBroadcast } from './broadcast'
 import { X_LINKS } from './shared'
 import { useOpenOnClick } from '../../lib/openOnClick'
+import { FeedPost } from '../../components/library/FeedPost'
+import { xEntry } from './feed'
 
 const Metric = ({ icon, value, label }: { icon: IconName; value: number; label: string }) => (
   <span className="metric" title={`${formatFullCount(value)} ${label}`}>
@@ -53,7 +55,7 @@ const QuotedPost = ({ post }: { post: XPostBody }) => (
       )}
     </header>
     {post.text && <RichText text={post.text} links={X_LINKS} />}
-    <MediaGallery media={postMedia(post)} name={`x-${post.id}`} />
+    <MediaGallery media={postMedia(post)} name={`x-${post.id}`} aside={<FeedPost entry={xEntry(post)} aside />} />
   </div>
 )
 
@@ -81,7 +83,7 @@ export const PostBody = ({ post, connected = false, article = true }: { post: XP
         </a>
       </header>
       {post.text && <RichText text={post.text} links={X_LINKS} />}
-      <MediaGallery media={postMedia(post)} name={`x-${post.id}`} />
+      <MediaGallery media={postMedia(post)} name={`x-${post.id}`} aside={<FeedPost entry={xEntry(post)} aside />} />
       {article && post.article ? (
         <ArticleCard post={post} />
       ) : (

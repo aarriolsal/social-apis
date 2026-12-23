@@ -3,6 +3,7 @@
 
 import { defineApi, endpoint, param } from '@social-apis/core/server'
 import { searchWithAccount, SEARCH_TYPES } from './account-search'
+import { fetchRepliesWithAccount, repliesHaveMore } from './account-replies'
 import { fetchTimelineWithAccount, timelineHasMore } from './account-timeline'
 import {
   BROADCAST_ID_PATTERN,
@@ -48,6 +49,7 @@ import {
   mapUserHighlights,
   mapUserPosts,
   mapUserTimeline,
+  mapPostReplies,
 } from './map'
 import { TRENDING_PLACES } from './places'
 import { searchUsers } from './search'
@@ -191,6 +193,16 @@ export const xApi = defineApi({
       map: mapTweetPage,
       notFound: 'Post not found',
       store: (page) => ({ posts: [page, ...page.parents, ...page.reply_list].map(xPost) }),
+    }),
+    endpoint({
+      path: '/posts/:id/replies',
+      group: 'Posts',
+      summary: 'Todas sus respuestas, página a página (con cuenta: sin ella X enseña solo unas pocas)',
+      params: { id: postId('2135829560469991617'), page: param.int(1, 50, 1, 'Página (cada una, un scroll más en el post)') },
+      load: ({ id, page }) => fetchRepliesWithAccount({ id, page }),
+      map: (data, { id, page }) => mapPostReplies({ id, page, data, more: repliesHaveMore(data) }),
+      notFound: 'Post not found',
+      store: (found) => ({ posts: found.posts.map(xPost) }),
     }),
     endpoint({
       path: '/posts/:id/article',

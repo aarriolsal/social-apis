@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import type { TextLinks } from '../components/RichText'
-import type { FeedEntry, FeedLoader } from '../lib/feed'
+import type { CommentPage, FeedComment, FeedEntry, FeedLoader } from '../lib/feed'
 import type { SearchAdapter } from '../lib/search'
 import type { Source } from '../lib/sources'
 
@@ -51,6 +51,8 @@ export type NetworkDefinition = {
   textLinks: TextLinks
   // What a followed profile, tag… has published lately, for «Para ti».
   feed: FeedLoader
+  // The comments of one of its posts by its id (for those kept in the archive).
+  comments?: (id: string) => (signal: AbortSignal) => Promise<FeedComment[] | CommentPage>
 
   // Its results in the general search (/search?q=), as two columns: profiles and posts.
   // «Todas» mixes these of every network.

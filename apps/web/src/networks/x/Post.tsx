@@ -1,5 +1,7 @@
 import { useParams } from 'react-router'
-import type { XPostPage as XPostPageData } from '@social-apis/x/api-types'
+import type { XPostPage as XPostPageData, XPostReplies } from '@social-apis/x/api-types'
+import { useConnected } from '../../lib/accounts'
+import { PagedPostList } from './PagedPostList'
 import { JsonLinks } from '../../components/JsonLinks'
 import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
@@ -30,14 +32,39 @@ const PostView = ({ post }: { post: XPostPageData }) => (
     {post.article && <ArticleView postId={post.id} />}
 
     <h2 className="section-title">Respuestas</h2>
-    <PostList posts={post.reply_list} empty="X no muestra respuestas sin sesión." />
-    {post.replies > post.reply_list.length && (
-      <p className="hint-inline muted">
-        Sin sesión, X muestra {post.reply_list.length} de {formatFullCount(post.replies)} respuestas.
-      </p>
-    )}
+    <Replies post={post} />
   </>
 )
+
+// With the account, all of them, page by page (as its page goes on); without, the few X shows.
+const Replies = ({ post }: { post: XPostPageData }) => {
+  const connected = useConnected('x')
+  const all = useApi<XPostReplies>(connected ? xApi.postReplies(post.id) : null)
+  if (connected == null) return null
+  if (connected)
+    return (
+      <Async state={all} rows={3}>
+        {(data) => (
+          <PagedPostList
+            initial={data.posts}
+            cursor={data.next_cursor}
+            pathFor={(cursor) => xApi.postReplies(post.id, Number(cursor))}
+            empty="No hay respuestas visibles."
+          />
+        )}
+      </Async>
+    )
+  return (
+    <>
+      <PostList posts={post.reply_list} empty="X no muestra respuestas sin sesión." />
+      {post.replies > post.reply_list.length && (
+        <p className="hint-inline muted">
+          Sin sesión, X muestra {post.reply_list.length} de {formatFullCount(post.replies)} respuestas.
+        </p>
+      )}
+    </>
+  )
+}
 
 export const XPostPage = () => {
   const { id = '' } = useParams()

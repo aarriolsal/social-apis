@@ -19,6 +19,7 @@ import type {
   mapUserHighlights,
   mapUserPosts,
   mapUserTimeline,
+  mapPostReplies,
   XPost,
 } from './map'
 
@@ -48,3 +49,4 @@ export type XGame = XGames['games'][number]
 export type XStandings = ReturnType<typeof mapNflStandings>
 
 export type { ApiCatalog } from '@social-apis/core'
+export type XPostReplies = ReturnType<typeof mapPostReplies>
