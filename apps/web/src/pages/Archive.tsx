@@ -39,7 +39,11 @@ const Overview = ({ network, onNetwork }: { network: string | null; onNetwork: (
         <Figure value={formatCount(data.posts)} label="publicaciones" />
         <Figure value={formatCount(data.profiles)} label="perfiles" />
         <Figure value={formatCount(data.hashtags)} label="hashtags" />
-        {data.oldest && <Figure value={SHORT_DATE.format(new Date(data.oldest))} label="desde" />}
+        {data.oldest && (
+          <li>
+            desde el <strong>{SHORT_DATE.format(new Date(data.oldest))}</strong>
+          </li>
+        )}
       </ul>
 
       <div className="archive-networks" role="tablist" aria-label="Red">
