@@ -1273,55 +1273,60 @@
   overflow-x: auto;
 }
 
-.jobs-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
+/* Archive index: cards that only show (not filter), errors and the Telegram table. */
+.archive-network.static {
+  cursor: default;
 }
 
-.jobs-table th,
-.jobs-table td {
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  white-space: nowrap;
-}
-
-.jobs-table th {
-  font-size: 0.78rem;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.jobs-table a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.jobs-errors {
-  margin: 10px 0;
-  font-size: 0.88rem;
-}
-
-.archive-add {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 0;
-  padding: 6px 6px 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: 99px;
+.archive-network.static:hover {
   background: var(--surface);
 }
 
-.archive-add input {
+.archive-hero h1 .account-badge {
+  vertical-align: middle;
+  font-size: 0.8rem;
+  letter-spacing: 0;
+}
+
+.archive-figures li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.index-errors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.index-errors li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+}
+
+.index-errors li + li {
+  border-top: 1px solid var(--border);
+}
+
+.index-error-text {
   flex: 1;
-  min-width: 160px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  outline: none;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.index-add input {
+  font-size: 0.98rem;
+}
+
+.index-table td {
+  white-space: nowrap;
 }
