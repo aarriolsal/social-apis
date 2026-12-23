@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router'
+import type { AccountStatus } from '@social-apis/browser/api-types'
 import { Following } from '../components/library/Following'
 import { History } from '../components/library/History'
 import { NetworkMark } from '../components/NetworkMark'
@@ -23,7 +24,19 @@ const ALL = NETWORKS.map((network) => network.id)
 // Who is using the app. There's no login yet (on purpose): everyone is the administrator.
 const ME = { username: 'admin', role: 'Administrador' }
 
-const ACCOUNT_STATE: Record<string, string> = { ok: 'Conectada', expired: 'Caducada' }
+// A network's account, as a tag: connected (with its @name), expired, not connected, or not
+// needed (networks that work without a session).
+const AccountTag = ({ account, needed }: { account: AccountStatus | undefined; needed: boolean }) => {
+  if (account?.status === 'ok')
+    return (
+      <span className="profile-account">
+        <span className="account-badge ok">Conectada</span>
+        {account.username && <span className="muted">@{account.username}</span>}
+      </span>
+    )
+  if (account?.connected) return <span className="account-badge warn">Caducada</span>
+  return needed ? <span className="account-badge">Sin conectar</span> : <span className="account-badge outline">No hace falta</span>
+}
 
 // Seguidos / Historial of every network, or of one (?red=<id>, where /<id>/perfil leads).
 const useNetworkFilter = () => {
@@ -107,13 +120,8 @@ const Overview = ({ onOpen }: { onOpen: (tab: ProfileTab) => void }) => {
                 </td>
                 <td>{count(following, network.id)}</td>
                 <td>{count(history, network.id)}</td>
-                <td className={account?.status === 'ok' ? 'ok' : 'muted'}>
-                  {account?.connected
-                    ? (account.status && ACCOUNT_STATE[account.status]) || 'Sin conectar'
-                    : network.account
-                      ? 'Sin conectar'
-                      : 'No hace falta'}
-                  {account?.status === 'ok' && account.username && <span className="muted"> · @{account.username}</span>}
+                <td>
+                  <AccountTag account={account} needed={Boolean(network.account)} />
                 </td>
               </tr>
             )
