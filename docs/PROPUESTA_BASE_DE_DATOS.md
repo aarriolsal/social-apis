@@ -1,6 +1,10 @@
 # Propuesta: base de datos para toda la aplicación (PostgreSQL)
 
-Estado: propuesta, sin implementar (23-12-2026).
+Estado: **fase 1 hecha** (23-12-2026): ver `packages/db` y la sección «Base de datos» del README.
+Cambio respecto a lo propuesto: los datos de las cuentas conectadas **no** van a la base; siguen
+junto a su perfil de Chrome (`DATA_DIR`), porque describen un perfil concreto de cada instancia
+(el host y Docker tienen los suyos) y con varios usuarios harán falta perfiles por usuario
+(fase 4). Las búsquedas guardadas son seguidos de tipo «búsqueda» (tabla `follows`).
 
 ## Resumen
 

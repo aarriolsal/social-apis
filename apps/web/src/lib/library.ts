@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 
-// What the user follows («Seguidos», stored as 'favorites') or visited («Historial»), per
-// network, kept in localStorage.
+// What the user follows («Seguidos», stored as 'favorites') and visited («Historial»).
+//
+// With a database (the server says so in /api/me) they live there, per user, and this keeps
+// a copy in memory: changes show at once and are sent to the server; the first time, what
+// this browser had stored is imported. Without a database, they stay in this browser
+// (localStorage), per network.
 
 export type LibraryItem = {
   kind: 'profile' | 'post' | 'tag' | 'search' | 'place' | 'community'
@@ -14,135 +18,256 @@ export type LibraryItem = {
   at: number
 }
 
+export type NetworkLibraryItem = LibraryItem & { network: string }
+
 type Collection = 'favorites' | 'history'
 
 const HISTORY_LIMIT = 300
 const CHANGE_EVENT = 'social-apis:library'
 
-const storageKey = (network: string, collection: Collection) => `social-apis:${network}:${collection}`
-
-// Parsed lists by storage key, so useSyncExternalStore gets a stable snapshot.
-const snapshots = new Map<string, { raw: string | null; items: LibraryItem[] }>()
-
-const read = (key: string): LibraryItem[] => {
-  const raw = localStorage.getItem(key)
-  const cached = snapshots.get(key)
-  if (cached && cached.raw === raw) return cached.items
-
-  let items: LibraryItem[] = []
-  try {
-    const parsed = raw ? JSON.parse(raw) : []
-    if (Array.isArray(parsed)) items = parsed
-  } catch {
-    // Corrupted value: start over.
-  }
-  snapshots.set(key, { raw, items })
-  return items
-}
-
-const write = (key: string, items: LibraryItem[]) => {
-  localStorage.setItem(key, JSON.stringify(items))
-  window.dispatchEvent(new Event(CHANGE_EVENT))
-}
-
-const subscribe = (onChange: () => void) => {
-  // `storage` covers other tabs; CHANGE_EVENT this one.
-  window.addEventListener('storage', onChange)
-  window.addEventListener(CHANGE_EVENT, onChange)
-  return () => {
-    window.removeEventListener('storage', onChange)
-    window.removeEventListener(CHANGE_EVENT, onChange)
-  }
-}
-
 const sameItem = (a: Pick<LibraryItem, 'kind' | 'key'>, b: Pick<LibraryItem, 'kind' | 'key'>) =>
   a.kind === b.kind && a.key.toLowerCase() === b.key.toLowerCase()
 
-const useCollection = (network: string, collection: Collection) => {
-  const key = storageKey(network, collection)
-  return useSyncExternalStore(
-    subscribe,
-    () => read(key),
-    () => [],
-  )
+// ---------------------------------------------------------------- the store
+
+type Mode = 'loading' | 'server' | 'local'
+
+type State = {
+  mode: Mode
+  // Changes on every update: the cached lists below depend on it.
+  version: number
+  favorites: NetworkLibraryItem[]
+  history: NetworkLibraryItem[]
 }
+
+// The last library the server gave, kept in this browser so pages show it at once (and the
+// home page doesn't flicker) while the server answers again.
+const CACHE_KEY = 'social-apis:library-cache'
+
+const cached = (): Pick<State, 'favorites' | 'history'> => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null')
+    if (Array.isArray(parsed?.favorites) && Array.isArray(parsed?.history)) return parsed
+  } catch {
+    // Corrupted: start empty.
+  }
+  return { favorites: [], history: [] }
+}
+
+let state: State = { mode: 'loading', version: 0, ...cached() }
+
+const listeners = new Set<() => void>()
+const notify = () => {
+  for (const listener of listeners) listener()
+}
+
+const setState = (change: Partial<State>) => {
+  state = { ...state, ...change, version: state.version + 1 }
+  if (state.mode === 'server') {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ favorites: state.favorites, history: state.history }))
+    } catch {
+      // Full or private mode: it's only a copy.
+    }
+  }
+  notify()
+}
+
+// ---------------------------------------------------------------- browser storage (no database)
+
+const storageKey = (network: string, collection: Collection) => `social-apis:${network}:${collection}`
+const STORED = /^social-apis:([a-z0-9-]+):(favorites|history)$/
+
+const readStored = (key: string): LibraryItem[] => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) ?? '[]')
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+// Everything this browser has stored, of every network.
+const readAllStored = () => {
+  const found: Record<Collection, NetworkLibraryItem[]> = { favorites: [], history: [] }
+  for (let index = 0; index < localStorage.length; index++) {
+    const match = localStorage.key(index)?.match(STORED)
+    if (match) found[match[2] as Collection].push(...readStored(match[0]).map((item) => ({ ...item, network: match[1] })))
+  }
+  return found
+}
+
+const newestFirst = (items: NetworkLibraryItem[]) => [...items].sort((a, b) => b.at - a.at)
+
+const loadLocal = () => {
+  const stored = readAllStored()
+  setState({ mode: 'local', favorites: newestFirst(stored.favorites), history: newestFirst(stored.history) })
+}
+
+const writeLocal = (network: string, collection: Collection, items: NetworkLibraryItem[]) => {
+  const own = items.filter((item) => item.network === network).map(({ network: _network, ...item }) => item)
+  localStorage.setItem(storageKey(network, collection), JSON.stringify(own))
+  window.dispatchEvent(new Event(CHANGE_EVENT))
+}
+
+// ---------------------------------------------------------------- server (database)
+
+type ServerLibrary = { user: { id: string }; favorites: NetworkLibraryItem[]; history: NetworkLibraryItem[] }
+
+const send = (method: 'PUT' | 'POST' | 'DELETE', path: string, body?: unknown) =>
+  fetch(path, {
+    method,
+    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }).then((response) => {
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  })
+
+const fetchLibrary = async () => {
+  const response = await fetch('/api/library')
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return (await response.json()) as ServerLibrary
+}
+
+// What this browser stored before the database, sent once per user (kept here as a copy).
+const importStored = async (userId: string) => {
+  const flag = `social-apis:imported:${userId}`
+  if (localStorage.getItem(flag)) return false
+  const stored = readAllStored()
+  const any = stored.favorites.length > 0 || stored.history.length > 0
+  if (any) await send('POST', '/api/library/import', stored)
+  localStorage.setItem(flag, new Date().toISOString())
+  return any
+}
+
+const loadServer = async () => {
+  let library = await fetchLibrary()
+  if (await importStored(library.user.id)) library = await fetchLibrary()
+  setState({ mode: 'server', favorites: library.favorites, history: library.history })
+}
+
+// Reloads from the server (after a failed change, or coming back to the tab).
+const refresh = () => {
+  if (state.mode === 'server') void loadServer().catch(() => undefined)
+}
+
+let started = false
+const start = () => {
+  if (started) return
+  started = true
+  void fetch('/api/me')
+    .then((response) => (response.ok ? (response.json() as Promise<{ database: boolean }>) : { database: false }))
+    .then((me) => (me.database ? loadServer() : loadLocal()))
+    .catch(loadLocal)
+  // Another tab or device may have changed things.
+  window.addEventListener('focus', refresh)
+  window.addEventListener('storage', (event) => {
+    if (state.mode === 'local' && event.key && STORED.test(event.key)) loadLocal()
+  })
+}
+
+const subscribe = (onChange: () => void) => {
+  start()
+  listeners.add(onChange)
+  return () => {
+    listeners.delete(onChange)
+  }
+}
+
+// ---------------------------------------------------------------- changes
+
+const ref = (network: string, item: Pick<LibraryItem, 'kind' | 'key'>) =>
+  `network=${encodeURIComponent(network)}&kind=${encodeURIComponent(item.kind)}&key=${encodeURIComponent(item.key)}`
+
+// Applies a change here at once, then stores it (server or browser).
+const change = (collection: Collection, network: string, items: NetworkLibraryItem[], request: () => Promise<void>) => {
+  setState({ [collection]: items })
+  if (state.mode === 'server') void request().catch(refresh)
+  else if (state.mode === 'local') writeLocal(network, collection, items)
+}
+
+const without = (items: NetworkLibraryItem[], network: string, item: Pick<LibraryItem, 'kind' | 'key'>) =>
+  items.filter((existing) => !(existing.network === network && sameItem(existing, item)))
 
 export const recordVisit = (network: string, item: Omit<LibraryItem, 'at'>) => {
-  const key = storageKey(network, 'history')
-  const rest = read(key).filter((existing) => !sameItem(existing, item))
-  write(key, [{ ...item, at: Date.now() }, ...rest].slice(0, HISTORY_LIMIT))
-}
-
-export const removeVisit = (network: string, item: LibraryItem) => {
-  const key = storageKey(network, 'history')
-  write(
-    key,
-    read(key).filter((existing) => !sameItem(existing, item)),
+  const visited = { ...item, network, at: Date.now() }
+  change('history', network, [visited, ...without(state.history, network, item)].slice(0, HISTORY_LIMIT), () =>
+    send('POST', '/api/library/history', visited),
   )
 }
 
-export const removeFollow = (network: string, item: LibraryItem) => {
-  const key = storageKey(network, 'favorites')
-  write(
-    key,
-    read(key).filter((existing) => !sameItem(existing, item)),
+export const removeVisit = (network: string, item: LibraryItem) =>
+  change('history', network, without(state.history, network, item), () => send('DELETE', `/api/library/history?${ref(network, item)}`))
+
+export const removeFollow = (network: string, item: LibraryItem) =>
+  change('favorites', network, without(state.favorites, network, item), () =>
+    send('DELETE', `/api/library/favorites?${ref(network, item)}`),
   )
-}
 
 export const clearHistory = (networks: string[]) => {
-  for (const network of networks) write(storageKey(network, 'history'), [])
+  const rest = state.history.filter((item) => !networks.includes(item.network))
+  setState({ history: rest })
+  if (state.mode === 'server')
+    void send('DELETE', `/api/library/history?networks=${networks.map(encodeURIComponent).join(',')}`).catch(refresh)
+  else if (state.mode === 'local') for (const network of networks) writeLocal(network, 'history', rest)
 }
 
-export const useFollowing = (network: string) => {
-  const items = useCollection(network, 'favorites')
-
-  const isFollowing = useCallback((item: Pick<LibraryItem, 'kind' | 'key'>) => items.some((existing) => sameItem(existing, item)), [items])
-
-  const toggle = useCallback(
-    (item: Omit<LibraryItem, 'at'>) => {
-      const key = storageKey(network, 'favorites')
-      const current = read(key)
-      write(
-        key,
-        current.some((existing) => sameItem(existing, item))
-          ? current.filter((existing) => !sameItem(existing, item))
-          : [...current, { ...item, at: Date.now() }],
-      )
-    },
-    [network],
-  )
-
-  return { items, isFollowing, toggle }
+const toggleFollow = (network: string, item: Omit<LibraryItem, 'at'>) => {
+  const following = state.favorites.some((existing) => existing.network === network && sameItem(existing, item))
+  if (following) return removeFollow(network, { ...item, at: 0 })
+  const followed = { ...item, network, at: Date.now() }
+  change('favorites', network, [followed, ...state.favorites], () => send('PUT', '/api/library/favorites', followed))
 }
 
-// Adds the page being viewed to the history once its data is known (pass null until then).
-export const useRecordVisit = (network: string, item: Omit<LibraryItem, 'at'> | null) => {
-  // Serialized so a new object with the same content does not record again.
-  const serialized = item ? JSON.stringify(item) : null
-  useEffect(() => {
-    if (serialized) recordVisit(network, JSON.parse(serialized))
-  }, [network, serialized])
-}
+// ---------------------------------------------------------------- hooks
 
-export type NetworkLibraryItem = LibraryItem & { network: string }
+// Lists by "<version>:<collection>:<networks>", so a snapshot stays the same object while
+// nothing changes (useSyncExternalStore needs that).
+const snapshots = new Map<string, NetworkLibraryItem[]>()
 
-// Combined lists by "<collection>:<networks>", so the snapshot stays stable while nothing changes.
-const combined = new Map<string, { parts: LibraryItem[][]; items: NetworkLibraryItem[] }>()
-
-const readAll = (networks: string[], collection: Collection): NetworkLibraryItem[] => {
-  const key = `${collection}:${networks.join(',')}`
-  const parts = networks.map((network) => read(storageKey(network, collection)))
-  const cached = combined.get(key)
-  if (cached && cached.parts.every((part, index) => part === parts[index])) return cached.items
-  const items = networks.flatMap((network, index) => parts[index].map((item) => ({ ...item, network }))).sort((a, b) => b.at - a.at)
-  combined.set(key, { parts, items })
+const select = (collection: Collection, networks: string[]) => {
+  const key = `${state.version}:${collection}:${networks.join(',')}`
+  let items = snapshots.get(key)
+  if (!items) {
+    if (snapshots.size > 50) snapshots.clear()
+    items = state[collection].filter((item) => networks.includes(item.network))
+    snapshots.set(key, items)
+  }
   return items
 }
+
+const EMPTY: NetworkLibraryItem[] = []
 
 // Favorites or history of every network in `networks`, newest first, each with its network.
 export const useAllLibrary = (networks: string[], collection: Collection) =>
   useSyncExternalStore(
     subscribe,
-    () => readAll(networks, collection),
-    () => [],
+    () => select(collection, networks),
+    () => EMPTY,
   )
+
+export const useFollowing = (network: string) => {
+  const items = useAllLibrary([network], 'favorites')
+  const isFollowing = useCallback((item: Pick<LibraryItem, 'kind' | 'key'>) => items.some((existing) => sameItem(existing, item)), [items])
+  const toggle = useCallback((item: Omit<LibraryItem, 'at'>) => toggleFollow(network, item), [network])
+  return { items, isFollowing, toggle }
+}
+
+// Whether the library has loaded (from the server or this browser).
+const useReady = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => state.mode !== 'loading',
+    () => false,
+  )
+
+// Adds the page being viewed to the history once its data is known (pass null until then).
+export const useRecordVisit = (network: string, item: Omit<LibraryItem, 'at'> | null) => {
+  // Serialized so a new object with the same content does not record again.
+  const serialized = item ? JSON.stringify(item) : null
+  // After the library loads, so the visit isn't overwritten by it.
+  const ready = useReady()
+  useEffect(() => {
+    if (serialized && ready) recordVisit(network, JSON.parse(serialized))
+  }, [network, serialized, ready])
+}

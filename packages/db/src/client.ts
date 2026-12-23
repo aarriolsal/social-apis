@@ -1,0 +1,38 @@
+// The connection to PostgreSQL: DATABASE_URL (without the password) plus the password in
+// DATABASE_PASSWORD_FILE (a file only the app's user can read), or in the URL itself.
+
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { SQL } from 'bun'
+import { drizzle } from 'drizzle-orm/bun-sql'
+import { migrate } from 'drizzle-orm/bun-sql/migrator'
+import * as schema from './schema'
+
+export type Database = ReturnType<typeof drizzle<typeof schema>>
+
+const MIGRATIONS = resolve(import.meta.dir, '../drizzle')
+// Any fixed number: the lock that keeps two instances from migrating at the same time.
+const MIGRATION_LOCK = 72_514_001
+
+export const databaseConfigured = () => Boolean(process.env.DATABASE_URL)
+
+const password = () => {
+  const file = process.env.DATABASE_PASSWORD_FILE
+  if (!file) return undefined
+  return readFileSync(file, 'utf8').trim()
+}
+
+// Opens the pool, brings the schema up to date (migrations in ../drizzle) and returns the
+// database. Two instances starting together take turns migrating.
+export const openDatabase = async (url = process.env.DATABASE_URL!) => {
+  const client = new SQL({ url, password: password(), max: 10, idleTimeout: 30 })
+  const lock = await client.reserve()
+  try {
+    await lock`SELECT pg_advisory_lock(${MIGRATION_LOCK})`
+    await migrate(drizzle({ client: lock as unknown as SQL, schema }), { migrationsFolder: MIGRATIONS })
+    await lock`SELECT pg_advisory_unlock(${MIGRATION_LOCK})`
+  } finally {
+    lock.release()
+  }
+  return { db: drizzle({ client, schema }), close: () => client.close() }
+}

@@ -90,9 +90,11 @@ Ver [ADDING_A_NETWORK.md](ADDING_A_NETWORK.md) para añadir una.
 - **`FeedEntry`** (`lib/feed.ts`): una publicación de cualquier red (autor, texto, fecha,
   fotos y vídeos, contadores, comentarios bajo demanda). Cada red tiene su `<red>Entry(post)`
   en `feed.ts`. Así se pintan igual «Para ti», las tendencias y la búsqueda (`FeedPost`).
-- **Seguidos e historial** (`lib/library.ts`): en `localStorage`, por red
-  (`social-apis:<red>:favorites` / `:history`). Las páginas registran visitas con
-  `useRecordVisit` y siguen con `FollowButton`.
+- **Seguidos e historial** (`lib/library.ts`): en la base de datos del servidor
+  (`/api/library`), con una copia en memoria: los cambios se ven al momento y se envían
+  después (si fallan, se recarga del servidor). La primera vez importa lo que el navegador tenía
+  en `localStorage`. Sin base de datos, en `localStorage` por red (`social-apis:<red>:favorites`
+  / `:history`). Las páginas registran visitas con `useRecordVisit` y siguen con `FollowButton`.
 
 ## Estilos
 

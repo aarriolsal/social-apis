@@ -16,6 +16,7 @@ import { telegramApi } from '@social-apis/telegram'
 import { threadsApi } from '@social-apis/threads'
 import { tiktokApi } from '@social-apis/tiktok'
 import { xApi } from '@social-apis/x'
+import { connectDatabase, libraryRoutes } from './library'
 
 const port = +(process.env.PORT ?? 3001)
 // Built frontend (apps/web/dist), served by this same server in production.
@@ -78,6 +79,10 @@ accounts.route('/', localAccountRoutes)
 // ---------------------------------------------------------------- API
 
 const app = createServer({ apis: local, accounts })
+
+// Users, what they follow and their history (packages/db).
+connectDatabase()
+app.route('/api', libraryRoutes)
 
 // Networks running apart: everything under /api/<network> goes to their service.
 for (const api of remote) app.all(`/api/${api.id}/*`, (context) => forward(context.req.raw, serviceUrl(api.id)!))

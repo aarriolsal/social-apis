@@ -6,6 +6,7 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/browser/package.json packages/browser/
 COPY packages/core/package.json packages/core/
+COPY packages/db/package.json packages/db/
 COPY packages/instagram/package.json packages/instagram/
 COPY packages/x/package.json packages/x/
 COPY packages/threads/package.json packages/threads/

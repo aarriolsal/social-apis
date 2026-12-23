@@ -16,6 +16,8 @@ bun install
 bun run dev                     # API en :3001 + web en :5173 (Vite reenvía /api)
 bun run typecheck               # tsc de todos los paquetes
 bun test                        # tests de los paquetes (sin red)
+# los de packages/db necesitan una base de pruebas (se vacía):
+TEST_DATABASE_URL=postgres://social_apis@127.0.0.1:5432/social_apis_test DATABASE_PASSWORD_FILE=~/.local/share/social-apis/db-password bun test
 (cd apps/web && bun run lint)   # oxlint
 bun run format                  # Prettier (sin ;, comillas simples, 140 columnas)
 bun run build                   # web en apps/web/dist
@@ -40,6 +42,10 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   `apps/api` es la pasarela, que reenvía a `<RED>_SERVICE_URL` o monta la red dentro si no
   está. Las cuentas de una red las gestiona su servicio (su Chrome solo puede abrirlo un
   proceso).
+- **Base de datos** (`packages/db`, PostgreSQL + Drizzle): usuarios, seguidos e historial;
+  solo la usa la pasarela. Para cambiar el esquema: editar `src/schema.ts` y `bun run generate`
+  en el paquete (escribe la migración en `drizzle/`, que se aplica sola al arrancar). Todo lo
+  personal lleva `user_id`. Nunca guardar ahí cookies ni sesiones de las cuentas.
 - **Web**: cada red vive en `apps/web/src/networks/<red>/` y exporta su `NetworkDefinition`
   desde `index.tsx` (contrato en `networks/types.ts`); `networks/index.ts` las registra. Menú,
   rutas, inicio, buscadores, búsqueda general, «Para ti», tendencias, directos y cuentas se

@@ -9,6 +9,7 @@ apps/
   web/            Frontend React (Vite)               → docs/FRONTEND.md
 packages/
   core/           Tipos comunes (ApiCatalog, códigos de posts) y core/server: defineApi, errores, cachés y servidor de un servicio
+  db/             PostgreSQL (Drizzle): usuarios, seguidos e historial; lo usa la pasarela
   browser/        Cuentas: Chrome con perfil propio por red, login asistido, Chrome sin ventana (CDP)
   threads/        Cliente de Threads   ┐
   instagram/      Cliente de Instagram │ cada uno: cliente, tipos crudos, mapeos,
@@ -118,11 +119,21 @@ En Docker, TikTok contesta con captchas al Chromium del contenedor. Con
 pide a otra instancia de la app que corre en el host (`packages/tiktok/src/delegate.ts`), que
 contesta con los datos crudos (`?raw=1`). La cuenta de TikTok se conecta en esa instancia.
 
-## Datos en disco
+## Datos
 
-`DATA_DIR` (por defecto `~/.local/share/social-apis`; `/data` en Docker): perfiles de Chrome
-de las cuentas y sus metadatos, con permisos solo para el usuario de la app. Lo seguido y el
-historial no van al servidor: los guarda el navegador (`localStorage`).
+- **PostgreSQL** (`packages/db`, servicio `db` de compose): usuarios, lo que cada uno sigue y su
+  historial. Solo la pasarela se conecta (rutas `/api/me`, `/api/users`, `/api/library/…`); las
+  dos instancias comparten la base. Migraciones versionadas en `packages/db/drizzle`, aplicadas
+  al arrancar con un bloqueo (`pg_advisory_lock`) para que dos instancias no migren a la vez.
+  Sin `DATABASE_URL` la web guarda eso en el navegador (`localStorage`), como antes.
+- **Usuarios sin login:** todo lo personal lleva `user_id`. Cada petición es del usuario por
+  defecto, o del de la cabecera `x-user-id`. Con login, solo cambiará cómo se decide el usuario
+  de la petición, no las tablas.
+- **`DATA_DIR`** (por defecto `~/.local/share/social-apis`; `/data` en Docker): perfiles de
+  Chrome de las cuentas y los datos de cada cuenta (`account-<red>.json`). **No van a la base**:
+  describen un perfil de Chrome concreto de esa instancia (el host y Docker tienen los suyos), y
+  con usuarios de verdad harán falta perfiles por usuario.
+- **Copias:** `pg_dump` diario en el volumen `social-apis-backups` (14 últimas).
 
 ## Variables de entorno
 
@@ -136,6 +147,8 @@ historial no van al servidor: los guarda el navegador (`localStorage`).
 | `TIKTOK_DELEGATE_URL` | Instancia que hace lo de TikTok que necesita navegador |
 | `CHROME_BIN`, `CHROME_FLAGS`, `CHROME_PASSWORD_STORE`, `ACCOUNTS_LOGIN` | Chrome de las cuentas (ver `packages/browser`) |
 | `API_URL` | Solo en desarrollo: adónde reenvía Vite `/api` |
+| `DATABASE_URL`, `DATABASE_PASSWORD_FILE` | En la pasarela: la base de datos (sin contraseña en la URL) y el fichero con la contraseña |
+| `TEST_DATABASE_URL` | Tests de `packages/db` contra una base de pruebas (se vacía) |
 
 ## Forma común de un paquete de red
 

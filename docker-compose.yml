@@ -1,6 +1,8 @@
 # The app as independent services: the gateway (web + /api) and one service per network,
-# all from the same image. Only the gateway is published (port 3010); the services talk
-# on the compose network. Data (accounts, Chrome profiles) in the social-apis-data volume.
+# all from the same image, plus PostgreSQL (what users follow and visited). Only the gateway
+# is published (port 3010) and the database on 127.0.0.1:5432 (for the instance on the
+# host); the services talk on the compose network. Accounts and Chrome profiles stay in the
+# social-apis-data volume, next to each other.
 #
 #   docker compose up -d --build        # everything
 #   docker compose restart tiktok       # one service
@@ -19,11 +21,65 @@ x-service: &service
     retries: 3
 
 services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: social_apis
+      POSTGRES_DB: social_apis
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - social-apis-pg:/var/lib/postgresql
+    ports:
+      - '127.0.0.1:5432:5432'
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'social_apis', '-d', 'social_apis']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # A compressed dump of the database every day, keeping the last 14.
+  db-backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: social_apis
+      PGDATABASE: social_apis
+      PGPASSFILE: /tmp/pgpass
+    secrets:
+      - db_password
+    volumes:
+      - social-apis-backups:/backups
+    entrypoint:
+      - sh
+      - -c
+      - |
+        umask 077
+        printf 'db:5432:social_apis:social_apis:%s\n' "$$(cat /run/secrets/db_password)" > /tmp/pgpass
+        while true; do
+          pg_dump --format=custom --compress=9 --file=/backups/social_apis-$$(date +%Y%m%d-%H%M).dump && echo "backup done"
+          ls -1t /backups/*.dump | tail -n +15 | xargs -r rm --
+          sleep 86400
+        done
+
   gateway:
     <<: *service
     ports:
       - '3010:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+    secrets:
+      - db_password
     environment:
+      DATABASE_URL: postgres://social_apis@db:5432/social_apis
+      DATABASE_PASSWORD_FILE: /run/secrets/db_password
       THREADS_SERVICE_URL: http://threads:3000
       INSTAGRAM_SERVICE_URL: http://instagram:3000
       X_SERVICE_URL: http://x:3000
@@ -59,3 +115,12 @@ services:
 volumes:
   social-apis-data:
     external: true
+  social-apis-pg:
+    name: social-apis-pg
+  social-apis-backups:
+    name: social-apis-backups
+
+secrets:
+  # Created once, readable only by its owner: see README («Base de datos»).
+  db_password:
+    file: ${HOME}/.local/share/social-apis/db-password

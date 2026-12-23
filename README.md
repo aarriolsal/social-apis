@@ -18,7 +18,8 @@ apps/
   web/        Frontend Vite + React. Cada red en src/networks/<red>, el resto se construye a partir de ellas.
 packages/
   browser/    Cuentas: login asistido en Chrome, sesiones cifradas y Chrome sin ventana.
-  core/       Tipos y utilidades comunes (catálogo de endpoints, códigos de posts).
+  core/       Tipos y utilidades comunes (catálogo de endpoints, códigos de posts) y core/server (API, errores, servicios).
+  db/         Base de datos PostgreSQL (Drizzle): usuarios, seguidos e historial, con sus migraciones.
   instagram/  Cliente de Instagram: lectura de páginas, mapeos, tipos y sus rutas Hono.
   x/          Cliente de X (Twitter): token de invitado, GraphQL, mapeos, tipos y sus rutas Hono.
   threads/    Cliente de Threads: consultas, mapeos, tipos y sus rutas Hono.
@@ -66,6 +67,33 @@ sus rutas responden 503 y el resto sigue funcionando; `GET /api/health` dice cu�
 La pasarela decide red a red: con `<RED>_SERVICE_URL` (p. ej. `X_SERVICE_URL=http://x:3000`)
 reenvía a ese servicio; sin ella, monta la red en su propio proceso. Ver
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Base de datos
+
+PostgreSQL 18 (servicio `db` de `docker-compose.yml`) guarda los **usuarios**, lo que cada uno
+**sigue** (perfiles, hashtags, lugares, comunidades, búsquedas) y su **historial**. La usa solo la
+pasarela; las dos instancias (host y Docker) comparten la misma base. Ver
+[`packages/db`](packages/db/README.md).
+
+- **Contraseña:** se crea una vez en `~/.local/share/social-apis/db-password` (permisos `600`) y
+  compose la pasa como secreto. La base escucha solo en `127.0.0.1:5432`.
+
+  ```sh
+  (umask 077; head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 40 > ~/.local/share/social-apis/db-password)
+  docker compose up -d db
+  ```
+
+- **Conexión:** `DATABASE_URL=postgres://social_apis@127.0.0.1:5432/social_apis` y
+  `DATABASE_PASSWORD_FILE=~/.local/share/social-apis/db-password`. Sin `DATABASE_URL`, la app
+  funciona como antes: seguidos e historial en el navegador.
+- **Migraciones:** se aplican solas al arrancar la pasarela.
+- **Copias:** el servicio `db-backup` hace un `pg_dump` al día en el volumen
+  `social-apis-backups` y guarda los 14 últimos. Restaurar:
+  `docker compose exec -T db pg_restore -U social_apis -d social_apis --clean < copia.dump`.
+- **Del navegador a la base:** la primera vez que la web encuentra la base, importa lo que ese
+  navegador tenía guardado (y lo deja ahí como copia).
+- **Usuarios:** sin login todavía; todo es del usuario por defecto. La API ya acepta otro con la
+  cabecera `x-user-id` (`GET`/`POST /api/users`).
 
 ## Producción
 

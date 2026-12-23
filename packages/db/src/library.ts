@@ -1,0 +1,117 @@
+// What each user follows and visited: the app's «Seguidos» and «Historial».
+
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import type { Database } from './client'
+import { follows, visits } from './schema'
+
+export type Collection = 'favorites' | 'history'
+
+// An item of a network, as the web shows it (`at`: ms, when followed or last visited).
+export type LibraryItem = {
+  network: string
+  kind: string
+  key: string
+  label: string
+  sublabel?: string | null
+  image?: string | null
+  path: string
+  at?: number
+}
+
+// The history keeps this many items per user (the oldest go first).
+export const HISTORY_LIMIT = 1000
+
+const fields = (item: LibraryItem) => ({
+  network: item.network,
+  kind: item.kind,
+  key: item.key,
+  label: item.label,
+  sublabel: item.sublabel ?? null,
+  image: item.image ?? null,
+  path: item.path,
+})
+
+const at = (item: LibraryItem) => (item.at ? new Date(item.at) : new Date())
+
+const sameItem = (table: typeof follows | typeof visits, userId: string, item: Pick<LibraryItem, 'network' | 'kind' | 'key'>) =>
+  and(eq(table.userId, userId), eq(table.network, item.network), eq(table.kind, item.kind), sql`lower(${table.key}) = lower(${item.key})`)
+
+// A user's favorites or history, newest first, of `networks` (all when not given).
+export const listLibrary = async (db: Database, userId: string, collection: Collection, networks?: string[]) => {
+  const table = collection === 'favorites' ? follows : visits
+  const when = collection === 'favorites' ? follows.createdAt : visits.visitedAt
+  const rows = await db
+    .select()
+    .from(table)
+    .where(and(eq(table.userId, userId), networks?.length ? inArray(table.network, networks) : undefined))
+    .orderBy(desc(when))
+  return rows.map((row) => ({
+    network: row.network,
+    kind: row.kind,
+    key: row.key,
+    label: row.label,
+    sublabel: row.sublabel,
+    image: row.image,
+    path: row.path,
+    at: ('createdAt' in row ? row.createdAt : row.visitedAt).getTime(),
+  }))
+}
+
+// The unique index on (user, network, kind, lower(key)): what ON CONFLICT targets.
+const ITEM_CONFLICT = sql.raw('(user_id, network, kind, lower(key))')
+
+const values = (userId: string, item: LibraryItem) => {
+  const row = fields(item)
+  return sql`(${userId}, ${row.network}, ${row.kind}, ${row.key}, ${row.label}, ${row.sublabel}, ${row.image}, ${row.path}, ${at(item).toISOString()})`
+}
+
+// Follows an item (again: refreshes how it's shown, keeps when it was first followed).
+export const follow = (db: Database, userId: string, item: LibraryItem) =>
+  db.execute(sql`
+    INSERT INTO follows (user_id, network, kind, key, label, sublabel, image, path, created_at)
+    VALUES ${values(userId, item)}
+    ON CONFLICT ${ITEM_CONFLICT} DO UPDATE SET
+      label = excluded.label, sublabel = excluded.sublabel, image = excluded.image, path = excluded.path`)
+
+export const unfollow = (db: Database, userId: string, item: Pick<LibraryItem, 'network' | 'kind' | 'key'>) =>
+  db.delete(follows).where(sameItem(follows, userId, item))
+
+// Records a visit: the item goes to the top of the history (and counts one more).
+export const recordVisit = async (db: Database, userId: string, item: LibraryItem) => {
+  await db.execute(sql`
+    INSERT INTO visits (user_id, network, kind, key, label, sublabel, image, path, visited_at)
+    VALUES ${values(userId, item)}
+    ON CONFLICT ${ITEM_CONFLICT} DO UPDATE SET
+      label = excluded.label, sublabel = excluded.sublabel, image = excluded.image, path = excluded.path,
+      visited_at = greatest(visits.visited_at, excluded.visited_at), count = visits.count + 1`)
+  // Only what's beyond the limit is removed.
+  await db.execute(sql`
+    DELETE FROM visits WHERE user_id = ${userId} AND id IN (
+      SELECT id FROM visits WHERE user_id = ${userId} ORDER BY visited_at DESC OFFSET ${HISTORY_LIMIT}
+    )`)
+}
+
+export const removeVisit = (db: Database, userId: string, item: Pick<LibraryItem, 'network' | 'kind' | 'key'>) =>
+  db.delete(visits).where(sameItem(visits, userId, item))
+
+export const clearHistory = (db: Database, userId: string, networks: string[]) =>
+  db.delete(visits).where(and(eq(visits.userId, userId), inArray(visits.network, networks)))
+
+// Brings in what a browser had stored (localStorage) before there was a database. Items
+// already there stay; the dates come from the browser.
+export const importLibrary = async (
+  db: Database,
+  userId: string,
+  { favorites, history }: { favorites: LibraryItem[]; history: LibraryItem[] },
+) => {
+  await db.transaction(async (tx) => {
+    for (const item of favorites) await follow(tx as unknown as Database, userId, item)
+    for (const item of history) {
+      await tx.execute(sql`
+        INSERT INTO visits (user_id, network, kind, key, label, sublabel, image, path, visited_at)
+        VALUES ${values(userId, item)}
+        ON CONFLICT ${ITEM_CONFLICT} DO UPDATE SET visited_at = greatest(visits.visited_at, excluded.visited_at)`)
+    }
+  })
+  return { favorites: favorites.length, history: history.length }
+}
