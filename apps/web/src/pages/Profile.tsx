@@ -5,7 +5,7 @@ import { History } from '../components/library/History'
 import { NetworkMark } from '../components/NetworkMark'
 import { Tabs } from '../components/Tabs'
 import { useAccounts } from '../lib/accounts'
-import { useAllLibrary, useInDatabase } from '../lib/library'
+import { useAllLibrary } from '../lib/library'
 import { useTab, type Tab } from '../lib/useTab'
 import { NETWORKS } from '../networks'
 import { NetworkAccounts } from './ProfileAccounts'
@@ -159,7 +159,6 @@ const HistoryTab = () => {
 // networks' accounts.
 export const ProfilePage = () => {
   const [tab, setTab] = useTab(TABS)
-  const inDatabase = useInDatabase()
 
   return (
     <div className="profile-page wide">
@@ -171,11 +170,6 @@ export const ProfilePage = () => {
           <h1>
             {ME.username} <span className="me-role">{ME.role}</span>
           </h1>
-          <p className="muted">
-            {inDatabase
-              ? 'Lo que sigues y tu historial se guardan en la base de datos del servidor.'
-              : 'Lo que sigues y tu historial se guardan en este navegador.'}
-          </p>
         </div>
       </header>
 

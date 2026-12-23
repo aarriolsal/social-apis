@@ -65,12 +65,13 @@
   letter-spacing: 0;
 }
 
-.me-title p {
-  margin: 2px 0 0;
-}
-
 .profile-page > .tabs {
+  /* Stays under the top bar while the tab's content scrolls. */
+  position: sticky;
+  top: 67px;
+  z-index: 5;
   margin-bottom: 0;
+  background: var(--bg);
 }
 
 .profile-tab {
