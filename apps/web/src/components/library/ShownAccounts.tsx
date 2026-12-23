@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFollowing } from '../../lib/library'
 import { Icon } from '../Icons'
 import { Link } from 'react-router'
@@ -9,6 +9,7 @@ import { NetworkMark } from '../NetworkMark'
 import { accountsOf, type ShownAccount } from './accounts'
 
 const FIRST = 5
+const BOTTOM_MARGIN = 20
 
 // «Seguir» for an account not followed yet (it stays, as «Siguiendo», once pressed here).
 const Follow = ({ account }: { account: ShownAccount & { handle: string; path: string } }) => {
@@ -74,9 +75,38 @@ const Account = ({ account }: { account: ShownAccount }) => {
 export const ShownAccounts = ({ entries }: { entries: FeedEntry[] }) => {
   const [all, setAll] = useState(false)
   const accounts = accountsOf(entries)
+  // The box exists only with accounts: measured from when it appears.
+  const shown = accounts.length > 0
+  const box = useRef<HTMLElement>(null)
+
+  // As tall as the screen below where it is now (lower at the top of the page, then fixed
+  // under the bar), leaving a margin at the bottom: the list scrolls inside.
+  useEffect(() => {
+    const element = box.current
+    if (!element) return
+    let frame = 0
+    const fit = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        // Narrow screens put it above the posts, whole: no limit there.
+        if (getComputedStyle(element).position !== 'sticky') return void (element.style.maxHeight = 'none')
+        const top = Math.max(element.getBoundingClientRect().top, 0)
+        element.style.maxHeight = `${Math.max(window.innerHeight - top - BOTTOM_MARGIN, 200)}px`
+      })
+    }
+    fit()
+    window.addEventListener('scroll', fit, { passive: true })
+    window.addEventListener('resize', fit)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', fit)
+      window.removeEventListener('resize', fit)
+    }
+  }, [shown])
+
   if (!accounts.length) return null
   return (
-    <aside className="shown-accounts" aria-label="Cuentas de estos posts">
+    <aside ref={box} className="shown-accounts" aria-label="Cuentas de estos posts">
       {/* The toggle up here, so it's always on screen however long the list. */}
       <header className="shown-accounts-head">
         <h2>Cuentas</h2>
