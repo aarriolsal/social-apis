@@ -141,18 +141,22 @@ const FilterDialog = ({
           ) : (
             <>
               <h3>Redes</h3>
-              <p className="muted filter-tabs-note">De qué redes ver las tendencias. Cada una con filtros propios tiene sus pestañas.</p>
+              <p className="muted filter-tabs-note">
+                De qué redes ver las tendencias (al menos una). Cada una con filtros propios tiene sus pestañas.
+              </p>
               <MultiSelect
                 label="Redes"
                 options={networks.map((network) => ({ value: network.id, label: network.name }))}
-                values={only}
-                allLabel="Ninguna marcada: todas"
+                // Nothing in the URL is all of them, marked.
+                values={only.length ? only : networks.map((network) => network.id)}
                 searchable={false}
+                clearable={false}
                 onChange={(values) =>
                   update((next) => {
-                    // Exactly what's marked (all marked too): none marked is all.
-                    if (values.length) next.set('redes', values.join(','))
-                    else next.delete('redes')
+                    // At least one: unmarking the last one does nothing.
+                    if (!values.length) return
+                    if (values.length === networks.length) next.delete('redes')
+                    else next.set('redes', values.join(','))
                   })
                 }
               />
@@ -174,29 +178,31 @@ const NetworkPills = ({ network, params, update }: { network: Network; params: U
   const groups = network.trendFilters!.useGroups()
   return (
     <>
-      {groups.flatMap((group) =>
-        params.getAll(`${network.id}_${group.id}`).map((value) => (
-          <li key={`${group.id}:${value}`}>
-            <button
-              type="button"
-              className="filter-pill active"
-              title="Quitar"
-              onClick={() =>
-                update((next) => {
-                  const key = `${network.id}_${group.id}`
-                  const rest = next.getAll(key).filter((item) => item !== value)
-                  next.delete(key)
-                  for (const item of rest) next.append(key, item)
-                })
-              }
-            >
-              <NetworkMark network={network} size={14} />
-              {group.options.find((option) => option.value === value)?.label ?? value}
-              <Icon name="close" size={12} />
-            </button>
-          </li>
-        )),
-      )}
+      {groups
+        .filter((group) => group.pills)
+        .flatMap((group) =>
+          params.getAll(`${network.id}_${group.id}`).map((value) => (
+            <li key={`${group.id}:${value}`}>
+              <button
+                type="button"
+                className="filter-pill active"
+                title="Quitar"
+                onClick={() =>
+                  update((next) => {
+                    const key = `${network.id}_${group.id}`
+                    const rest = next.getAll(key).filter((item) => item !== value)
+                    next.delete(key)
+                    for (const item of rest) next.append(key, item)
+                  })
+                }
+              >
+                <NetworkMark network={network} size={14} />
+                {group.options.find((option) => option.value === value)?.label ?? value}
+                <Icon name="close" size={12} />
+              </button>
+            </li>
+          )),
+        )}
     </>
   )
 }
@@ -254,29 +260,8 @@ export const HomeTrends = () => {
           {filters > 0 && <span className="archive-filter-count">{filters}</span>}
         </button>
         {filters > 0 && (
+          // Only the groups that ask for it (the topics): the rest is seen in the dialog.
           <ul className="trend-filter-pills">
-            {only.map((id) => {
-              const network = withTrends.find((item) => item.id === id)!
-              return (
-                <li key={id}>
-                  <button
-                    type="button"
-                    className="filter-pill active"
-                    title="Quitar"
-                    onClick={() =>
-                      update((next) => {
-                        const rest = only.filter((item) => item !== id)
-                        if (rest.length) next.set('redes', rest.join(','))
-                        else next.delete('redes')
-                      })
-                    }
-                  >
-                    <NetworkMark network={network} size={14} /> {network.name}
-                    <Icon name="close" size={12} />
-                  </button>
-                </li>
-              )
-            })}
             {shown
               .filter(({ network }) => network.trendFilters && Object.keys(chosenOf(params, network.id)).length)
               .map(({ network }) => (

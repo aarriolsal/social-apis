@@ -206,7 +206,7 @@ Campos opcionales, según lo que la red permita:
   (un hook con los grupos de opciones, p. ej. categorías o los temas del momento si hay cuenta),
   `sources(elegidos)` con lo que enseñar en lugar de `trends`, y `unfiltered`, qué sale sin
   elegir nada. Cada grupo es una pestaña del diálogo (`multiple`: casillas; si no, una opción,
-  con `none` como «nada elegido»). Van en la URL como `?<red>_<grupo>=valor`.
+  con `none` como «nada elegido»; `pills`: sus elegidos también junto a «Filtrar»). Van en la URL como `?<red>_<grupo>=valor`.
 - `live`: `{ Rooms, path }`, un componente con los directos en emisión: aparece en «Directos» del inicio.
 - `account`: `{ unlocks: '…' }` si conectar una cuenta en «Perfil» añade algo (necesita además su soporte en `packages/browser`).
 - `find.more`: enlace a su propia página de búsqueda; `find.accountGroup`: redes que comparten cuentas (Threads e Instagram usan `'meta'`).

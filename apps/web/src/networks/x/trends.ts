@@ -67,6 +67,7 @@ export const useXTrendGroups = (): TrendFilterGroup[] => {
       id: 'topic',
       label: 'Temas del momento',
       multiple: true,
+      pills: true,
       options: trends.status === 'success' ? trends.data.topics.map((topic) => ({ value: topic, label: topic })) : [],
       note: topicsNote,
     },

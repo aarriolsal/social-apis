@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { Checkbox, Radio } from './Checkbox'
 
 export type ChoiceOption = { value: string; label: string }
 
@@ -48,16 +49,14 @@ export const SingleSelect = ({
       {box}
       <div className="choice-list" role="radiogroup" aria-label={label}>
         {!finding && (
-          <label className={!value ? 'choice-item checked' : 'choice-item'}>
-            <input type="radio" name={name} checked={!value} onChange={() => onChange(null)} />
+          <Radio name={name} checked={!value} onChange={() => onChange(null)}>
             {none}
-          </label>
+          </Radio>
         )}
         {shown.map((option) => (
-          <label key={option.value} className={value === option.value ? 'choice-item checked' : 'choice-item'}>
-            <input type="radio" name={name} checked={value === option.value} onChange={() => onChange(option.value)} />
+          <Radio key={option.value} name={name} checked={value === option.value} onChange={() => onChange(option.value)}>
             {option.label}
-          </label>
+          </Radio>
         ))}
       </div>
       {empty}
@@ -73,6 +72,7 @@ export const MultiSelect = ({
   label,
   searchable = true,
   allLabel,
+  clearable = true,
 }: {
   options: ChoiceOption[]
   values: string[]
@@ -81,6 +81,8 @@ export const MultiSelect = ({
   searchable?: boolean
   // What none marked means, if it means something («Todas»).
   allLabel?: string
+  // «Quitar» to unmark them all (not where at least one is needed).
+  clearable?: boolean
 }) => {
   const { shown, box, empty } = useFind(options, searchable)
   const toggle = (value: string) => onChange(values.includes(value) ? values.filter((item) => item !== value) : [...values, value])
@@ -89,7 +91,7 @@ export const MultiSelect = ({
       {box}
       <p className="choice-summary muted">
         {values.length ? `${values.length} ${values.length === 1 ? 'marcado' : 'marcados'}` : (allLabel ?? 'Ninguno marcado')}
-        {values.length > 0 && (
+        {clearable && values.length > 0 && (
           <button type="button" className="text-button" onClick={() => onChange([])}>
             Quitar
           </button>
@@ -97,10 +99,9 @@ export const MultiSelect = ({
       </p>
       <div className="choice-list" role="group" aria-label={label}>
         {shown.map((option) => (
-          <label key={option.value} className={values.includes(option.value) ? 'choice-item checked' : 'choice-item'}>
-            <input type="checkbox" checked={values.includes(option.value)} onChange={() => toggle(option.value)} />
+          <Checkbox key={option.value} checked={values.includes(option.value)} onChange={() => toggle(option.value)}>
             {option.label}
-          </label>
+          </Checkbox>
         ))}
       </div>
       {empty}

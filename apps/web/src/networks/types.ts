@@ -93,6 +93,8 @@ export type TrendFilterGroup = {
   label: string
   // Several at once, or one.
   multiple: boolean
+  // Its choices also shown (and removable) next to «Filtrar», e.g. the topics.
+  pills?: boolean
   // The option that means «nothing chosen» (e.g. «Global» for no country): marked then, and
   // pressing it clears the group.
   none?: string
