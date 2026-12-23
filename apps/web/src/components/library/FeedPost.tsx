@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import type { FeedComment, FeedEntry } from '../../lib/feed'
-import { formatCount, formatRelative } from '../../lib/format'
+import type { FeedComment, FeedDetail, FeedEntry } from '../../lib/feed'
+import { formatCount, formatFullCount, formatRelative } from '../../lib/format'
 import { networkById } from '../../networks'
 import { Avatar, VerifiedBadge } from '../Avatar'
 import { Icon } from '../Icons'
@@ -15,10 +15,10 @@ const textLinksOf = (network: string): TextLinks => networkById(network)!.textLi
 
 type Load<T> = { status: 'idle' } | { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; data: T }
 
-// Runs `load` once the element is near the screen (media that has to be fetched first).
-const useWhenVisible = (load: ((signal: AbortSignal) => Promise<GalleryItem[]>) | undefined) => {
+// Runs `load` once the element is near the screen (what has to be fetched first).
+const useWhenVisible = (load: ((signal: AbortSignal) => Promise<FeedDetail>) | undefined) => {
   const ref = useRef<HTMLDivElement>(null)
-  const [state, setState] = useState<Load<GalleryItem[]>>({ status: 'idle' })
+  const [state, setState] = useState<Load<FeedDetail>>({ status: 'idle' })
   useEffect(() => {
     const node = ref.current
     if (!load || !node) return
@@ -70,10 +70,14 @@ const Comments = ({ load, network }: { load: (signal: AbortSignal) => Promise<Fe
     <ul className="feed-comments">
       {state.data.map((comment) => (
         <li key={comment.id} className="feed-comment">
-          <Avatar src={comment.author.avatar} name={comment.author.name} size={30} />
+          <AccountLink path={profilePath(network, comment.author.handle)}>
+            <Avatar src={comment.author.avatar} name={comment.author.name} size={30} />
+          </AccountLink>
           <div>
             <p className="feed-comment-head">
-              <strong>{comment.author.name}</strong>
+              <AccountLink path={profilePath(network, comment.author.handle)}>
+                <strong>{comment.author.name}</strong>
+              </AccountLink>
               {comment.author.verified && <VerifiedBadge />}
               {comment.created_at && <span className="muted">· {formatRelative(comment.created_at)}</span>}
             </p>
@@ -90,23 +94,48 @@ const Comments = ({ load, network }: { load: (signal: AbortSignal) => Promise<Fe
   )
 }
 
+// Where an account of that network opens (its profile, as @mentions do).
+const profilePath = (network: string, handle: string | null) => (handle ? textLinksOf(network).mention(handle) : null)
+
+// The avatar or name of an account, opening its profile when there is one.
+const AccountLink = ({ path, children, className }: { path: string | null; children: ReactNode; className?: string }) =>
+  path ? (
+    <Link to={path} className={className ? `account-link ${className}` : 'account-link'}>
+      {children}
+    </Link>
+  ) : (
+    <span className={className}>{children}</span>
+  )
+
 // A post of any network, as a social network shows it: whole text and media; its comments
 // only when asked for.
-export const FeedPost = ({ entry }: { entry: FeedEntry }) => {
-  const network = networkById(entry.network)
+export const FeedPost = ({ entry: given }: { entry: FeedEntry }) => {
+  const network = networkById(given.network)
   const [open, setOpen] = useState(false)
-  const [mediaRef, loaded] = useWhenVisible(entry.loadMedia)
-  const media = entry.media.length ? entry.media : loaded.status === 'done' && loaded.data.length ? loaded.data : null
+  const [mediaRef, loaded] = useWhenVisible(given.loadDetail)
+  // What the post itself added (only what it knows: an empty list or null keeps what there was).
+  const detail = loaded.status === 'done' ? loaded.data : {}
+  const entry: FeedEntry = {
+    ...given,
+    likes: given.likes ?? detail.likes ?? null,
+    replies: given.replies ?? detail.replies ?? null,
+    views: given.views ?? detail.views ?? null,
+    created_at: given.created_at ?? detail.created_at ?? null,
+  }
+  const media: GalleryItem[] | null = given.media.length ? given.media : detail.media?.length ? detail.media : null
+  const authorPath = profilePath(entry.network, entry.author.handle)
 
   return (
     <article className="feed-post">
       <header className="feed-post-head">
-        <Avatar src={entry.author.avatar} name={entry.author.name} size={42} />
+        <AccountLink path={authorPath}>
+          <Avatar src={entry.author.avatar} name={entry.author.name} size={42} />
+        </AccountLink>
         <div className="feed-post-who">
-          <span className="feed-post-name">
+          <AccountLink path={authorPath} className="feed-post-name">
             <strong>{entry.author.name}</strong>
             {entry.author.verified && <VerifiedBadge />}
-          </span>
+          </AccountLink>
           <span className="muted">
             {entry.author.handle && entry.author.handle !== entry.author.name ? `@${entry.author.handle} · ` : ''}
             {entry.created_at ? formatRelative(entry.created_at) : ''}
@@ -156,6 +185,13 @@ export const FeedPost = ({ entry }: { entry: FeedEntry }) => {
             </span>
           )
         )}
+        {entry.extra
+          ?.filter((count) => count.value)
+          .map((count) => (
+            <span key={count.label} title={`${formatFullCount(count.value!)} ${count.label}`}>
+              <Icon name={count.icon} size={18} /> {formatCount(count.value!)}
+            </span>
+          ))}
         {entry.views != null && <span className="muted">{formatCount(entry.views)} vistas</span>}
         <Link to={entry.path} className="feed-post-link">
           Abrir

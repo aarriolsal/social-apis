@@ -39,7 +39,11 @@ const LinkPreview = ({ link }: { link: NonNullable<XPostBody['link']> }) => (
 const QuotedPost = ({ post }: { post: XPostBody }) => (
   <div className="quoted-post">
     <header className="post-header">
-      {post.author && <Avatar src={post.author.avatar_url} name={post.author.username} size={20} />}
+      {post.author && (
+        <Link to={`/x/@${post.author.username}`} aria-label={post.author.username}>
+          <Avatar src={post.author.avatar_url} name={post.author.username} size={20} />
+        </Link>
+      )}
       <Author post={post} />
       {post.created_at && (
         <Link to={`/x/status/${post.id}`} className="post-time" title={formatDate(post.created_at)}>

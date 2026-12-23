@@ -36,8 +36,21 @@ export const instagramEntry = (post: InstagramMediaSummary, fallbackAuthor?: Ins
   text: post.caption ?? '',
   created_at: post.created_at ?? dateFromId(post.id),
   media: post.media,
-  // Profile grids bring only the cover: the post itself has the photos and videos.
-  loadMedia: post.media.length ? undefined : async (signal) => (await detail(post.code, signal)).media,
+  // Profile grids bring only the cover, without counts: the post itself has them (and the
+  // same request then serves its comments, from the API's cache).
+  loadDetail:
+    post.media.length && post.likes != null && post.comments != null
+      ? undefined
+      : async (signal) => {
+          const full = await detail(post.code, signal)
+          return {
+            media: full.media,
+            likes: full.likes,
+            replies: full.comments,
+            views: full.plays,
+            created_at: full.created_at ?? undefined,
+          }
+        },
   cover: post.thumbnail_url,
   likes: post.likes,
   replies: post.comments,

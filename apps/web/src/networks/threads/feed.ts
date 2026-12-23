@@ -5,7 +5,7 @@ import type { FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
 
 const author = (post: ThreadsPost) => ({
   name: post.author.username,
-  handle: null,
+  handle: post.author.username,
   avatar: post.author.profile_pic_url,
   verified: post.author.is_verified,
 })
@@ -23,6 +23,11 @@ export const threadsEntry = (post: ThreadsPost): FeedEntry => ({
   likes: post.likes,
   replies: post.replies,
   views: null,
+  extra: [
+    { icon: 'repost', label: 'reposts', value: post.reposts },
+    { icon: 'quote', label: 'citas', value: post.quotes },
+    { icon: 'share', label: 'compartidos', value: post.shares },
+  ],
   loadComments: async (signal) => {
     const replies = await apiGet<ThreadsPostReplies>(threadsApi.postReplies(post.code), signal)
     return replies.replies.map((reply): FeedComment => ({

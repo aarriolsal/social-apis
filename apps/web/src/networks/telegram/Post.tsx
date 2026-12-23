@@ -28,10 +28,23 @@ const Comments = ({ username, id }: { username: string; id: string }) => {
             {data.comments.length === 0 && <p className="empty">Nadie ha comentado todavía.</p>}
             {data.comments.map((comment) => (
               <article key={comment.id} className="tg-comment">
-                <Avatar src={comment.author.photo_url} name={comment.author.name} size={32} />
+                {/* People's profiles are only on Telegram (the app opens channels). */}
+                {comment.author.url ? (
+                  <a href={comment.author.url} target="_blank" rel="noreferrer noopener" aria-label={comment.author.name}>
+                    <Avatar src={comment.author.photo_url} name={comment.author.name} size={32} />
+                  </a>
+                ) : (
+                  <Avatar src={comment.author.photo_url} name={comment.author.name} size={32} />
+                )}
                 <div>
                   <header className="post-header">
-                    <strong>{comment.author.name}</strong>
+                    {comment.author.url ? (
+                      <a href={comment.author.url} target="_blank" rel="noreferrer noopener">
+                        <strong>{comment.author.name}</strong>
+                      </a>
+                    ) : (
+                      <strong>{comment.author.name}</strong>
+                    )}
                     {comment.reply_to_author && <span className="muted">→ {comment.reply_to_author}</span>}
                     {comment.created_at && (
                       <span className="post-time" title={formatDate(comment.created_at)}>

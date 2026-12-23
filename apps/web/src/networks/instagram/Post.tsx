@@ -16,7 +16,13 @@ import { INSTAGRAM_LINKS, NETWORK, toGridItem } from './shared'
 
 const Comment = ({ comment }: { comment: InstagramComment }) => (
   <li className="comment">
-    <Avatar src={comment.author?.profile_pic_url} name={comment.author?.username ?? '?'} size={32} />
+    {comment.author ? (
+      <Link to={`/instagram/@${comment.author.username}`} aria-label={comment.author.username}>
+        <Avatar src={comment.author.profile_pic_url} name={comment.author.username} size={32} />
+      </Link>
+    ) : (
+      <Avatar src={null} name="?" size={32} />
+    )}
     <div>
       <p className="comment-head">
         {comment.author && (

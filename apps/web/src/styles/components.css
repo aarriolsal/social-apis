@@ -1964,3 +1964,13 @@ span.player-big-play {
     transform: rotate(360deg);
   }
 }
+
+/* An account's avatar or name in a post: opens its profile, looking like text. */
+.account-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.account-link:hover strong {
+  text-decoration: underline;
+}

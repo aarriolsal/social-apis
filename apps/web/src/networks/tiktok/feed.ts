@@ -36,6 +36,10 @@ export const tiktokEntry = (video: TikTokVideo, fallback?: { key: string; image?
   likes: video.stats.likes,
   replies: video.stats.comments,
   views: video.stats.plays,
+  extra: [
+    { icon: 'share', label: 'compartidos', value: video.stats.shares },
+    { icon: 'bookmark', label: 'guardados', value: video.stats.saves },
+  ],
   // Read with Chrome, like the videos: it takes a few seconds.
   loadComments: async (signal) =>
     (await apiGet<TikTokComments>(tiktokApi.comments(video.id), signal)).comments.map((comment): FeedComment => ({

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { IconName } from '../components/Icons'
 import type { GalleryItem } from '../components/MediaGallery'
 import type { NetworkLibraryItem } from './library'
 
@@ -10,6 +11,11 @@ export type FeedComment = {
   created_at: string | null
   likes: number | null
 }
+
+export type FeedCount = { icon: IconName; label: string; value: number | null }
+
+// What `loadDetail` completes of an entry.
+export type FeedDetail = Partial<Pick<FeedEntry, 'media' | 'likes' | 'replies' | 'views' | 'created_at'>>
 
 // One post, video or reel in «Para ti», whatever network it comes from.
 export type FeedEntry = {
@@ -24,12 +30,15 @@ export type FeedEntry = {
   created_at: string | null
   // Its photos and videos, to see in full.
   media: GalleryItem[]
-  // When the network gave only a cover (Instagram profile grids): loads the full media.
-  loadMedia?: (signal: AbortSignal) => Promise<GalleryItem[]>
+  // When the network gave only part of it (Instagram profile grids: a cover, no counts):
+  // loads the rest from the post itself, once it comes near the screen.
+  loadDetail?: (signal: AbortSignal) => Promise<FeedDetail>
   cover: string | null
   likes: number | null
   replies: number | null
   views: number | null
+  // Other counts the network gives (reposts, quotes, shares, saves…), after the likes and comments.
+  extra?: FeedCount[]
   // Its comments, loaded only when asked for.
   loadComments?: (signal: AbortSignal) => Promise<FeedComment[]>
 }

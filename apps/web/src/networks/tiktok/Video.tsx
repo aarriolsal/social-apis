@@ -134,7 +134,13 @@ const Comments = ({ id }: { id: string }) => {
           <ul className="comments">
             {data.comments.map((comment) => (
               <li key={comment.id} className="comment">
-                <Avatar src={comment.author?.avatar_url} name={comment.author?.username ?? '?'} size={32} />
+                {comment.author ? (
+                  <Link to={`/tiktok/@${comment.author.username}`} aria-label={comment.author.name}>
+                    <Avatar src={comment.author.avatar_url} name={comment.author.username} size={32} />
+                  </Link>
+                ) : (
+                  <Avatar src={null} name="?" size={32} />
+                )}
                 <div>
                   <p className="comment-head">
                     {comment.author ? (

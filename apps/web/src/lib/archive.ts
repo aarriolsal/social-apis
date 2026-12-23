@@ -43,4 +43,5 @@ export const storedEntry = (post: StoredPost): FeedEntry => ({
   likes: post.likes,
   replies: post.replies,
   views: post.views,
+  extra: [{ icon: 'repost', label: 'reposts', value: post.reposts }],
 })
