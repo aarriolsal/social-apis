@@ -19,6 +19,14 @@ export type GalleryItem = {
 
 const ratioOf = (item: GalleryItem) => (item.width && item.height ? `${item.width} / ${item.height}` : undefined)
 
+// The tallest a photo or video alone is shown (as in .mosaic-single).
+const SINGLE_MAX_HEIGHT = 640
+
+// A photo or video alone: the frame takes its shape, as wide as fits at most that tall,
+// so a tall or square one has no bands beside it.
+const singleWidth = (item: GalleryItem) =>
+  item.width && item.height ? `min(100%, ${Math.round((SINGLE_MAX_HEIGHT * item.width) / item.height)}px)` : undefined
+
 // One tile: a photo opens the viewer; a video plays right there (its cover until then).
 // `more`: how many aren't shown (the last tile, blurred, says «+N» and opens the viewer).
 const Tile = ({
@@ -98,7 +106,7 @@ export const MediaGallery = ({ media, name = 'social-apis' }: { media: GalleryIt
 
   return (
     <>
-      <div className={`mosaic mosaic-${layout}`}>
+      <div className={`mosaic mosaic-${layout}`} style={layout === 'single' ? { width: singleWidth(media[0]) } : undefined}>
         {shown.map((item, index) => (
           <Tile
             key={`${item.url ?? item.thumbnail_url}-${index}`}
