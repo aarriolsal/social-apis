@@ -1,3 +1,4 @@
+import { sizeOf } from '@social-apis/core/server'
 // X's posts and profiles in the common shape that is kept (see `store` in ./api).
 import type { PostRecord, ProfileRecord } from '@social-apis/core/server'
 import type { XPostBody, XProfile } from './api-types'
@@ -14,7 +15,7 @@ export const xPost = (post: Post): PostRecord => ({
   createdAt: post.created_at,
   url: post.url,
   path: `/x/status/${post.id}`,
-  media: post.media.map((item) => ({ type: item.type, url: item.url, thumbnailUrl: item.thumbnail_url })),
+  media: post.media.map((item) => ({ type: item.type, url: item.url, thumbnailUrl: item.thumbnail_url, ...sizeOf(item) })),
   likes: post.likes,
   replies: post.replies,
   reposts: post.reposts,

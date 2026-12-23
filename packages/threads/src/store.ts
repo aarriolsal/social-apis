@@ -1,3 +1,4 @@
+import { sizeOf } from '@social-apis/core/server'
 // Threads' posts and profiles in the common shape that is kept (see `store` in ./api).
 import type { PostRecord, ProfileRecord } from '@social-apis/core/server'
 import type { ThreadsPost, ThreadsProfile, ThreadsProfileSummary } from './api-types'
@@ -18,6 +19,7 @@ export const threadsPost = (post: Post): PostRecord => ({
     type: item.type,
     url: item.url,
     thumbnailUrl: 'thumbnail_url' in item ? (item.thumbnail_url as string | null) : null,
+    ...sizeOf(item),
   })),
   likes: post.likes,
   replies: post.replies,

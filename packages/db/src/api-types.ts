@@ -10,7 +10,8 @@ export type StoredPost = {
   url: string | null
   // Where it opens in the app.
   path: string
-  media: { type: string; url: string | null; thumbnail_url: string | null }[]
+  // width / height: when the network gave them (older posts may lack them).
+  media: { type: string; url: string | null; thumbnail_url: string | null; width?: number; height?: number }[]
   likes: number | null
   replies: number | null
   reposts: number | null

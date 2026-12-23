@@ -16,7 +16,13 @@ export type ProfileRecord = {
   postsCount?: number | null
 }
 
-export type MediaRecord = { type: string; url: string | null; thumbnailUrl?: string | null }
+export type MediaRecord = { type: string; url: string | null; thumbnailUrl?: string | null; width?: number | null; height?: number | null }
+
+// A media item's size, if the network gives it (so the archive can show it in its shape).
+export const sizeOf = (item: object): Pick<MediaRecord, 'width' | 'height'> => {
+  const { width, height } = item as { width?: unknown; height?: unknown }
+  return typeof width === 'number' && typeof height === 'number' && width > 0 && height > 0 ? { width, height } : {}
+}
 
 export type PostRecord = {
   network: string

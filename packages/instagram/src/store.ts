@@ -1,3 +1,4 @@
+import { sizeOf } from '@social-apis/core/server'
 // Instagram's posts and profiles in the common shape that is kept (see `store` in ./api).
 import type { PostRecord, ProfileRecord } from '@social-apis/core/server'
 import type { InstagramMediaSummary, InstagramProfile, InstagramProfileSummary } from './api-types'
@@ -23,7 +24,7 @@ export const instagramPost = (post: InstagramMediaSummary, owner?: Author | null
     url: post.url,
     path: `/instagram/p/${post.code}`,
     media: post.media.length
-      ? post.media.map((item) => ({ type: item.type, url: item.url, thumbnailUrl: item.thumbnail_url }))
+      ? post.media.map((item) => ({ type: item.type, url: item.url, thumbnailUrl: item.thumbnail_url, ...sizeOf(item) }))
       : [{ type: post.kind === 'video' ? 'video' : 'photo', url: null, thumbnailUrl: post.thumbnail_url }],
     likes: post.likes,
     replies: post.comments,

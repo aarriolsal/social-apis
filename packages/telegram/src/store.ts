@@ -1,3 +1,4 @@
+import { sizeOf } from '@social-apis/core/server'
 // Telegram's posts and cards in the common shape that is kept (see `store` in ./api).
 import type { PostRecord, ProfileRecord } from '@social-apis/core/server'
 import type { TelegramCard, TelegramPost } from './api-types'
@@ -11,7 +12,7 @@ export const telegramPost = (post: TelegramPost): PostRecord => ({
   createdAt: post.created_at,
   url: post.url,
   path: `/telegram/@${post.channel}/${post.id}`,
-  media: post.media.map((item) => ({ type: item.type, url: item.url, thumbnailUrl: item.thumbnail_url })),
+  media: post.media.map((item) => ({ type: item.type, url: item.url, thumbnailUrl: item.thumbnail_url, ...sizeOf(item) })),
   likes: post.reactions.length ? post.reactions.reduce((total, reaction) => total + (reaction.count ?? 0), 0) : null,
   views: post.views,
   // Where it was forwarded from: a channel an index can find.

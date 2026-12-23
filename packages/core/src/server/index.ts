@@ -18,6 +18,7 @@ export { createServer, forward, serveNetwork } from './service'
 export {
   record,
   setRecorder,
+  sizeOf,
   type ContentRecords,
   type ContentSource,
   type MediaRecord,

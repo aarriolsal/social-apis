@@ -34,12 +34,15 @@ const Tile = ({
   onOpen,
   more = 0,
   single = false,
+  onMeasure,
 }: {
   item: GalleryItem
   // `at`: the second its video was at, if it was playing here.
   onOpen: (at?: number) => void
   more?: number
   single?: boolean
+  // A photo alone whose size wasn't known: its size once loaded.
+  onMeasure?: (size: { width: number; height: number }) => void
 }) => {
   const picture = item.url ?? item.thumbnail_url
   if (isVideo(item) && (item.url || item.load) && !more)
@@ -79,6 +82,11 @@ const Tile = ({
           loading="lazy"
           referrerPolicy="no-referrer"
           style={single ? { aspectRatio: ratioOf(item) } : undefined}
+          onLoad={
+            onMeasure
+              ? (event) => onMeasure({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })
+              : undefined
+          }
         />
       ) : (
         <span className="mosaic-missing">Sin vista previa</span>
@@ -99,6 +107,8 @@ const Tile = ({
 // `name`: for the downloaded files' names.
 export const MediaGallery = ({ media, name = 'social-apis' }: { media: GalleryItem[]; name?: string }) => {
   const [open, setOpen] = useState<{ index: number; at: number } | null>(null)
+  // The size of a photo alone that came without one (e.g. kept before sizes were).
+  const [measured, setMeasured] = useState<{ width: number; height: number } | null>(null)
   if (!media.length) return null
   const shown = media.slice(0, 3)
   const more = media.length > 3 ? media.length - 2 : 0
@@ -106,12 +116,20 @@ export const MediaGallery = ({ media, name = 'social-apis' }: { media: GalleryIt
 
   return (
     <>
-      <div className={`mosaic mosaic-${layout}`} style={layout === 'single' ? { width: singleWidth(media[0]) } : undefined}>
+      <div
+        className={`mosaic mosaic-${layout}`}
+        style={
+          layout === 'single'
+            ? { width: singleWidth(media[0].width && media[0].height ? media[0] : { ...media[0], ...measured }) }
+            : undefined
+        }
+      >
         {shown.map((item, index) => (
           <Tile
             key={`${item.url ?? item.thumbnail_url}-${index}`}
             item={item}
             single={layout === 'single'}
+            onMeasure={layout === 'single' && !(item.width && item.height) && !isVideo(item) ? setMeasured : undefined}
             more={index === 2 ? more : 0}
             onOpen={(at) => setOpen({ index, at: at ?? 0 })}
           />

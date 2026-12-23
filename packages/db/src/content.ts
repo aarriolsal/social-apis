@@ -100,7 +100,12 @@ const authorId = async (db: Database, post: PostRecord) => {
 const upsertPost = async (db: Database, post: PostRecord, source?: ContentSource) => {
   const text = post.text.slice(0, MAX_TEXT)
   const media = JSON.stringify(
-    (post.media ?? []).map((item) => ({ type: item.type, url: item.url, thumbnail_url: item.thumbnailUrl ?? null })),
+    (post.media ?? []).map((item) => ({
+      type: item.type,
+      url: item.url,
+      thumbnail_url: item.thumbnailUrl ?? null,
+      ...(item.width && item.height ? { width: item.width, height: item.height } : {}),
+    })),
   )
   const profileId = await authorId(db, post)
   const rows = await db.execute<{ id: number }>(sql`
@@ -233,7 +238,7 @@ type PostRow = {
   created_at: Date | null
   url: string | null
   path: string
-  media: { type: string; url: string | null; thumbnail_url: string | null }[]
+  media: { type: string; url: string | null; thumbnail_url: string | null; width?: number; height?: number }[]
   likes: number | null
   replies: number | null
   reposts: number | null
