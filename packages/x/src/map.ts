@@ -384,8 +384,14 @@ export const mapTrending = ({
   place,
   topic,
   category,
-  posts: timelineTweets(findTimeline(data)).posts,
+  ...pageOf(findTimeline(data)),
 })
+
+// A page of a timeline: its posts, and the cursor of the next one (only while it brings posts).
+const pageOf = (timeline: XTimeline | null) => {
+  const posts = timelineTweets(timeline).posts
+  return { posts, next_cursor: posts.length ? bottomCursor(timeline) : null }
+}
 
 export const mapTrendingPlaces = (language: string) => ({ places: placeNames(language) })
 

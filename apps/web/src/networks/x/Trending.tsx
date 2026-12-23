@@ -4,10 +4,10 @@ import { FilterButton, FilterPill, FilterTabsDialog, GroupChoice } from '../../c
 import { JsonLinks } from '../../components/JsonLinks'
 import { FeedTimeline } from '../../components/library/ForYou'
 import { Loading } from '../../components/States'
-import { interleave, isLoading, source, useSources } from '../../lib/sources'
+import { LoadMore } from '../../components/LoadMore'
+import { interleave, isLoading, uniqueEntries, usePagedSources } from '../../lib/sources'
 import { useTab, type Tab } from '../../lib/useTab'
-import { xApi } from './api'
-import { GLOBAL_LANGUAGE, trendingPosts, useXTrendGroups, xTrendSources } from './trends'
+import { GLOBAL_LANGUAGE, trendingSource, useXTrendGroups, X_TREND_GROUPS, xTrendSources } from './trends'
 
 type Period = 'day' | 'week' | 'month'
 
@@ -22,7 +22,9 @@ const PERIODS: Tab<Period>[] = [
 export const XTrendingPage = () => {
   const [period, setPeriod] = useTab(PERIODS)
   const [params, setParams] = useSearchParams()
-  const groups = useXTrendGroups()
+  const chosen: Record<string, string[]> = {}
+  for (const id of X_TREND_GROUPS) if (params.getAll(id).length) chosen[id] = params.getAll(id)
+  const groups = useXTrendGroups(chosen)
   const [dialog, setDialog] = useState(false)
   const [draft, setDraft] = useState('')
 
@@ -41,12 +43,11 @@ export const XTrendingPage = () => {
       for (const value of values) next.append(key, value)
     })
 
-  const chosen: Record<string, string[]> = {}
-  for (const group of groups) if (params.getAll(group.id).length) chosen[group.id] = params.getAll(group.id)
   const count = Object.values(chosen).reduce((sum, values) => sum + values.length, 0)
-  const sources = xTrendSources(chosen, period) ?? [source(xApi.trending(period, GLOBAL_LANGUAGE), trendingPosts)]
-  const states = useSources(sources)
-  const entries = interleave(states.map((state) => (state.status === 'success' ? state.data : [])))
+  const sources = xTrendSources(chosen, period) ?? [trendingSource(period, GLOBAL_LANGUAGE, {})]
+  const paged = usePagedSources(sources)
+  const states = paged.states
+  const entries = uniqueEntries(interleave(paged.lists))
   const failed = states.find((state) => state.status === 'error')
 
   // A topic typed in: one more of the topics (X finds the posts trending about any text).
@@ -132,6 +133,9 @@ export const XTrendingPage = () => {
       />
 
       {entries.length > 0 && <FeedTimeline entries={entries} />}
+      {!states.some(isLoading) && (
+        <LoadMore hasMore={paged.hasMore} loading={paged.loading} error={paged.error} onLoad={() => void paged.loadMore()} />
+      )}
       {states.some(isLoading) && (entries.length ? <p className="muted load-more">Cargando…</p> : <Loading rows={4} />)}
       {failed?.status === 'error' && <p className="muted feed-failed">No se pudieron cargar las tendencias: {failed.error.message}.</p>}
       {!states.some(isLoading) && !entries.length && !failed && (

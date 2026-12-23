@@ -14,12 +14,19 @@ export const xApi = {
   trending: (
     period: 'day' | 'week' | 'month' = 'day',
     lang = 'es',
-    { place, topic, category }: { place?: string | null; topic?: string | null; category?: string | null } = {},
+    {
+      place,
+      topic,
+      category,
+      cursor,
+    }: { place?: string | null; topic?: string | null; category?: string | null; cursor?: string | null } = {},
   ) =>
-    `/api/x/trending?period=${period}&lang=${enc(lang)}${place ? `&place=${enc(place)}` : ''}${topic ? `&topic=${enc(topic)}` : ''}${category ? `&category=${enc(category)}` : ''}`,
+    `/api/x/trending?period=${period}&lang=${enc(lang)}${place ? `&place=${enc(place)}` : ''}${topic ? `&topic=${enc(topic)}` : ''}${category ? `&category=${enc(category)}` : ''}${cursor ? `&cursor=${enc(cursor)}` : ''}`,
   trendingPlaces: () => '/api/x/trending/places',
   trendingCategories: () => '/api/x/trending/categories',
-  trends: () => '/api/x/trends',
+  // Needs the account: the topics trending now, worldwide or in a country and category.
+  trends: ({ place, category }: { place?: string | null; category?: string | null } = {}) =>
+    `/api/x/trends${place || category ? `?${new URLSearchParams({ ...(place ? { place } : {}), ...(category ? { category } : {}) })}` : ''}`,
   communityMedia: (id: string) => `/api/x/communities/${enc(id)}/media`,
   article: (postId: string) => `/api/x/posts/${enc(postId)}/article`,
   broadcast: (id: string) => `/api/x/broadcasts/${enc(id)}`,

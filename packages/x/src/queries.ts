@@ -13,6 +13,8 @@ export const QUERIES = {
   USER_HIGHLIGHTS: { name: 'UserHighlightsTweets', id: 'Y5PoffjUWapGB4vJaL0kgA' },
   TRENDING: { name: 'GlobalTrendingTimelineLoggedOut', id: 'FpiS8b9fwz0rkb7FXFpzbg' },
   TRENDING_TOPIC: { name: 'GlobalTrendingSearchTimelineLoggedOut', id: 'GaKiwBq3XjrYa_lmTjWJlA' },
+  // Logged in only (account-trends.ts): the topics trending now in a country or category.
+  GROK_TAGS: { name: 'GrokTags', id: 'fbdUMldqEPrFgd4gcYXLtg' },
   SPACE: { name: 'AudioSpaceById', id: 'gJTZ8exyBGdnOwFxCLTfBg' },
   ARTICLE: { name: 'articleReaderModeByTweetIdQuery', id: 'vk-C73ZCe7y96BHomXdp_A' },
   NBA_TEAMS: { name: 'NBATeams', id: 'MnUUaw-ck-smU3Q3vKtUdA' },

@@ -1,11 +1,12 @@
 // X's endpoints (mounted under /api/x): each one with its parameters, how it loads X's
 // data and how it maps it. Also the catalog of GET /api/x.
 
+import { isConnected } from '@social-apis/browser'
 import { defineApi, endpoint, param } from '@social-apis/core/server'
 import { searchWithAccount, SEARCH_TYPES } from './account-search'
 import { fetchRepliesWithAccount, repliesHaveMore } from './account-replies'
 import { fetchTimelineWithAccount, timelineHasMore } from './account-timeline'
-import { fetchTrendsWithAccount } from './account-trends'
+import { fetchTrendingWithAccount, fetchTrendsWithAccount } from './account-trends'
 import {
   BROADCAST_ID_PATTERN,
   CURSOR_PATTERN,
@@ -253,26 +254,40 @@ export const xApi = defineApi({
     endpoint({
       path: '/trending',
       group: 'Tendencias',
-      summary: 'Unos 25 posts en tendencia del último día, semana o mes, para un idioma (y su región), un país o un tema',
+      summary:
+        'Posts en tendencia del último día, semana o mes, para un idioma (y su región), un país, una categoría o un tema. Con cuenta, de 20 en 20 con next_cursor y país + tema juntos; sin ella, unos 20 y nada más',
       params: {
         period: param.oneOf(TRENDING_PERIODS, 'day', 'Periodo'),
         lang: param.oneOf(TRENDING_LANGUAGES, 'es', 'Idioma (elige también la región)'),
         place: param.optional('País (código de /trending/places): sus tendencias', 'ES', { pattern: /^[A-Za-z]{2}$/ }),
         topic: param.optional('Tema: posts en tendencia sobre esa palabra o #tag (los de ahora, en /trends)', '', { max: 100 }),
         category: param.optional('Categoría de Global Trending (id de /trending/categories)', '', { pattern: /^g\d{1,25}$/ }),
+        // Global Trending's cursors grow with each page.
+        cursor: param.optional('next_cursor de la página anterior (con cuenta)', '', { pattern: /^[A-Za-z0-9+/=_-]{1,8000}$/, max: 8000 }),
       },
-      check: ({ place, topic, category }) => {
+      check: ({ place, topic, category, cursor }) => {
         if (place && !TRENDING_PLACES.some((item) => item.code === place.toUpperCase())) return 'Invalid place: see /trending/places'
         if (category && !TRENDING_CATEGORIES.some((item) => item.id === category)) return 'Invalid category: see /trending/categories'
-        // A topic's query has no place or category (a country and a category do go together).
-        return topic && (place || category) ? 'Use topic alone, without place or category' : null
+        if (topic && category) return 'Use topic without category'
+        // Logged out there are no further pages (and a topic's query has no place: it's left out).
+        return cursor && !isConnected('x') ? 'More pages need the X account' : null
       },
-      load: ({ period, lang, place, topic, category }) =>
-        topic
-          ? fetchTrendingTopic({ period, language: lang, topic })
-          : fetchTrending({ period, language: lang, place: place?.toUpperCase() || undefined, category: category || undefined }),
+      // With the account: pages with a cursor (and a topic in a country); without it, the visitor's.
+      load: ({ period, lang, place, topic, category, cursor }) => {
+        const where = { place: place?.toUpperCase() || undefined, category: category || undefined }
+        if (isConnected('x'))
+          return fetchTrendingWithAccount({ period, language: lang, ...where, topic: topic || undefined, cursor: cursor || undefined })
+        return topic ? fetchTrendingTopic({ period, language: lang, topic }) : fetchTrending({ period, language: lang, ...where })
+      },
       map: (data, { period, lang, place, topic, category }) =>
-        mapTrending({ period, language: lang, place: place?.toUpperCase() ?? null, topic, category: category || null, data }),
+        mapTrending({
+          period,
+          language: lang,
+          place: (topic && !isConnected('x') ? null : place?.toUpperCase()) ?? null,
+          topic,
+          category: category || null,
+          data,
+        }),
       notFound: 'Nothing trending',
       // What was trending, and where: the Archive can find it by that.
       store: (page) => ({
@@ -290,9 +305,17 @@ export const xApi = defineApi({
     endpoint({
       path: '/trends',
       group: 'Tendencias',
-      summary: 'Con cuenta: los temas en tendencia ahora en Global Trending (sus posts, con /trending?topic=) y sus categorías',
-      params: {},
-      load: fetchTrendsWithAccount,
+      summary:
+        'Con cuenta: los temas en tendencia ahora en Global Trending, de todo el mundo o de un país y categoría (sus posts, con /trending?topic=)',
+      params: {
+        place: param.optional('País (código de /trending/places): sus temas', 'ES', { pattern: /^[A-Za-z]{2}$/ }),
+        category: param.optional('Categoría (id de /trending/categories): sus temas', '', { pattern: /^g\d{1,25}$/ }),
+      },
+      check: ({ place, category }) => {
+        if (place && !TRENDING_PLACES.some((item) => item.code === place.toUpperCase())) return 'Invalid place: see /trending/places'
+        return category && !TRENDING_CATEGORIES.some((item) => item.id === category) ? 'Invalid category: see /trending/categories' : null
+      },
+      load: ({ place, category }) => fetchTrendsWithAccount({ place: place?.toUpperCase() || undefined, category: category || undefined }),
       map: mapTrends,
       notFound: 'Nothing trending',
     }),

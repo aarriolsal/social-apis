@@ -117,7 +117,7 @@ export type TrendingPeriod = (typeof TRENDING_PERIODS)[number]
 export const TRENDING_LANGUAGES = ['es', 'en', 'pt', 'fr', 'de', 'it', 'ja'] as const
 export type TrendingLanguage = (typeof TRENDING_LANGUAGES)[number]
 
-const TIME_FILTER: Record<TrendingPeriod, string> = { day: 'Day', week: 'Week', month: 'Month' }
+export const TIME_FILTER: Record<TrendingPeriod, string> = { day: 'Day', week: 'Week', month: 'Month' }
 
 // `place`: a country of ./places (its trends instead of the language's region).
 // `category`: one of Global Trending's (categories.ts), as X's topicId.

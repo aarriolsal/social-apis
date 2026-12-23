@@ -23,20 +23,28 @@ export const TRENDING_LANGUAGES = [
 // language) unless another is chosen.
 export const GLOBAL_LANGUAGE = 'en'
 
+// The ids of X's filter groups (each one a URL parameter in X's trends page).
+export const X_TREND_GROUPS = ['place', 'lang', 'category', 'topic'] as const
+
 // X's Global Trending: its categories (any time), and the topics trending now (its web lists
 // them only logged in, so with the account). Each topic's posts are read without it.
-export const useXTrendGroups = (): TrendFilterGroup[] => {
+export const useXTrendGroups = (chosen: Record<string, string[]> = {}): TrendFilterGroup[] => {
+  const place = chosen.place?.[0] ?? null
+  const category = chosen.category?.[0] ?? null
   const connected = useConnected('x')
   const categories = useApi<XTrendingCategories>(xApi.trendingCategories())
   const places = useApi<XTrendingPlaces>(xApi.trendingPlaces())
-  const trends = useApi<XTrends>(connected ? xApi.trends() : null)
+  // The topics of the country and category chosen: they change with them, as in x.com.
+  const trends = useApi<XTrends>(connected ? xApi.trends({ place, category }) : null)
+  const placeName = places.status === 'success' ? places.data.places.find((item) => item.code === place)?.name : null
+  const categoryName = categories.status === 'success' ? categories.data.categories.find((item) => item.id === category)?.name : null
   const topicsNote =
     connected === false
       ? 'Conecta tu cuenta de X en «Cuentas» para elegir entre los temas en tendencia ahora.'
       : trends.status === 'error'
         ? `No se pudieron cargar: ${trends.error.message}`
         : trends.status === 'success'
-          ? 'Lo que está en tendencia ahora en todo el mundo (X no da los temas por país).'
+          ? `Lo que está en tendencia ahora ${placeName ? `en ${placeName}` : 'en todo el mundo'}${categoryName ? `, en ${categoryName}` : ''}: cambian con el país y la categoría.`
           : 'Cargando los temas de ahora…'
   return [
     {
@@ -74,18 +82,29 @@ export const useXTrendGroups = (): TrendFilterGroup[] => {
   ]
 }
 
-// What was chosen, together: the trending posts of each category (in the country, if one)
-// and of each topic (X has them only worldwide), in the language chosen. Only a country or a
-// language: Global Trending there. Nothing chosen: the definition's `trends`.
+// What was chosen, together: the trending posts of each category and of each topic, in
+// the country (if one) and language chosen. Only a country or a language: Global Trending
+// there. Nothing chosen: the definition's `trends`. Each source goes on with its cursor.
 export const xTrendSources = (chosen: Record<string, string[]>, period: 'day' | 'week' | 'month' = 'day') => {
   if (!Object.values(chosen).some((values) => values.length)) return null
   const lang = chosen.lang?.[0] ?? GLOBAL_LANGUAGE
   const place = chosen.place?.[0] ?? null
   const categories = chosen.category ?? []
   const topics = chosen.topic ?? []
-  if (!categories.length && !topics.length) return [source(xApi.trending(period, lang, { place }), trendingPosts)]
+  if (!categories.length && !topics.length) return [trendingSource(period, lang, { place })]
   return [
-    ...categories.map((category) => source(xApi.trending(period, lang, { place, category }), trendingPosts)),
-    ...topics.map((topic) => source(xApi.trending(period, lang, { topic }), trendingPosts)),
+    // A topic goes with the country, not with a category (X has no such query).
+    ...(topics.length ? [] : categories.map((category) => trendingSource(period, lang, { place, category }))),
+    ...topics.map((topic) => trendingSource(period, lang, { place, topic })),
   ]
 }
+
+// Trending posts, page after page (with the account: X gives no further pages without it).
+export const trendingSource = (
+  period: 'day' | 'week' | 'month',
+  lang: string,
+  where: { place?: string | null; topic?: string | null; category?: string | null },
+) =>
+  source(xApi.trending(period, lang, where), trendingPosts, {
+    next: (data: XTrending) => (data.next_cursor ? xApi.trending(period, lang, { ...where, cursor: data.next_cursor }) : null),
+  })

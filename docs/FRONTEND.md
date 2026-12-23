@@ -51,7 +51,7 @@ src/
     library/            Seguidos, historial y la línea de tiempo «Para ti» (mezcla de redes)
   lib/                Lógica sin interfaz
     api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi
-    sources.ts          Source / useSources / interleave: listas de varias redes a la vez
+    sources.ts          Source / useSources / usePagedSources / interleave: listas de varias redes a la vez
     accounts.ts         useAccounts, useConnected(red)
     feed.ts             FeedEntry (publicación de cualquier red) y useFeed («Para ti»)
     library.ts          Seguidos e historial en localStorage
@@ -103,7 +103,8 @@ Ver [ADDING_A_NETWORK.md](ADDING_A_NETWORK.md) para añadir una.
 - **`Source<T>` y `useSources`** (`lib/sources.ts`): para listas que vienen de varias redes.
   Cada red dice de qué ruta sale su lista y cómo leerla (`source(path, read)`), o que no
   puede dar nada (`{ unavailable }`), o que aún no lo sabe (`null`). `useSources` las carga a
-  la vez e `interleave` las mezcla de una en una.
+  la vez e `interleave` las mezcla de una en una. Una fuente con `next` (la ruta de la página siguiente)
+  sigue página a página con `usePagedSources` y `LoadMore`; `uniqueEntries` quita repetidos.
 - **`FeedEntry`** (`lib/feed.ts`): una publicación de cualquier red (autor, texto, fecha,
   fotos y vídeos, contadores, comentarios bajo demanda). Cada red tiene su `<red>Entry(post)`
   en `feed.ts`. Así se pintan igual «Para ti», las tendencias y la búsqueda (`FeedPost`).

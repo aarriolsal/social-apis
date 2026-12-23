@@ -7,7 +7,8 @@ import { FeedTimeline } from '../components/library/ForYou'
 import { NetworkMark } from '../components/NetworkMark'
 import { Loading } from '../components/States'
 import type { FeedEntry } from '../lib/feed'
-import { interleave, isLoading, useSources, type Source } from '../lib/sources'
+import { LoadMore } from '../components/LoadMore'
+import { interleave, isLoading, uniqueEntries, usePagedSources, type Source } from '../lib/sources'
 import { listNames, NETWORKS, type Network } from '../networks'
 import type { TrendFilterGroup } from '../networks/types'
 
@@ -28,10 +29,10 @@ const onlyOf = (params: URLSearchParams, networks: Network[]) =>
 const FILTERABLE = NETWORKS.filter((network) => network.trendFilters)
 
 // The networks' filter groups, by network id (each network's hook: some load, or need its account).
-const useFilterGroups = () => {
+const useFilterGroups = (params: URLSearchParams) => {
   const groups: Record<string, TrendFilterGroup[]> = {}
   // oxlint-disable-next-line react-hooks/rules-of-hooks -- FILTERABLE never changes: same hooks, same order.
-  for (const network of FILTERABLE) groups[network.id] = network.trendFilters!.useGroups()
+  for (const network of FILTERABLE) groups[network.id] = network.trendFilters!.useGroups(chosenOf(params, network.id))
   return groups
 }
 
@@ -148,7 +149,7 @@ export const HomeTrends = () => {
   const without = NETWORKS.filter((network) => !network.trends)
   const [params, setParams] = useSearchParams()
   const [dialog, setDialog] = useState(false)
-  const groups = useFilterGroups()
+  const groups = useFilterGroups(params)
   const update: Update = (change) =>
     setParams(
       (previous) => {
@@ -170,13 +171,14 @@ export const HomeTrends = () => {
       network,
       sources: network.trendFilters?.sources(chosenOf(params, network.id)) ?? [network.trends as Source<FeedEntry[]>],
     }))
-  const states = useSources(plan.flatMap(({ sources }) => sources))
+  const paged = usePagedSources(plan.flatMap(({ sources }) => sources))
+  const states = paged.states
   // Each network's states, in the order of its sources.
   const shown = plan.map(({ network, sources }, index) => {
     const start = plan.slice(0, index).reduce((count, item) => count + item.sources.length, 0)
     return { network, sources, states: states.slice(start, start + sources.length) }
   })
-  const entries = interleave(shown.flatMap(({ states }) => states.map((state) => (state.status === 'success' ? state.data : []))))
+  const entries = uniqueEntries(interleave(paged.lists))
   const loading = shown.filter(({ states }) => states.some(isLoading))
   const failed = shown.filter(({ states }) => states.some((state) => state.status === 'error'))
   const filters =
@@ -216,6 +218,9 @@ export const HomeTrends = () => {
       />
 
       {entries.length > 0 && <FeedTimeline entries={entries} />}
+      {!loading.length && (
+        <LoadMore hasMore={paged.hasMore} loading={paged.loading} error={paged.error} onLoad={() => void paged.loadMore()} />
+      )}
       {loading.length > 0 &&
         (entries.length ? (
           <p className="muted load-more">Cargando las de {listNames(loading.map(({ network }) => network))}…</p>

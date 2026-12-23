@@ -76,8 +76,10 @@ export type NetworkDefinition = {
   trendFilters?: {
     // What it shows with nothing chosen (e.g. «Global Trending: lo más popular hoy»).
     unfiltered: string
-    useGroups: () => TrendFilterGroup[]
+    // `chosen`: what is chosen now (some groups' options depend on it, e.g. a country's topics).
+    useGroups: (chosen: Record<string, string[]>) => TrendFilterGroup[]
     // `chosen`: the values chosen in each group, by its id. Null: nothing chosen, `trends`.
+    // Sources with `next` go on page after page.
     sources: (chosen: Record<string, string[]>) => Source<FeedEntry[]>[] | null
   }
   // Lives on air, in the home page's «Directos».

@@ -12,18 +12,26 @@ export type Source<T> =
       note?: string
       // A 404 means «nothing found» (e.g. an exact @name that doesn't exist), not an error.
       emptyOn404?: T
+      // The path of the page after the one answered (null: it was the last). See usePagedSources.
+      next?: (data: unknown) => string | null
     }
   | { unavailable: string }
   | null
 
 // Builds a source with the answer's type checked against `read`.
-export const source = <D, T>(path: string, read: (data: D) => T, options: { note?: string; emptyOn404?: T } = {}): Source<T> => ({
+export const source = <D, T>(
+  path: string,
+  read: (data: D) => T,
+  options: { note?: string; emptyOn404?: T; next?: (data: D) => string | null } = {},
+): Source<T> => ({
   path,
   read: read as (data: unknown) => T,
   ...options,
+  next: options.next as ((data: unknown) => string | null) | undefined,
 })
 
-export type SourceState<T> = ApiState<T> | { status: 'unavailable'; reason: string }
+// A page answered also says the path of the next one (`next`), when its source pages.
+export type SourceState<T> = ApiState<T> | { status: 'success'; data: T; next: string | null } | { status: 'unavailable'; reason: string }
 
 // Loads every source at once and reports each one's state, in the same order.
 export const useSources = <T>(sources: Source<T>[]): SourceState<T>[] => {
@@ -56,7 +64,7 @@ export const useSources = <T>(sources: Source<T>[]): SourceState<T>[] => {
     if (!('path' in item)) return { status: 'unavailable', reason: item.unavailable }
     const state = results.key === key ? results.data.get(item.path) : undefined
     if (!state) return { status: 'loading' }
-    if (state.status === 'success') return { status: 'success', data: item.read(state.data) }
+    if (state.status === 'success') return { status: 'success', data: item.read(state.data), next: item.next?.(state.data) ?? null }
     if (state.status === 'error' && state.error.status === 404 && item.emptyOn404 !== undefined)
       return { status: 'success', data: item.emptyOn404 }
     return state as ApiState<T>
@@ -72,4 +80,65 @@ export const interleave = <T>(lists: T[][]) => {
   for (let index = 0; lists.some((list) => index < list.length); index++)
     for (const list of lists) if (index < list.length) out.push(list[index])
   return out
+}
+
+// Several sources page after page (those with `next`): the first pages as useSources, then
+// `loadMore` asks every source that goes on for its next page at once. `lists`: each
+// source's items so far, in order (for interleave); a list only grows, so what is on screen
+// stays where it is.
+export const usePagedSources = <T>(sources: Source<T[]>[]) => {
+  const states = useSources(sources)
+  const key = sources.map((item) => (item && 'path' in item ? item.path : '')).join('\n')
+  // The pages after the first of each source (by index), and the path of the next one.
+  const [more, setMore] = useState<{ key: string; pages: Record<number, { items: T[]; next: string | null }> }>({ key: '', pages: {} })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const pages = more.key === key ? more.pages : {}
+
+  const firstNext = (index: number) => {
+    const state = states[index]
+    return state.status === 'success' && 'next' in state ? state.next : null
+  }
+  const nexts = sources.map((_, index) => (index in pages ? pages[index].next : firstNext(index)))
+
+  const loadMore = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const answers = await Promise.all(
+        nexts.map(async (path, index) => {
+          const item = sources[index]
+          if (!path || !item || !('path' in item)) return null
+          const data = await apiGet<unknown>(path)
+          return { index, items: item.read(data), next: item.next?.(data) ?? null }
+        }),
+      )
+      setMore((previous) => {
+        const known = previous.key === key ? { ...previous.pages } : {}
+        for (const answer of answers) {
+          if (!answer) continue
+          known[answer.index] = { items: [...(known[answer.index]?.items ?? []), ...answer.items], next: answer.next }
+        }
+        return { key, pages: known }
+      })
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const lists = states.map((state, index) => (state.status === 'success' ? [...state.data, ...(pages[index]?.items ?? [])] : []))
+  return { states, lists, hasMore: nexts.some(Boolean), loading, error, loadMore }
+}
+
+// The same post from two sources (two topics, two pages) only once: the first.
+export const uniqueEntries = <T extends { id: string; network: string }>(entries: T[]) => {
+  const seen = new Set<string>()
+  return entries.filter((entry) => {
+    const key = `${entry.network}:${entry.id}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
