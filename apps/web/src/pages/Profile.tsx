@@ -7,6 +7,7 @@ import { Tabs } from '../components/Tabs'
 import { useAccounts } from '../lib/accounts'
 import { useAllLibrary } from '../lib/library'
 import { useTab, type Tab } from '../lib/useTab'
+import { ROLE_LABEL, useCurrentUser } from '../lib/user'
 import { NETWORKS } from '../networks'
 import { NetworkAccounts } from './ProfileAccounts'
 
@@ -20,9 +21,6 @@ const TABS: Tab<ProfileTab>[] = [
 ]
 
 const ALL = NETWORKS.map((network) => network.id)
-
-// Who is using the app. There's no login yet (on purpose): everyone is the administrator.
-const ME = { username: 'admin', role: 'Administrador' }
 
 // A network's account, as a tag: connected (with its @name), expired, not connected, or not
 // needed (networks that work without a session).
@@ -73,8 +71,9 @@ const NetworkFilter = ({ only, onChoose }: { only: string | null; onChoose: (id:
   </div>
 )
 
-// «Tu perfil»: the totals (each opens its tab) and, per network, what's there.
+// «Tu perfil»: the user's details, the totals (each opens its tab) and, per network, what's there.
 const Overview = ({ onOpen }: { onOpen: (tab: ProfileTab) => void }) => {
+  const user = useCurrentUser()
   const following = useAllLibrary(ALL, 'favorites')
   const history = useAllLibrary(ALL, 'history')
   const accounts = useAccounts()
@@ -83,6 +82,26 @@ const Overview = ({ onOpen }: { onOpen: (tab: ProfileTab) => void }) => {
 
   return (
     <div className="profile-overview">
+      <section className="profile-card" aria-label="Datos de la cuenta">
+        <h2>Datos de la cuenta</h2>
+        <dl className="profile-fields">
+          <div>
+            <dt>Nombre</dt>
+            <dd>{user.name}</dd>
+          </div>
+          <div>
+            <dt>Usuario</dt>
+            <dd>@{user.username}</dd>
+          </div>
+          <div>
+            <dt>Rol</dt>
+            <dd>
+              <span className={`me-role ${user.role}`}>{ROLE_LABEL[user.role]}</span>
+            </dd>
+          </div>
+        </dl>
+      </section>
+
       <div className="profile-stats">
         <button type="button" onClick={() => onOpen('following')}>
           <strong>{following.length}</strong>
@@ -159,17 +178,20 @@ const HistoryTab = () => {
 // networks' accounts.
 export const ProfilePage = () => {
   const [tab, setTab] = useTab(TABS)
+  const user = useCurrentUser()
 
   return (
     <div className="profile-page wide">
       <header className="me-header">
         <span className="me-avatar" aria-hidden="true">
-          {ME.username[0].toUpperCase()}
+          {user.name[0].toUpperCase()}
         </span>
         <div className="me-title">
           <h1>
-            {ME.username} <span className="me-role">{ME.role}</span>
+            {user.name}
+            <span className={`me-role ${user.role}`}>{ROLE_LABEL[user.role]}</span>
           </h1>
+          <p className="muted">@{user.username}</p>
         </div>
       </header>
 
