@@ -6,6 +6,7 @@ APIs no oficiales de redes sociales y un frontend para explorar sus datos.
 
 Documentación: [arquitectura](docs/ARCHITECTURE.md) · [frontend](docs/FRONTEND.md) ·
 [añadir una red](docs/ADDING_A_NETWORK.md) · [propuesta de mensajería](docs/PROPUESTA_MENSAJERIA.md) ·
+[propuesta de búsqueda en Telegram](docs/PROPUESTA_BUSQUEDA_TELEGRAM.md) ·
 README de cada paquete (endpoints y límites).
 
 ## Estructura
