@@ -2,6 +2,7 @@
 
 APIs no oficiales de Threads, Instagram, X y TikTok (sin las APIs oficiales) y una web para
 explorar sus datos. Monorepo de Bun: `apps/api` (servidor Hono), `apps/web` (React + Vite),
+`apps/extension` (extensión del navegador que envía a la app la sesión de una red),
 `packages/<red>` (un cliente por red), `packages/browser` (cuentas en Chrome),
 `packages/core` (tipos comunes).
 
@@ -81,7 +82,8 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
 ## Límites que hay que respetar
 
 - La app **no tiene login** a propósito: no lo reintroduzcas. Lo único que se comprueba es que
-  las peticiones que cambian algo vengan de la propia web (`Origin`).
+  las peticiones que cambian algo vengan de la propia web (`Origin`), salvo la de la extensión
+  (`/api/accounts/:red/session`).
 - Cuentas de las redes: el usuario inicia sesión él mismo en el Chrome de la cuenta. Nunca se
   guardan contraseñas de las redes, nunca se registran en el log cookies, sesiones ni lo que
   se escribe en el login remoto, y las sesiones nunca salen por la API.

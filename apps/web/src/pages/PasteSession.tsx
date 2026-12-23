@@ -83,6 +83,7 @@ export const PasteSession = ({
           </li>
           <li>Pégalo aquí. También vale el JSON de una extensión como Cookie-Editor o un cookies.txt.</li>
         </ol>
+        <p className="paste-note muted">Con la extensión de la app (debajo de las cuentas) no hace falta: se envía con un clic.</p>
         <textarea
           className="paste-input"
           value={text}

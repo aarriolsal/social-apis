@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && bun ../extension/pack.ts dist/social-apis-extension.zip",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "oxlint"

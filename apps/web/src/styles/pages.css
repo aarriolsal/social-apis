@@ -1910,3 +1910,66 @@
   margin: 0;
   font-size: 0.85rem;
 }
+
+/* The browser extension, under the accounts. */
+.extension-offer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.extension-offer > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.extension-offer small {
+  font-size: 0.85rem;
+}
+
+.extension-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 0.92rem;
+}
+
+.extension-steps h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.extension-steps ol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.extension-steps p {
+  margin: 6px 0 0;
+}
+
+.extension-steps code {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-size: 0.82rem;
+  word-break: break-all;
+}
+
+.extension-steps + .dialog-footer .primary-button,
+.dialog-footer a.primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}

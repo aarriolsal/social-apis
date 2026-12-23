@@ -24,6 +24,9 @@ o un `cookies.txt` (`src/cookies.ts` lee los tres). `POST /api/accounts/:red/ses
 (`sessionCookies`: X `auth_token` y `ct0`; Instagram, Threads y TikTok `sessionid`), las mete
 en un perfil limpio de la cuenta (`Storage.setCookies`; las de sesión, con un año de vida para
 que Chrome las guarde) y abre una página que pide sesión: si la red no la acepta, se borra todo.
+La extensión del navegador (`apps/extension`, que la web ofrece para descargar) hace lo mismo
+con un clic: lee las cookies de la red en tu navegador y las envía a esa ruta; el servidor
+acepta su origen (`chrome-extension://`, `moz-extension://`) solo ahí.
 Igual que en el login, las cookies no se registran, no se devuelven y solo quedan en ese perfil.
 
 ## Sin pantalla (Docker)

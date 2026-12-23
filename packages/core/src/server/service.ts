@@ -7,6 +7,11 @@ import { AccountError, errorResponse, NetworkError } from './errors'
 
 const IS_DEBUG = Boolean(process.env.DEBUG)
 
+// The app's browser extension (apps/extension) sends the browser's session from its own
+// origin, and only there. A website can't send from an extension's origin.
+const EXTENSION_ORIGIN = /^(?:chrome|moz|safari-web)-extension:\/\//
+const fromExtension = (origin: string, path: string) => EXTENSION_ORIGIN.test(origin) && /^\/api\/accounts\/[^/]+\/session$/.test(path)
+
 // The routes of some networks (and their accounts), under /api, with the same checks and
 // error answers everywhere.
 export const createServer = ({ apis, accounts }: { apis: NetworkApi[]; accounts?: Hono }) => {
@@ -17,7 +22,12 @@ export const createServer = ({ apis, accounts }: { apis: NetworkApi[]; accounts?
   // another website open in the same browser can't send them.
   app.use('/api/*', async (context, next) => {
     const origin = context.req.header('origin')
-    if (context.req.method !== 'GET' && origin && new URL(origin).host !== new URL(context.req.url).host) {
+    if (
+      context.req.method !== 'GET' &&
+      origin &&
+      new URL(origin).host !== new URL(context.req.url).host &&
+      !fromExtension(origin, context.req.path)
+    ) {
       return context.json({ error: 'Cross-site request refused' }, 403)
     }
     return next()

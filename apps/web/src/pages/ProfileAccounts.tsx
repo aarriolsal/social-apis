@@ -3,6 +3,7 @@ import type { AccountStatus } from '@social-apis/browser/api-types'
 import { ConfirmDialog } from '../components/Dialog'
 import { RemoteLogin } from '../components/RemoteLogin'
 import { PasteSession } from './PasteSession'
+import { BrowserExtension } from './BrowserExtension'
 import { ACCOUNTS_PATH, apiSend, invalidate } from '../lib/api'
 import { formatRelative } from '../lib/format'
 import { NetworkMark } from '../components/NetworkMark'
@@ -204,6 +205,7 @@ export const NetworkAccounts = () => {
             ),
           )}
       </ul>
+      <BrowserExtension />
       <details className="accounts-help">
         <summary>Cómo funciona y qué se guarda</summary>
         {list?.login === 'remote' ? (

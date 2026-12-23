@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Social APIs: enviar sesión",
+  "short_name": "Social APIs",
+  "version": "1.0.0",
+  "description": "Envía a tu app Social APIs la sesión iniciada en este navegador de X, Instagram, Threads o TikTok.",
+  "action": {
+    "default_title": "Social APIs: enviar sesión",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png" }
+  },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "permissions": ["cookies", "storage"],
+  "host_permissions": ["*://*.x.com/*", "*://*.instagram.com/*", "*://*.threads.com/*", "*://*.threads.net/*", "*://*.tiktok.com/*"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "browser_specific_settings": { "gecko": { "id": "social-apis-session@local", "strict_min_version": "128.0" } }
+}
