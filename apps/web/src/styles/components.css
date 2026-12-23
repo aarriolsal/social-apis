@@ -2034,7 +2034,8 @@ span.player-big-play {
   padding: 0 14px;
   border: 0;
   border-radius: 99px;
-  background: rgb(255 255 255 / 0.12);
+  /* Dark: readable over any photo, also a zoomed one under it. */
+  background: rgb(0 0 0 / 0.55);
   color: #fff;
   font: inherit;
   font-weight: 600;
@@ -2042,7 +2043,7 @@ span.player-big-play {
 }
 
 .lightbox-button:hover {
-  background: rgb(255 255 255 / 0.22);
+  background: rgb(0 0 0 / 0.75);
 }
 
 .lightbox-close {
@@ -2072,6 +2073,19 @@ span.player-big-play {
   border-radius: 6px;
   user-select: none;
   -webkit-user-drag: none;
+  cursor: zoom-in;
+  transition: transform 0.2s;
+}
+
+.lightbox-image.zoomed {
+  cursor: zoom-out;
+  touch-action: none;
+}
+
+.lightbox-image.dragging {
+  cursor: grabbing;
+  /* Following the pointer: no lag behind it. */
+  transition: none;
 }
 
 .lightbox-stage .player {
@@ -2090,14 +2104,14 @@ span.player-big-play {
   height: 48px;
   border: 0;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.12);
+  background: rgb(0 0 0 / 0.55);
   color: #fff;
   transform: translateY(-50%);
   cursor: pointer;
 }
 
 .lightbox-arrow:hover {
-  background: rgb(255 255 255 / 0.24);
+  background: rgb(0 0 0 / 0.75);
 }
 
 .lightbox-prev {

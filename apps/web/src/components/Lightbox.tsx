@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { downloadHref, downloadName } from '../lib/download'
@@ -6,6 +6,73 @@ import { Icon } from './Icons'
 import type { GalleryItem } from './MediaGallery'
 import { isGif, isVideo } from '../lib/media'
 import { VideoPlayer } from './VideoPlayer'
+
+// A photo in the viewer: a click zooms in (×2) on the point pressed; zoomed, dragging moves
+// it, and a click (without dragging) leaves it as it was.
+const ZoomableImage = ({ src }: { src: string }) => {
+  // Zoomed: how far the photo is moved, in screen pixels (from its centre).
+  const [offset, setOffset] = useState<{ x: number; y: number } | null>(null)
+  const drag = useRef<{ x: number; y: number; from: { x: number; y: number }; moved: boolean } | null>(null)
+  const [dragging, setDragging] = useState(false)
+
+  // Never further than its edge: the zoomed photo always covers where it was.
+  const clamp = (image: HTMLImageElement, x: number, y: number) => {
+    const maxX = (image.offsetWidth * (ZOOM - 1)) / 2
+    const maxY = (image.offsetHeight * (ZOOM - 1)) / 2
+    return { x: Math.max(-maxX, Math.min(maxX, x)), y: Math.max(-maxY, Math.min(maxY, y)) }
+  }
+
+  const onPointerDown = (event: PointerEvent<HTMLImageElement>) => {
+    // Zoomed, the viewer doesn't take a drag as a swipe to the next photo.
+    if (!offset) return
+    event.stopPropagation()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    drag.current = { x: event.clientX, y: event.clientY, from: offset, moved: false }
+  }
+  const onPointerMove = (event: PointerEvent<HTMLImageElement>) => {
+    const start = drag.current
+    if (!start) return
+    const dx = event.clientX - start.x
+    const dy = event.clientY - start.y
+    if (!start.moved && Math.hypot(dx, dy) < 4) return
+    start.moved = true
+    setDragging(true)
+    setOffset(clamp(event.currentTarget, start.from.x + dx, start.from.y + dy))
+  }
+  const onPointerUp = (event: PointerEvent<HTMLImageElement>) => {
+    if (offset) event.stopPropagation()
+    const start = drag.current
+    drag.current = null
+    setDragging(false)
+    if (start?.moved) return
+    if (offset) return setOffset(null)
+    // The point pressed stays under the pointer: moved as far from the centre as it was, back.
+    const box = event.currentTarget.getBoundingClientRect()
+    const x = (box.left + box.width / 2 - event.clientX) * (ZOOM - 1)
+    const y = (box.top + box.height / 2 - event.clientY) * (ZOOM - 1)
+    setOffset(clamp(event.currentTarget, x, y))
+  }
+
+  return (
+    <img
+      className={`lightbox-image${offset ? ' zoomed' : ''}${dragging ? ' dragging' : ''}`}
+      src={src}
+      alt=""
+      referrerPolicy="no-referrer"
+      draggable={false}
+      style={offset ? { transform: `translate(${offset.x}px, ${offset.y}px) scale(${ZOOM})` } : undefined}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => {
+        drag.current = null
+        setDragging(false)
+      }}
+    />
+  )
+}
+
+const ZOOM = 2
 
 // The photos and videos of a post in big: one at a time, with arrows (and the keyboard or a
 // swipe) to go through them, how many there are below, and «Descargar» and ✕ at the top.
@@ -127,7 +194,7 @@ export const Lightbox = ({
               }
             />
           ) : (
-            url && <img key={index} className="lightbox-image" src={url} alt="" referrerPolicy="no-referrer" />
+            url && <ZoomableImage key={index} src={url} />
           )}
         </div>
 
