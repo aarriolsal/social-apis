@@ -52,7 +52,7 @@ export const itemKey = (item: Pick<NetworkLibraryItem, 'network' | 'kind' | 'key
 
 // «Para ti»: what the followed items have published, newest first. Loads every item at
 // once (the API caches; TikTok paces itself) and shows each as soon as it arrives. `kept`:
-// what the database already had of each item ("network:kind:key"), shown until it does.
+// what the database already had of each item ("network:kind:key"), shown with it.
 export const useFeed = (
   items: NetworkLibraryItem[],
   loaderOf: (network: string) => FeedLoader | undefined,
@@ -94,8 +94,9 @@ export const useFeed = (
       const state = states[`${reload}|${itemKey(item)}`]
       if (!state || state.status === 'loading') loading++
       else if (state.status === 'error') failed.push(item)
-      // Live when it arrived; until then (or if it failed), what was kept.
-      const shown = state?.status === 'done' ? state.entries : (kept[itemKey(item)] ?? [])
+      // What arrived live (a network may give only a few: X logged out, 5 a profile), and
+      // everything kept of it before, which adds up over time. Live first: it wins a repeat.
+      const shown = [...(state?.status === 'done' ? state.entries : []), ...(kept[itemKey(item)] ?? [])]
       for (const entry of shown) {
         const id = `${entry.network}:${entry.id}`
         if (!seen.has(id)) {
