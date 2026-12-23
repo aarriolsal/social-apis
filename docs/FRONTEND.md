@@ -48,7 +48,8 @@ src/
     VideoPlayer.tsx     Reproductor propio: play en el centro, se reproduce en el post; posición, tiempo, sonido, pantalla completa; en los posts (playInView) se reproduce sin sonido al verse, el primer clic le da sonido
                         (también directos HLS, y vídeos cuya dirección se pide al pulsar play: `load` en GalleryItem)
     LoadMore.tsx        Final de una lista que sigue sola: al acercarse, carga la siguiente página; sin más, no enseña nada
-    library/            Seguidos, historial y la línea de tiempo «Para ti» (mezcla de redes)
+    library/            Seguidos, historial y la línea de tiempo «Para ti» (mezcla de redes); PostExtras: enlace con
+                        su imagen y título, post citado y el post al que responde
   lib/                Lógica sin interfaz
     api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi
     sources.ts          Source / useSources / usePagedSources / interleave: listas de varias redes a la vez

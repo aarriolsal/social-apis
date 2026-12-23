@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { ThreadsListPost, ThreadsPost } from '@social-apis/threads/api-types'
 import { formatCount, formatDate, formatFullCount, formatRelative } from '../../lib/format'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
+import { LinkPreview } from '../../components/library/PostExtras'
 import { Icon, type IconName } from '../../components/Icons'
 import { MediaGallery } from '../../components/MediaGallery'
 import { RichText } from '../../components/RichText'
@@ -32,25 +33,6 @@ const PostHeader = ({ post }: { post: ThreadsPost }) => (
   </header>
 )
 
-const LinkPreview = ({ link }: { link: NonNullable<ThreadsPost['link']> }) => {
-  let host = link.url
-  try {
-    host = new URL(link.url).hostname.replace(/^www\./, '')
-  } catch {
-    // Keep the raw value when it is not a valid URL.
-  }
-
-  return (
-    <a className="link-card" href={link.url} target="_blank" rel="noreferrer noopener">
-      {link.image_url && <img src={link.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
-      <span>
-        <small>{host}</small>
-        {link.title && <strong>{link.title}</strong>}
-      </span>
-    </a>
-  )
-}
-
 // A post with avatar rail. `connected` draws the thread line down to the next post.
 const PostBody = ({ post, connected = false }: { post: ThreadsPost; connected?: boolean }) => (
   <div className={connected ? 'post-row connected' : 'post-row'}>
@@ -63,7 +45,9 @@ const PostBody = ({ post, connected = false }: { post: ThreadsPost; connected?: 
       <PostHeader post={post} />
       {post.text && <RichText text={post.text} links={THREADS_LINKS} />}
       <MediaGallery media={post.media} name={`threads-${post.code}`} aside={<FeedPost entry={threadsEntry(post)} aside />} />
-      {post.link && <LinkPreview link={post.link} />}
+      {post.link && !post.media.length && (
+        <LinkPreview link={{ url: post.link.url, title: post.link.title, domain: null, image: post.link.image_url }} />
+      )}
       <footer className="post-metrics">
         <Metric icon="heart" value={post.likes} label="me gusta" />
         <Metric icon="reply" value={post.replies} label="respuestas" />

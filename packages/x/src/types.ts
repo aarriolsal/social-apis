@@ -73,6 +73,8 @@ export type XTweetResult = {
     full_text?: string
     created_at?: string
     display_text_range?: [number, number]
+    in_reply_to_status_id_str?: string | null
+    in_reply_to_screen_name?: string | null
     favorite_count?: number
     retweet_count?: number
     reply_count?: number
@@ -83,6 +85,9 @@ export type XTweetResult = {
   }
   media_entities2?: XMediaEntity[]
   url_entities?: XUrlEntity[]
+  // The post it replies to, and its author (the new web's shape).
+  reply_to_results?: { rest_id?: string } | null
+  reply_to_user_results?: { result?: { core?: { screen_name?: string } } | null } | null
   mention_entities?: { screen_name?: string }[]
   views?: { count?: string }
   card?: XCard | null

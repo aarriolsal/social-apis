@@ -1,7 +1,7 @@
 import type { XCommunityPosts, XPostBody, XPostPage, XPostReplies, XUserPosts } from '@social-apis/x/api-types'
 import { ApiError, apiGet } from '../../lib/api'
 import { xApi } from './api'
-import { postMedia } from './broadcast'
+import { postMedia, sharedBroadcast } from './broadcast'
 import type { CommentPage, FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
 
 const author = (post: XPostBody, fallback?: { label: string; image?: string | null }) =>
@@ -55,6 +55,21 @@ export const xEntry = (post: XPostBody, fallback?: { label: string; image?: stri
     { icon: 'quote', label: 'citas', value: post.quotes },
     { icon: 'bookmark', label: 'guardados', value: post.bookmarks },
   ],
+  // A live it shares is played as a video (postMedia), not shown as a link.
+  link:
+    post.link && !post.media.length && !sharedBroadcast(post)
+      ? { url: post.link.url, title: post.link.title, domain: post.link.domain, image: post.link.image_url }
+      : null,
+  quoted: 'quoted' in post && post.quoted ? xEntry(post.quoted as XPostBody) : null,
+  replyTo: post.reply_to
+    ? {
+        handle: post.reply_to.username,
+        load: async (signal) => {
+          const parent = await apiGet<XPostPage>(xApi.post(post.reply_to!.id), signal)
+          return xEntry(parent)
+        },
+      }
+    : null,
   loadComments: xComments(post.id),
 })
 

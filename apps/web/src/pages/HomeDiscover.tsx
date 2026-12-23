@@ -217,16 +217,19 @@ export const HomeTrends = () => {
         onClear={() => update((next) => clearFilters(next, withTrends))}
       />
 
-      {entries.length > 0 && <FeedTimeline entries={entries} />}
-      {!loading.length && (
-        <LoadMore hasMore={paged.hasMore} loading={paged.loading} error={paged.error} onLoad={() => void paged.loadMore()} />
+      {entries.length > 0 && (
+        <FeedTimeline
+          entries={entries}
+          footer={
+            loading.length ? (
+              <p className="muted load-more">Cargando las de {listNames(loading.map(({ network }) => network))}…</p>
+            ) : (
+              <LoadMore hasMore={paged.hasMore} loading={paged.loading} error={paged.error} onLoad={() => void paged.loadMore()} />
+            )
+          }
+        />
       )}
-      {loading.length > 0 &&
-        (entries.length ? (
-          <p className="muted load-more">Cargando las de {listNames(loading.map(({ network }) => network))}…</p>
-        ) : (
-          <Loading rows={3} />
-        ))}
+      {loading.length > 0 && !entries.length && <Loading rows={3} />}
       {failed.map(({ network, states }) => (
         <p key={network.id} className="muted feed-failed">
           No se pudieron cargar las tendencias de {network.name}

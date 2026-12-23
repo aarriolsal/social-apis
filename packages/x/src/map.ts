@@ -160,9 +160,19 @@ const tweetText = (tweet: XTweetResult) => {
   // real posts, so entities are decoded after cutting.
   const range = tweet.details?.display_text_range ?? tweet.legacy?.display_text_range
   if (!note && range) text = Array.from(text).slice(range[0], range[1]).join('')
+  // A card's link at the end is shown as the card (when there are no photos or videos to show
+  // instead): left out of the text before the links are expanded.
+  const media = tweet.media_entities2 ?? tweet.legacy?.extended_entities?.media ?? tweet.legacy?.entities?.media ?? []
+  if (tweet.card && !media.length) text = text.replace(/\s*https:\/\/t\.co\/\w+$/, '')
   text = expandUrls(text, tweet.url_entities ?? tweet.legacy?.entities?.urls)
-  // A card's link is shown as the card, at the end of the text.
-  return decodeEntities(text.replace(/\s*https:\/\/t\.co\/\w+$/, '')).trim()
+  return decodeEntities(text).trim()
+}
+
+// The post it answers (its id, and its author's @name when X says it), or null.
+const replyTo = (tweet: XTweetResult) => {
+  const id = tweet.reply_to_results?.rest_id ?? tweet.legacy?.in_reply_to_status_id_str
+  if (!id) return null
+  return { id, username: tweet.reply_to_user_results?.result?.core?.screen_name ?? tweet.legacy?.in_reply_to_screen_name ?? null }
 }
 
 const mapTweetBody = (tweet: XTweetResult) => {
@@ -186,6 +196,7 @@ const mapTweetBody = (tweet: XTweetResult) => {
     media: (tweet.media_entities2 ?? tweet.legacy?.extended_entities?.media ?? tweet.legacy?.entities?.media ?? []).map(mapMedia),
     link: mapCard(tweet.card, urls),
     article: articleSummary(tweet.article?.article_results?.result),
+    reply_to: replyTo(tweet),
     is_sensitive: tweet.legacy?.possibly_sensitive ?? false,
   }
 }

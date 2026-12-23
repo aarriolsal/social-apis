@@ -10,6 +10,7 @@ import { MediaGallery, type GalleryItem } from '../MediaGallery'
 import { NetworkMark } from '../NetworkMark'
 import { RichText } from '../RichText'
 import { profilePath, textLinksOf } from './accounts'
+import { EmbeddedPost, LinkPreview, ReplyParent } from './PostExtras'
 import { useOpenOnClick } from '../../lib/openOnClick'
 
 type Load<T> = { status: 'idle' } | { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; data: T }
@@ -169,6 +170,7 @@ export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; as
         )}
       </header>
 
+      {entry.replyTo && !aside && <ReplyParent replyTo={entry.replyTo} />}
       {entry.text && <RichText text={entry.text} links={textLinksOf(entry.network)} />}
 
       <div ref={mediaRef} className="feed-post-media" hidden={aside}>
@@ -178,14 +180,15 @@ export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; as
             name={`${entry.network}-${entry.author.handle ?? 'post'}-${entry.id}`}
             aside={<FeedPost entry={entry} aside />}
           />
+        ) : entry.cover ? (
+          <Link to={entry.path} className="feed-post-cover">
+            <img src={entry.cover} alt="" loading="lazy" referrerPolicy="no-referrer" />
+          </Link>
         ) : (
-          entry.cover && (
-            <Link to={entry.path} className="feed-post-cover">
-              <img src={entry.cover} alt="" loading="lazy" referrerPolicy="no-referrer" />
-            </Link>
-          )
+          entry.link && <LinkPreview link={entry.link} />
         )}
       </div>
+      {entry.quoted && !aside && <EmbeddedPost entry={entry.quoted} />}
 
       <footer className="feed-post-actions">
         {entry.likes != null && (

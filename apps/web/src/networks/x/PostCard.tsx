@@ -10,6 +10,7 @@ import { postMedia, sharedBroadcast } from './broadcast'
 import { X_LINKS } from './shared'
 import { useOpenOnClick } from '../../lib/openOnClick'
 import { FeedPost } from '../../components/library/FeedPost'
+import { LinkPreview, ReplyParent } from '../../components/library/PostExtras'
 import { xEntry } from './feed'
 
 const Metric = ({ icon, value, label }: { icon: IconName; value: number; label: string }) => (
@@ -27,16 +28,6 @@ const Author = ({ post }: { post: XPostBody }) =>
       <span className="muted">@{post.author.username}</span>
     </Link>
   ) : null
-
-const LinkPreview = ({ link }: { link: NonNullable<XPostBody['link']> }) => (
-  <a className="link-card" href={link.url} target="_blank" rel="noreferrer noopener">
-    {link.image_url && <img src={link.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
-    <span>
-      <small>{link.domain ?? new URL(link.url).hostname.replace(/^www\./, '')}</small>
-      {link.title && <strong>{link.title}</strong>}
-    </span>
-  </a>
-)
 
 // A quoted post, inside the one that quotes it.
 const QuotedPost = ({ post }: { post: XPostBody }) => (
@@ -87,7 +78,12 @@ export const PostBody = ({ post, connected = false, article = true }: { post: XP
       {article && post.article ? (
         <ArticleCard post={post} />
       ) : (
-        post.link && !post.article && !sharedBroadcast(post) && <LinkPreview link={post.link} />
+        post.link &&
+        !post.article &&
+        !post.media.length &&
+        !sharedBroadcast(post) && (
+          <LinkPreview link={{ url: post.link.url, title: post.link.title, domain: post.link.domain, image: post.link.image_url }} />
+        )
       )}
       {post.quoted && <QuotedPost post={post.quoted} />}
       <footer className="post-metrics">
@@ -105,11 +101,18 @@ export const PostBody = ({ post, connected = false, article = true }: { post: XP
   </div>
 )
 
+// The post a listed one answers (a profile's posts, a search…), above it.
+const XReplyParent = ({ post }: { post: XPost }) => {
+  const replyTo = xEntry(post).replyTo
+  return replyTo ? <ReplyParent replyTo={replyTo} /> : null
+}
+
 export const PostCard = ({ post, note }: { post: XPost; note?: string }) => {
   const opens = useOpenOnClick(`/x/status/${post.id}`)
   return (
     <article className={`post-card ${opens.className}`} onClick={opens.onClick} onAuxClick={opens.onAuxClick}>
       {note && <p className="post-note">{note}</p>}
+      {post.reply_to && <XReplyParent post={post} />}
       <PostBody post={post} />
     </article>
   )

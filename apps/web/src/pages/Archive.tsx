@@ -389,13 +389,15 @@ const Results = ({ params, title }: { params: URLSearchParams; title: string }) 
                 <span className="archive-count">{formatCount(data.total)}</span>
               </h2>
               {posts.length > 0 ? (
-                <FeedTimeline entries={posts.map(storedEntry)} />
+                <FeedTimeline
+                  entries={posts.map(storedEntry)}
+                  footer={<LoadMore hasMore={posts.length < data.total} loading={loading} error={error} onLoad={() => void loadMore()} />}
+                />
               ) : (
                 <div className="archive-empty">
                   <Icon name="search" size={28} />
                 </div>
               )}
-              <LoadMore hasMore={posts.length < data.total} loading={loading} error={error} onLoad={() => void loadMore()} />
             </>
           )
         }}

@@ -114,8 +114,12 @@ const pooledChrome = (network: ProfileKey) => {
     const chrome = launchChrome({ profileDir: profileOf(network), headless: true })
     pooled = { chrome, idle: null, queue: Promise.resolve() }
     pool.set(network, pooled)
-    chrome.then((instance) => instance.process.once('exit', () => pool.get(network)?.chrome === chrome && pool.delete(network)))
-    chrome.catch(() => pool.delete(network))
+    // Both outcomes handled in one place: a `.then` without its own handler would leave a
+    // rejected promise nobody awaits when Chrome can't start, and that ends the process.
+    chrome.then(
+      (instance) => instance.process.once('exit', () => pool.get(network)?.chrome === chrome && pool.delete(network)),
+      () => pool.delete(network),
+    )
   }
   return pooled
 }

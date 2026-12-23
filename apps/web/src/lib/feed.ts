@@ -42,6 +42,12 @@ export type FeedEntry = {
   views: number | null
   // Other counts the network gives (reposts, quotes, shares, saves…), after the likes and comments.
   extra?: FeedCount[]
+  // A page it shares (when it has no photos or videos of its own): its picture and title.
+  link?: { url: string; title: string | null; domain: string | null; image: string | null } | null
+  // The post it quotes, shown inside it.
+  quoted?: FeedEntry | null
+  // The post it answers: who, and how to load it (shown above, as the networks do).
+  replyTo?: { handle: string | null; load: (signal: AbortSignal) => Promise<FeedEntry | null> } | null
   // Its comments, loaded only when asked for (a page with the way to the next, if there are more).
   loadComments?: (signal: AbortSignal) => Promise<FeedComment[] | CommentPage>
 }

@@ -27,14 +27,16 @@ const useKept = (reload: number) => {
 }
 
 // Posts of any network one under another, like a social network's timeline (also X's trends).
-// On the left, the accounts that published them.
-export const FeedTimeline = ({ entries }: { entries: FeedEntry[] }) => (
+// On the left, the accounts that published them. `footer`: under the posts, in their column
+// (what's loading, the next page).
+export const FeedTimeline = ({ entries, footer }: { entries: FeedEntry[]; footer?: ReactNode }) => (
   <div className="feed-layout">
     <ShownAccounts entries={entries} />
     <div className="feed-timeline">
       {entries.map((entry) => (
         <FeedPost key={`${entry.network}:${entry.id}`} entry={entry} />
       ))}
+      {footer}
     </div>
   </div>
 )
@@ -91,8 +93,10 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
         )
       ) : (
         <>
-          <FeedTimeline entries={feed.entries.slice(0, shown)} />
-          <LoadMore hasMore={feed.entries.length > shown} onLoad={() => setShown((value) => value + PAGE)} />
+          <FeedTimeline
+            entries={feed.entries.slice(0, shown)}
+            footer={<LoadMore hasMore={feed.entries.length > shown} onLoad={() => setShown((value) => value + PAGE)} />}
+          />
         </>
       )}
 

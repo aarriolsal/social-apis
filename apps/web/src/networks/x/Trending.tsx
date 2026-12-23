@@ -132,11 +132,19 @@ export const XTrendingPage = () => {
         }
       />
 
-      {entries.length > 0 && <FeedTimeline entries={entries} />}
-      {!states.some(isLoading) && (
-        <LoadMore hasMore={paged.hasMore} loading={paged.loading} error={paged.error} onLoad={() => void paged.loadMore()} />
+      {entries.length > 0 && (
+        <FeedTimeline
+          entries={entries}
+          footer={
+            states.some(isLoading) ? (
+              <p className="muted load-more">Cargando…</p>
+            ) : (
+              <LoadMore hasMore={paged.hasMore} loading={paged.loading} error={paged.error} onLoad={() => void paged.loadMore()} />
+            )
+          }
+        />
       )}
-      {states.some(isLoading) && (entries.length ? <p className="muted load-more">Cargando…</p> : <Loading rows={4} />)}
+      {states.some(isLoading) && !entries.length && <Loading rows={4} />}
       {failed?.status === 'error' && <p className="muted feed-failed">No se pudieron cargar las tendencias: {failed.error.message}.</p>}
       {!states.some(isLoading) && !entries.length && !failed && (
         <p className="hint">
