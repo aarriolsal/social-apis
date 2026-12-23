@@ -13,7 +13,7 @@ import { xSearch } from './searchAdapter'
 import { X_LINKS } from './shared'
 import { XSportsPage } from './Sports'
 import { XTrendingPage } from './Trending'
-import { trendingPosts, useXTrendGroups, xTrendSources } from './trends'
+import { GLOBAL_LANGUAGE, trendingPosts, useXTrendGroups, xTrendSources } from './trends'
 
 export const x: NetworkDefinition = {
   id: 'x',
@@ -67,7 +67,7 @@ export const x: NetworkDefinition = {
     postsLabel: 'Posts',
     more: (query) => ({ to: `/x/search?q=${encodeURIComponent(query)}`, label: 'Abrir en la búsqueda de X' }),
   },
-  trends: source(xApi.trending(), trendingPosts),
+  trends: source(xApi.trending('day', GLOBAL_LANGUAGE), trendingPosts),
   trendFilters: { unfiltered: 'Global Trending: lo más popular hoy en X', useGroups: useXTrendGroups, sources: xTrendSources },
   account: { unlocks: 'Búsqueda de posts y personas en X (Destacados, Recientes, Personas, Multimedia).' },
 }

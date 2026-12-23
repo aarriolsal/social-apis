@@ -93,6 +93,9 @@ export type TrendFilterGroup = {
   label: string
   // Several at once, or one.
   multiple: boolean
+  // The option that means «nothing chosen» (e.g. «Global» for no country): marked then, and
+  // pressing it clears the group.
+  none?: string
   options: { value: string; label: string }[]
   // Said instead of (or under) the options: loading, needs an account…
   note?: string

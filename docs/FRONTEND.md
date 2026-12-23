@@ -40,7 +40,8 @@ src/
     <red>/…             Sus páginas, su api.ts, links.ts, feed.ts, searchAdapter.ts, styles.css
   components/         Componentes sin red concreta: listas, pestañas, estados, buscador…
     MediaGallery.tsx    Fotos y vídeos de cualquier post: mosaico (1, 2, o 3+ con «+N») y visor al pulsar
-    Dialog.tsx          Diálogos propios (Dialog y ConfirmDialog): nunca window.alert/confirm/prompt
+    Choice.tsx          Elegir opciones: SingleSelect (una, tipo radio) y MultiSelect (varias), con buscador
+    Dialog.tsx          Diálogos propios (Dialog y ConfirmDialog): nunca window.alert/confirm/prompt (size wide y flush para pestañas)
     Lightbox.tsx        Visor a pantalla completa: pasar (flechas, teclado, deslizar), contador, Descargar, ✕ y el post a la derecha
     VideoPlayer.tsx     Reproductor propio: play en el centro, se reproduce en el post; posición, tiempo, sonido, pantalla completa
                         (también directos HLS, y vídeos cuya dirección se pide al pulsar play: `load` en GalleryItem)

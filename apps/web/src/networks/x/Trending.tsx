@@ -8,6 +8,7 @@ import { xApi } from './api'
 import { useTab, type Tab } from '../../lib/useTab'
 import { FeedTimeline } from '../../components/library/ForYou'
 import { xEntry } from './feed'
+import { TRENDING_LANGUAGES } from './trends'
 
 type Period = 'day' | 'week' | 'month'
 
@@ -15,17 +16,6 @@ const PERIODS: Tab<Period>[] = [
   { id: 'day', label: 'Hoy' },
   { id: 'week', label: 'Esta semana' },
   { id: 'month', label: 'Este mes' },
-]
-
-// X picks the posts by language (and the region of its speakers).
-const TRENDING_LANGUAGES = [
-  { id: 'es', label: 'Español' },
-  { id: 'en', label: 'Inglés' },
-  { id: 'pt', label: 'Portugués' },
-  { id: 'fr', label: 'Francés' },
-  { id: 'de', label: 'Alemán' },
-  { id: 'it', label: 'Italiano' },
-  { id: 'ja', label: 'Japonés' },
 ]
 
 export const XTrendingPage = () => {

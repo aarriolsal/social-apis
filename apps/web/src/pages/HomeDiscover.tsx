@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { MultiSelect, SingleSelect } from '../components/Choice'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icons'
 import { JsonLinks } from '../components/JsonLinks'
@@ -24,75 +25,21 @@ const chosenOf = (params: URLSearchParams, network: string) => {
 const onlyOf = (params: URLSearchParams, networks: Network[]) =>
   (params.get('redes') ?? '').split(',').filter((id) => networks.some((network) => network.id === id))
 
-const SHOWN_OPTIONS = 40
+// The networks with filters of their own (fixed: their hooks are always called, in order).
+const FILTERABLE = NETWORKS.filter((network) => network.trendFilters)
 
-// One group of a network's filters in the dialog: its options as chips.
-const GroupOptions = ({
-  network,
-  group,
-  params,
-  update,
-}: {
-  network: Network
-  group: TrendFilterGroup
-  params: URLSearchParams
-  update: Update
-}) => {
-  const key = `${network.id}_${group.id}`
-  const chosen = params.getAll(key)
-  const [all, setAll] = useState(false)
-  const options = all ? group.options : group.options.slice(0, SHOWN_OPTIONS)
-  const toggle = (value: string) =>
-    update((next) => {
-      const current = next.getAll(key)
-      next.delete(key)
-      const values = current.includes(value) ? current.filter((item) => item !== value) : group.multiple ? [...current, value] : [value]
-      for (const item of values) next.append(key, item)
-    })
-  return (
-    <div className="trend-filter-group">
-      <h4>{group.label}</h4>
-      {options.length > 0 && (
-        <div className="filter-options">
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              className={chosen.includes(option.value) ? 'filter-option active' : 'filter-option'}
-              aria-pressed={chosen.includes(option.value)}
-              onClick={() => toggle(option.value)}
-            >
-              {option.label}
-            </button>
-          ))}
-          {group.options.length > SHOWN_OPTIONS && (
-            <button type="button" className="filter-joiner" onClick={() => setAll((value) => !value)}>
-              {all ? 'Ver menos' : `Ver los ${group.options.length}`}
-            </button>
-          )}
-        </div>
-      )}
-      {group.note && <p className="muted trend-filter-note">{group.note}</p>}
-    </div>
-  )
+type FilterTab = { id: string; label: string; count: number; network?: Network; group?: TrendFilterGroup }
+
+// The networks' filter groups, by network id (each network's hook: some load, or need its account).
+const useFilterGroups = () => {
+  const groups: Record<string, TrendFilterGroup[]> = {}
+  // oxlint-disable-next-line react-hooks/rules-of-hooks -- FILTERABLE never changes: same hooks, same order.
+  for (const network of FILTERABLE) groups[network.id] = network.trendFilters!.useGroups()
+  return groups
 }
 
-// A network's own filters (its groups come from a hook: some load, or need its account).
-const NetworkFilters = ({ network, params, update }: { network: Network; params: URLSearchParams; update: Update }) => {
-  const groups = network.trendFilters!.useGroups()
-  return (
-    <section className="filter-panel-section">
-      <h3 className="trend-filter-network">
-        <NetworkMark network={network} size={16} /> {network.name}
-      </h3>
-      <p className="muted trend-filter-note">Sin elegir nada: {network.trendFilters!.unfiltered}.</p>
-      {groups.map((group) => (
-        <GroupOptions key={group.id} network={network} group={group} params={params} update={update} />
-      ))}
-    </section>
-  )
-}
-
+// «Filtrar» of «Tendencias»: tabs on the left (the networks, then each network's groups:
+// country, language, category, topics…), the chosen tab's options on the right.
 const FilterDialog = ({
   open,
   onClose,
@@ -106,19 +53,35 @@ const FilterDialog = ({
   params: URLSearchParams
   update: Update
 }) => {
+  const groups = useFilterGroups()
+  const [current, setCurrent] = useState('networks')
   const only = onlyOf(params, networks)
-  const toggleNetwork = (id: string) =>
+  const tabs: FilterTab[] = [
+    { id: 'networks', label: 'Redes', count: only.length },
+    ...FILTERABLE.filter((network) => !only.length || only.includes(network.id)).flatMap((network) =>
+      groups[network.id].map((group) => ({
+        id: `${network.id}_${group.id}`,
+        label: group.label,
+        count: params.getAll(`${network.id}_${group.id}`).length,
+        network,
+        group,
+      })),
+    ),
+  ]
+  const tab = tabs.find((item) => item.id === current) ?? tabs[0]
+  const setValues = (key: string, values: string[]) =>
     update((next) => {
-      const values = only.includes(id) ? only.filter((item) => item !== id) : [...only, id]
-      if (values.length && values.length < networks.length) next.set('redes', values.join(','))
-      else next.delete('redes')
+      next.delete(key)
+      for (const value of values) next.append(key, value)
     })
-  const shown = networks.filter((network) => !only.length || only.includes(network.id))
+
   return (
     <Dialog
       open={open}
       onClose={onClose}
       title="Filtrar tendencias"
+      size="wide"
+      flush
       footer={
         <>
           <button type="button" className="secondary-button" onClick={() => update((next) => clearFilters(next, networks))}>
@@ -130,36 +93,72 @@ const FilterDialog = ({
         </>
       }
     >
-      <div className="filter-dialog">
-        <section className="filter-panel-section">
-          <h3>Redes</h3>
-          <div className="filter-options">
-            <button
-              type="button"
-              className={!only.length ? 'filter-option active' : 'filter-option'}
-              aria-pressed={!only.length}
-              onClick={() => update((next) => next.delete('redes'))}
-            >
-              Todas
-            </button>
-            {networks.map((network) => (
+      <div className="filter-tabs">
+        <nav className="filter-tabs-nav" aria-label="Filtros">
+          {tabs.map((item, index) => (
+            <Fragment key={item.id}>
+              {item.network && item.network !== tabs[index - 1]?.network && (
+                <span className="filter-tabs-network">
+                  <NetworkMark network={item.network} size={14} /> {item.network.name}
+                </span>
+              )}
               <button
-                key={network.id}
                 type="button"
-                className={only.includes(network.id) ? 'filter-option active' : 'filter-option'}
-                aria-pressed={only.includes(network.id)}
-                onClick={() => toggleNetwork(network.id)}
+                className={item.id === tab.id ? 'filter-tab active' : 'filter-tab'}
+                aria-current={item.id === tab.id}
+                onClick={() => setCurrent(item.id)}
               >
-                <NetworkMark network={network} size={16} /> {network.name}
+                {item.label}
+                {item.count > 0 && <span className="filter-tab-count">{item.count}</span>}
               </button>
-            ))}
-          </div>
-        </section>
-        {shown
-          .filter((network) => network.trendFilters)
-          .map((network) => (
-            <NetworkFilters key={network.id} network={network} params={params} update={update} />
+            </Fragment>
           ))}
+        </nav>
+        <section className="filter-tabs-panel" key={tab.id}>
+          {tab.group && tab.network ? (
+            <>
+              <h3>{tab.group.label}</h3>
+              <p className="muted filter-tabs-note">
+                {tab.group.note ? `${tab.group.note} ` : ''}Sin elegir nada en {tab.network.name}: {tab.network.trendFilters!.unfiltered}.
+              </p>
+              {tab.group.multiple ? (
+                <MultiSelect
+                  label={tab.group.label}
+                  options={tab.group.options}
+                  values={params.getAll(tab.id)}
+                  onChange={(values) => setValues(tab.id, values)}
+                />
+              ) : (
+                <SingleSelect
+                  label={tab.group.label}
+                  options={tab.group.options}
+                  value={params.get(tab.id)}
+                  none={tab.group.none ?? 'Cualquiera'}
+                  onChange={(value) => setValues(tab.id, value ? [value] : [])}
+                />
+              )}
+            </>
+          ) : (
+            <>
+              <h3>Redes</h3>
+              <p className="muted filter-tabs-note">De qué redes ver las tendencias. Cada una con filtros propios tiene sus pestañas.</p>
+              <MultiSelect
+                label="Redes"
+                options={networks.map((network) => ({ value: network.id, label: network.name }))}
+                values={only}
+                allLabel="Ninguna marcada: todas"
+                searchable={false}
+                onChange={(values) =>
+                  update((next) => {
+                    // Exactly what's marked (all marked too): none marked is all.
+                    if (values.length) next.set('redes', values.join(','))
+                    else next.delete('redes')
+                  })
+                }
+              />
+            </>
+          )}
+        </section>
       </div>
     </Dialog>
   )

@@ -7,12 +7,14 @@ type DialogProps = {
   title: string
   children: ReactNode
   footer?: ReactNode
-  size?: 'small' | 'large'
+  size?: 'small' | 'large' | 'wide'
+  // The body without padding or scroll of its own: for a layout that scrolls inside (tabs).
+  flush?: boolean
 }
 
 // The app's own dialog (instead of the browser's alert/confirm): a native <dialog> opened as
 // modal, so it gets the backdrop, the focus trap and Escape for free.
-export const Dialog = ({ open, onClose, title, children, footer, size = 'large' }: DialogProps) => {
+export const Dialog = ({ open, onClose, title, children, footer, size = 'large', flush = false }: DialogProps) => {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current
@@ -42,7 +44,7 @@ export const Dialog = ({ open, onClose, title, children, footer, size = 'large' 
               <Icon name="close" size={18} />
             </button>
           </header>
-          {children && <div className="dialog-body">{children}</div>}
+          {children && <div className={flush ? 'dialog-body flush' : 'dialog-body'}>{children}</div>}
           {footer && <footer className="dialog-foot">{footer}</footer>}
         </div>
       )}

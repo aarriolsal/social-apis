@@ -264,12 +264,13 @@ export const xApi = defineApi({
       check: ({ place, topic, category }) => {
         if (place && !TRENDING_PLACES.some((item) => item.code === place.toUpperCase())) return 'Invalid place: see /trending/places'
         if (category && !TRENDING_CATEGORIES.some((item) => item.id === category)) return 'Invalid category: see /trending/categories'
-        return [place, topic, category].filter(Boolean).length > 1 ? 'Use one of place, topic or category' : null
+        // A topic's query has no place or category (a country and a category do go together).
+        return topic && (place || category) ? 'Use topic alone, without place or category' : null
       },
       load: ({ period, lang, place, topic, category }) =>
         topic
           ? fetchTrendingTopic({ period, language: lang, topic })
-          : fetchTrending({ period, language: lang, place: place?.toUpperCase(), category: category || undefined }),
+          : fetchTrending({ period, language: lang, place: place?.toUpperCase() || undefined, category: category || undefined }),
       map: (data, { period, lang, place, topic, category }) =>
         mapTrending({ period, language: lang, place: place?.toUpperCase() ?? null, topic, category: category || null, data }),
       notFound: 'Nothing trending',
@@ -280,11 +281,9 @@ export const xApi = defineApi({
           kind: 'trend',
           key: page.topic
             ? `topic:${page.topic}`
-            : page.place
-              ? `place:${page.place}`
-              : page.category
-                ? `category:${page.category}`
-                : `lang:${page.language}`,
+            : [page.place ? `place:${page.place}` : `lang:${page.language}`, page.category ? `category:${page.category}` : null]
+                .filter(Boolean)
+                .join(' '),
         },
       }),
     }),

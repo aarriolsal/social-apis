@@ -1481,6 +1481,10 @@ a.shown-account:hover {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* As wide as its grid column (its auto margins would size it to its widest photo,
+     a min(100%, Npx) that counts as Npx). */
+  width: 100%;
+  min-width: 0;
 }
 
 .feed-post {
@@ -1552,8 +1556,9 @@ a.shown-account:hover {
 
 .feed-post-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 6px 18px;
   padding-top: 4px;
   color: var(--muted);
   font-size: 0.9rem;
@@ -2220,6 +2225,10 @@ span.player-big-play {
   width: min(420px, calc(100vw - 32px));
 }
 
+.dialog.wide {
+  width: min(860px, calc(100vw - 32px));
+}
+
 .dialog::backdrop {
   background: rgb(0 0 0 / 40%);
 }
@@ -2278,6 +2287,12 @@ span.player-big-play {
   padding: 4px 22px 18px;
 }
 
+.dialog-body.flush {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+}
+
 .dialog-body > p {
   margin: 0;
   color: var(--muted);
@@ -2312,4 +2327,65 @@ span.player-big-play {
 .primary-button.danger {
   background: var(--danger);
   color: var(--on-danger);
+}
+
+/* Choosing options (components/Choice.tsx): one (radio) or several (check boxes). */
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.choice-find {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+}
+
+.choice-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.choice-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 4px;
+}
+
+.choice-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.choice-item:hover {
+  background: var(--surface-2);
+}
+
+.choice-item.checked {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.choice-item input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--text);
+}
+
+.choice-empty {
+  margin: 0;
 }

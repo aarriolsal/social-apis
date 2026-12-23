@@ -2017,22 +2017,112 @@
   gap: 6px;
 }
 
-.trend-filter-network {
+/* The trends' filter dialog: tabs on the left, the chosen one's options on the right. A
+   fixed height: choosing networks (and so tabs) doesn't make it jump. */
+.filter-tabs {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  flex: 1;
+  height: min(60dvh, 520px);
+}
+
+.filter-tabs-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 16px;
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+
+.filter-tabs-network {
   display: flex;
   align-items: center;
+  gap: 6px;
+  margin: 14px 10px 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.filter-tab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
 }
 
-.trend-filter-group + .trend-filter-group {
-  margin-top: 14px;
+.filter-tab:hover {
+  background: var(--surface-2);
 }
 
-.trend-filter-group h4 {
-  margin: 10px 0 8px;
-  font-size: 0.9rem;
+.filter-tab.active {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
 }
 
-.trend-filter-note {
-  margin: 6px 0 0;
+.filter-tab-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.filter-tabs-panel {
+  min-width: 0;
+  padding: 8px 22px 20px;
+  overflow-y: auto;
+}
+
+.filter-tabs-panel h3 {
+  margin: 4px 0;
+  font-size: 1.05rem;
+}
+
+.filter-tabs-note {
+  margin: 0 0 14px;
   font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .filter-tabs {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    height: min(70dvh, 560px);
+  }
+
+  .filter-tabs-nav {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .filter-tabs-network {
+    margin: 0 4px 0 8px;
+    white-space: nowrap;
+  }
+
+  .filter-tab {
+    flex: none;
+    white-space: nowrap;
+  }
 }
