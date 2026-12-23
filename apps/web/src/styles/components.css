@@ -1488,6 +1488,9 @@ a.shown-account:hover {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  /* Only as wide as the name (the column would stretch it, and the link with it). */
+  align-self: flex-start;
+  max-width: 100%;
 }
 
 .feed-post-open {
