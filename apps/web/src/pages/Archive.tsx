@@ -1,8 +1,8 @@
-import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { ContentSearch, ContentStats, ProfileSearch, StoredPost, StoredProfile, TopHashtags } from '@social-apis/db/api-types'
 import { Avatar, VerifiedBadge } from '../components/Avatar'
-import { Icon, type IconName } from '../components/Icons'
+import { Icon } from '../components/Icons'
 import { JsonLinks } from '../components/JsonLinks'
 import { FeedTimeline } from '../components/library/ForYou'
 import { LoadMore } from '../components/LoadMore'
@@ -19,13 +19,9 @@ const SHORT_DATE = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short
 // Enough for a glance; the rest come up by searching.
 const CLOUD_SIZE = 28
 
-const Figure = ({ icon, value, label }: { icon: IconName; value: ReactNode; label: string }) => (
-  <li className="archive-figure">
-    <span className="archive-figure-icon">
-      <Icon name={icon} size={20} />
-    </span>
-    <strong>{value}</strong>
-    <span>{label}</span>
+const Figure = ({ value, label }: { value: string; label: string }) => (
+  <li>
+    <strong>{value}</strong> {label}
   </li>
 )
 
@@ -40,10 +36,10 @@ const Overview = ({ network, onNetwork }: { network: string | null; onNetwork: (
   return (
     <>
       <ul className="archive-figures">
-        <Figure icon="layers" value={formatCount(data.posts)} label="publicaciones" />
-        <Figure icon="user" value={formatCount(data.profiles)} label="perfiles" />
-        <Figure icon="hash" value={formatCount(data.hashtags)} label="hashtags" />
-        {data.oldest && <Figure icon="calendar" value={SHORT_DATE.format(new Date(data.oldest))} label="desde" />}
+        <Figure value={formatCount(data.posts)} label="publicaciones" />
+        <Figure value={formatCount(data.profiles)} label="perfiles" />
+        <Figure value={formatCount(data.hashtags)} label="hashtags" />
+        {data.oldest && <Figure value={SHORT_DATE.format(new Date(data.oldest))} label="desde" />}
       </ul>
 
       <div className="archive-networks" role="tablist" aria-label="Red">
