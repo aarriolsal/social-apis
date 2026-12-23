@@ -1305,6 +1305,10 @@ button.chip {
 .shown-accounts {
   position: sticky;
   top: 76px;
+  /* Fixed beside the posts while they scroll: a long list scrolls inside it. */
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1417,6 +1421,7 @@ a.shown-account:hover {
 
   .shown-accounts {
     position: static;
+    max-height: none;
   }
 
   .for-you > .tab-toolbar,
