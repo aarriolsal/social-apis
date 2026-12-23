@@ -97,9 +97,14 @@
 .live-player {
   display: block;
   width: 100%;
-  max-height: 70vh;
   border-radius: var(--radius);
+  overflow: hidden;
   background: #000;
+}
+
+.live-player .player {
+  max-height: 70vh;
+  border-radius: 0;
 }
 
 .live-player-off {
@@ -171,12 +176,12 @@
 }
 
 .x-article-cover {
-  display: block;
-  width: 100%;
+  margin-bottom: 16px;
+}
+
+.x-article-cover .mosaic-tile img {
   max-height: 360px;
   object-fit: cover;
-  border-radius: 10px;
-  margin-bottom: 16px;
 }
 
 .x-article h1 {

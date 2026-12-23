@@ -14,15 +14,22 @@ const time = (seconds: number) => {
 // video right there with its controls (play, position, time, sound, full screen). `gif`:
 // plays by itself, looping and silent, without controls (as the networks show GIFs).
 export const VideoPlayer = ({
-  src,
+  src: initialSrc,
+  load,
+  link,
   poster,
   ratio,
   autoPlay = false,
   gif = false,
   fit = 'cover',
   startAt = 0,
+  startMuted = false,
 }: {
-  src: string
+  src: string | null
+  // When there's no `src`: asks for it on play.
+  load?: () => Promise<string | null>
+  // Where to see it when it can't play here.
+  link?: string
   poster?: string | null
   ratio?: string
   autoPlay?: boolean
@@ -31,6 +38,8 @@ export const VideoPlayer = ({
   fit?: 'cover' | 'contain'
   // Second to start from (going on where the same video was, e.g. opening the viewer).
   startAt?: number
+  // Starts without sound (browsers only let videos start by themselves when silent).
+  startMuted?: boolean
 }) => {
   const box = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
@@ -39,8 +48,42 @@ export const VideoPlayer = ({
   const [current, setCurrent] = useState(0)
   const [duration, setDuration] = useState(0)
   const [buffered, setBuffered] = useState(0)
-  const [muted, setMuted] = useState(gif)
+  const [muted, setMuted] = useState(gif || startMuted)
   const [failed, setFailed] = useState(false)
+  const [src, setSrc] = useState(initialSrc)
+  // In the viewer (autoPlay), a stream to load is asked for at once.
+  const [loading, setLoading] = useState(Boolean(autoPlay && !initialSrc && load))
+
+  const resolve = async () => {
+    if (!load) return
+    setLoading(true)
+    try {
+      const found = await load()
+      if (!found) return setFailed(true)
+      setStarted(true)
+      setSrc(found)
+    } catch {
+      setFailed(true)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!autoPlay || initialSrc || !load) return
+    let cancelled = false
+    load()
+      .then((found) => {
+        if (cancelled) return
+        if (found) setSrc(found)
+        else setFailed(true)
+      })
+      .catch(() => !cancelled && setFailed(true))
+      .finally(() => !cancelled && setLoading(false))
+    return () => {
+      cancelled = true
+    }
+  }, [autoPlay, initialSrc, load])
 
   // Stop when it leaves the screen (scrolling a timeline), like the networks do.
   useEffect(() => {
@@ -54,6 +97,7 @@ export const VideoPlayer = ({
   }, [gif])
 
   const toggle = () => {
+    if (!src) return void (loading || resolve())
     const element = video.current
     if (!element) return
     setStarted(true)
@@ -61,7 +105,11 @@ export const VideoPlayer = ({
     else element.pause()
   }
 
+  // A live stream has no end: no position to move to, only «en directo».
+  const live = duration === Infinity
+
   const seek = (to: number) => {
+    if (live) return
     if (video.current) video.current.currentTime = Math.max(0, Math.min(duration || 0, to))
   }
 
@@ -92,7 +140,7 @@ export const VideoPlayer = ({
     return (
       <div className="player player-failed" style={{ aspectRatio: ratio }}>
         <span>Este vídeo no se puede reproducir aquí.</span>
-        <a href={src} target="_blank" rel="noreferrer noopener" className="text-button">
+        <a href={link ?? src ?? undefined} target="_blank" rel="noreferrer noopener" className="text-button">
           <Icon name="external" size={14} /> Abrirlo aparte
         </a>
       </div>
@@ -108,10 +156,11 @@ export const VideoPlayer = ({
     >
       <video
         ref={video}
-        src={src}
+        src={src ?? undefined}
         poster={poster ?? undefined}
         preload={autoPlay || gif ? 'auto' : 'none'}
-        autoPlay={autoPlay || gif}
+        // A stream loaded by pressing play starts as soon as it arrives.
+        autoPlay={autoPlay || gif || (Boolean(load) && started)}
         loop={gif}
         muted={muted}
         playsInline
@@ -131,8 +180,8 @@ export const VideoPlayer = ({
       />
       {gif && <span className="player-badge">GIF</span>}
       {!gif && !playing && (
-        <button type="button" className="player-big-play" onClick={toggle} aria-label="Reproducir">
-          <Icon name="play" size={30} filled />
+        <button type="button" className="player-big-play" onClick={toggle} aria-label="Reproducir" disabled={loading}>
+          {loading ? <span className="player-spinner" aria-label="Cargando" /> : <Icon name="play" size={30} filled />}
         </button>
       )}
       {!gif && started && (
@@ -140,10 +189,14 @@ export const VideoPlayer = ({
           <button type="button" onClick={toggle} aria-label={playing ? 'Pausa' : 'Reproducir'}>
             <Icon name={playing ? 'pause' : 'play'} size={18} filled={!playing} />
           </button>
-          <span className="player-time">
-            {time(current)} / {time(duration)}
-          </span>
-          <div className="player-track">
+          {live ? (
+            <span className="player-live">● EN DIRECTO</span>
+          ) : (
+            <span className="player-time">
+              {time(current)} / {time(duration)}
+            </span>
+          )}
+          <div className={live ? 'player-track player-track-live' : 'player-track'}>
             <span className="player-buffered" style={{ width: `${duration ? (buffered / duration) * 100 : 0}%` }} />
             <input
               type="range"
@@ -153,6 +206,7 @@ export const VideoPlayer = ({
               value={current}
               onChange={(event) => seek(Number(event.target.value))}
               aria-label="Posición"
+              disabled={live}
               style={{ '--progress': `${duration ? (current / duration) * 100 : 0}%` } as CSSProperties}
             />
           </div>

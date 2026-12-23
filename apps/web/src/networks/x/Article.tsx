@@ -6,6 +6,7 @@ import { useApi } from '../../lib/api'
 import { xApi } from './api'
 import { formatDate } from '../../lib/format'
 import { resolveXLink } from './links'
+import { MediaGallery } from '../../components/MediaGallery'
 
 const Spans = ({ block }: { block: XArticleBlock }) => (
   <>
@@ -77,11 +78,17 @@ const Block = ({ kind, blocks }: { kind: string; blocks: XArticleBlock[] }) => {
       )
     case 'image':
       return block.image?.url ? (
-        <img
-          src={block.image.url}
-          alt=""
-          loading="lazy"
-          style={block.image.width && block.image.height ? { aspectRatio: `${block.image.width} / ${block.image.height}` } : undefined}
+        <MediaGallery
+          media={[
+            {
+              type: 'photo',
+              url: block.image.url,
+              thumbnail_url: null,
+              width: block.image.width ?? null,
+              height: block.image.height ?? null,
+            },
+          ]}
+          name="x-article"
         />
       ) : null
     case 'post':
@@ -108,7 +115,14 @@ export const ArticleView = ({ postId }: { postId: string }) => {
     <Async state={article} rows={3}>
       {(data) => (
         <article className="x-article">
-          {data.cover_url && <img className="x-article-cover" src={data.cover_url} alt="" />}
+          {data.cover_url && (
+            <div className="x-article-cover">
+              <MediaGallery
+                media={[{ type: 'photo', url: data.cover_url, thumbnail_url: null, width: null, height: null }]}
+                name={`x-article-${postId}`}
+              />
+            </div>
+          )}
           <p className="muted">Artículo{data.published_at && ` · ${formatDate(data.published_at)}`}</p>
           <h1>{data.title}</h1>
           {data.author && (

@@ -3,6 +3,7 @@ import type { XBroadcast, XSpace } from '@social-apis/x/api-types'
 import { Avatar } from '../../components/Avatar'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
+import { VideoPlayer } from '../../components/VideoPlayer'
 import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
 import { xApi } from './api'
@@ -35,16 +36,17 @@ const BroadcastView = ({ broadcast }: { broadcast: XBroadcast }) => {
   return (
     <article className="live-page">
       {playable ? (
-        <video
-          className="live-player"
-          src={broadcast.stream_url!}
-          poster={broadcast.cover_url ?? undefined}
-          controls
-          autoPlay={broadcast.is_live}
-          muted={broadcast.is_live}
-          playsInline
-          style={{ aspectRatio: broadcast.width && broadcast.height ? `${broadcast.width} / ${broadcast.height}` : '16 / 9' }}
-        />
+        <div className="live-player">
+          {/* Live: starts by itself, silent (browsers don't let it start with sound). */}
+          <VideoPlayer
+            src={broadcast.stream_url!}
+            poster={broadcast.cover_url}
+            autoPlay={broadcast.is_live}
+            startMuted={broadcast.is_live}
+            fit="contain"
+            ratio={broadcast.width && broadcast.height ? `${broadcast.width} / ${broadcast.height}` : '16 / 9'}
+          />
+        </div>
       ) : (
         <div className="live-player live-player-off">
           {broadcast.cover_url && <img src={broadcast.cover_url} alt="" />}

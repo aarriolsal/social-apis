@@ -6,6 +6,7 @@ import { MediaGallery } from '../../components/MediaGallery'
 import { RichText } from '../../components/RichText'
 import { formatCount, formatDate, formatFullCount, formatRelative } from '../../lib/format'
 import { ArticleCard } from './Article'
+import { postMedia, sharedBroadcast } from './broadcast'
 import { X_LINKS } from './shared'
 
 const Metric = ({ icon, value, label }: { icon: IconName; value: number; label: string }) => (
@@ -47,7 +48,7 @@ const QuotedPost = ({ post }: { post: XPostBody }) => (
       )}
     </header>
     {post.text && <RichText text={post.text} links={X_LINKS} />}
-    <MediaGallery media={post.media} />
+    <MediaGallery media={postMedia(post)} name={`x-${post.id}`} />
   </div>
 )
 
@@ -75,8 +76,12 @@ export const PostBody = ({ post, connected = false, article = true }: { post: XP
         </a>
       </header>
       {post.text && <RichText text={post.text} links={X_LINKS} />}
-      <MediaGallery media={post.media} />
-      {article && post.article ? <ArticleCard post={post} /> : post.link && !post.article && <LinkPreview link={post.link} />}
+      <MediaGallery media={postMedia(post)} name={`x-${post.id}`} />
+      {article && post.article ? (
+        <ArticleCard post={post} />
+      ) : (
+        post.link && !post.article && !sharedBroadcast(post) && <LinkPreview link={post.link} />
+      )}
       {post.quoted && <QuotedPost post={post.quoted} />}
       <footer className="post-metrics">
         <Metric icon="reply" value={post.replies} label="respuestas" />

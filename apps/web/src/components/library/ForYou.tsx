@@ -7,6 +7,7 @@ import { useInDatabase, type NetworkLibraryItem } from '../../lib/library'
 import { networkById } from '../../networks'
 import { FeedPost } from './FeedPost'
 import { Icon } from '../Icons'
+import { LoadMore } from '../LoadMore'
 
 const PAGE = 20
 
@@ -86,11 +87,7 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
       ) : (
         <>
           <FeedTimeline entries={feed.entries.slice(0, shown)} />
-          {feed.entries.length > shown && (
-            <button type="button" className="load-more" onClick={() => setShown((value) => value + PAGE)}>
-              Ver más
-            </button>
-          )}
+          <LoadMore hasMore={feed.entries.length > shown} onLoad={() => setShown((value) => value + PAGE)} />
         </>
       )}
 

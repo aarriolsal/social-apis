@@ -14,6 +14,7 @@ import { useRecordVisit, type LibraryItem } from '../../lib/library'
 import { telegramApi } from './api'
 import { TELEGRAM_LINKS } from './links'
 import { PostList } from './PostCard'
+import { LoadMore } from '../../components/LoadMore'
 
 const NETWORK = 'telegram'
 
@@ -78,7 +79,7 @@ const ProfileHeader = ({ profile }: { profile: TelegramProfile }) => (
 
 type Page = { posts: TelegramPost[]; next_before: number | null }
 
-// A channel's posts (or those matching a search), newest first, with «Cargar anteriores».
+// A channel's posts (or those matching a search), newest first; older ones as the end comes near.
 const ChannelPosts = ({ first, pathFor, empty }: { first: Page; pathFor: (before: number) => string; empty: string }) => {
   const [posts, setPosts] = useState(first.posts)
   const [before, setBefore] = useState(first.next_before)
@@ -104,17 +105,13 @@ const ChannelPosts = ({ first, pathFor, empty }: { first: Page; pathFor: (before
     <>
       <PostList posts={posts} empty={empty} />
       {posts.length > 0 && (
-        <div className="load-more">
-          {before ? (
-            <button type="button" className="primary-button" onClick={loadOlder} disabled={loading}>
-              {loading ? 'Cargando…' : 'Cargar anteriores'}
-            </button>
-          ) : (
-            <p className="muted">No hay más mensajes.</p>
-          )}
-          {error && <p className="error-text">No se pudieron cargar: {error}</p>}
-          <small className="muted">{posts.length} mensajes</small>
-        </div>
+        <LoadMore
+          hasMore={Boolean(before)}
+          loading={loading}
+          error={error}
+          onLoad={() => void loadOlder()}
+          label="Cargando mensajes anteriores…"
+        />
       )}
     </>
   )

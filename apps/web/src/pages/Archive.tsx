@@ -11,6 +11,7 @@ import { apiGet, useApi } from '../lib/api'
 import { archiveApi, storedEntry } from '../lib/archive'
 import { formatCount, formatDate } from '../lib/format'
 import { networkById, NETWORKS } from '../networks'
+import { LoadMore } from '../components/LoadMore'
 
 const Stats = () => {
   const stats = useApi<ContentStats>(archiveApi.stats())
@@ -86,11 +87,12 @@ const Hashtags = ({ onPick }: { onPick: (tag: string) => void }) => {
   )
 }
 
-// The posts found, with «Cargar más» (pages of 20).
+// The posts found; more (pages of 20) as the end comes near.
 const Results = ({ params }: { params: URLSearchParams }) => {
   const first = useApi<ContentSearch>(archiveApi.search(params))
   const [more, setMore] = useState<StoredPost[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   return (
     <Async state={first} rows={3}>
@@ -98,9 +100,12 @@ const Results = ({ params }: { params: URLSearchParams }) => {
         const posts = [...data.posts, ...more]
         const loadMore = async () => {
           setLoading(true)
+          setError(null)
           try {
             const page = await apiGet<ContentSearch>(archiveApi.search(params, posts.length))
             setMore((current) => [...current, ...page.posts])
+          } catch (caught) {
+            setError(caught instanceof Error ? caught.message : String(caught))
           } finally {
             setLoading(false)
           }
@@ -113,16 +118,7 @@ const Results = ({ params }: { params: URLSearchParams }) => {
                 : `${formatCount(data.total)} ${data.total === 1 ? 'publicación' : 'publicaciones'}${data.hashtag ? ` con #${data.hashtag}` : ''}`}
             </p>
             {posts.length > 0 && <FeedTimeline entries={posts.map(storedEntry)} />}
-            {posts.length < data.total && (
-              <div className="load-more">
-                <button type="button" className="primary-button" onClick={loadMore} disabled={loading}>
-                  {loading ? 'Cargando…' : 'Cargar más'}
-                </button>
-                <small className="muted">
-                  {posts.length} de {formatCount(data.total)}
-                </small>
-              </div>
-            )}
+            <LoadMore hasMore={posts.length < data.total} loading={loading} error={error} onLoad={() => void loadMore()} />
           </>
         )
       }}

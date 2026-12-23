@@ -2,10 +2,11 @@ import { useState } from 'react'
 import type { XPost } from '@social-apis/x/api-types'
 import { apiGet } from '../../lib/api'
 import { PostList } from './PostCard'
+import { LoadMore } from '../../components/LoadMore'
 
 type Batch = { posts: XPost[]; next_cursor: string | null }
 
-// Posts that start with `initial` and load the next pages with "Cargar más":
+// Posts that start with `initial` and load the next pages as the end comes near:
 // `pathFor(cursor)` is the endpoint of the page after that cursor.
 export const PagedPostList = ({
   initial,
@@ -42,19 +43,7 @@ export const PagedPostList = ({
   return (
     <>
       <PostList posts={posts} empty={empty} />
-      {posts.length > 0 && (
-        <div className="load-more">
-          {cursor ? (
-            <button type="button" className="primary-button" onClick={loadMore} disabled={loading}>
-              {loading ? 'Cargando…' : 'Cargar más'}
-            </button>
-          ) : (
-            <p className="muted">No hay más posts.</p>
-          )}
-          {error && <p className="error-text">No se pudieron cargar más: {error}</p>}
-          <small className="muted">{posts.length} posts</small>
-        </div>
-      )}
+      {posts.length > 0 && <LoadMore hasMore={Boolean(cursor)} loading={loading} error={error} onLoad={() => void loadMore()} />}
     </>
   )
 }

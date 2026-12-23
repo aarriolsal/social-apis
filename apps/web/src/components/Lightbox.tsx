@@ -57,7 +57,8 @@ export const Lightbox = ({
   }, [count, onClose])
 
   if (!item) return null
-  const url = item.url ?? item.thumbnail_url
+  // Streams loaded on play (lives) are not files: nothing to download.
+  const url = item.load ? null : (item.url ?? item.thumbnail_url)
   const video = isVideo(item)
 
   return createPortal(
@@ -94,10 +95,12 @@ export const Lightbox = ({
       </div>
 
       <div className="lightbox-stage" onClick={(event) => event.target === event.currentTarget && onClose()}>
-        {video && item.url ? (
+        {video && (item.url || item.load) ? (
           <VideoPlayer
             key={index}
             src={item.url}
+            load={item.load}
+            link={item.link}
             poster={item.thumbnail_url}
             autoPlay
             fit="contain"

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useParams } from 'react-router'
 import type { TikTokProfile, TikTokUserVideos, TikTokVideo } from '@social-apis/tiktok/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
@@ -15,6 +15,7 @@ import { NotFound } from '../../components/NotFound'
 import { AccountGate, CaptchaNotice } from './AccountNeeded'
 import { NETWORK, needsAccount, TIKTOK_LINKS } from './shared'
 import { VideoGrid } from './VideoGrid'
+import { LoadMore } from '../../components/LoadMore'
 
 // The API serves up to page 20 (about 500 videos).
 const MAX_PAGE = 20
@@ -78,7 +79,7 @@ const ProfileHeader = ({ profile }: { profile: TikTokProfile }) => (
 )
 
 // The profile's videos, a page at a time: the next one loads when scrolling reaches the end
-// of the grid (or with the button). The server reads them in a headless Chrome and spaces
+// of the grid. The server reads them in a headless Chrome and spaces
 // its requests out, so each page takes a few seconds.
 const ProfileVideos = ({ username }: { username: string }) => {
   const [attempt, setAttempt] = useState(0)
@@ -89,9 +90,6 @@ const ProfileVideos = ({ username }: { username: string }) => {
   const [hasMore, setHasMore] = useState<boolean | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
-  const sentinel = useRef<HTMLDivElement>(null)
-
-  const canLoad = first.status === 'success' && (hasMore ?? first.data.has_more) && page < MAX_PAGE && !loading && !error
 
   const loadMore = useCallback(async () => {
     setLoading(true)
@@ -107,29 +105,6 @@ const ProfileVideos = ({ username }: { username: string }) => {
     }
   }, [username, page])
 
-  // Only when the user scrolls down to the end: a page that already fits on screen does not
-  // chain requests (TikTok answers bursts with captchas).
-  useEffect(() => {
-    const target = sentinel.current
-    if (!target || !canLoad) return
-    let scrolled = false
-    const onScroll = () => {
-      scrolled = true
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (scrolled && entries.some((entry) => entry.isIntersecting)) void loadMore()
-      },
-      { rootMargin: '300px' },
-    )
-    observer.observe(target)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('scroll', onScroll)
-    }
-  }, [canLoad, loadMore])
-
   if (needsAccount(first)) return <AccountGate state={first} what="ver los vídeos de un perfil" onRetry={retry} />
 
   return (
@@ -141,28 +116,25 @@ const ProfileVideos = ({ username }: { username: string }) => {
         return (
           <>
             <VideoGrid videos={videos} empty="Este perfil no tiene vídeos públicos." />
-            <div className="load-more" ref={sentinel}>
-              {error ? (
-                error.code === 'captcha' ? (
-                  // After the wait, clearing the error loads the next page again.
-                  <CaptchaNotice retryAfter={error.retryAfter} onRetry={() => setError(null)} />
-                ) : (
-                  <>
-                    <p className="error-text">No se pudieron cargar más: {error.message}</p>
-                    <button type="button" className="primary-button" onClick={() => setError(null)}>
-                      Reintentar
-                    </button>
-                  </>
-                )
-              ) : moreLeft && page < MAX_PAGE ? (
-                <button type="button" className="primary-button" onClick={loadMore} disabled={loading}>
-                  {loading ? 'Cargando más vídeos…' : 'Cargar más'}
-                </button>
-              ) : (
-                moreLeft && <p className="muted">Para ver más, abre el perfil en TikTok.</p>
-              )}
-              {videos.length > 0 && <small className="muted">{videos.length} vídeos</small>}
-            </div>
+            {error?.code === 'captcha' ? (
+              <div className="load-more">
+                {/* After the wait, clearing the error loads the next page again. */}
+                <CaptchaNotice retryAfter={error.retryAfter} onRetry={() => setError(null)} />
+              </div>
+            ) : (
+              <LoadMore
+                hasMore={Boolean(moreLeft) && page < MAX_PAGE}
+                loading={loading}
+                error={error?.message ?? null}
+                onLoad={() => {
+                  setError(null)
+                  void loadMore()
+                }}
+                onlyAfterScroll
+                label="Cargando más vídeos… (TikTok tarda unos segundos)"
+              />
+            )}
+            {moreLeft && page >= MAX_PAGE && <p className="muted load-more">Para ver más, abre el perfil en TikTok.</p>}
           </>
         )
       }}

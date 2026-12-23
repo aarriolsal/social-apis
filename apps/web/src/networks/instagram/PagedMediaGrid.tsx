@@ -3,24 +3,23 @@ import type { InstagramMediaSummary } from '@social-apis/instagram/api-types'
 import { MediaGrid } from './MediaGrid'
 import { apiGet } from '../../lib/api'
 import { toGridItem } from './shared'
+import { LoadMore } from '../../components/LoadMore'
 
 type Batch = { next_cursor: string | null } & ({ posts: InstagramMediaSummary[] } | { reels: InstagramMediaSummary[] })
 
 const itemsOf = (batch: Batch) => ('posts' in batch ? batch.posts : batch.reels)
 
-// A grid that starts with `initial` and loads the next batches with "Cargar más":
+// A grid that starts with `initial` and loads the next batches as the end comes near:
 // `pathFor(cursor)` is the endpoint of the batch after that cursor.
 export const PagedMediaGrid = ({
   initial,
   cursor: initialCursor,
   pathFor,
-  noun = 'publicaciones',
   empty,
 }: {
   initial: InstagramMediaSummary[]
   cursor: string | null
   pathFor: (cursor: string) => string
-  noun?: string
   empty?: string
 }) => {
   const [items, setItems] = useState(initial)
@@ -47,21 +46,7 @@ export const PagedMediaGrid = ({
   return (
     <>
       <MediaGrid items={items.map(toGridItem)} empty={empty} />
-      {(cursor || items.length > initial.length || error) && (
-        <div className="load-more">
-          {cursor ? (
-            <button type="button" className="primary-button" onClick={loadMore} disabled={loading}>
-              {loading ? 'Cargando…' : 'Cargar más'}
-            </button>
-          ) : (
-            <p className="muted">No hay más {noun}.</p>
-          )}
-          {error && <p className="error-text">No se pudieron cargar más: {error}</p>}
-          <small className="muted">
-            {items.length} {noun}
-          </small>
-        </div>
-      )}
+      <LoadMore hasMore={Boolean(cursor)} loading={loading} error={error} onLoad={() => void loadMore()} />
     </>
   )
 }

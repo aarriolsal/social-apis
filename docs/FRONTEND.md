@@ -34,6 +34,8 @@ src/
     MediaGallery.tsx    Fotos y vídeos de cualquier post: mosaico (1, 2, o 3+ con «+N») y visor al pulsar
     Lightbox.tsx        Visor a pantalla completa: pasar (flechas, teclado, deslizar), contador, Descargar y ✕
     VideoPlayer.tsx     Reproductor propio: play en el centro, se reproduce en el post; posición, tiempo, sonido, pantalla completa
+                        (también directos HLS, y vídeos cuya dirección se pide al pulsar play: `load` en GalleryItem)
+    LoadMore.tsx        Final de una lista que sigue sola: al acercarse, carga la siguiente página; sin más, no enseña nada
     library/            Seguidos, historial y la línea de tiempo «Para ti» (mezcla de redes)
   lib/                Lógica sin interfaz
     api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi
@@ -117,4 +119,6 @@ está en `--network`.
 - Fotos y vídeos de una publicación, siempre con `MediaGallery` (nunca `<img>`/`<video>` sueltos):
   así todos los posts tienen el mismo mosaico, visor y reproductor. Descargar pasa por
   `/api/download` (solo servidores de imágenes de las redes) cuando el archivo es de otra web.
+- Listas por páginas: siempre `LoadMore` (nada de botones «Cargar más»). Con `onlyAfterScroll`
+  cada página espera a que el usuario baje (TikTok responde con captchas a ráfagas).
 - Comprobar: `bun run typecheck`, `cd apps/web && bun run lint`, `bun run build`.

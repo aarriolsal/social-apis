@@ -321,7 +321,11 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-2);
-  font: 0.9rem ui-monospace, 'SF Mono', Consolas, monospace;
+  font:
+    0.9rem ui-monospace,
+    'SF Mono',
+    Consolas,
+    monospace;
   color: var(--text);
 }
 
@@ -466,7 +470,9 @@
   border-top: 4px solid var(--network);
   border-radius: var(--radius);
   background: var(--surface);
-  transition: box-shadow 0.15s, transform 0.15s;
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
 }
 
 .network-card:hover {

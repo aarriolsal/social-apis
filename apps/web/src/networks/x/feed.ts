@@ -1,6 +1,7 @@
 import type { XCommunityPosts, XPost, XPostPage, XUserPosts } from '@social-apis/x/api-types'
 import { apiGet } from '../../lib/api'
 import { xApi } from './api'
+import { postMedia } from './broadcast'
 import type { FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
 
 const author = (post: XPost, fallback?: { label: string; image?: string | null }) =>
@@ -16,7 +17,7 @@ export const xEntry = (post: XPost, fallback?: { label: string; image?: string |
   author: author(post, fallback),
   text: post.text,
   created_at: post.created_at,
-  media: post.media,
+  media: postMedia(post),
   cover: null,
   likes: post.likes,
   replies: post.replies,

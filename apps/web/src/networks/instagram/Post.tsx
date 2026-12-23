@@ -71,7 +71,6 @@ const RelatedReels = ({ code }: { code: string }) => {
             initial={data.reels}
             cursor={data.next_cursor}
             pathFor={(cursor) => instagramApi.related(code, cursor)}
-            noun="reels"
             empty="Instagram no sugiere más reels."
           />
         )}

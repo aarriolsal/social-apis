@@ -11,6 +11,10 @@ export type GalleryItem = {
   thumbnail_url: string | null
   width: number | null
   height: number | null
+  // A video whose address is only asked for when it's played (a live stream linked from a
+  // post: no request until then). `link`: where to see it if it can't play here.
+  load?: () => Promise<string | null>
+  link?: string
 }
 
 const ratioOf = (item: GalleryItem) => (item.width && item.height ? `${item.width} / ${item.height}` : undefined)
@@ -30,11 +34,13 @@ const Tile = ({
   single?: boolean
 }) => {
   const picture = item.url ?? item.thumbnail_url
-  if (isVideo(item) && item.url && !more)
+  if (isVideo(item) && (item.url || item.load) && !more)
     return (
       <div className="mosaic-tile">
         <VideoPlayer
           src={item.url}
+          load={item.load}
+          link={item.link}
           poster={item.thumbnail_url}
           gif={isGif(item)}
           ratio={single ? ratioOf(item) : undefined}

@@ -6,10 +6,14 @@ import { Async } from '../../components/States'
 import { apiGet, useApi } from '../../lib/api'
 import { tiktokApi } from './api'
 import { VideoGrid } from './VideoGrid'
+import { LoadMore } from '../../components/LoadMore'
 
 const ALL = 120
+// Each batch is another request to TikTok: enough for a long scroll, not endless.
+const MAX_BATCHES = 20
 
-// Videos of a category; "Más vídeos" asks again (TikTok brings others each time).
+// Videos of a category; scrolling to the end asks again (TikTok brings others each time),
+// up to MAX_BATCHES.
 export const ExploreVideos = ({ category, limit }: { category: number; limit?: number }) => {
   const first = useApi<TikTokExplore>(tiktokApi.explore(category))
   const [more, setMore] = useState<TikTokVideo[]>([])
@@ -40,13 +44,7 @@ export const ExploreVideos = ({ category, limit }: { category: number; limit?: n
         return (
           <>
             <VideoGrid videos={videos} showAuthor empty="TikTok no ha devuelto vídeos para esta categoría." />
-            <div className="load-more">
-              <button type="button" className="primary-button" onClick={loadMore} disabled={loading}>
-                {loading ? 'Cargando…' : 'Más vídeos'}
-              </button>
-              {error && <p className="error-text">No se pudieron cargar más: {error}</p>}
-              <small className="muted">{videos.length} vídeos</small>
-            </div>
+            <LoadMore hasMore={batch < MAX_BATCHES} loading={loading} error={error} onLoad={() => void loadMore()} onlyAfterScroll />
           </>
         )
       }}
