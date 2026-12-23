@@ -5,7 +5,8 @@ APIs no oficiales de redes sociales y un frontend para explorar sus datos.
 <small>Para fines educativos.</small>
 
 Documentación: [arquitectura](docs/ARCHITECTURE.md) · [frontend](docs/FRONTEND.md) ·
-[añadir una red](docs/ADDING_A_NETWORK.md) · README de cada paquete (endpoints y límites).
+[añadir una red](docs/ADDING_A_NETWORK.md) · [propuesta de mensajería](docs/PROPUESTA_MENSAJERIA.md) ·
+README de cada paquete (endpoints y límites).
 
 ## Estructura
 
