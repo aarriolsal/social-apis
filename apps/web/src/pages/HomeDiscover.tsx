@@ -142,7 +142,8 @@ const FilterDialog = ({
             <>
               <h3>Redes</h3>
               <p className="muted filter-tabs-note">
-                De qué redes ver las tendencias (al menos una). Cada una con filtros propios tiene sus pestañas.
+                De qué redes ver las tendencias (al menos una). Cada una con filtros propios tiene sus pestañas; si eliges alguno, solo
+                salen las redes con filtros elegidos.
               </p>
               <MultiSelect
                 label="Redes"
@@ -226,8 +227,12 @@ export const HomeTrends = () => {
     )
 
   const only = onlyOf(params, withTrends)
+  // A network's own filters chosen (X's country, topics…): only the networks filtered so, the
+  // others' trends don't meet them.
+  const filtered = withTrends.filter((network) => Object.keys(chosenOf(params, network.id)).length)
   const plan = withTrends
     .filter((network) => !only.length || only.includes(network.id))
+    .filter((network) => !filtered.length || filtered.includes(network))
     .map((network) => ({
       network,
       sources: network.trendFilters?.sources(chosenOf(params, network.id)) ?? [network.trends as Source<FeedEntry[]>],
