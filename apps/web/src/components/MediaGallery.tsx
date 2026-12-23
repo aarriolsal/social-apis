@@ -64,6 +64,8 @@ const Tile = ({
           link={item.link}
           poster={item.thumbnail_url}
           gif={isGif(item)}
+          // In a timeline it plays silent while on screen (not a live: asked for only on play).
+          playInView={Boolean(item.url)}
           ratio={single ? ratioOf(item) : undefined}
           fit={single ? 'contain' : 'cover'}
           download={download}

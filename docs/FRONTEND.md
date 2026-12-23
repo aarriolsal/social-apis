@@ -44,7 +44,7 @@ src/
     Checkbox.tsx        Checkbox y Radio propios (el input real oculto bajo una caja dibujada)
     Dialog.tsx          Diálogos propios (Dialog y ConfirmDialog): nunca window.alert/confirm/prompt (size wide y flush para pestañas)
     Lightbox.tsx        Visor a pantalla completa: pasar (flechas, teclado, deslizar), contador, Descargar, ✕ y el post a la derecha
-    VideoPlayer.tsx     Reproductor propio: play en el centro, se reproduce en el post; posición, tiempo, sonido, pantalla completa
+    VideoPlayer.tsx     Reproductor propio: play en el centro, se reproduce en el post; posición, tiempo, sonido, pantalla completa; en los posts (playInView) se reproduce sin sonido al verse, el primer clic le da sonido
                         (también directos HLS, y vídeos cuya dirección se pide al pulsar play: `load` en GalleryItem)
     LoadMore.tsx        Final de una lista que sigue sola: al acercarse, carga la siguiente página; sin más, no enseña nada
     library/            Seguidos, historial y la línea de tiempo «Para ti» (mezcla de redes)

@@ -13,6 +13,11 @@ const time = (seconds: number) => {
 // The app's own video player: the cover with a big play button in the middle, then the
 // video right there with its controls (play, position, time, sound, full screen). `gif`:
 // plays by itself, looping and silent, without controls (as the networks show GIFs).
+// `playInView`: plays silent while it's on screen (a timeline); the first click turns the
+// sound on, the next ones pause and play.
+
+// Players with sound: when one starts, the others with sound stop (one voice at a time).
+const SOUND_EVENT = 'player:sound'
 export const VideoPlayer = ({
   src: initialSrc,
   load,
@@ -24,6 +29,7 @@ export const VideoPlayer = ({
   fit = 'cover',
   startAt = 0,
   startMuted = false,
+  playInView = false,
   download,
   onExpand,
 }: {
@@ -42,6 +48,8 @@ export const VideoPlayer = ({
   startAt?: number
   // Starts without sound (browsers only let videos start by themselves when silent).
   startMuted?: boolean
+  // Plays (silent) while it's on screen and stops when it leaves, like the networks' feeds.
+  playInView?: boolean
   // «Descargar» in the controls: where and with what file name.
   download?: { href: string; name: string }
   // «Ver en grande» in the controls (the viewer, with the post beside): the second it was at.
@@ -54,7 +62,11 @@ export const VideoPlayer = ({
   const [current, setCurrent] = useState(0)
   const [duration, setDuration] = useState(0)
   const [buffered, setBuffered] = useState(0)
-  const [muted, setMuted] = useState(gif || startMuted)
+  const [muted, setMuted] = useState(gif || startMuted || playInView)
+  // Playing by itself, silent, until the first click (that one only turns the sound on).
+  const [preview, setPreview] = useState(playInView && Boolean(initialSrc))
+  // Paused by the person: not started again by scrolling back to it.
+  const pausedByUser = useRef(false)
   const [failed, setFailed] = useState(false)
   const [src, setSrc] = useState(initialSrc)
   // In the viewer (autoPlay), a stream to load is asked for at once.
@@ -99,22 +111,55 @@ export const VideoPlayer = ({
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
 
-  // Stop when it leaves the screen (scrolling a timeline), like the networks do.
+  // Stop when it leaves the screen (scrolling a timeline), like the networks do; with
+  // `playInView`, start (silent) when most of it is on screen.
   useEffect(() => {
     const element = box.current
     if (!element || gif) return
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) video.current?.pause()
-    })
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const media = video.current
+        if (!media) return
+        if (playInView && entry.intersectionRatio >= 0.6) {
+          if (media.paused && !pausedByUser.current && media.src) {
+            setStarted(true)
+            // Browsers refuse it with sound and no click: then it just waits for play.
+            media.play().catch(() => undefined)
+          }
+        } else if (!entry.isIntersecting || playInView) media.pause()
+      },
+      { threshold: playInView ? [0, 0.6] : 0 },
+    )
     observer.observe(element)
     return () => observer.disconnect()
-  }, [gif])
+  }, [gif, playInView])
+
+  // Only one with sound at a time.
+  useEffect(() => {
+    const onSound = (event: Event) => {
+      const media = video.current
+      if (media && event.target !== media && !media.muted && !media.paused) {
+        pausedByUser.current = true
+        media.pause()
+      }
+    }
+    document.addEventListener(SOUND_EVENT, onSound)
+    return () => document.removeEventListener(SOUND_EVENT, onSound)
+  }, [])
 
   const toggle = () => {
     if (!src) return void (loading || resolve())
     const element = video.current
     if (!element) return
     setStarted(true)
+    // The first click on a video playing by itself: the sound, it goes on playing.
+    if (preview) {
+      setPreview(false)
+      setMuted(false)
+      if (element.paused) void element.play().catch(() => setFailed(true))
+      return
+    }
+    pausedByUser.current = !element.paused
     if (element.paused) void element.play().catch(() => setFailed(true))
     else element.pause()
   }
@@ -139,7 +184,10 @@ export const VideoPlayer = ({
       k: toggle,
       ArrowRight: () => seek(current + 5),
       ArrowLeft: () => seek(current - 5),
-      m: () => setMuted((value) => !value),
+      m: () => {
+        setPreview(false)
+        setMuted((value) => !value)
+      },
       f: fullscreen,
     }
     const action = keys[event.key]
@@ -172,14 +220,21 @@ export const VideoPlayer = ({
         ref={video}
         src={src ?? undefined}
         poster={poster ?? undefined}
-        preload={autoPlay || gif ? 'auto' : 'none'}
+        preload={autoPlay || gif ? 'auto' : playInView ? 'metadata' : 'none'}
         // A stream loaded by pressing play starts as soon as it arrives.
         autoPlay={autoPlay || gif || (Boolean(load) && started)}
         loop={gif}
         muted={muted}
         playsInline
         onClick={gif ? undefined : toggle}
-        onPlay={() => setPlaying(true)}
+        onPlay={(event) => {
+          setPlaying(true)
+          if (!event.currentTarget.muted) event.currentTarget.dispatchEvent(new Event(SOUND_EVENT, { bubbles: true }))
+        }}
+        onVolumeChange={(event) => {
+          const media = event.currentTarget
+          if (!media.muted && !media.paused) media.dispatchEvent(new Event(SOUND_EVENT, { bubbles: true }))
+        }}
         onPause={() => setPlaying(false)}
         onTimeUpdate={(event) => setCurrent(event.currentTarget.currentTime)}
         onLoadedMetadata={(event) => {
@@ -224,7 +279,14 @@ export const VideoPlayer = ({
               style={{ '--progress': `${duration ? (current / duration) * 100 : 0}%` } as CSSProperties}
             />
           </div>
-          <button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Activar sonido' : 'Silenciar'}>
+          <button
+            type="button"
+            onClick={() => {
+              setPreview(false)
+              setMuted((value) => !value)
+            }}
+            aria-label={muted ? 'Activar sonido' : 'Silenciar'}
+          >
             <Icon name={muted ? 'mute' : 'volume'} size={18} />
           </button>
           {download && (

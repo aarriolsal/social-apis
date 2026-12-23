@@ -15,6 +15,8 @@ export const HomeTabsBar = () => {
           replace
           className={tab.id === current ? 'network-tab active' : 'network-tab'}
           aria-current={tab.id === current ? 'page' : undefined}
+          // Any tab, the current one too, goes back to the top (smoothly if it's the same page).
+          onClick={() => window.scrollTo({ top: 0, behavior: tab.id === current ? 'smooth' : 'instant' })}
         >
           {tab.label}
         </Link>

@@ -6,7 +6,16 @@ import { NetworkMark } from '../components/NetworkMark'
 export const NetworkTabs = ({ network }: { network: Network }) => (
   <nav className="network-bar" aria-label={network.name}>
     {networkTabs(network).map((tab, index) => (
-      <NavLink key={tab.to} to={tab.to} end={index === 0} className={index === 0 ? 'network-tab network-bar-home' : 'network-tab'}>
+      <NavLink
+        key={tab.to}
+        to={tab.to}
+        end={index === 0}
+        className={index === 0 ? 'network-tab network-bar-home' : 'network-tab'}
+        // Any tab, the current one too, goes back to the top.
+        onClick={(event) =>
+          window.scrollTo({ top: 0, behavior: event.currentTarget.getAttribute('aria-current') === 'page' ? 'smooth' : 'instant' })
+        }
+      >
         {index === 0 && <NetworkMark network={network} size={24} />}
         {tab.label}
       </NavLink>
