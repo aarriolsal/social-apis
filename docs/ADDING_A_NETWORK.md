@@ -202,6 +202,10 @@ Campos opcionales, según lo que la red permita:
 
 - `sections`: pestañas propias tras su inicio (p. ej. `{ to: '/mastodon/trending', label: 'Tendencias' }`; su página va en `routes`).
 - `trends`: un `source(...)` con lo que es tendencia: aparece mezclado en «Tendencias» del inicio.
+- `trendFilters` (opcional): sus filtros en el diálogo «Filtrar» de «Tendencias»: `useGroups()`
+  (un hook con los grupos de opciones, p. ej. categorías o los temas del momento si hay cuenta),
+  `sources(elegidos)` con lo que enseñar en lugar de `trends`, y `unfiltered`, qué sale sin
+  elegir nada. Van en la URL como `?<red>_<grupo>=valor`.
 - `live`: `{ Rooms, path }`, un componente con los directos en emisión: aparece en «Directos» del inicio.
 - `account`: `{ unlocks: '…' }` si conectar una cuenta en «Perfil» añade algo (necesita además su soporte en `packages/browser`).
 - `find.more`: enlace a su propia página de búsqueda; `find.accountGroup`: redes que comparten cuentas (Threads e Instagram usan `'meta'`).

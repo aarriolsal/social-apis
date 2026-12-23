@@ -26,6 +26,7 @@ import type {
   XUserPostsData,
   XUserResult,
 } from './types'
+import { TRENDING_CATEGORIES } from './categories'
 
 const isoDate = (ms?: number) => (ms ? new Date(ms).toISOString() : null)
 
@@ -368,18 +369,21 @@ export const mapTrending = ({
   language,
   place = null,
   topic = null,
+  category = null,
   data,
 }: {
   period: string
   language: string
   place?: string | null
   topic?: string | null
+  category?: string | null
   data: XTimelineData
 }) => ({
   period,
   language,
   place,
   topic,
+  category,
   posts: timelineTweets(findTimeline(data)).posts,
 })
 
@@ -661,3 +665,15 @@ export const mapNflStandings = (data: XNflStandingsData) => ({
     points_against: row.points_against ?? null,
   })),
 })
+
+// The topics trending now (account-trends.ts), in X's order, and its categories by name.
+export const mapTrends = (data: { topics: string[]; categories: { id: string; name: string }[] }) => ({
+  topics: [...new Set(data.topics)],
+  categories: TRENDING_CATEGORIES.map((category) => ({
+    id: category.id,
+    name: category.name,
+    known: data.categories.some((live) => live.id === category.id),
+  })),
+})
+
+export const mapTrendingCategories = () => ({ categories: TRENDING_CATEGORIES.map(({ id, name }) => ({ id, name })) })

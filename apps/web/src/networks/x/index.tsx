@@ -1,4 +1,4 @@
-import type { XSearch, XSearchUsers, XTrending } from '@social-apis/x/api-types'
+import type { XSearch, XSearchUsers } from '@social-apis/x/api-types'
 import { source } from '../../lib/sources'
 import type { NetworkDefinition } from '../types'
 import './styles.css'
@@ -13,8 +13,7 @@ import { xSearch } from './searchAdapter'
 import { X_LINKS } from './shared'
 import { XSportsPage } from './Sports'
 import { XTrendingPage } from './Trending'
-
-const trendingPosts = (data: XTrending) => data.posts.map((post) => xEntry(post))
+import { trendingPosts, useXTrendGroups, xTrendSources } from './trends'
 
 export const x: NetworkDefinition = {
   id: 'x',
@@ -69,5 +68,6 @@ export const x: NetworkDefinition = {
     more: (query) => ({ to: `/x/search?q=${encodeURIComponent(query)}`, label: 'Abrir en la búsqueda de X' }),
   },
   trends: source(xApi.trending(), trendingPosts),
+  trendFilters: { unfiltered: 'Global Trending: lo más popular hoy en X', useGroups: useXTrendGroups, sources: xTrendSources },
   account: { unlocks: 'Búsqueda de posts y personas en X (Destacados, Recientes, Personas, Multimedia).' },
 }

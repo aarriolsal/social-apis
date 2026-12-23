@@ -5,6 +5,7 @@ import { defineApi, endpoint, param } from '@social-apis/core/server'
 import { searchWithAccount, SEARCH_TYPES } from './account-search'
 import { fetchRepliesWithAccount, repliesHaveMore } from './account-replies'
 import { fetchTimelineWithAccount, timelineHasMore } from './account-timeline'
+import { fetchTrendsWithAccount } from './account-trends'
 import {
   BROADCAST_ID_PATTERN,
   CURSOR_PATTERN,
@@ -50,7 +51,10 @@ import {
   mapUserPosts,
   mapUserTimeline,
   mapPostReplies,
+  mapTrends,
+  mapTrendingCategories,
 } from './map'
+import { TRENDING_CATEGORIES } from './categories'
 import { TRENDING_PLACES } from './places'
 import { searchUsers } from './search'
 import { xPost, xProfile } from './store'
@@ -254,24 +258,51 @@ export const xApi = defineApi({
         period: param.oneOf(TRENDING_PERIODS, 'day', 'Periodo'),
         lang: param.oneOf(TRENDING_LANGUAGES, 'es', 'Idioma (elige también la región)'),
         place: param.optional('País (código de /trending/places): sus tendencias', 'ES', { pattern: /^[A-Za-z]{2}$/ }),
-        topic: param.optional('Tema: posts en tendencia sobre esa palabra o #tag', '', { max: 100 }),
+        topic: param.optional('Tema: posts en tendencia sobre esa palabra o #tag (los de ahora, en /trends)', '', { max: 100 }),
+        category: param.optional('Categoría de Global Trending (id de /trending/categories)', '', { pattern: /^g\d{1,25}$/ }),
       },
-      check: ({ place, topic }) => {
+      check: ({ place, topic, category }) => {
         if (place && !TRENDING_PLACES.some((item) => item.code === place.toUpperCase())) return 'Invalid place: see /trending/places'
-        return place && topic ? 'Use place or topic, not both' : null
+        if (category && !TRENDING_CATEGORIES.some((item) => item.id === category)) return 'Invalid category: see /trending/categories'
+        return [place, topic, category].filter(Boolean).length > 1 ? 'Use one of place, topic or category' : null
       },
-      load: ({ period, lang, place, topic }) =>
+      load: ({ period, lang, place, topic, category }) =>
         topic
           ? fetchTrendingTopic({ period, language: lang, topic })
-          : fetchTrending({ period, language: lang, place: place?.toUpperCase() }),
-      map: (data, { period, lang, place, topic }) =>
-        mapTrending({ period, language: lang, place: place?.toUpperCase() ?? null, topic, data }),
+          : fetchTrending({ period, language: lang, place: place?.toUpperCase(), category: category || undefined }),
+      map: (data, { period, lang, place, topic, category }) =>
+        mapTrending({ period, language: lang, place: place?.toUpperCase() ?? null, topic, category: category || null, data }),
       notFound: 'Nothing trending',
       // What was trending, and where: the Archive can find it by that.
       store: (page) => ({
         posts: page.posts.map(xPost),
-        source: { kind: 'trend', key: page.topic ? `topic:${page.topic}` : page.place ? `place:${page.place}` : `lang:${page.language}` },
+        source: {
+          kind: 'trend',
+          key: page.topic
+            ? `topic:${page.topic}`
+            : page.place
+              ? `place:${page.place}`
+              : page.category
+                ? `category:${page.category}`
+                : `lang:${page.language}`,
+        },
       }),
+    }),
+    endpoint({
+      path: '/trends',
+      group: 'Tendencias',
+      summary: 'Con cuenta: los temas en tendencia ahora en Global Trending (sus posts, con /trending?topic=) y sus categorías',
+      params: {},
+      load: fetchTrendsWithAccount,
+      map: mapTrends,
+      notFound: 'Nothing trending',
+    }),
+    endpoint({
+      path: '/trending/categories',
+      group: 'Tendencias',
+      summary: 'Las 24 categorías de Global Trending, con su id para ?category=',
+      params: {},
+      load: async () => mapTrendingCategories(),
     }),
     endpoint({
       path: '/trending/places',

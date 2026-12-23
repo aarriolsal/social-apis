@@ -1993,3 +1993,46 @@
   font-size: 0.85rem;
   font-weight: 500;
 }
+
+/* «Tendencias» of the home page: «Filtrar» and the filters in use. */
+.trend-filter-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trend-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trend-filter-pills .filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trend-filter-network {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trend-filter-group + .trend-filter-group {
+  margin-top: 14px;
+}
+
+.trend-filter-group h4 {
+  margin: 10px 0 8px;
+  font-size: 0.9rem;
+}
+
+.trend-filter-note {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+}

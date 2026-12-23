@@ -86,7 +86,7 @@ ahí:
 | Buscadores                       | `search`                                                                           |
 | «Para ti»                        | `feed`                                                                             |
 | Búsqueda general                 | `find.profiles`, `find.posts`, `find.postsLabel`, `find.more`, `find.accountGroup` |
-| Tendencias y Directos del inicio | `trends`, `live`                                                                   |
+| Tendencias y Directos del inicio | `trends` (y `trendFilters`: sus filtros en el diálogo «Filtrar»), `live`           |
 | Cuentas                          | `account`                                                                          |
 | Enlaces en los textos            | `textLinks`                                                                        |
 

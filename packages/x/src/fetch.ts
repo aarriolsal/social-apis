@@ -120,7 +120,18 @@ export type TrendingLanguage = (typeof TRENDING_LANGUAGES)[number]
 const TIME_FILTER: Record<TrendingPeriod, string> = { day: 'Day', week: 'Week', month: 'Month' }
 
 // `place`: a country of ./places (its trends instead of the language's region).
-export const fetchTrending = ({ period, language, place }: { period: TrendingPeriod; language: TrendingLanguage; place?: string }) =>
+// `category`: one of Global Trending's (categories.ts), as X's topicId.
+export const fetchTrending = ({
+  period,
+  language,
+  place,
+  category,
+}: {
+  period: TrendingPeriod
+  language: TrendingLanguage
+  place?: string
+  category?: string
+}) =>
   graphql<XTimelineData>(
     QUERIES.TRENDING,
     {
@@ -129,7 +140,7 @@ export const fetchTrending = ({ period, language, place }: { period: TrendingPer
       cursor: null,
       placeId: (place && placeId(place)) || null,
       tag: null,
-      topicId: null,
+      topicId: category ?? null,
       ...TWEET_FLAGS,
     },
     { language },

@@ -20,6 +20,8 @@ import type {
   mapUserPosts,
   mapUserTimeline,
   mapPostReplies,
+  mapTrends,
+  mapTrendingCategories,
   XPost,
 } from './map'
 
@@ -50,3 +52,5 @@ export type XStandings = ReturnType<typeof mapNflStandings>
 
 export type { ApiCatalog } from '@social-apis/core'
 export type XPostReplies = ReturnType<typeof mapPostReplies>
+export type XTrends = ReturnType<typeof mapTrends>
+export type XTrendingCategories = ReturnType<typeof mapTrendingCategories>

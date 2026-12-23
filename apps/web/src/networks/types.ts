@@ -70,10 +70,30 @@ export type NetworkDefinition = {
 
   // What's trending now, in the home page's «Tendencias» (mixed with other networks').
   trends?: Source<FeedEntry[]>
+  // Its filters in «Tendencias» (in its dialog): groups of options (a hook: some may load,
+  // or need its account), and what the chosen ones show instead of `trends`.
+  trendFilters?: {
+    // What it shows with nothing chosen (e.g. «Global Trending: lo más popular hoy»).
+    unfiltered: string
+    useGroups: () => TrendFilterGroup[]
+    // `chosen`: the values chosen in each group, by its id. Null: nothing chosen, `trends`.
+    sources: (chosen: Record<string, string[]>) => Source<FeedEntry[]>[] | null
+  }
   // Lives on air, in the home page's «Directos».
   live?: { Rooms: ComponentType; path: string }
   // What connecting an account in «Cuentas» adds. Without it, no account card is offered.
   account?: { unlocks: string }
   // Said while its comments load, if they are slow.
   commentsNote?: string
+}
+
+// A group of options of a network's trend filters: a category, the topics trending now…
+export type TrendFilterGroup = {
+  id: string
+  label: string
+  // Several at once, or one.
+  multiple: boolean
+  options: { value: string; label: string }[]
+  // Said instead of (or under) the options: loading, needs an account…
+  note?: string
 }

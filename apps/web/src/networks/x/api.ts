@@ -14,9 +14,12 @@ export const xApi = {
   trending: (
     period: 'day' | 'week' | 'month' = 'day',
     lang = 'es',
-    { place, topic }: { place?: string | null; topic?: string | null } = {},
-  ) => `/api/x/trending?period=${period}&lang=${enc(lang)}${place ? `&place=${enc(place)}` : ''}${topic ? `&topic=${enc(topic)}` : ''}`,
+    { place, topic, category }: { place?: string | null; topic?: string | null; category?: string | null } = {},
+  ) =>
+    `/api/x/trending?period=${period}&lang=${enc(lang)}${place ? `&place=${enc(place)}` : ''}${topic ? `&topic=${enc(topic)}` : ''}${category ? `&category=${enc(category)}` : ''}`,
   trendingPlaces: () => '/api/x/trending/places',
+  trendingCategories: () => '/api/x/trending/categories',
+  trends: () => '/api/x/trends',
   communityMedia: (id: string) => `/api/x/communities/${enc(id)}/media`,
   article: (postId: string) => `/api/x/posts/${enc(postId)}/article`,
   broadcast: (id: string) => `/api/x/broadcasts/${enc(id)}`,
