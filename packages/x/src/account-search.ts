@@ -32,7 +32,7 @@ const answersOf = (text: string): unknown[] => {
 // Waits (up to `ms`) until the page is live: scrolling before does nothing. The new web
 // keeps `$_TSR` while hydrating and removes it once done.
 const READY = `window.$_TSR ? window.$_TSR.hydrated === true : document.readyState === 'complete'`
-const waitForResults = async (page: Page, ms = 8000) => {
+export const waitUntilLive = async (page: Page, ms = 8000) => {
   for (const started = Date.now(); Date.now() - started < ms; await Bun.sleep(250)) {
     if (await page.evaluate<boolean>(READY).catch(() => false)) return
   }
@@ -59,7 +59,7 @@ const search = ({ query, type, pages }: { query: string; type: SearchType; pages
         })
         try {
           await page.goto(url)
-          await waitForResults(page)
+          await waitUntilLive(page)
           for (let loaded = 1; loaded < pages; loaded++) {
             const before = loadedMore
             // A second try a bit higher up, if the first scroll loaded nothing.

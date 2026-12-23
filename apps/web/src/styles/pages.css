@@ -1973,3 +1973,23 @@
   gap: 6px;
   text-decoration: none;
 }
+
+/* A followed X profile without the account: what's kept of it, under X's 5. */
+.kept-posts {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.kept-posts-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.kept-posts-title .muted {
+  font-size: 0.85rem;
+  font-weight: 500;
+}

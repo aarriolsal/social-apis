@@ -4,6 +4,7 @@ import { enc } from '../../lib/api'
 export const xApi = {
   user: (username: string) => `/api/x/users/${enc(username)}`,
   userPosts: (username: string, sort: 'recent' | 'top' = 'recent') => `/api/x/users/${enc(username)}/posts?sort=${sort}`,
+  userTimeline: (username: string, page = 1) => `/api/x/users/${enc(username)}/timeline${page > 1 ? `?page=${page}` : ''}`,
   post: (id: string) => `/api/x/posts/${enc(id)}`,
   community: (id: string) => `/api/x/communities/${enc(id)}`,
   communityPosts: (id: string) => `/api/x/communities/${enc(id)}/posts`,

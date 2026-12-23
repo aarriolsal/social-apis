@@ -1,5 +1,12 @@
 import { useParams } from 'react-router'
-import type { XProfile, XUserHighlights, XUserPosts } from '@social-apis/x/api-types'
+import { useState } from 'react'
+import type { ContentSearch, StoredPost } from '@social-apis/db/api-types'
+import type { XProfile, XUserHighlights, XUserPosts, XUserTimeline } from '@social-apis/x/api-types'
+import { FeedPost } from '../../components/library/FeedPost'
+import { LoadMore } from '../../components/LoadMore'
+import { useConnected } from '../../lib/accounts'
+import { apiGet } from '../../lib/api'
+import { archiveApi, storedEntry } from '../../lib/archive'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
 import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
@@ -10,7 +17,7 @@ import { Tabs } from '../../components/Tabs'
 import { useApi } from '../../lib/api'
 import { xApi } from './api'
 import { formatCount, formatFullCount } from '../../lib/format'
-import { useRecordVisit, type LibraryItem } from '../../lib/library'
+import { useFollowing, useRecordVisit, type LibraryItem } from '../../lib/library'
 import { useTab, type Tab } from '../../lib/useTab'
 import { NotFound } from '../../components/NotFound'
 import { PagedPostList } from './PagedPostList'
@@ -83,18 +90,83 @@ const ProfileHeader = ({ profile }: { profile: XProfile }) => (
   </section>
 )
 
-const ProfilePosts = ({ username, sort }: { username: string; sort: Sort }) => {
+// Logged out X gives 5 posts. `followed`: the latest ones, then all those kept of the
+// profile (its posts are kept every time it's refreshed, so they add up over time).
+const ProfilePosts = ({ username, sort, followed }: { username: string; sort: Sort; followed: boolean }) => {
   const posts = useApi<XUserPosts>(xApi.userPosts(username, sort))
+  const kept = followed && sort === 'recent'
   return (
     <Async state={posts} rows={3}>
       {(data) => (
         <>
           {data.pinned && sort === 'recent' && <PostCard post={data.pinned} note="📌 Fijado" />}
           <PostList posts={data.posts} empty="Sin publicaciones visibles." />
-          <p className="hint-inline muted">
-            Sin sesión, X solo enseña {sort === 'top' ? 'los 5 posts con más me gusta' : 'los 5 últimos posts originales'} de cada perfil
-            (sin respuestas ni reposts).
-          </p>
+          {kept ? (
+            <KeptPosts username={username} shown={[...(data.pinned ? [data.pinned.id] : []), ...data.posts.map((post) => post.id)]} />
+          ) : (
+            <p className="hint-inline muted">
+              Sin sesión, X solo enseña {sort === 'top' ? 'los 5 posts con más me gusta' : 'los 5 últimos posts originales'} de cada perfil
+              (sin respuestas ni reposts).
+            </p>
+          )}
+        </>
+      )}
+    </Async>
+  )
+}
+
+// The profile's posts in the archive (newest first), but those `shown` above; 20 at a time.
+const KeptPosts = ({ username, shown }: { username: string; shown: string[] }) => {
+  const params = new URLSearchParams({ network: NETWORK, author: username })
+  const first = useApi<ContentSearch>(archiveApi.search(params))
+  const [more, setMore] = useState<StoredPost[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  if (first.status !== 'success') return null
+  const all = [...first.data.posts, ...more]
+  const posts = all.filter((post) => !shown.includes(post.id))
+  const loadMore = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const page = await apiGet<ContentSearch>(archiveApi.search(params, all.length))
+      setMore((current) => [...current, ...page.posts])
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught))
+    } finally {
+      setLoading(false)
+    }
+  }
+  if (!posts.length) return null
+  return (
+    <section className="kept-posts">
+      <h3 className="kept-posts-title">
+        Guardados <span className="muted">{formatCount(first.data.total)}</span>
+      </h3>
+      <div className="feed-timeline">
+        {posts.map((post) => (
+          <FeedPost key={post.id} entry={storedEntry(post)} />
+        ))}
+      </div>
+      <LoadMore hasMore={all.length < first.data.total} loading={loading} error={error} onLoad={() => void loadMore()} />
+    </section>
+  )
+}
+
+// With the account: all its posts, as its profile shows them logged in, 20 a page.
+const TimelinePosts = ({ username }: { username: string }) => {
+  const first = useApi<XUserTimeline>(xApi.userTimeline(username))
+  return (
+    <Async state={first} rows={3}>
+      {(data) => (
+        <>
+          {data.pinned && <PostCard post={data.pinned} note="📌 Fijado" />}
+          <PagedPostList
+            initial={data.posts.filter((post) => post.id !== data.pinned?.id)}
+            cursor={data.next_cursor}
+            pathFor={(cursor) => xApi.userTimeline(username, Number(cursor))}
+            empty="Sin publicaciones visibles."
+          />
         </>
       )}
     </Async>
@@ -124,6 +196,10 @@ export const XProfilePage = () => {
   const profile = useApi<XProfile>(username ? xApi.user(username) : null)
   const [tab, setTab] = useTab(TABS)
   useRecordVisit(NETWORK, profile.status === 'success' ? libraryItem(profile.data) : null)
+  const connected = useConnected('x')
+  const { isFollowing } = useFollowing(NETWORK)
+  // With the account, «Últimos» is the whole profile; without, X's 5 (and what's kept).
+  const timeline = tab === 'recent' && connected === true
 
   if (!username) return <NotFound />
 
@@ -147,13 +223,25 @@ export const XProfilePage = () => {
               <p className="empty">Los posts de esta cuenta están protegidos.</p>
             ) : tab === 'highlights' ? (
               <ProfileHighlights key={data.username} username={data.username} />
-            ) : (
-              <ProfilePosts key={`${data.username}:${tab}`} username={data.username} sort={tab} />
+            ) : timeline ? (
+              <TimelinePosts key={data.username} username={data.username} />
+            ) : connected === null ? null : (
+              <ProfilePosts
+                key={`${data.username}:${tab}`}
+                username={data.username}
+                sort={tab}
+                followed={isFollowing({ kind: 'profile', key: data.username })}
+              />
             )}
           </>
         )}
       </Async>
-      <JsonLinks paths={[xApi.user(username), tab === 'highlights' ? xApi.userHighlights(username) : xApi.userPosts(username, tab)]} />
+      <JsonLinks
+        paths={[
+          xApi.user(username),
+          tab === 'highlights' ? xApi.userHighlights(username) : timeline ? xApi.userTimeline(username) : xApi.userPosts(username, tab),
+        ]}
+      />
     </>
   )
 }

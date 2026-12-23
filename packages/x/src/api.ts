@@ -3,6 +3,7 @@
 
 import { defineApi, endpoint, param } from '@social-apis/core/server'
 import { searchWithAccount, SEARCH_TYPES } from './account-search'
+import { fetchTimelineWithAccount, timelineHasMore } from './account-timeline'
 import {
   BROADCAST_ID_PATTERN,
   CURSOR_PATTERN,
@@ -46,6 +47,7 @@ import {
   mapUser,
   mapUserHighlights,
   mapUserPosts,
+  mapUserTimeline,
 } from './map'
 import { TRENDING_PLACES } from './places'
 import { searchUsers } from './search'
@@ -129,6 +131,16 @@ export const xApi = defineApi({
       map: (data, { username, sort }) => mapUserPosts({ username, sort, data }),
       notFound: 'User not found',
       store: (page) => ({ posts: [...(page.pinned ? [page.pinned] : []), ...page.posts].map(xPost) }),
+    }),
+    endpoint({
+      path: '/users/:username/timeline',
+      group: 'Perfiles',
+      summary: 'Todos sus posts originales, de 20 en 20 (con cuenta: sin ella X da solo los 5 últimos)',
+      params: { username, page: param.int(1, 50, 1, 'Página (cada una, un scroll más en su perfil)') },
+      load: ({ username, page }) => fetchTimelineWithAccount({ username, page }),
+      map: (data, { username, page }) => mapUserTimeline({ username, page, data, more: timelineHasMore(data) }),
+      notFound: 'User not found',
+      store: (found) => ({ posts: [...(found.pinned ? [found.pinned] : []), ...found.posts].map(xPost) }),
     }),
     endpoint({
       path: '/users/:username/highlights',

@@ -230,6 +230,22 @@ export const mapUserPosts = ({ username, sort, data }: { username: string; sort:
   return { username, sort, pinned, posts: posts.filter((post) => post.id !== pinned?.id) }
 }
 
+// A page of a profile's posts read with the account: `next_cursor` is the next page's number.
+export const mapUserTimeline = ({
+  username,
+  page,
+  data,
+  more,
+}: {
+  username: string
+  page: number
+  data: XUserPostsData
+  more: boolean
+}) => {
+  const { pinned, posts } = mapUserPosts({ username, sort: 'recent', data })
+  return { username, page, pinned: page === 1 ? pinned : null, posts, next_cursor: more ? String(page + 1) : null }
+}
+
 // The post, the ones it replies to (`parents`) and the replies X shows logged out.
 export const mapTweetPage = ({ tweet, detail }: { tweet: XTweetData; detail: XTweetDetailData | null }) => {
   const post = mapTweet(tweet.tweet_result_by_rest_id!.result!)
