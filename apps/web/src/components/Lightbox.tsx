@@ -60,7 +60,7 @@ const ZoomableImage = ({ src }: { src: string }) => {
       alt=""
       referrerPolicy="no-referrer"
       draggable={false}
-      style={offset ? { transform: `translate(${offset.x}px, ${offset.y}px) scale(${ZOOM})` } : undefined}
+      style={offset ? { transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${ZOOM})` } : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

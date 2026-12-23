@@ -2053,6 +2053,8 @@ span.player-big-play {
 }
 
 .lightbox-stage {
+  /* What a zoomed photo paints stays inside it. */
+  contain: paint;
   flex: 1;
   display: grid;
   place-items: center;
@@ -2079,6 +2081,10 @@ span.player-big-play {
 
 .lightbox-image.zoomed {
   cursor: zoom-out;
+  /* Its own layer: moved by the compositor, without repainting what it leaves behind
+     (otherwise bits of it stay on screen while dragging). */
+  will-change: transform;
+  backface-visibility: hidden;
   touch-action: none;
 }
 
