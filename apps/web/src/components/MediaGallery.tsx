@@ -17,7 +17,18 @@ const ratioOf = (item: GalleryItem) => (item.width && item.height ? `${item.widt
 
 // One tile: a photo opens the viewer; a video plays right there (its cover until then).
 // `more`: how many aren't shown (the last tile, blurred, says «+N» and opens the viewer).
-const Tile = ({ item, onOpen, more = 0, single = false }: { item: GalleryItem; onOpen: () => void; more?: number; single?: boolean }) => {
+const Tile = ({
+  item,
+  onOpen,
+  more = 0,
+  single = false,
+}: {
+  item: GalleryItem
+  // `at`: the second its video was at, if it was playing here.
+  onOpen: (at?: number) => void
+  more?: number
+  single?: boolean
+}) => {
   const picture = item.url ?? item.thumbnail_url
   if (isVideo(item) && item.url && !more)
     return (
@@ -29,7 +40,13 @@ const Tile = ({ item, onOpen, more = 0, single = false }: { item: GalleryItem; o
           ratio={single ? ratioOf(item) : undefined}
           fit={single ? 'contain' : 'cover'}
         />
-        <button type="button" className="mosaic-expand" onClick={onOpen} aria-label="Ver en grande" title="Ver en grande">
+        <button
+          type="button"
+          className="mosaic-expand"
+          onClick={(event) => onOpen(event.currentTarget.closest('.mosaic-tile')?.querySelector('video')?.currentTime)}
+          aria-label="Ver en grande"
+          title="Ver en grande"
+        >
           <Icon name="fullscreen" size={16} />
         </button>
       </div>
@@ -38,7 +55,7 @@ const Tile = ({ item, onOpen, more = 0, single = false }: { item: GalleryItem; o
     <button
       type="button"
       className={more ? 'mosaic-tile mosaic-more' : 'mosaic-tile'}
-      onClick={onOpen}
+      onClick={() => onOpen()}
       aria-label={more ? `Ver ${more} más` : 'Ver en grande'}
     >
       {picture ? (
@@ -67,7 +84,7 @@ const Tile = ({ item, onOpen, more = 0, single = false }: { item: GalleryItem; o
 // it (blurred with «+N» when there are more). A click opens them in big (see Lightbox).
 // `name`: for the downloaded files' names.
 export const MediaGallery = ({ media, name = 'social-apis' }: { media: GalleryItem[]; name?: string }) => {
-  const [open, setOpen] = useState<number | null>(null)
+  const [open, setOpen] = useState<{ index: number; at: number } | null>(null)
   if (!media.length) return null
   const shown = media.slice(0, 3)
   const more = media.length > 3 ? media.length - 2 : 0
@@ -82,11 +99,11 @@ export const MediaGallery = ({ media, name = 'social-apis' }: { media: GalleryIt
             item={item}
             single={layout === 'single'}
             more={index === 2 ? more : 0}
-            onOpen={() => setOpen(index)}
+            onOpen={(at) => setOpen({ index, at: at ?? 0 })}
           />
         ))}
       </div>
-      {open !== null && <Lightbox media={media} start={open} name={name} onClose={() => setOpen(null)} />}
+      {open !== null && <Lightbox media={media} start={open.index} startAt={open.at} name={name} onClose={() => setOpen(null)} />}
     </>
   )
 }

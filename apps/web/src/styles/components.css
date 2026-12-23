@@ -1829,12 +1829,18 @@ span.player-big-play {
   display: grid;
   place-items: center;
   min-height: 0;
+  overflow: hidden;
   padding: 64px 72px 56px;
 }
 
 .lightbox-image {
-  max-width: 100%;
-  max-height: 100%;
+  /* Whole picture on screen: the space between the top bar and the count (in a grid,
+     max-height: 100% would mean nothing and the picture would show at its own size, cut). */
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: calc(100vw - 144px);
+  max-height: calc(100dvh - 120px);
   object-fit: contain;
   border-radius: 6px;
   user-select: none;
@@ -1842,9 +1848,8 @@ span.player-big-play {
 }
 
 .lightbox-stage .player {
-  width: min(100%, 1200px);
-  height: 100%;
-  max-height: 100%;
+  width: min(calc(100vw - 144px), 1200px);
+  height: calc(100dvh - 120px);
   background: transparent;
 }
 
@@ -1896,6 +1901,14 @@ span.player-big-play {
 
   .lightbox-stage {
     padding: 60px 8px 56px;
+  }
+
+  .lightbox-image {
+    max-width: calc(100vw - 16px);
+  }
+
+  .lightbox-stage .player {
+    width: calc(100vw - 16px);
   }
 
   .lightbox-arrow {

@@ -8,13 +8,32 @@ import { VideoPlayer } from './VideoPlayer'
 
 // The photos and videos of a post in big: one at a time, with arrows (and the keyboard or a
 // swipe) to go through them, how many there are below, and «Descargar» and ✕ at the top.
-export const Lightbox = ({ media, start, name, onClose }: { media: GalleryItem[]; start: number; name: string; onClose: () => void }) => {
+export const Lightbox = ({
+  media,
+  start,
+  startAt = 0,
+  name,
+  onClose,
+}: {
+  media: GalleryItem[]
+  start: number
+  // Second the opened video was at (it goes on from there).
+  startAt?: number
+  name: string
+  onClose: () => void
+}) => {
   const [index, setIndex] = useState(start)
   const closeButton = useRef<HTMLButtonElement>(null)
+  const root = useRef<HTMLDivElement>(null)
   const swipe = useRef<number | null>(null)
   const item = media[index]
   const count = media.length
   const go = (step: number) => setIndex((current) => (current + step + count) % count)
+
+  // Only one video plays at a time: the ones on the page stop while the viewer is open.
+  useEffect(() => {
+    for (const video of document.querySelectorAll('video')) if (!root.current?.contains(video)) video.pause()
+  }, [index])
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
@@ -43,6 +62,7 @@ export const Lightbox = ({ media, start, name, onClose }: { media: GalleryItem[]
 
   return createPortal(
     <div
+      ref={root}
       className="lightbox"
       role="dialog"
       aria-modal="true"
@@ -75,7 +95,15 @@ export const Lightbox = ({ media, start, name, onClose }: { media: GalleryItem[]
 
       <div className="lightbox-stage" onClick={(event) => event.target === event.currentTarget && onClose()}>
         {video && item.url ? (
-          <VideoPlayer key={index} src={item.url} poster={item.thumbnail_url} autoPlay fit="contain" gif={isGif(item)} />
+          <VideoPlayer
+            key={index}
+            src={item.url}
+            poster={item.thumbnail_url}
+            autoPlay
+            fit="contain"
+            gif={isGif(item)}
+            startAt={index === start ? startAt : 0}
+          />
         ) : (
           url && <img key={index} className="lightbox-image" src={url} alt="" referrerPolicy="no-referrer" />
         )}

@@ -20,6 +20,7 @@ export const VideoPlayer = ({
   autoPlay = false,
   gif = false,
   fit = 'cover',
+  startAt = 0,
 }: {
   src: string
   poster?: string | null
@@ -28,6 +29,8 @@ export const VideoPlayer = ({
   gif?: boolean
   // cover: fills its box (a tile); contain: whole video (the viewer, a single video).
   fit?: 'cover' | 'contain'
+  // Second to start from (going on where the same video was, e.g. opening the viewer).
+  startAt?: number
 }) => {
   const box = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
@@ -116,7 +119,10 @@ export const VideoPlayer = ({
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onTimeUpdate={(event) => setCurrent(event.currentTarget.currentTime)}
-        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+        onLoadedMetadata={(event) => {
+          setDuration(event.currentTarget.duration)
+          if (startAt > 0 && startAt < event.currentTarget.duration) event.currentTarget.currentTime = startAt
+        }}
         onProgress={(event) => {
           const ranges = event.currentTarget.buffered
           if (ranges.length) setBuffered(ranges.end(ranges.length - 1))
