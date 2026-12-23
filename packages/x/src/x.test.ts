@@ -24,7 +24,8 @@ describe('xApi', () => {
   test('checks its parameters', async () => {
     expect(await status('/trending?period=hour')).toBe(400)
     expect(await status('/trending?place=ZZ')).toBe(400)
-    expect(await status('/trending?place=ES&topic=futbol')).toBe(400)
+    expect(await status('/trending?category=g1925949452197478400&topic=futbol')).toBe(400)
+    expect(await status('/trending?cursor=abc')).toBe(400)
     expect(await status('/search')).toBe(400)
   })
 
