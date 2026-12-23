@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAccounts } from '../lib/accounts'
 import { globalSearchSource, networkSearch } from './globalSource'
-import { NETWORKS, networkOfPath } from '../networks'
+import { NETWORKS, networkOfPath, UPCOMING } from '../networks'
 import { Icon, type IconName } from '../components/Icons'
 import { NetworkMark } from '../components/NetworkMark'
 import { useFollowsAnything } from './homeTabs'
@@ -106,6 +106,17 @@ export const Layout = () => {
             </NavLink>
           ))}
         </nav>
+
+        {/* Networks on their way: not links yet, folded so they don't push the rest down. */}
+        <details className="nav-group nav-upcoming">
+          <summary className="nav-title">Próximamente · {UPCOMING.length}</summary>
+          {UPCOMING.map((network) => (
+            <span key={network.id} className="nav-item nav-network upcoming" title={`${network.name}: próximamente`} aria-disabled="true">
+              <NetworkMark network={network} />
+              <span>{network.name}</span>
+            </span>
+          ))}
+        </details>
 
         <nav className="nav-group sidebar-footer" aria-label="Aplicación">
           <NavLink to="/accounts" className="nav-item" title="Cuentas">

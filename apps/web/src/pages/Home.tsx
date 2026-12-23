@@ -11,7 +11,7 @@ import { globalSearchSource } from '../app/globalSource'
 import { homeNetworks, homeTabs, useFollowsAnything, type HomeTab } from '../app/homeTabs'
 import { useTab } from '../lib/useTab'
 import { HomeLive, HomeTrends } from './HomeDiscover'
-import { listNames, NETWORKS, type Network } from '../networks'
+import { listNames, NETWORKS, UPCOMING, type Network, type UpcomingNetwork } from '../networks'
 
 const NetworkCard = ({ network, account }: { network: Network; account: AccountStatus | undefined }) => (
   <Link to={network.path} className="network-card" style={{ '--network': network.color } as CSSProperties}>
@@ -31,15 +31,41 @@ const NetworkCard = ({ network, account }: { network: Network; account: AccountS
   </Link>
 )
 
+// A network on its way: what it will offer, not a link yet.
+const UpcomingCard = ({ network }: { network: UpcomingNetwork }) => (
+  <div className="network-card upcoming" style={{ '--network': network.color } as CSSProperties} aria-disabled="true">
+    <span className="network-card-head">
+      <NetworkMark network={network} size={34} />
+      <span className="network-card-name">
+        <strong>{network.name}</strong>
+        <small className="account-pill soon">Próximamente</small>
+      </span>
+    </span>
+    <span className="muted">{network.tagline}</span>
+  </div>
+)
+
 const Networks = () => {
   const accounts = useAccounts()
   const accountOf = (id: string) => accounts?.find((account) => account.network === id)
   return (
-    <div className="network-cards">
-      {NETWORKS.map((network) => (
-        <NetworkCard key={network.id} network={network} account={accountOf(network.id)} />
-      ))}
-    </div>
+    <>
+      <div className="network-cards">
+        {NETWORKS.map((network) => (
+          <NetworkCard key={network.id} network={network} account={accountOf(network.id)} />
+        ))}
+      </div>
+      {UPCOMING.length > 0 && (
+        <>
+          <h2 className="section-title">Próximamente</h2>
+          <div className="network-cards">
+            {UPCOMING.map((network) => (
+              <UpcomingCard key={network.id} network={network} />
+            ))}
+          </div>
+        </>
+      )}
+    </>
   )
 }
 

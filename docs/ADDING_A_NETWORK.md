@@ -201,7 +201,9 @@ import { mastodon } from './mastodon'
 const DEFINITIONS: NetworkDefinition[] = [threads, instagram, x, tiktok, mastodon]
 ```
 
-Y su icono en `apps/web/public/networks/mastodon.png` (cuadrado, unos 64 px).
+Y su icono en `apps/web/public/networks/mastodon.png` (128×128, sacado de la propia web de la
+red). Si estaba en la lista de «Próximamente» (`apps/web/src/networks/upcoming.ts`), quítala de
+ahí: el icono ya está.
 
 ## 3. Lo que aparece solo
 

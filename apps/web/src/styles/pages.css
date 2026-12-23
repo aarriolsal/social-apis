@@ -562,3 +562,20 @@
   display: flex;
   gap: 6px;
 }
+
+/* Home, «Redes»: a network on its way. */
+.network-card.upcoming {
+  border-style: dashed;
+  border-top-style: solid;
+  cursor: default;
+}
+
+.network-card.upcoming:hover {
+  box-shadow: none;
+  transform: none;
+}
+
+.account-pill.soon {
+  background: color-mix(in srgb, var(--network) 16%, var(--surface));
+  color: var(--text);
+}

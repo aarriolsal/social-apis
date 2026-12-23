@@ -13,79 +13,6 @@
 }
 
 /* Collapsed: icons only; each item's name shows on hover (title). */
-@media (min-width: 861px) {
-  .app.collapsed {
-    grid-template-columns: 68px 1fr;
-  }
-}
-
-@media (min-width: 861px) {
-  .app.collapsed .sidebar {
-    padding: 18px 10px;
-    align-items: center;
-  }
-}
-
-@media (min-width: 861px) {
-  .app.collapsed .sidebar-head {
-    flex-direction: column;
-    gap: 10px;
-  }
-}
-
-@media (min-width: 861px) {
-  .app.collapsed .collapse-button {
-    transform: none;
-  }
-}
-
-@media (min-width: 861px) {
-  .app.collapsed .brand {
-    padding: 4px 0;
-  }
-}
-
-@media (min-width: 861px) {
-  .app.collapsed .brand > span:last-child,
-  .app.collapsed .nav-item > span,
-  .app.collapsed .nav-title {
-    display: none;
-  }
-}
-
-@media (min-width: 861px) {
-  .app.collapsed .nav-group {
-    align-items: center;
-  }
-}
-
-@media (min-width: 861px) {
-  .app.collapsed .nav-item {
-    position: relative;
-    justify-content: center;
-    width: 44px;
-    height: 40px;
-    padding: 0;
-  }
-}
-
-@media (min-width: 861px) {
-  .app.collapsed .nav-badge {
-    position: absolute;
-    top: 2px;
-    right: 0;
-    min-width: 16px;
-    padding: 0 4px;
-    font-size: 0.65rem;
-  }
-}
-
-@media (min-width: 861px) {
-  .app.collapsed .sidebar-footer {
-    width: 100%;
-  }
-}
-
 .nav-item.active {
   background: var(--surface-2);
   font-weight: 700;
@@ -156,12 +83,6 @@
 /* Pages that use the whole width: home, explorer, search, network homes. */
 .page:has(.wide) {
   max-width: 1180px;
-}
-
-@media (max-width: 860px) {
-  .app {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 860px) {

@@ -227,3 +227,128 @@
     min-height: 50px;
   }
 }
+
+/* Networks on their way («Próximamente»), folded in the menu. */
+.nav-upcoming > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.nav-upcoming > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav-upcoming > summary::after {
+  content: ' ▸';
+}
+
+.nav-upcoming[open] > summary::after {
+  content: ' ▾';
+}
+
+/* A network on its way: not a link, its icon in grey until hovered. */
+.nav-item.upcoming {
+  color: var(--muted);
+  cursor: default;
+}
+
+.nav-item.upcoming .network-mark {
+  filter: grayscale(1);
+  opacity: 0.55;
+  transition: filter 0.15s, opacity 0.15s;
+}
+
+.nav-item.upcoming:hover {
+  background: none;
+}
+
+.nav-item.upcoming:hover .network-mark {
+  filter: none;
+  opacity: 1;
+}
+
+/* Collapsed sidebar (icons only), on wide screens. */
+@media (min-width: 861px) {
+  .app.collapsed {
+    grid-template-columns: 68px 1fr;
+  }
+}
+
+@media (min-width: 861px) {
+  .app.collapsed .sidebar {
+    padding: 18px 10px;
+    align-items: center;
+  }
+}
+
+@media (min-width: 861px) {
+  .app.collapsed .sidebar-head {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+@media (min-width: 861px) {
+  .app.collapsed .collapse-button {
+    transform: none;
+  }
+}
+
+@media (min-width: 861px) {
+  .app.collapsed .brand {
+    padding: 4px 0;
+  }
+}
+
+@media (min-width: 861px) {
+  .app.collapsed .brand > span:last-child,
+  .app.collapsed .nav-item > span,
+  .app.collapsed .nav-title {
+    display: none;
+  }
+}
+
+@media (min-width: 861px) {
+  .app.collapsed .nav-group {
+    align-items: center;
+  }
+}
+
+@media (min-width: 861px) {
+  .app.collapsed .nav-item {
+    position: relative;
+    justify-content: center;
+    width: 44px;
+    height: 40px;
+    padding: 0;
+  }
+}
+
+@media (min-width: 861px) {
+  .app.collapsed .nav-badge {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 16px;
+    padding: 0 4px;
+    font-size: 0.65rem;
+  }
+}
+
+@media (min-width: 861px) {
+  .app.collapsed .sidebar-footer {
+    width: 100%;
+  }
+}
+
+@media (max-width: 860px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 861px) {
+  .app.collapsed .nav-upcoming {
+    display: none;
+  }
+}

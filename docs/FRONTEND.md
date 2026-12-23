@@ -27,6 +27,7 @@ src/
   networks/           Una carpeta por red y el registro
     index.ts            Registro: la lista de redes y funciones para consultarla
     types.ts            El contrato: NetworkDefinition (qué describe una red)
+    upcoming.ts         Redes «Próximamente»: nombre, color y qué ofrecerán (menú e inicio, sin enlace)
     <red>/index.tsx     La definición de la red
     <red>/…             Sus páginas, su api.ts, links.ts, feed.ts, searchAdapter.ts, styles.css
   components/         Componentes sin red concreta: listas, pestañas, estados, buscador, galería…

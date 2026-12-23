@@ -5,6 +5,7 @@ import type { NetworkDefinition, NetworkLink } from './types'
 import { x } from './x'
 
 export type { FoundProfile, NetworkDefinition, NetworkLink, SearchContext } from './types'
+export { UPCOMING, type UpcomingNetwork } from './upcoming'
 
 // The networks of the app, in the order of the menu. To add one, write its folder
 // (see docs/ADDING_A_NETWORK.md) and add it here.
