@@ -21,12 +21,12 @@ conectaría la base de datos:
 
 Se haría por fases, y cada una funciona por sí sola:
 
-| Fase | Qué | Esfuerzo |
-|---|---|---|
-| 1 | Postgres, paquete `packages/db`, usuarios (uno por defecto), seguidos, historial y búsquedas guardadas en la base; la web deja `localStorage` (con importación de lo que ya hay); copias de seguridad | Medio |
-| 2 | Guardar el contenido de las redes al pasar: perfiles, publicaciones, hashtags, menciones, enlaces y la evolución de sus cifras; búsqueda en todo lo guardado | Medio |
-| 3 | Trabajos en segundo plano: índice de canales de Telegram, refresco de lo seguido («Para ti» desde la base) e históricos | Medio-grande |
-| 4 | Cuando haga falta: login de verdad, roles y aislamiento entre usuarios | Medio |
+| Fase | Qué                                                                                                                                                                                                   | Esfuerzo     |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1    | Postgres, paquete `packages/db`, usuarios (uno por defecto), seguidos, historial y búsquedas guardadas en la base; la web deja `localStorage` (con importación de lo que ya hay); copias de seguridad | Medio        |
+| 2    | Guardar el contenido de las redes al pasar: perfiles, publicaciones, hashtags, menciones, enlaces y la evolución de sus cifras; búsqueda en todo lo guardado                                          | Medio        |
+| 3    | Trabajos en segundo plano: índice de canales de Telegram, refresco de lo seguido («Para ti» desde la base) e históricos                                                                               | Medio-grande |
+| 4    | Cuando haga falta: login de verdad, roles y aislamiento entre usuarios                                                                                                                                | Medio        |
 
 ## Por qué PostgreSQL (y no SQLite)
 
@@ -62,7 +62,7 @@ Se haría por fases, y cada una funciona por sí sola:
 - Las redes no hablan con la base directamente. Cada paquete añade a su `api.ts` un
   **`store`** que convierte lo mapeado en registros comunes (perfil, publicación, hashtag…), y
   `defineApi` lo guarda después de responder, en segundo plano. Así una red nueva solo tiene que
-  decir *qué* se guarda.
+  decir _qué_ se guarda.
 - La web habla con endpoints nuevos (`/api/me`, `/api/library/…`, `/api/search`…), nunca con
   la base.
 
@@ -70,10 +70,10 @@ Se haría por fases, y cada una funciona por sí sola:
 
 ### Usuarios (preparado para varios, sin login todavía)
 
-| Tabla | Contenido |
-|---|---|
-| `users` | id (uuid), nombre, fecha de alta; más adelante email, hash de contraseña o proveedor de login |
-| `user_settings` | preferencias (idioma de tendencias, menú plegado…) |
+| Tabla           | Contenido                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| `users`         | id (uuid), nombre, fecha de alta; más adelante email, hash de contraseña o proveedor de login |
+| `user_settings` | preferencias (idioma de tendencias, menú plegado…)                                            |
 
 - Hoy existe **un usuario por defecto**: un middleware pone `context.user` a ese usuario en
   cada petición. Con login, ese middleware leerá la sesión, **sin cambiar ninguna tabla**.
@@ -85,24 +85,24 @@ Se haría por fases, y cada una funciona por sí sola:
 
 ### Lo personal (fase 1)
 
-| Tabla | Contenido |
-|---|---|
-| `follows` | Lo seguido: `user_id`, red, tipo (perfil, tag, lugar, comunidad, búsqueda…), clave, etiqueta, imagen, ruta, fecha. Único por (usuario, red, tipo, clave) |
-| `visits` | Historial: lo mismo más la fecha de cada visita (para «Historial» por días) |
-| `saved_searches` | Búsquedas guardadas, con su red o «todas» |
+| Tabla                | Contenido                                                                                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `follows`            | Lo seguido: `user_id`, red, tipo (perfil, tag, lugar, comunidad, búsqueda…), clave, etiqueta, imagen, ruta, fecha. Único por (usuario, red, tipo, clave)       |
+| `visits`             | Historial: lo mismo más la fecha de cada visita (para «Historial» por días)                                                                                    |
+| `saved_searches`     | Búsquedas guardadas, con su red o «todas»                                                                                                                      |
 | `connected_accounts` | Metadatos de las cuentas conectadas (red, @nombre, estado, fechas). **Las cookies siguen solo en los perfiles de Chrome, cifradas en disco**: nunca en la base |
 
 ### El contenido de las redes (fase 2)
 
-| Tabla | Contenido |
-|---|---|
-| `profiles` | Perfiles, canales, comunidades y lugares de cualquier red: red, id externo, @nombre, nombre, bio, avatar, cifras actuales, `raw jsonb`, visto por primera y última vez |
-| `posts` | Publicaciones, vídeos y mensajes: red, id externo, autor, texto, fecha, multimedia (`jsonb`), cifras actuales, url, respuesta o cita de otro, `raw jsonb`, y una columna `tsvector` para la búsqueda |
-| `hashtags`, `post_hashtags` | Hashtags normalizados (sin `#`, minúsculas, sin acentos) y en qué publicaciones salen |
-| `mentions`, `links` | A quién menciona cada publicación y qué enlaces lleva (dominios, enlaces entre redes) |
-| `comments` | Comentarios, si se decide guardarlos (son de personas: ver «Datos personales») |
-| `metric_snapshots` | Cifras a lo largo del tiempo (seguidores, visualizaciones, me gusta) para ver la evolución de un perfil o una publicación |
-| `crawl_targets`, `jobs` | Qué leer y cuándo (fase 3), y la cola de trabajos |
+| Tabla                       | Contenido                                                                                                                                                                                            |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profiles`                  | Perfiles, canales, comunidades y lugares de cualquier red: red, id externo, @nombre, nombre, bio, avatar, cifras actuales, `raw jsonb`, visto por primera y última vez                               |
+| `posts`                     | Publicaciones, vídeos y mensajes: red, id externo, autor, texto, fecha, multimedia (`jsonb`), cifras actuales, url, respuesta o cita de otro, `raw jsonb`, y una columna `tsvector` para la búsqueda |
+| `hashtags`, `post_hashtags` | Hashtags normalizados (sin `#`, minúsculas, sin acentos) y en qué publicaciones salen                                                                                                                |
+| `mentions`, `links`         | A quién menciona cada publicación y qué enlaces lleva (dominios, enlaces entre redes)                                                                                                                |
+| `comments`                  | Comentarios, si se decide guardarlos (son de personas: ver «Datos personales»)                                                                                                                       |
+| `metric_snapshots`          | Cifras a lo largo del tiempo (seguidores, visualizaciones, me gusta) para ver la evolución de un perfil o una publicación                                                                            |
+| `crawl_targets`, `jobs`     | Qué leer y cuándo (fase 3), y la cola de trabajos                                                                                                                                                    |
 
 Con eso se puede:
 
@@ -138,12 +138,12 @@ Guardar contenido de terceros de forma duradera tiene obligaciones (RGPD):
 
 ## Riesgos y cómo se evitan
 
-| Riesgo | Cómo se evita |
-|---|---|
+| Riesgo                                 | Cómo se evita                                                                                                            |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | La base cae y la app deja de funcionar | La lectura de las redes sigue funcionando sin base: guardar se hace en segundo plano y, si falla, se registra y se sigue |
-| Perder lo seguido al migrar | Importación desde `localStorage` en la primera carga, sin borrar el original hasta confirmarla |
-| Crecimiento sin control | Retención configurable, particionado y una página de estado (tamaño, filas) |
-| Cambios de esquema | Migraciones versionadas en el repositorio, probadas en los tests contra un Postgres de prueba |
+| Perder lo seguido al migrar            | Importación desde `localStorage` en la primera carga, sin borrar el original hasta confirmarla                           |
+| Crecimiento sin control                | Retención configurable, particionado y una página de estado (tamaño, filas)                                              |
+| Cambios de esquema                     | Migraciones versionadas en el repositorio, probadas en los tests contra un Postgres de prueba                            |
 
 ## Recomendación
 

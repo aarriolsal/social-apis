@@ -13,21 +13,21 @@ espacios: es parte de las URL `/mastodon/...` y `/api/mastodon/...`).
 
 Los cuatro paquetes tienen la misma forma (`packages/threads` es el más sencillo):
 
-| Fichero | Qué contiene |
-|---|---|
-| `package.json` | `"name": "@social-apis/mastodon"`, `exports` de `.` (`src/index.ts`) y `./api-types`, dependencia de `@social-apis/core`, scripts `typecheck` y `test` |
-| `src/consts.ts` | URL, user agent, tiempos (`REQUEST_TIMEOUT_MS`, `RESPONSE_TTL_MS`…) |
-| `src/client.ts` | Cómo se habla con la red: su error (`MastodonApiError`), token o sesión (`renewable`), caché (`createCache`) y la función de petición |
-| `src/fetch.ts` | Una función por recurso (`fetchUser`, `fetchPost`…): los datos **crudos** de la red, o `null` si no existe |
-| `src/types.ts` | Tipos de lo que responde la red |
-| `src/map.ts` | `mapUser`, `mapPost`…: de lo crudo a la forma de la API |
-| `src/api-types.ts` | `export type MastodonUser = ReturnType<typeof mapUser>`…: los tipos que usa la web |
-| `src/api.ts` | **Sus endpoints**, declarados con `defineApi`: de ahí salen las rutas y el catálogo |
-| `src/store.ts` | `mastodonPost(post)` y `mastodonProfile(profile)`: sus publicaciones y perfiles en el formato común (`PostRecord`, `ProfileRecord` de `core/server`). Cada endpoint que devuelve contenido lo dice con `store: (answer) => ({ posts: answer.posts.map(mastodonPost) })`, y entra solo en el Archivo |
-| `src/index.ts` | Exporta `mastodonApi`, `MastodonApiError` y lo que usen otros paquetes |
-| `src/server.ts` | Su servicio independiente: `startRecorder()` (de `@social-apis/db`, para guardar lo que pasa) y `export default serveNetwork({ api: mastodonApi, port: 3106 })` (con `accounts: accountRoutesFor(['mastodon'])` si tiene cuenta). Y en `package.json`, `"start": "bun run src/server.ts"` |
-| `src/*.test.ts` | Tests con `bun test`, sin red (mapeos, lectura de enlaces, validación de parámetros) |
-| `README.md` | Sus endpoints, límites y de dónde sale cada dato |
+| Fichero            | Qué contiene                                                                                                                                                                                                                                                                                        |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`     | `"name": "@social-apis/mastodon"`, `exports` de `.` (`src/index.ts`) y `./api-types`, dependencia de `@social-apis/core`, scripts `typecheck` y `test`                                                                                                                                              |
+| `src/consts.ts`    | URL, user agent, tiempos (`REQUEST_TIMEOUT_MS`, `RESPONSE_TTL_MS`…)                                                                                                                                                                                                                                 |
+| `src/client.ts`    | Cómo se habla con la red: su error (`MastodonApiError`), token o sesión (`renewable`), caché (`createCache`) y la función de petición                                                                                                                                                               |
+| `src/fetch.ts`     | Una función por recurso (`fetchUser`, `fetchPost`…): los datos **crudos** de la red, o `null` si no existe                                                                                                                                                                                          |
+| `src/types.ts`     | Tipos de lo que responde la red                                                                                                                                                                                                                                                                     |
+| `src/map.ts`       | `mapUser`, `mapPost`…: de lo crudo a la forma de la API                                                                                                                                                                                                                                             |
+| `src/api-types.ts` | `export type MastodonUser = ReturnType<typeof mapUser>`…: los tipos que usa la web                                                                                                                                                                                                                  |
+| `src/api.ts`       | **Sus endpoints**, declarados con `defineApi`: de ahí salen las rutas y el catálogo                                                                                                                                                                                                                 |
+| `src/store.ts`     | `mastodonPost(post)` y `mastodonProfile(profile)`: sus publicaciones y perfiles en el formato común (`PostRecord`, `ProfileRecord` de `core/server`). Cada endpoint que devuelve contenido lo dice con `store: (answer) => ({ posts: answer.posts.map(mastodonPost) })`, y entra solo en el Archivo |
+| `src/index.ts`     | Exporta `mastodonApi`, `MastodonApiError` y lo que usen otros paquetes                                                                                                                                                                                                                              |
+| `src/server.ts`    | Su servicio independiente: `startRecorder()` (de `@social-apis/db`, para guardar lo que pasa) y `export default serveNetwork({ api: mastodonApi, port: 3106 })` (con `accounts: accountRoutesFor(['mastodon'])` si tiene cuenta). Y en `package.json`, `"start": "bun run src/server.ts"`           |
+| `src/*.test.ts`    | Tests con `bun test`, sin red (mapeos, lectura de enlaces, validación de parámetros)                                                                                                                                                                                                                |
+| `README.md`        | Sus endpoints, límites y de dónde sale cada dato                                                                                                                                                                                                                                                    |
 
 Las piezas comunes están en `@social-apis/core/server`:
 
@@ -59,7 +59,10 @@ const cache = createCache({ ttlMs: RESPONSE_TTL_MS })
 // GET of its JSON API; null for a 404.
 export const getJson = <T>(path: string) =>
   cache.get(path, async (): Promise<T | null> => {
-    const response = await fetch(`${BASE_URL}${path}`, { headers: { 'user-agent': USER_AGENT }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+    const response = await fetch(`${BASE_URL}${path}`, {
+      headers: { 'user-agent': USER_AGENT },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
     if (response.status === 404) return null
     if (response.status === 429) throw new MastodonApiError('Mastodon is limiting this server', 'rate_limited')
     if (!response.ok) throw new MastodonApiError(`${path}: HTTP ${response.status}`)
@@ -132,15 +135,15 @@ Luego:
 
 ## 2. La carpeta de la web (`apps/web/src/networks/mastodon`)
 
-| Fichero | Qué contiene |
-|---|---|
-| `api.ts` | `mastodonApi`: las rutas de sus endpoints (`user: (name) => \`/api/mastodon/users/${enc(name)}\``) |
-| `links.ts` | Qué página de la app abre un enlace suyo (`resolveMastodonLink`) o lo que se escribe en su buscador (`resolveMastodonInput`), y `MASTODON_LINKS` (adónde van las @menciones y #tags de sus textos) |
-| `searchAdapter.ts` | Sugerencias de su buscador (`SearchAdapter`, ver `lib/search.ts`) |
-| `feed.ts` | `mastodonEntry(post)`: un post suyo como `FeedEntry` (el formato común de «Para ti», búsqueda y tendencias), y `mastodonFeed`: lo último de algo seguido |
-| `Profile.tsx`, `Post.tsx`… | Sus páginas. Para seguir algo usan `FollowButton` y `useRecordVisit` (historial) |
-| `styles.css` | Las clases que solo usan sus páginas (opcional) |
-| `index.tsx` | **Su definición**: lo único que lee el resto de la app |
+| Fichero                    | Qué contiene                                                                                                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api.ts`                   | `mastodonApi`: las rutas de sus endpoints (`user: (name) => \`/api/mastodon/users/${enc(name)}\``)                                                                                                 |
+| `links.ts`                 | Qué página de la app abre un enlace suyo (`resolveMastodonLink`) o lo que se escribe en su buscador (`resolveMastodonInput`), y `MASTODON_LINKS` (adónde van las @menciones y #tags de sus textos) |
+| `searchAdapter.ts`         | Sugerencias de su buscador (`SearchAdapter`, ver `lib/search.ts`)                                                                                                                                  |
+| `feed.ts`                  | `mastodonEntry(post)`: un post suyo como `FeedEntry` (el formato común de «Para ti», búsqueda y tendencias), y `mastodonFeed`: lo último de algo seguido                                           |
+| `Profile.tsx`, `Post.tsx`… | Sus páginas. Para seguir algo usan `FollowButton` y `useRecordVisit` (historial)                                                                                                                   |
+| `styles.css`               | Las clases que solo usan sus páginas (opcional)                                                                                                                                                    |
+| `index.tsx`                | **Su definición**: lo único que lee el resto de la app                                                                                                                                             |
 
 ### La definición (`index.tsx`)
 
@@ -183,7 +186,8 @@ export const mastodon: NetworkDefinition = {
           avatar: account.avatar_url,
         })),
       ),
-    posts: (query) => source(mastodonApi.search(query), (data: MastodonSearch) => data.posts.map((post: MastodonPost) => mastodonEntry(post))),
+    posts: (query) =>
+      source(mastodonApi.search(query), (data: MastodonSearch) => data.posts.map((post: MastodonPost) => mastodonEntry(post))),
     postsLabel: 'Posts',
   },
 }

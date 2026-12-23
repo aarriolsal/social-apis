@@ -1,7 +1,8 @@
-import { useState, type CSSProperties, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { ContentSearch, ContentStats, ProfileSearch, StoredPost, StoredProfile, TopHashtags } from '@social-apis/db/api-types'
 import { Avatar, VerifiedBadge } from '../components/Avatar'
+import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icons'
 import { JsonLinks } from '../components/JsonLinks'
 import { FeedTimeline } from '../components/library/ForYou'
@@ -25,122 +26,175 @@ const Figure = ({ value, label }: { value: string; label: string }) => (
   </li>
 )
 
-// The totals, then one card per network (its share of the posts); a card filters by it.
-const Overview = ({ network, onNetwork }: { network: string | null; onNetwork: (id: string | null) => void }) => {
+// The totals, in a line.
+const Totals = () => {
   const stats = useApi<ContentStats>(archiveApi.stats())
-  if (stats.status !== 'success') return <div className="archive-overview skeleton-block" />
+  if (stats.status !== 'success') return null
   const data = stats.data
-  const top = Math.max(1, ...data.networks.map((item) => item.posts))
-  const byPosts = [...data.networks].sort((a, b) => b.posts - a.posts)
-
   return (
-    <>
-      <ul className="archive-figures">
-        <Figure value={formatCount(data.posts)} label="publicaciones" />
-        <Figure value={formatCount(data.profiles)} label="perfiles" />
-        <Figure value={formatCount(data.hashtags)} label="hashtags" />
-        {data.oldest && (
-          <li>
-            desde el <strong>{SHORT_DATE.format(new Date(data.oldest))}</strong>
-          </li>
-        )}
-      </ul>
+    <ul className="archive-figures">
+      <Figure value={formatCount(data.posts)} label="publicaciones" />
+      <Figure value={formatCount(data.profiles)} label="perfiles" />
+      <Figure value={formatCount(data.hashtags)} label="hashtags" />
+      {data.oldest && (
+        <li>
+          desde el <strong>{SHORT_DATE.format(new Date(data.oldest))}</strong>
+        </li>
+      )}
+    </ul>
+  )
+}
 
-      <div className="archive-networks" role="tablist" aria-label="Red">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!network}
-          className={!network ? 'archive-network active' : 'archive-network'}
-          onClick={() => onNetwork(null)}
-        >
-          <span className="archive-network-head">
-            <span className="archive-network-all">
-              <Icon name="layers" size={16} />
-            </span>
-            Todas
-          </span>
-          <strong>{formatCount(data.posts)}</strong>
-          <span className="archive-network-bar">
-            <span style={{ width: '100%' }} />
-          </span>
-        </button>
+// The networks with what each has kept; one filters by it.
+const NetworkPicker = ({ network, onNetwork }: { network: string | null; onNetwork: (id: string | null) => void }) => {
+  const stats = useApi<ContentStats>(archiveApi.stats())
+  if (stats.status !== 'success') return null
+  const byPosts = [...stats.data.networks].sort((a, b) => b.posts - a.posts)
+  return (
+    <section className="filter-panel-section">
+      <h3>Redes</h3>
+      <ul className="filter-options">
+        <li>
+          <button type="button" className={!network ? 'filter-option active' : 'filter-option'} onClick={() => onNetwork(null)}>
+            <Icon name="layers" size={16} /> Todas <small>{formatCount(stats.data.posts)}</small>
+          </button>
+        </li>
         {byPosts.map((item) => {
           const info = networkById(item.network)
           if (!info) return null
           return (
-            <button
-              key={item.network}
-              type="button"
-              role="tab"
-              aria-selected={network === item.network}
-              className={network === item.network ? 'archive-network active' : 'archive-network'}
-              style={{ '--network': info.color } as CSSProperties}
-              onClick={() => onNetwork(network === item.network ? null : item.network)}
-            >
-              <span className="archive-network-head">
-                <NetworkMark network={info} size={20} />
-                {info.name}
-              </span>
-              <strong>{formatCount(item.posts)}</strong>
-              <span className="archive-network-bar">
-                <span style={{ width: `${(item.posts / top) * 100}%` }} />
-              </span>
-            </button>
+            <li key={item.network}>
+              <button
+                type="button"
+                className={network === item.network ? 'filter-option active' : 'filter-option'}
+                onClick={() => onNetwork(network === item.network ? null : item.network)}
+              >
+                <NetworkMark network={info} size={16} /> {info.name} <small>{formatCount(item.posts)}</small>
+              </button>
+            </li>
           )
         })}
-      </div>
-    </>
+      </ul>
+    </section>
   )
 }
 
-const Filters = ({ params, update }: { params: URLSearchParams; update: Update }) => {
+const SORTS = [
+  ['date', 'Recientes'],
+  ['relevance', 'Relevantes'],
+] as const
+
+const FILTER_KEYS = ['network', 'media', 'from', 'to', 'sort', 'author'] as const
+
+// Every filter, in one dialog opened from the search box, so the page shows only results.
+const FilterDialog = ({
+  open,
+  onClose,
+  params,
+  update,
+  onTag,
+}: {
+  open: boolean
+  onClose: () => void
+  params: URLSearchParams
+  update: Update
+  onTag: (tag: string) => void
+}) => {
   const sort = params.get('sort') ?? 'date'
   const media = params.get('media') === '1'
-  const author = params.get('author')
   return (
-    <div className="archive-filters">
-      <div className="segmented" role="tablist" aria-label="Orden">
-        {(
-          [
-            ['date', 'Recientes'],
-            ['relevance', 'Relevantes'],
-          ] as const
-        ).map(([id, label]) => (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Filtros"
+      footer={
+        <>
           <button
-            key={id}
             type="button"
-            role="tab"
-            aria-selected={sort === id}
-            className={sort === id ? 'active' : undefined}
-            onClick={() => update({ sort: id === 'date' ? null : id })}
+            className="secondary-button"
+            onClick={() => update(Object.fromEntries(FILTER_KEYS.map((key) => [key, null])))}
           >
-            {label}
+            Quitar filtros
           </button>
-        ))}
+          <button type="button" className="primary-button" onClick={onClose}>
+            Ver resultados
+          </button>
+        </>
+      }
+    >
+      <div className="filter-dialog">
+        <section className="filter-panel-section">
+          <h3>Orden</h3>
+          <div className="segmented" role="tablist" aria-label="Orden">
+            {SORTS.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={sort === id}
+                className={sort === id ? 'active' : undefined}
+                onClick={() => update({ sort: id === 'date' ? null : id })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="filter-panel-section">
+          <h3>Contenido y fechas</h3>
+          <div className="filter-options">
+            <button
+              type="button"
+              className={media ? 'filter-option active' : 'filter-option'}
+              aria-pressed={media}
+              onClick={() => update({ media: media ? null : '1' })}
+            >
+              <Icon name="image" size={16} /> Con fotos o vídeos
+            </button>
+            <label className={params.get('from') ? 'filter-option active' : 'filter-option'}>
+              <Icon name="calendar" size={16} /> Desde
+              <input type="date" value={params.get('from') ?? ''} onChange={(event) => update({ from: event.target.value || null })} />
+            </label>
+            <label className={params.get('to') ? 'filter-option active' : 'filter-option'}>
+              <Icon name="calendar" size={16} /> Hasta
+              <input type="date" value={params.get('to') ?? ''} onChange={(event) => update({ to: event.target.value || null })} />
+            </label>
+          </div>
+        </section>
+        <NetworkPicker network={params.get('network')} onNetwork={(id) => update({ network: id })} />
+        <HashtagCloud onPick={onTag} />
       </div>
-      <button
-        type="button"
-        className={media ? 'filter-pill active' : 'filter-pill'}
-        aria-pressed={media}
-        onClick={() => update({ media: media ? null : '1' })}
-      >
-        <Icon name="image" size={16} /> Con fotos o vídeos
-      </button>
-      <label className={params.get('from') ? 'filter-pill active' : 'filter-pill'}>
-        <Icon name="calendar" size={16} /> Desde
-        <input type="date" value={params.get('from') ?? ''} onChange={(event) => update({ from: event.target.value || null })} />
-      </label>
-      <label className={params.get('to') ? 'filter-pill active' : 'filter-pill'}>
-        <Icon name="calendar" size={16} /> Hasta
-        <input type="date" value={params.get('to') ?? ''} onChange={(event) => update({ to: event.target.value || null })} />
-      </label>
-      {author && (
-        <button type="button" className="filter-pill active" onClick={() => update({ author: null })} title="Quitar">
-          @{author} <Icon name="close" size={14} />
-        </button>
-      )}
-    </div>
+    </Dialog>
+  )
+}
+
+// The filters in use, each removable, under the search box.
+const ActiveFilters = ({ params, update }: { params: URLSearchParams; update: Update }) => {
+  const network = params.get('network') ? networkById(params.get('network')!) : undefined
+  const pills: { key: string; label: string; icon?: ReactNode }[] = []
+  if (params.get('network'))
+    pills.push({
+      key: 'network',
+      label: network?.name ?? params.get('network')!,
+      icon: network && <NetworkMark network={network} size={14} />,
+    })
+  if (params.get('sort') === 'relevance') pills.push({ key: 'sort', label: 'Relevantes' })
+  if (params.get('media') === '1') pills.push({ key: 'media', label: 'Con fotos o vídeos', icon: <Icon name="image" size={14} /> })
+  if (params.get('from')) pills.push({ key: 'from', label: `Desde ${params.get('from')}`, icon: <Icon name="calendar" size={14} /> })
+  if (params.get('to')) pills.push({ key: 'to', label: `Hasta ${params.get('to')}`, icon: <Icon name="calendar" size={14} /> })
+  if (params.get('author')) pills.push({ key: 'author', label: `@${params.get('author')}` })
+  if (!pills.length) return null
+  return (
+    <ul className="archive-filters">
+      {pills.map((pill) => (
+        <li key={pill.key}>
+          <button type="button" className="filter-pill active" onClick={() => update({ [pill.key]: null })} title="Quitar">
+            {pill.icon}
+            {pill.label} <Icon name="close" size={14} />
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -153,10 +207,8 @@ const HashtagCloud = ({ onPick }: { onPick: (tag: string) => void }) => {
   const min = Math.min(...counts)
   const span = Math.max(...counts) - min || 1
   return (
-    <section className="archive-block">
-      <h2 className="archive-block-title">
-        <Icon name="hash" size={18} /> Hashtags
-      </h2>
+    <section className="filter-panel-section">
+      <h3>Hashtags</h3>
       <ul className="hashtag-cloud">
         {shown.map((tag) => {
           const weight = (tag.posts - min) / span
@@ -275,6 +327,8 @@ export const ArchivePage = () => {
   const [draft, setDraft] = useState(params.get('q') ?? '')
   const q = params.get('q')?.trim() ?? ''
   const network = params.get('network')
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const filters = FILTER_KEYS.filter((key) => params.get(key)).length
 
   const update: Update = (changes) =>
     setParams(
@@ -326,24 +380,37 @@ export const ArchivePage = () => {
               <Icon name="close" size={16} />
             </button>
           )}
+          <button
+            type="button"
+            className={filters ? 'archive-filter-button active' : 'archive-filter-button'}
+            aria-label="Filtros"
+            title="Filtros"
+            onClick={() => setFiltersOpen(true)}
+          >
+            <Icon name="sliders" size={18} />
+            {filters > 0 && <span className="archive-filter-count">{filters}</span>}
+          </button>
           <button type="submit" className="primary-button">
             Buscar
           </button>
         </form>
+        <Totals />
       </header>
 
-      <Overview network={network} onNetwork={(id) => update({ network: id })} />
-      <Filters params={params} update={update} />
+      <ActiveFilters params={params} update={update} />
+      <FilterDialog
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        params={params}
+        update={update}
+        onTag={(tag) => {
+          setDraft(tag)
+          update({ q: tag })
+          setFiltersOpen(false)
+        }}
+      />
 
       {q && !q.startsWith('#') && <ProfileMatches key={`${q}:${network}`} query={q} network={network} />}
-      {!q && (
-        <HashtagCloud
-          onPick={(tag) => {
-            setDraft(tag)
-            update({ q: tag })
-          }}
-        />
-      )}
       <Results key={search.toString()} params={search} title={q ? 'Publicaciones' : 'Lo último'} />
       <JsonLinks paths={[archiveApi.search(search), archiveApi.stats()]} />
     </div>

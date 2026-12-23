@@ -34,6 +34,7 @@ src/
     <red>/…             Sus páginas, su api.ts, links.ts, feed.ts, searchAdapter.ts, styles.css
   components/         Componentes sin red concreta: listas, pestañas, estados, buscador…
     MediaGallery.tsx    Fotos y vídeos de cualquier post: mosaico (1, 2, o 3+ con «+N») y visor al pulsar
+    Dialog.tsx          Diálogos propios (Dialog y ConfirmDialog): nunca window.alert/confirm/prompt
     Lightbox.tsx        Visor a pantalla completa: pasar (flechas, teclado, deslizar), contador, Descargar y ✕
     VideoPlayer.tsx     Reproductor propio: play en el centro, se reproduce en el post; posición, tiempo, sonido, pantalla completa
                         (también directos HLS, y vídeos cuya dirección se pide al pulsar play: `load` en GalleryItem)
@@ -71,17 +72,17 @@ components/library ─┘ (solo para buscar la red de un elemento: networkById)
 `path` (`/<id>`) y `apiBase` (`/api/<id>`) añadidos. Todo lo que es común a las redes sale de
 ahí:
 
-| Parte de la app | Campo de la definición |
-|---|---|
-| Menú, pestañas, colores | `name`, `color`, `sections` |
-| Rutas | `routes` (más su inicio, que pone `App.tsx`) |
-| Inicio de la red | `examples` |
-| Buscadores | `search` |
-| «Para ti» | `feed` |
-| Búsqueda general | `find.profiles`, `find.posts`, `find.postsLabel`, `find.more`, `find.accountGroup` |
-| Tendencias y Directos del inicio | `trends`, `live` |
-| Cuentas | `account` |
-| Enlaces en los textos | `textLinks` |
+| Parte de la app                  | Campo de la definición                                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------- |
+| Menú, pestañas, colores          | `name`, `color`, `sections`                                                        |
+| Rutas                            | `routes` (más su inicio, que pone `App.tsx`)                                       |
+| Inicio de la red                 | `examples`                                                                         |
+| Buscadores                       | `search`                                                                           |
+| «Para ti»                        | `feed`                                                                             |
+| Búsqueda general                 | `find.profiles`, `find.posts`, `find.postsLabel`, `find.more`, `find.accountGroup` |
+| Tendencias y Directos del inicio | `trends`, `live`                                                                   |
+| Cuentas                          | `account`                                                                          |
+| Enlaces en los textos            | `textLinks`                                                                        |
 
 Ver [ADDING_A_NETWORK.md](ADDING_A_NETWORK.md) para añadir una.
 

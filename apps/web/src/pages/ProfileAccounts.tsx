@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { AccountStatus } from '@social-apis/browser/api-types'
+import { ConfirmDialog } from '../components/Dialog'
 import { RemoteLogin } from '../components/RemoteLogin'
 import { ACCOUNTS_PATH, apiSend, invalidate } from '../lib/api'
 import { formatRelative } from '../lib/format'
@@ -40,6 +41,7 @@ const ElsewhereRow = ({ account }: { account: AccountStatus }) => (
 )
 
 const AccountRow = ({ account, onChange }: { account: AccountStatus; onChange: () => void }) => {
+  const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const waiting = account.connect?.status === 'waiting'
@@ -104,18 +106,20 @@ const AccountRow = ({ account, onChange }: { account: AccountStatus; onChange: (
                 </button>
               )}
               {account.connected && (
-                <button
-                  type="button"
-                  className="text-button danger"
-                  disabled={Boolean(busy)}
-                  onClick={() => {
-                    if (window.confirm(`¿Desconectar ${account.name}? Se borrará la sesión guardada.`))
-                      void act('disconnect', 'DELETE', base)
-                  }}
-                >
+                <button type="button" className="text-button danger" disabled={Boolean(busy)} onClick={() => setConfirming(true)}>
                   Desconectar
                 </button>
               )}
+              <ConfirmDialog
+                open={confirming}
+                title={`¿Desconectar ${account.name}?`}
+                confirmLabel="Desconectar"
+                danger
+                onConfirm={() => void act('disconnect', 'DELETE', base)}
+                onCancel={() => setConfirming(false)}
+              >
+                <p>Se borrará la sesión guardada.</p>
+              </ConfirmDialog>
               <button
                 type="button"
                 className={account.status === 'ok' ? 'text-button' : 'primary-button small'}

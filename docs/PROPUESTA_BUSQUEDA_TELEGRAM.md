@@ -12,12 +12,12 @@ canal está, y la búsqueda general solo encuentra un canal si se escribe su nom
 Para buscar «en todo Telegram» hay cuatro caminos, de más fácil a más completo. No son
 excluyentes.
 
-| | Solución | Qué encuentra | Necesita | Esfuerzo |
-|---|---|---|---|---|
-| A | Buscar a la vez en tus canales | Mensajes de los canales que sigues o has visitado | Nada | Pequeño |
-| B | **Índice propio** (recomendada) | Mensajes y canales de miles de canales públicos, con filtros | Disco en el servidor (~1 GB) | Medio |
-| C | API oficial con tu cuenta | Canales por nombre parecido, publicaciones de todos los canales públicos (por #etiqueta; por texto con cupo diario), canales similares | Cuenta de Telegram, restringir el acceso a la app | Grande |
-| D | Servicios externos | Lo que tengan indexado (TGStat, buscadores web) | Clave y pago; las búsquedas salen a un tercero | Pequeño-medio |
+|     | Solución                        | Qué encuentra                                                                                                                          | Necesita                                          | Esfuerzo      |
+| --- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------- |
+| A   | Buscar a la vez en tus canales  | Mensajes de los canales que sigues o has visitado                                                                                      | Nada                                              | Pequeño       |
+| B   | **Índice propio** (recomendada) | Mensajes y canales de miles de canales públicos, con filtros                                                                           | Disco en el servidor (~1 GB)                      | Medio         |
+| C   | API oficial con tu cuenta       | Canales por nombre parecido, publicaciones de todos los canales públicos (por #etiqueta; por texto con cupo diario), canales similares | Cuenta de Telegram, restringir el acceso a la app | Grande        |
+| D   | Servicios externos              | Lo que tengan indexado (TGStat, buscadores web)                                                                                        | Clave y pago; las búsquedas salen a un tercero    | Pequeño-medio |
 
 ## A. Buscar a la vez en tus canales (rápida)
 

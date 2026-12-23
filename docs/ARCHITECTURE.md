@@ -42,7 +42,7 @@ navegador ──▶ pasarela ┼──▶ instagram :3102
   servicio de esa red. Cada servicio guarda los datos de su cuenta en su propio fichero
   (`account-<red>.json`), así que nunca se pisan.
 - **Fallos aislados:** si un servicio cae o se reinicia, sus rutas responden `503 Service
-  unavailable` y el resto sigue. `GET /api/health` de la pasarela dice el estado de cada uno.
+unavailable` y el resto sigue. `GET /api/health` de la pasarela dice el estado de cada uno.
 - **Producción:** `docker-compose.yml`, con un contenedor por servicio desde la misma imagen.
   Solo la pasarela se publica (3010); los servicios hablan por la red interna de compose.
   `docker compose up -d --build <servicio>` actualiza uno sin tocar los demás.
@@ -87,13 +87,13 @@ navegador ──GET /api/x/users/NASA──▶ pasarela (apps/api) ──▶ ser
 
 ## Cómo obtiene los datos cada red
 
-| Red | Sin cuenta | Con cuenta (en «Perfil», `/perfil`) |
-|---|---|---|
-| Threads | GraphQL de la web con el token LSD de una página pública | — |
-| Instagram | Páginas públicas y su GraphQL; perfiles a través de la búsqueda de Threads | — |
-| X | GraphQL con token de invitado (`api.x.com`), API REST 1.1 para directos | Búsqueda: se hace en su Chrome sin ventana, que firma las peticiones |
-| TikTok | Páginas y JSON públicos; lo firmado, en Chrome sin ventana | Búsqueda |
-| Telegram | Páginas públicas de `t.me` (fichas, vista pública de canales, widgets de mensaje y comentarios) | — |
+| Red       | Sin cuenta                                                                                      | Con cuenta (en «Perfil», `/perfil`)                                  |
+| --------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Threads   | GraphQL de la web con el token LSD de una página pública                                        | —                                                                    |
+| Instagram | Páginas públicas y su GraphQL; perfiles a través de la búsqueda de Threads                      | —                                                                    |
+| X         | GraphQL con token de invitado (`api.x.com`), API REST 1.1 para directos                         | Búsqueda: se hace en su Chrome sin ventana, que firma las peticiones |
+| TikTok    | Páginas y JSON públicos; lo firmado, en Chrome sin ventana                                      | Búsqueda                                                             |
+| Telegram  | Páginas públicas de `t.me` (fichas, vista pública de canales, widgets de mensaje y comentarios) | —                                                                    |
 
 Los detalles (endpoints, límites, de dónde sale cada campo) están en el README de cada paquete.
 
@@ -105,12 +105,12 @@ mismo: la app no ve ni guarda la contraseña de la red. Las cookies quedan cifra
 de Chrome dentro de `DATA_DIR`. Sin pantalla (Docker), la página de login se transmite a la web
 (`/api/accounts/:network/remote/*`). Ver `packages/browser/README.md`.
 
-| Ruta | Qué hace |
-|---|---|
-| `GET /api/accounts` | Estado de cada cuenta (`ok`, `expired`…) |
-| `POST /api/accounts/:network/connect` | Abre el login de la red |
-| `GET /api/accounts/:network/remote/stream` · `POST …/remote/input` | Login dentro de la web |
-| `POST /api/accounts/:network/check` · `POST …/cancel` · `DELETE /api/accounts/:network` | Comprobar, cancelar, desconectar |
+| Ruta                                                                                    | Qué hace                                 |
+| --------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `GET /api/accounts`                                                                     | Estado de cada cuenta (`ok`, `expired`…) |
+| `POST /api/accounts/:network/connect`                                                   | Abre el login de la red                  |
+| `GET /api/accounts/:network/remote/stream` · `POST …/remote/input`                      | Login dentro de la web                   |
+| `POST /api/accounts/:network/check` · `POST …/cancel` · `DELETE /api/accounts/:network` | Comprobar, cancelar, desconectar         |
 
 ## TikTok a través del host
 
@@ -153,24 +153,24 @@ contesta con los datos crudos (`?raw=1`). La cuenta de TikTok se conecta en esa 
 
 ## Variables de entorno
 
-| Variable | Para qué |
-|---|---|
-| `PORT` | Puerto de la pasarela (3001) o de un servicio (3101-3105); 3000 en Docker |
-| `<RED>_SERVICE_URL` | En la pasarela: dirección del servicio de esa red (`THREADS_SERVICE_URL`, `INSTAGRAM_…`, `X_…`, `TIKTOK_…`, `TELEGRAM_…`). Sin ella, la red va dentro de la pasarela |
-| `DATA_DIR` | Carpeta de datos |
-| `WEB_DIST` | Web compilada que sirve el servidor (por defecto `apps/web/dist`) |
-| `DEBUG=1` | Escribe en el log las consultas a cada red |
-| `TIKTOK_DELEGATE_URL` | Instancia que hace lo de TikTok que necesita navegador |
-| `CHROME_BIN`, `CHROME_FLAGS`, `CHROME_PASSWORD_STORE`, `ACCOUNTS_LOGIN` | Chrome de las cuentas (ver `packages/browser`) |
-| `API_URL` | Solo en desarrollo: adónde reenvía Vite `/api` |
-| `DATABASE_URL`, `DATABASE_PASSWORD_FILE` | En la pasarela: la base de datos (sin contraseña en la URL) y el fichero con la contraseña |
-| `TEST_DATABASE_URL` | Tests de `packages/db` contra una base de pruebas (se vacía) |
-| (ruta) `/api/download?url=&name=` | En la pasarela: una foto o vídeo de un post como descarga, solo de los servidores de imágenes de las redes (twimg, cdninstagram, fbcdn, telesco.pe, TikTok) |
-| `CONTENT_RETENTION_DAYS` | En la pasarela: días sin verse tras los que se borra contenido guardado (365) |
-| `JOBS_WORKER` | `1`: esta pasarela hace los trabajos en segundo plano |
-| `FOLLOW_REFRESH_MINUTES`, `INDEX_REFRESH_MINUTES` | Cada cuánto se refresca lo seguido (120) y los canales del índice (180) |
-| `TELEGRAM_INDEX_MAX`, `TELEGRAM_INDEX_MIN_SUBSCRIBERS` | Tamaño máximo del índice de Telegram (500) y suscriptores mínimos para entrar (1000) |
-| `JOBS_PACE_MS` | Espera entre dos peticiones del trabajador a la misma red (3000) |
+| Variable                                                                | Para qué                                                                                                                                                             |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                                                                  | Puerto de la pasarela (3001) o de un servicio (3101-3105); 3000 en Docker                                                                                            |
+| `<RED>_SERVICE_URL`                                                     | En la pasarela: dirección del servicio de esa red (`THREADS_SERVICE_URL`, `INSTAGRAM_…`, `X_…`, `TIKTOK_…`, `TELEGRAM_…`). Sin ella, la red va dentro de la pasarela |
+| `DATA_DIR`                                                              | Carpeta de datos                                                                                                                                                     |
+| `WEB_DIST`                                                              | Web compilada que sirve el servidor (por defecto `apps/web/dist`)                                                                                                    |
+| `DEBUG=1`                                                               | Escribe en el log las consultas a cada red                                                                                                                           |
+| `TIKTOK_DELEGATE_URL`                                                   | Instancia que hace lo de TikTok que necesita navegador                                                                                                               |
+| `CHROME_BIN`, `CHROME_FLAGS`, `CHROME_PASSWORD_STORE`, `ACCOUNTS_LOGIN` | Chrome de las cuentas (ver `packages/browser`)                                                                                                                       |
+| `API_URL`                                                               | Solo en desarrollo: adónde reenvía Vite `/api`                                                                                                                       |
+| `DATABASE_URL`, `DATABASE_PASSWORD_FILE`                                | En la pasarela: la base de datos (sin contraseña en la URL) y el fichero con la contraseña                                                                           |
+| `TEST_DATABASE_URL`                                                     | Tests de `packages/db` contra una base de pruebas (se vacía)                                                                                                         |
+| (ruta) `/api/download?url=&name=`                                       | En la pasarela: una foto o vídeo de un post como descarga, solo de los servidores de imágenes de las redes (twimg, cdninstagram, fbcdn, telesco.pe, TikTok)          |
+| `CONTENT_RETENTION_DAYS`                                                | En la pasarela: días sin verse tras los que se borra contenido guardado (365)                                                                                        |
+| `JOBS_WORKER`                                                           | `1`: esta pasarela hace los trabajos en segundo plano                                                                                                                |
+| `FOLLOW_REFRESH_MINUTES`, `INDEX_REFRESH_MINUTES`                       | Cada cuánto se refresca lo seguido (120) y los canales del índice (180)                                                                                              |
+| `TELEGRAM_INDEX_MAX`, `TELEGRAM_INDEX_MIN_SUBSCRIBERS`                  | Tamaño máximo del índice de Telegram (500) y suscriptores mínimos para entrar (1000)                                                                                 |
+| `JOBS_PACE_MS`                                                          | Espera entre dos peticiones del trabajador a la misma red (3000)                                                                                                     |
 
 ## Forma común de un paquete de red
 

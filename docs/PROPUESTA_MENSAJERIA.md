@@ -10,13 +10,13 @@ y grupos cifrados o cerrados). Lo único comparable a lo que ya hace la app (lee
 público sin cuenta) son los **canales públicos de Telegram**. El resto, o no tiene contenido
 público, o solo se puede leer con métodos que van contra sus normas.
 
-| App | Sin cuenta | Con cuenta | Viabilidad | Recomendación |
-|---|---|---|---|---|
-| **Telegram** | Canales públicos completos: mensajes, fotos, vídeos, visualizaciones, paginación y búsqueda dentro del canal | API oficial (MTProto) con la cuenta del usuario: sus chats, grupos y búsqueda global de canales | **Alta** (canales) / media (chats) | Fase 1: canales públicos. Fase 3, opcional: chats con cuenta |
-| **WhatsApp** | Solo la ficha de un canal: nombre, foto, descripción, nº de seguidores | Ninguna API para leer chats o canales; las librerías no oficiales van contra sus condiciones y acaban en baneo | **Baja** | Solo la ficha del canal cuando aparece un enlace |
-| **WeChat** | Nada desde un servidor: artículos y búsqueda devuelven una verificación | Sin API para cuentas personales; los bots no oficiales van contra sus normas | **Muy baja** | No integrar |
-| Discord | Nada útil (servidores tras login; el widget solo da nombres en línea) | Bot oficial, solo en servidores donde lo añade un administrador | Media, para servidores propios | Fuera del alcance |
-| Signal | Nada | Sin API pública | Nula | No integrar |
+| App          | Sin cuenta                                                                                                   | Con cuenta                                                                                                     | Viabilidad                         | Recomendación                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------ |
+| **Telegram** | Canales públicos completos: mensajes, fotos, vídeos, visualizaciones, paginación y búsqueda dentro del canal | API oficial (MTProto) con la cuenta del usuario: sus chats, grupos y búsqueda global de canales                | **Alta** (canales) / media (chats) | Fase 1: canales públicos. Fase 3, opcional: chats con cuenta |
+| **WhatsApp** | Solo la ficha de un canal: nombre, foto, descripción, nº de seguidores                                       | Ninguna API para leer chats o canales; las librerías no oficiales van contra sus condiciones y acaban en baneo | **Baja**                           | Solo la ficha del canal cuando aparece un enlace             |
+| **WeChat**   | Nada desde un servidor: artículos y búsqueda devuelven una verificación                                      | Sin API para cuentas personales; los bots no oficiales van contra sus normas                                   | **Muy baja**                       | No integrar                                                  |
+| Discord      | Nada útil (servidores tras login; el widget solo da nombres en línea)                                        | Bot oficial, solo en servidores donde lo añade un administrador                                                | Media, para servidores propios     | Fuera del alcance                                            |
+| Signal       | Nada                                                                                                         | Sin API pública                                                                                                | Nula                               | No integrar                                                  |
 
 ## Qué se ha comprobado
 
@@ -39,12 +39,12 @@ Encaja tal cual en la arquitectura actual, como una red más:
 **Paquete `packages/telegram`** (misma forma que los demás: `client.ts`, `fetch.ts`, `map.ts`,
 `api.ts`), leyendo las páginas públicas `t.me/s/<canal>` como TikTok o Instagram leen las suyas:
 
-| Endpoint | Qué da |
-|---|---|
-| `GET /api/telegram/channels/:username` | Ficha: nombre, foto, descripción, suscriptores, si está verificado |
+| Endpoint                                             | Qué da                                                                                         |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `GET /api/telegram/channels/:username`               | Ficha: nombre, foto, descripción, suscriptores, si está verificado                             |
 | `GET /api/telegram/channels/:username/posts?before=` | Unos 20 mensajes por página: texto, fotos, vídeos, enlaces, visualizaciones, fecha, reacciones |
-| `GET /api/telegram/channels/:username/search?q=` | Mensajes del canal que contienen el texto |
-| `GET /api/telegram/posts/:username/:id` | Un mensaje (`t.me/<canal>/<id>`) |
+| `GET /api/telegram/channels/:username/search?q=`     | Mensajes del canal que contienen el texto                                                      |
+| `GET /api/telegram/posts/:username/:id`              | Un mensaje (`t.me/<canal>/<id>`)                                                               |
 
 **En la web** (`apps/web/src/networks/telegram`), con su definición:
 
@@ -129,10 +129,9 @@ Propuesta: no integrar. Como mucho, mantener el enlace hacia WeChat cuando apare
 
 ## Plan propuesto
 
-| Fase | Qué | Esfuerzo | Requisitos |
-|---|---|---|---|
-| 1 | Telegram, canales públicos, como red nueva (paquete + carpeta web) | **Hecha** | Ninguno |
-| 2 | Tarjeta de canales de WhatsApp en los enlaces de los posts | Pequeño | Ninguno |
-| 3 | Telegram con cuenta: sección «Mensajes» de solo lectura | Grande | Restringir el acceso a la app (solo `localhost` o contraseña para esa sección), `api_id` propio de Telegram |
-| — | WhatsApp (chats), WeChat, Signal | — | No viables sin ir contra sus normas |
-
+| Fase | Qué                                                                | Esfuerzo  | Requisitos                                                                                                  |
+| ---- | ------------------------------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------- |
+| 1    | Telegram, canales públicos, como red nueva (paquete + carpeta web) | **Hecha** | Ninguno                                                                                                     |
+| 2    | Tarjeta de canales de WhatsApp en los enlaces de los posts         | Pequeño   | Ninguno                                                                                                     |
+| 3    | Telegram con cuenta: sección «Mensajes» de solo lectura            | Grande    | Restringir el acceso a la app (solo `localhost` o contraseña para esa sección), `api_id` propio de Telegram |
+| —    | WhatsApp (chats), WeChat, Signal                                   | —         | No viables sin ir contra sus normas                                                                         |

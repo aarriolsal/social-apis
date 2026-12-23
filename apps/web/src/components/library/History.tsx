@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { clearHistory, removeVisit, type LibraryItem, type NetworkLibraryItem } from '../../lib/library'
 import { networkById } from '../../networks'
 import { Avatar } from '../Avatar'
+import { ConfirmDialog } from '../Dialog'
 import { Icon } from '../Icons'
 import { NetworkMark } from '../NetworkMark'
 import { KIND_LABEL } from './shared'
@@ -42,6 +43,7 @@ const date = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' })
 
 // «Historial»: everything opened, by day, with a filter by kind.
 export const History = ({ items, networks }: { items: NetworkLibraryItem[]; networks: string[] }) => {
+  const [confirming, setConfirming] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const visible = items.filter((item) => matches(filter, item.kind))
   const [today] = useState(startOfToday)
@@ -59,16 +61,18 @@ export const History = ({ items, networks }: { items: NetworkLibraryItem[]; netw
       <div className="section-head">
         <h2>Historial</h2>
         {items.length > 0 && (
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => {
-              if (window.confirm('¿Borrar todo el historial?')) clearHistory(networks)
-            }}
-          >
+          <button type="button" className="text-button" onClick={() => setConfirming(true)}>
             Borrar todo
           </button>
         )}
+        <ConfirmDialog
+          open={confirming}
+          title="¿Borrar todo el historial?"
+          confirmLabel="Borrar"
+          danger
+          onConfirm={() => clearHistory(networks)}
+          onCancel={() => setConfirming(false)}
+        />
       </div>
       {items.length === 0 ? (
         <p className="hint">Los perfiles, posts, temas y búsquedas que abras aparecerán aquí, por días.</p>
