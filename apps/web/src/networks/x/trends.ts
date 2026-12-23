@@ -77,15 +77,15 @@ export const useXTrendGroups = (): TrendFilterGroup[] => {
 // What was chosen, together: the trending posts of each category (in the country, if one)
 // and of each topic (X has them only worldwide), in the language chosen. Only a country or a
 // language: Global Trending there. Nothing chosen: the definition's `trends`.
-export const xTrendSources = (chosen: Record<string, string[]>) => {
+export const xTrendSources = (chosen: Record<string, string[]>, period: 'day' | 'week' | 'month' = 'day') => {
   if (!Object.values(chosen).some((values) => values.length)) return null
   const lang = chosen.lang?.[0] ?? GLOBAL_LANGUAGE
   const place = chosen.place?.[0] ?? null
   const categories = chosen.category ?? []
   const topics = chosen.topic ?? []
-  if (!categories.length && !topics.length) return [source(xApi.trending('day', lang, { place }), trendingPosts)]
+  if (!categories.length && !topics.length) return [source(xApi.trending(period, lang, { place }), trendingPosts)]
   return [
-    ...categories.map((category) => source(xApi.trending('day', lang, { place, category }), trendingPosts)),
-    ...topics.map((topic) => source(xApi.trending('day', lang, { topic }), trendingPosts)),
+    ...categories.map((category) => source(xApi.trending(period, lang, { place, category }), trendingPosts)),
+    ...topics.map((topic) => source(xApi.trending(period, lang, { topic }), trendingPosts)),
   ]
 }

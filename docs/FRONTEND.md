@@ -41,6 +41,7 @@ src/
   components/         Componentes sin red concreta: listas, pestañas, estados, buscador…
     MediaGallery.tsx    Fotos y vídeos de cualquier post: mosaico (1, 2, o 3+ con «+N») y visor al pulsar
     Choice.tsx          Elegir opciones: SingleSelect (una, tipo radio) y MultiSelect (varias), con buscador
+    FilterTabs.tsx      Diálogo de filtros con pestañas (FilterTabsDialog), GroupChoice, FilterButton y FilterPill
     Checkbox.tsx        Checkbox y Radio propios (el input real oculto bajo una caja dibujada)
     Dialog.tsx          Diálogos propios (Dialog y ConfirmDialog): nunca window.alert/confirm/prompt (size wide y flush para pestañas)
     Lightbox.tsx        Visor a pantalla completa: pasar (flechas, teclado, deslizar), contador, Descargar, ✕ y el post a la derecha

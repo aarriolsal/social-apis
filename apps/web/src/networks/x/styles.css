@@ -56,21 +56,11 @@
 }
 
 /* X trending page */
-.trending-language {
+.trending-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
-.trending-language select {
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
+  gap: 10px 14px;
 }
 
 .trending-topic {

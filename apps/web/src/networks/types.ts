@@ -1,3 +1,4 @@
+import type { FilterGroup } from '../components/FilterTabs'
 import type { ComponentType, ReactNode } from 'react'
 import type { TextLinks } from '../components/RichText'
 import type { CommentPage, FeedComment, FeedEntry, FeedLoader } from '../lib/feed'
@@ -88,17 +89,4 @@ export type NetworkDefinition = {
 }
 
 // A group of options of a network's trend filters: a category, the topics trending now…
-export type TrendFilterGroup = {
-  id: string
-  label: string
-  // Several at once, or one.
-  multiple: boolean
-  // Its choices also shown (and removable) next to «Filtrar», e.g. the topics.
-  pills?: boolean
-  // The option that means «nothing chosen» (e.g. «Global» for no country): marked then, and
-  // pressing it clears the group.
-  none?: string
-  options: { value: string; label: string }[]
-  // Said instead of (or under) the options: loading, needs an account…
-  note?: string
-}
+export type TrendFilterGroup = FilterGroup
