@@ -34,6 +34,12 @@ const firstPosts = async (username: string) => {
 
 export const instagramApi = defineApi({
   id: 'instagram',
+  // What the background jobs ask to keep a followed profile, topic or place up to date.
+  refresh: {
+    profile: (key) => [`/users/${encodeURIComponent(key)}`],
+    tag: (key) => [`/popular/${encodeURIComponent(key)}`],
+    place: (key) => [`/locations/${encodeURIComponent(key)}`],
+  },
   endpoints: [
     // ---------------------------------------------------------------- profiles
     endpoint({
@@ -110,7 +116,7 @@ export const instagramApi = defineApi({
       load: fetchLocation,
       map: mapLocation,
       notFound: 'Location not found',
-      store: (place) => ({ posts: place.posts.map((post) => instagramPost(post)) }),
+      store: (place, { id }) => ({ posts: place.posts.map((post) => instagramPost(post)), source: { kind: 'place', key: id } }),
     }),
     endpoint({
       path: '/popular/:keyword',
@@ -120,7 +126,7 @@ export const instagramApi = defineApi({
       load: ({ keyword }) => fetchPopular({ keyword: popularSlug(keyword) }),
       map: (data, { keyword }) => mapPopular({ keyword: popularSlug(keyword), data }),
       notFound: 'Keyword not found',
-      store: (topic) => ({ posts: topic.reels.map((post) => instagramPost(post)) }),
+      store: (topic) => ({ posts: topic.reels.map((post) => instagramPost(post)), source: { kind: 'tag', key: topic.keyword } }),
     }),
   ],
 })

@@ -11,6 +11,7 @@ historial y el archivo; cada servicio de red guarda en ella lo que pasa por él 
 | `src/users.ts` | Usuario por defecto, crear y buscar usuarios |
 | `src/library.ts` | Seguir, dejar de seguir, visitas, borrar historial, importar del navegador |
 | `src/content.ts` | Guardar perfiles y publicaciones (con hashtags, menciones, enlaces y cifras), buscar, evolución, retención |
+| `src/jobs.ts` | La lista de trabajos: sincronizar con lo seguido, coger lo que toca sin repetir, anotar el resultado, índice y candidatos de Telegram |
 | `src/recorder.ts` | `startRecorder()`: abre la base (reintentando) y guarda lo que devuelven los endpoints con `store` |
 | `src/api-types.ts` | Tipos de las respuestas de `/api/content/*` (sin código, para la web) |
 | `drizzle/` | Migraciones SQL versionadas (generadas desde `schema.ts`) |
@@ -27,6 +28,8 @@ historial y el archivo; cada servicio de red guarda en ella lo que pasa por él 
 | `hashtags`, `post_hashtags` | Hashtags sin `#`, en minúsculas y sin acentos, y en qué publicaciones salen |
 | `post_mentions`, `post_links` | @nombres que menciona y enlaces (con su dominio) |
 | `metric_snapshots` | Cifras de perfiles y publicaciones a lo largo del tiempo (como mucho una por hora cada uno) |
+| `post_sources` | De qué cosa seguible viene cada publicación cuando no es su autor (etiqueta, lugar, comunidad), para «Para ti» |
+| `crawl_targets` | Trabajos en segundo plano: qué refrescar (lo seguido, el índice de Telegram), cada cuánto, cuándo toca, último error, fallos seguidos y hasta dónde se ha leído su historia |
 
 Extensiones: `unaccent` y `pg_trgm` (vienen con PostgreSQL), con `f_unaccent()`, una versión
 inmutable de `unaccent` para poder indexar.

@@ -28,6 +28,11 @@ const MEDIA_HEADERS = ['content-type', 'content-length', 'content-range', 'accep
 
 export const tiktokApi = defineApi({
   id: 'tiktok',
+  // What the background jobs ask to keep a followed profile up to date: only its card and
+  // figures (its videos are read with Chrome: asking for them unattended brings captchas).
+  refresh: {
+    profile: (key) => [`/users/${encodeURIComponent(key)}`],
+  },
   endpoints: [
     // ---------------------------------------------------------------- profiles
     endpoint({

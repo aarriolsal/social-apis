@@ -2,12 +2,12 @@
 // links, and their figures over time), shared by every user, and the search over it.
 
 import { sql, type SQL } from 'drizzle-orm'
-import type { PostRecord, ProfileRecord } from '@social-apis/core/server'
+import type { ContentSource, PostRecord, ProfileRecord } from '@social-apis/core/server'
 import type { ContentSearch, ProfileHistory, ProfileSearch, StoredPost, StoredProfile, TopHashtags } from './api-types'
 import type { Database } from './client'
 
 // The common shapes every network's answers are turned into.
-export type { PostRecord, ProfileRecord } from '@social-apis/core/server'
+export type { ContentSource, PostRecord, ProfileRecord } from '@social-apis/core/server'
 
 const MAX_TEXT = 20_000
 // Figures are noted at most this often per profile or post.
@@ -97,7 +97,7 @@ const authorId = async (db: Database, post: PostRecord) => {
   return rows[0].id
 }
 
-const upsertPost = async (db: Database, post: PostRecord) => {
+const upsertPost = async (db: Database, post: PostRecord, source?: ContentSource) => {
   const text = post.text.slice(0, MAX_TEXT)
   const media = JSON.stringify(
     (post.media ?? []).map((item) => ({ type: item.type, url: item.url, thumbnail_url: item.thumbnailUrl ?? null })),
@@ -140,11 +140,16 @@ const upsertPost = async (db: Database, post: PostRecord) => {
       INSERT INTO post_hashtags (post_id, hashtag_id) SELECT ${id}, id FROM tag ON CONFLICT DO NOTHING`)
   }
   await db.execute(sql`DELETE FROM post_mentions WHERE post_id = ${id}`)
-  for (const username of extractMentions(kept))
+  for (const username of new Set([...extractMentions(kept), ...(post.mentions ?? []).filter((name) => /^[\w.]{1,40}$/.test(name))]))
     await db.execute(sql`INSERT INTO post_mentions (post_id, username) VALUES (${id}, ${username}) ON CONFLICT DO NOTHING`)
   await db.execute(sql`DELETE FROM post_links WHERE post_id = ${id}`)
-  for (const link of extractLinks(kept))
+  for (const link of extractLinks([kept, ...(post.links ?? [])].join(' ')))
     await db.execute(sql`INSERT INTO post_links (post_id, url, domain) VALUES (${id}, ${link.url}, ${link.domain}) ON CONFLICT DO NOTHING`)
+
+  if (source?.kind && source.key) {
+    await db.execute(sql`
+      INSERT INTO post_sources (post_id, network, kind, key) VALUES (${id}, ${post.network}, ${source.kind}, ${source.key}) ON CONFLICT DO NOTHING`)
+  }
 
   if ([post.likes, post.replies, post.reposts, post.views].some((value) => value != null)) {
     await db.execute(sql`
@@ -156,9 +161,44 @@ const upsertPost = async (db: Database, post: PostRecord) => {
 
 // Keeps what an answer contained. Each item in its own transaction: a bad one doesn't
 // lose the rest.
-export const storeContent = async (db: Database, { profiles = [], posts = [] }: { profiles?: ProfileRecord[]; posts?: PostRecord[] }) => {
+export const storeContent = async (
+  db: Database,
+  { profiles = [], posts = [], source }: { profiles?: ProfileRecord[]; posts?: PostRecord[]; source?: ContentSource },
+) => {
   for (const profile of profiles) if (profile.username) await db.transaction((tx) => upsertProfile(tx as unknown as Database, profile))
-  for (const post of posts) if (post.externalId && post.path) await db.transaction((tx) => upsertPost(tx as unknown as Database, post))
+  for (const post of posts)
+    if (post.externalId && post.path) await db.transaction((tx) => upsertPost(tx as unknown as Database, post, source))
+}
+
+// ---------------------------------------------------------------- «Para ti»
+
+// The latest kept posts of what a user follows: by its author (profiles), its hashtag
+// (tags) or what it was kept from (tags, places, communities). Each with the followed
+// item(s) it comes from ("network:kind:key").
+export const followedPosts = async (db: Database, userId: string, { limit = 200 }: { limit?: number } = {}) => {
+  const rows = await db.execute<PostRow & { items: string[] }>(sql`
+    WITH matches AS (
+      SELECT p.id AS post_id, f.network || ':' || f.kind || ':' || f.key AS item
+      FROM follows f JOIN posts p ON p.network = f.network AND f.kind = 'profile' AND lower(p.author_username) = lower(f.key)
+      WHERE f.user_id = ${userId}
+      UNION
+      SELECT ps.post_id, f.network || ':' || f.kind || ':' || f.key
+      FROM follows f JOIN post_sources ps ON ps.network = f.network AND ps.kind = f.kind AND lower(ps.key) = lower(f.key)
+      WHERE f.user_id = ${userId}
+      UNION
+      SELECT ph.post_id, f.network || ':' || f.kind || ':' || f.key
+      FROM follows f
+        JOIN hashtags h ON f.kind = 'tag' AND h.tag = lower(f_unaccent(replace(f.key, '-', '')))
+        JOIN post_hashtags ph ON ph.hashtag_id = h.id
+        JOIN posts p2 ON p2.id = ph.post_id AND p2.network = f.network
+      WHERE f.user_id = ${userId}
+    )
+    SELECT p.*, pr.avatar_url AS author_avatar, pr.verified AS author_verified, NULL::real AS rank, array_agg(DISTINCT m.item) AS items
+    FROM matches m JOIN posts p ON p.id = m.post_id LEFT JOIN profiles pr ON pr.id = p.profile_id
+    GROUP BY p.id, pr.avatar_url, pr.verified
+    ORDER BY p.created_at DESC NULLS LAST, p.id DESC
+    LIMIT ${Math.min(Math.max(limit, 1), 500)}`)
+  return { posts: [...rows].map((row) => ({ ...toPost(row as PostRow), items: (row as { items: string[] }).items })) }
 }
 
 // ---------------------------------------------------------------- searching

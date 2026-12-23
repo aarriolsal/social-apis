@@ -152,15 +152,38 @@ const checkPathParams = (network: string, definition: Endpoint) => {
   if (inPath.join() !== declared.join()) throw new Error(`${network} ${definition.path}: path params ${inPath} but declared ${declared}`)
 }
 
+// How to bring a followed item up to date in the background (packages/db jobs): the paths
+// of this API to ask, relative to /api/<id>. What they return is kept like any answer.
+export type Refresh = {
+  // By kind of item (profile, tag, place, community…): the paths for its key.
+  [kind: string]: (key: string) => string[]
+}
+
+// Going back in a list, for an index (e.g. a Telegram channel's older posts): the path of
+// the page before `cursor` and where the next one starts in its answer.
+export type Backfill = { path: (key: string, cursor: number | null) => string; next: (answer: unknown) => number | null; pages: number }
+
 export type NetworkApi = {
   // Its id: mounted under /api/<id>.
   id: string
   routes: Hono
   catalog: ApiCatalog
+  refresh: Refresh
+  backfill: Record<string, Backfill>
 }
 
 // The router and catalog of a network's endpoints. GET / of the router is the catalog.
-export const defineApi = ({ id, endpoints }: { id: string; endpoints: Endpoint[] }): NetworkApi => {
+export const defineApi = ({
+  id,
+  endpoints,
+  refresh = {},
+  backfill = {},
+}: {
+  id: string
+  endpoints: Endpoint[]
+  refresh?: Refresh
+  backfill?: Record<string, Backfill>
+}): NetworkApi => {
   const catalog: ApiCatalog = { network: id, basePath: `/api/${id}`, endpoints: [] }
   const routes = new Hono()
   routes.get('/', (context) => context.json(catalog))
@@ -197,5 +220,5 @@ export const defineApi = ({ id, endpoints }: { id: string; endpoints: Endpoint[]
       return json(answer)
     })
   }
-  return { id, routes, catalog }
+  return { id, routes, catalog, refresh, backfill }
 }

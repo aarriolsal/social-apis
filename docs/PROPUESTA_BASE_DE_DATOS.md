@@ -1,6 +1,6 @@
 # Propuesta: base de datos para toda la aplicación (PostgreSQL)
 
-Estado: **fases 1 y 2 hechas** (23-12-2026): ver `packages/db` y la sección «Base de datos» del README.
+Estado: **fases 1, 2 y 3 hechas** (23-12-2026): ver `packages/db` y la sección «Base de datos» del README.
 En la fase 2 no se guardan comentarios (son de personas); sí perfiles, publicaciones, hashtags,
 menciones, enlaces y cifras.
 Cambio respecto a lo propuesto: los datos de las cuentas conectadas **no** van a la base; siguen

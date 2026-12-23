@@ -133,6 +133,15 @@ contesta con los datos crudos (`?raw=1`). La cuenta de TikTok se conecta en esa 
   `CONTENT_RETENTION_DAYS` sin verse. Migraciones versionadas en `packages/db/drizzle`, aplicadas
   al arrancar con un bloqueo (`pg_advisory_lock`) para que dos instancias no migren a la vez.
   Sin `DATABASE_URL` la web guarda eso en el navegador (`localStorage`), como antes.
+- **Trabajos en segundo plano** (`apps/api/src/worker.ts`, con `JOBS_WORKER=1`; tabla
+  `crawl_targets`): cada red dice en su `api.ts` qué rutas refrescan cada cosa seguible
+  (`refresh`) y, en Telegram, cómo leer hacia atrás un canal del índice (`backfill`). El
+  trabajador sincroniza lo que se sigue con la lista, coge cada 30 s lo que toca
+  (`FOR UPDATE SKIP LOCKED`: dos trabajadores nunca hacen lo mismo), pide esas rutas a la propia
+  pasarela (así lo traído se guarda como cualquier respuesta) con 3 s entre peticiones a una red,
+  dobla la espera tras cada fallo y, en el índice de Telegram, comprueba y añade los canales que
+  mencionan los mensajes guardados. «Para ti» (`/api/library/feed`) sale de lo guardado al
+  momento y se completa con lo que traen las redes.
 - **Usuarios sin login:** todo lo personal lleva `user_id`. Cada petición es del usuario por
   defecto, o del de la cabecera `x-user-id`. Con login, solo cambiará cómo se decide el usuario
   de la petición, no las tablas.
@@ -157,6 +166,10 @@ contesta con los datos crudos (`?raw=1`). La cuenta de TikTok se conecta en esa 
 | `DATABASE_URL`, `DATABASE_PASSWORD_FILE` | En la pasarela: la base de datos (sin contraseña en la URL) y el fichero con la contraseña |
 | `TEST_DATABASE_URL` | Tests de `packages/db` contra una base de pruebas (se vacía) |
 | `CONTENT_RETENTION_DAYS` | En la pasarela: días sin verse tras los que se borra contenido guardado (365) |
+| `JOBS_WORKER` | `1`: esta pasarela hace los trabajos en segundo plano |
+| `FOLLOW_REFRESH_MINUTES`, `INDEX_REFRESH_MINUTES` | Cada cuánto se refresca lo seguido (120) y los canales del índice (180) |
+| `TELEGRAM_INDEX_MAX`, `TELEGRAM_INDEX_MIN_SUBSCRIBERS` | Tamaño máximo del índice de Telegram (500) y suscriptores mínimos para entrar (1000) |
+| `JOBS_PACE_MS` | Espera entre dos peticiones del trabajador a la misma red (3000) |
 
 ## Forma común de un paquete de red
 

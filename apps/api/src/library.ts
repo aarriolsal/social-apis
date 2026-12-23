@@ -13,6 +13,7 @@ import {
   defaultUser,
   findUser,
   follow,
+  followedPosts,
   importLibrary,
   listLibrary,
   listUsers,
@@ -111,6 +112,14 @@ libraryRoutes.get('/library', async (context) => {
   const user = await userOf(database, context)
   const [favorites, history] = await Promise.all([listLibrary(database, user.id, 'favorites'), listLibrary(database, user.id, 'history')])
   return context.json({ user, favorites, history })
+})
+
+// «Para ti» from what was kept: the latest posts of what the user follows (the background
+// jobs keep them fresh). The web shows them at once and then what the networks bring.
+libraryRoutes.get('/library/feed', async (context) => {
+  if (!database) return unavailable(context)
+  const limit = Number(context.req.query('limit')) || 200
+  return context.json(await followedPosts(database, (await userOf(database, context)).id, { limit }))
 })
 
 libraryRoutes.put('/library/favorites', async (context) => {

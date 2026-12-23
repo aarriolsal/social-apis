@@ -3,7 +3,17 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { sql } from 'drizzle-orm'
 import { openDatabase, type Database } from './client'
-import { contentStats, profileHistory, pruneContent, searchPosts, searchProfiles, storeContent, topHashtags } from './content'
+import {
+  contentStats,
+  followedPosts,
+  profileHistory,
+  pruneContent,
+  searchPosts,
+  searchProfiles,
+  storeContent,
+  topHashtags,
+} from './content'
+import { addTarget, claimDue, finishTarget, indexSize, listTargets, syncFollowTargets, telegramCandidates } from './jobs'
 import { clearHistory, follow, HISTORY_LIMIT, importLibrary, listLibrary, recordVisit, removeVisit, unfollow } from './library'
 import { createUser, defaultUser } from './users'
 
@@ -16,7 +26,7 @@ describe.skipIf(!url)('database', () => {
 
   beforeAll(async () => {
     ;({ db, close } = await openDatabase(url))
-    await db.execute(sql`TRUNCATE users, profiles, posts, hashtags CASCADE`)
+    await db.execute(sql`TRUNCATE users, profiles, posts, hashtags, crawl_targets CASCADE`)
     userId = (await defaultUser(db)).id
   })
   afterAll(() => close())
@@ -143,6 +153,87 @@ describe.skipIf(!url)('database', () => {
       await follow(db, userId, { network: 'x', kind: 'profile', key: 'nasa', label: '@nasa', path: '/x/@nasa' })
       expect((await pruneContent(db, 365)).posts).toBe(1)
       expect((await searchPosts(db, {})).posts.map((item) => item.network)).toEqual(['x', 'x', 'x'])
+    })
+  })
+
+  describe('background jobs', () => {
+    test('what users follow becomes jobs, and stops being one when unfollowed', async () => {
+      await follow(db, userId, { network: 'threads', kind: 'tag', key: 'otan', label: '#otan', path: '/threads/tag/otan' })
+      await follow(db, userId, { network: 'threads', kind: 'post', key: 'abc', label: 'x', path: '/threads/post/abc' })
+      await syncFollowTargets(db, { threads: ['profile', 'tag'], x: ['profile'] }, 120)
+      expect(
+        (await listTargets(db, { sources: ['follow'] })).map((target) => `${target.network}:${target.kind}:${target.key}`).sort(),
+      ).toEqual(['threads:tag:otan', 'x:profile:NASA'])
+      await unfollow(db, userId, { network: 'threads', kind: 'tag', key: 'otan' })
+      await syncFollowTargets(db, { threads: ['profile', 'tag'], x: ['profile'] }, 120)
+      expect((await listTargets(db, { sources: ['follow'] })).map((target) => target.key)).toEqual(['NASA'])
+    })
+
+    test('two workers never take the same job; failures wait longer', async () => {
+      await addTarget(db, { network: 'telegram', kind: 'profile', key: 'durov', source: 'seed', intervalMinutes: 60 })
+      const [first, second] = await Promise.all([claimDue(db, 5, ['telegram', 'x']), claimDue(db, 5, ['telegram', 'x'])])
+      const taken = [...first, ...second].map((target) => target.key).sort()
+      expect(taken).toEqual(['NASA', 'durov'])
+      expect(await claimDue(db, 5, ['telegram', 'x'])).toEqual([])
+      const durov = [...first, ...second].find((target) => target.key === 'durov')!
+      await finishTarget(db, durov.id, { ok: false, error: 'boom' })
+      await finishTarget(db, durov.id, { ok: false, error: 'boom' })
+      const [after] = await listTargets(db, { network: 'telegram' })
+      expect(after.fails).toBe(2)
+      // 60 min × 2² after the second failure.
+      expect(Math.round((new Date(after.next_run).getTime() - Date.now()) / 60_000)).toBe(240)
+      await finishTarget(db, durov.id, { ok: true, cursor: { before: 10, pages: 1 }, size: 9_000_000 })
+      expect((await listTargets(db, { network: 'telegram' }))[0]).toMatchObject({
+        fails: 0,
+        last_error: null,
+        cursor: { before: 10, pages: 1 },
+        size: 9_000_000,
+      })
+      expect(await indexSize(db, 'telegram')).toBe(1)
+    })
+
+    test('channels mentioned or linked in kept Telegram posts are candidates', async () => {
+      await storeContent(db, {
+        posts: [
+          {
+            network: 'telegram',
+            externalId: 'durov/1',
+            author: { username: 'durov' },
+            text: 'Mirad @TelegramTips y https://t.me/s/contest/12, y otra vez https://t.me/contest',
+            path: '/telegram/@durov/1',
+            mentions: ['telegram'],
+          },
+        ],
+      })
+      expect((await telegramCandidates(db, 'durov', 10)).map((row) => [row.username, row.times])).toEqual([
+        ['contest', 2],
+        ['TelegramTips', 1],
+        ['telegram', 1],
+      ])
+    })
+
+    test('«Para ti» from the database: by author, hashtag and where posts were kept from', async () => {
+      await follow(db, userId, { network: 'instagram', kind: 'place', key: '123', label: 'Madrid', path: '/instagram/locations/123' })
+      await follow(db, userId, { network: 'threads', kind: 'tag', key: 'luna', label: '#luna', path: '/threads/tag/luna' })
+      await storeContent(db, {
+        source: { kind: 'place', key: '123' },
+        posts: [
+          { network: 'instagram', externalId: 'ig1', text: 'Atardecer', path: '/instagram/p/ig1', createdAt: '2026-12-20T10:00:00Z' },
+        ],
+      })
+      await storeContent(db, {
+        posts: [
+          { network: 'threads', externalId: 't1', text: 'Hoy #Luna llena', path: '/threads/post/t1', createdAt: '2026-12-21T10:00:00Z' },
+        ],
+      })
+      const feed = await followedPosts(db, userId)
+      expect(feed.posts.map((post) => [post.id, post.items])).toEqual([
+        ['t1', ['threads:tag:luna']],
+        ['ig1', ['instagram:place:123']],
+        ['4', ['x:profile:NASA']],
+        ['2', ['x:profile:NASA']],
+        ['1', ['x:profile:NASA']],
+      ])
     })
   })
 })

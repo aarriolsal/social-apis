@@ -1,6 +1,7 @@
 # Propuesta: buscar en Telegram sin decir el canal
 
-Estado: propuesta, sin implementar (23-12-2026).
+Estado: **B (índice propio) hecha** (23-12-2026) dentro de la fase 3 de la base de datos: ver
+«Trabajos en segundo plano» en el README. A, C y D siguen como propuesta.
 
 ## El problema
 

@@ -707,3 +707,61 @@
 .sparkline-down {
   color: var(--danger);
 }
+
+/* Archive: the background jobs and the Telegram index. */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.jobs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.jobs-table th,
+.jobs-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.jobs-table th {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.jobs-table a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.jobs-errors {
+  margin: 10px 0;
+  font-size: 0.88rem;
+}
+
+.archive-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface);
+}
+
+.archive-add input {
+  flex: 1;
+  min-width: 160px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}

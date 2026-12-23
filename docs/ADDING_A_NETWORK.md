@@ -109,6 +109,11 @@ export const mastodonApi = defineApi({
 })
 ```
 
+Para que los trabajos en segundo plano mantengan al día lo que se sigue de la red, `defineApi`
+recibe `refresh`: por cada tipo de cosa seguible, las rutas que hay que pedir
+(`refresh: { profile: (key) => [`/users/${key}`, `/users/${key}/posts`] }`). Si sus listas se
+pueden leer hacia atrás para un índice, también `backfill` (ver la de Telegram).
+
 Usa las mismas rutas que las demás redes cuando existan: `/users/:username` (y
 `/users/:username/<pestaña>`), `/posts/:id`, `/search?q=`, `/search/users?q=`, `/trending`.
 Para algo que no es JSON (un fichero), `endpoint({ ..., handle: (values, context) => Response })`.

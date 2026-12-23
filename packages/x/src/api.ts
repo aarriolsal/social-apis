@@ -60,6 +60,11 @@ const ifCommunity = async <T>(id: string, load: () => Promise<T>) => ((await fet
 
 export const xApi = defineApi({
   id: 'x',
+  // What the background jobs ask to keep a followed profile or community up to date.
+  refresh: {
+    profile: (key) => [`/users/${encodeURIComponent(key)}`, `/users/${encodeURIComponent(key)}/posts`],
+    community: (key) => [`/communities/${encodeURIComponent(key)}/posts`],
+  },
   endpoints: [
     // ---------------------------------------------------------------- profiles
     endpoint({
@@ -160,7 +165,7 @@ export const xApi = defineApi({
       load: ({ id }) => ifCommunity(id, () => fetchCommunityPosts({ id })),
       map: (data, { id }) => mapCommunityPosts({ id, data }),
       notFound: 'Community not found',
-      store: (page) => ({ posts: page.posts.map(xPost) }),
+      store: (page, { id }) => ({ posts: page.posts.map(xPost), source: { kind: 'community', key: id } }),
     }),
     endpoint({
       path: '/communities/:id/media',
@@ -170,7 +175,7 @@ export const xApi = defineApi({
       load: ({ id }) => ifCommunity(id, () => fetchCommunityMedia({ id })),
       map: (data, { id }) => mapCommunityMedia({ id, data }),
       notFound: 'Community not found',
-      store: (page) => ({ posts: page.posts.map(xPost) }),
+      store: (page, { id }) => ({ posts: page.posts.map(xPost), source: { kind: 'community', key: id } }),
     }),
 
     // ---------------------------------------------------------------- trends

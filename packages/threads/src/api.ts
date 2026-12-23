@@ -63,6 +63,11 @@ const byCode =
 
 export const threadsApi = defineApi({
   id: 'threads',
+  // What the background jobs ask to keep a followed profile or tag up to date.
+  refresh: {
+    profile: (key) => [`/users/${encodeURIComponent(key)}`, `/users/${encodeURIComponent(key)}/threads`],
+    tag: (key) => [`/tags/${encodeURIComponent(key)}`],
+  },
   endpoints: [
     // ---------------------------------------------------------------- profiles
     endpoint({
@@ -214,7 +219,10 @@ export const threadsApi = defineApi({
       load: fetchTag,
       map: mapTag,
       raw: (data) => rawSearch(data.threads),
-      store: (tag) => ({ posts: tag.threads.map((post) => ({ ...threadsPost(post), hashtags: [tag.tag] })) }),
+      store: (tag) => ({
+        posts: tag.threads.map((post) => ({ ...threadsPost(post), hashtags: [tag.tag] })),
+        source: { kind: 'tag', key: tag.tag },
+      }),
     }),
     endpoint({
       path: '/tags/:tag/profiles',

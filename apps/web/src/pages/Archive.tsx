@@ -162,6 +162,9 @@ export const ArchivePage = () => {
       <header className="page-header">
         <h1>Archivo</h1>
         <Stats />
+        <p>
+          <Link to="/archivo/indice">Índice y trabajos en segundo plano →</Link>
+        </p>
       </header>
 
       <form className="archive-search" onSubmit={submit} role="search">

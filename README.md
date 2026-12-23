@@ -98,6 +98,13 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
   filtros de red, autor, fechas y multimedia), `/api/content/profiles`, `/api/content/hashtags` y
   `/api/content/profiles/<red>/<usuario>` (evolución). Lo que nadie ve en
   `CONTENT_RETENTION_DAYS` días (365) se borra cada día, salvo lo de perfiles seguidos.
+- **Trabajos en segundo plano** (la pasarela con `JOBS_WORKER=1`, la de Docker): refrescan
+  solos lo que se sigue (cada `FOLLOW_REFRESH_MINUTES`, 120) y los canales del **índice de
+  Telegram** (cada `INDEX_REFRESH_MINUTES`, 180), con su historia. El índice se empieza
+  añadiendo canales en **Archivo → Índice y trabajos** y crece con los canales que mencionan
+  (con al menos `TELEGRAM_INDEX_MIN_SUBSCRIBERS` suscriptores, 1000, hasta `TELEGRAM_INDEX_MAX`,
+  500). Lo que traen se guarda en el Archivo y «Para ti» lo enseña al momento. De TikTok solo se
+  refresca el perfil (sus vídeos se leen con Chrome y pedirlos solos traería captchas).
 - **Usuarios:** sin login todavía; todo es del usuario por defecto. La API ya acepta otro con la
   cabecera `x-user-id` (`GET`/`POST /api/users`).
 

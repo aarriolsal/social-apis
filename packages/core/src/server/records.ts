@@ -36,9 +36,17 @@ export type PostRecord = {
   // Hashtags the network gives apart from the text (a tag page, a video's tags); those in
   // the text are found anyway.
   hashtags?: string[]
+  // @names it refers to apart from the text (e.g. where it was forwarded from).
+  mentions?: string[]
+  // Addresses it links to that aren't in the text (behind a word, in a link card…).
+  links?: string[]
 }
 
-export type ContentRecords = { profiles?: ProfileRecord[]; posts?: PostRecord[] }
+// What the posts belong to when it isn't their author: a tag page, a place, a community…
+// (the same kind and key as what users follow), so «Para ti» can find them.
+export type ContentSource = { kind: string; key: string }
+
+export type ContentRecords = { profiles?: ProfileRecord[]; posts?: PostRecord[]; source?: ContentSource }
 
 // Who keeps what passes through the APIs (set by the process that has a database).
 type Recorder = (records: ContentRecords) => Promise<void>

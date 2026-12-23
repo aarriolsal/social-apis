@@ -39,11 +39,17 @@ export type FeedLoader = (item: NetworkLibraryItem, signal: AbortSignal) => Prom
 
 type ItemState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; entries: FeedEntry[] }
 
-const itemKey = (item: NetworkLibraryItem) => `${item.network}:${item.kind}:${item.key}`
+export const itemKey = (item: Pick<NetworkLibraryItem, 'network' | 'kind' | 'key'>) => `${item.network}:${item.kind}:${item.key}`
 
 // «Para ti»: what the followed items have published, newest first. Loads every item at
-// once (the API caches; TikTok paces itself) and shows each as soon as it arrives.
-export const useFeed = (items: NetworkLibraryItem[], loaderOf: (network: string) => FeedLoader | undefined, reload = 0) => {
+// once (the API caches; TikTok paces itself) and shows each as soon as it arrives. `kept`:
+// what the database already had of each item ("network:kind:key"), shown until it does.
+export const useFeed = (
+  items: NetworkLibraryItem[],
+  loaderOf: (network: string) => FeedLoader | undefined,
+  reload = 0,
+  kept: Record<string, FeedEntry[]> = {},
+) => {
   const [states, setStates] = useState<Record<string, ItemState>>({})
 
   useEffect(() => {
@@ -79,16 +85,17 @@ export const useFeed = (items: NetworkLibraryItem[], loaderOf: (network: string)
       const state = states[`${reload}|${itemKey(item)}`]
       if (!state || state.status === 'loading') loading++
       else if (state.status === 'error') failed.push(item)
-      else
-        for (const entry of state.entries) {
-          const id = `${entry.network}:${entry.id}`
-          if (!seen.has(id)) {
-            seen.add(id)
-            entries.push(entry)
-          }
+      // Live when it arrived; until then (or if it failed), what was kept.
+      const shown = state?.status === 'done' ? state.entries : (kept[itemKey(item)] ?? [])
+      for (const entry of shown) {
+        const id = `${entry.network}:${entry.id}`
+        if (!seen.has(id)) {
+          seen.add(id)
+          entries.push(entry)
         }
+      }
     }
     entries.sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
     return { entries, loading, failed, total: keys.size }
-  }, [items, states, reload])
+  }, [items, states, reload, kept])
 }

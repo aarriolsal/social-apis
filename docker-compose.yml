@@ -87,6 +87,8 @@ services:
       - '3010:3000'
     environment:
       <<: *database
+      # The background jobs run here (one worker is enough).
+      JOBS_WORKER: '1'
       THREADS_SERVICE_URL: http://threads:3000
       INSTAGRAM_SERVICE_URL: http://instagram:3000
       X_SERVICE_URL: http://x:3000

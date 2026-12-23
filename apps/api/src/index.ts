@@ -17,7 +17,9 @@ import { threadsApi } from '@social-apis/threads'
 import { tiktokApi } from '@social-apis/tiktok'
 import { xApi } from '@social-apis/x'
 import { contentRoutes, startRetention } from './content'
-import { connectDatabase, libraryRoutes } from './library'
+import { jobRoutes } from './jobs'
+import { connectDatabase, currentDatabase, libraryRoutes } from './library'
+import { startWorker } from './worker'
 
 const port = +(process.env.PORT ?? 3001)
 // Built frontend (apps/web/dist), served by this same server in production.
@@ -87,6 +89,9 @@ app.route('/api', libraryRoutes)
 // Search over what was kept from every network.
 app.route('/api/content', contentRoutes)
 startRetention()
+// Background jobs: followed items and the Telegram index kept up to date (JOBS_WORKER=1).
+app.route('/api/jobs', jobRoutes)
+startWorker({ apis: NETWORK_APIS, port, database: currentDatabase })
 
 // Networks running apart: everything under /api/<network> goes to their service.
 for (const api of remote) app.all(`/api/${api.id}/*`, (context) => forward(context.req.raw, serviceUrl(api.id)!))

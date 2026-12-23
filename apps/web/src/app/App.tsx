@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { NETWORKS } from '../networks'
 import { AccountsPage } from '../pages/Accounts'
 import { ArchivePage } from '../pages/Archive'
+import { ArchiveIndexPage } from '../pages/ArchiveIndex'
 import { ArchiveProfilePage } from '../pages/ArchiveProfile'
 import { ExplorerPage } from '../pages/Explorer'
 import { HomePage } from '../pages/Home'
@@ -21,6 +22,7 @@ export const App = () => (
         <Route path="explorer" element={<ExplorerPage />} />
         <Route path="search" element={<GlobalSearchPage />} />
         <Route path="archivo" element={<ArchivePage />} />
+        <Route path="archivo/indice" element={<ArchiveIndexPage />} />
         <Route path="archivo/:network/:username" element={<ArchiveProfilePage />} />
         <Route path="accounts" element={<AccountsPage />} />
         {NETWORKS.map((network) => (

@@ -24,6 +24,18 @@ const usernameOf = (query: string) => {
 
 export const telegramApi = defineApi({
   id: 'telegram',
+  // What the background jobs ask to keep a channel up to date, and how they read its older
+  // posts when it's in the index (10 pages, about 200 posts).
+  refresh: {
+    profile: (key) => [`/users/${encodeURIComponent(key)}`, `/channels/${encodeURIComponent(key)}/posts`],
+  },
+  backfill: {
+    profile: {
+      path: (key, before) => `/channels/${encodeURIComponent(key)}/posts${before ? `?before=${before}` : ''}`,
+      next: (answer) => (answer as { next_before?: number | null }).next_before ?? null,
+      pages: 10,
+    },
+  },
   endpoints: [
     // ---------------------------------------------------------------- profiles
     endpoint({

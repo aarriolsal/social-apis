@@ -14,6 +14,9 @@ export const telegramPost = (post: TelegramPost): PostRecord => ({
   media: post.media.map((item) => ({ type: item.type, url: item.url, thumbnailUrl: item.thumbnail_url })),
   likes: post.reactions.length ? post.reactions.reduce((total, reaction) => total + (reaction.count ?? 0), 0) : null,
   views: post.views,
+  // Where it was forwarded from: a channel an index can find.
+  mentions: post.forwarded_from?.username ? [post.forwarded_from.username] : [],
+  links: [...post.links.map((link) => link.url), ...(post.link_preview?.url ? [post.link_preview.url] : [])],
 })
 
 export const telegramProfile = (card: TelegramCard): ProfileRecord => ({

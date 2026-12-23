@@ -3,6 +3,7 @@
 export { databaseConfigured, openDatabase, type Database } from './client'
 export * from './content'
 export type * from './api-types'
+export * from './jobs'
 export * from './library'
 export { startRecorder } from './recorder'
 export * from './users'

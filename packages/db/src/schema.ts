@@ -216,3 +216,56 @@ export const metricSnapshots = pgTable(
   },
   (table) => [index('metric_snapshots_profile').on(table.profileId, table.at), index('metric_snapshots_post').on(table.postId, table.at)],
 )
+
+// What a post belongs to besides its author: a tag page, a place, a community… (the same
+// kind and key users follow), so «Para ti» finds it.
+export const postSources = pgTable(
+  'post_sources',
+  {
+    postId: bigint('post_id', { mode: 'number' })
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    network: text('network').notNull(),
+    kind: text('kind').notNull(),
+    key: text('key').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.postId, table.network, table.kind, table.key] }),
+    index('post_sources_item').on(table.network, table.kind, sql`lower(${table.key})`),
+  ],
+)
+
+// ---------------------------------------------------------------- background jobs
+
+// Something to bring up to date regularly: what users follow, and the channels of an index
+// (given by hand or found in kept posts). The worker takes the due ones (see jobs.ts).
+export const crawlTargets = pgTable(
+  'crawl_targets',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    network: text('network').notNull(),
+    kind: text('kind').notNull(),
+    key: text('key').notNull(),
+    // follow: someone follows it; seed: added to the index by hand; discovered: found in posts.
+    source: text('source').notNull(),
+    // active, pending (discovered, not checked yet), rejected (doesn't qualify) or paused.
+    state: text('state').notNull().default('active'),
+    intervalMinutes: integer('interval_minutes').notNull(),
+    nextRun: timestamp('next_run', { withTimezone: true }).notNull().defaultNow(),
+    lastRun: timestamp('last_run', { withTimezone: true }),
+    lastOk: timestamp('last_ok', { withTimezone: true }),
+    lastError: text('last_error'),
+    // Failures in a row: each one doubles the wait (up to a day).
+    fails: integer('fails').notNull().default(0),
+    // Where going back in its history goes on (an index's older pages).
+    cursor: jsonb('cursor').$type<{ before?: number | null; pages?: number }>().notNull().default({}),
+    // Why it was found, or how big it is (subscribers), for the index's page.
+    note: text('note'),
+    size: bigint('size', { mode: 'number' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('crawl_targets_item').on(table.network, table.kind, sql`lower(${table.key})`),
+    index('crawl_targets_due').on(table.state, table.nextRun),
+  ],
+)

@@ -1,5 +1,7 @@
-import { useCallback, useState, type ReactNode } from 'react'
-import { invalidate } from '../../lib/api'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import type { FollowedPosts } from '@social-apis/db/api-types'
+import { invalidate, useApi } from '../../lib/api'
+import { storedEntry } from '../../lib/archive'
 import { useFeed, type FeedEntry } from '../../lib/feed'
 import type { NetworkLibraryItem } from '../../lib/library'
 import { networkById } from '../../networks'
@@ -9,6 +11,18 @@ import { Icon } from '../Icons'
 const PAGE = 20
 
 const loaderOf = (network: string) => networkById(network)?.feed
+
+// What the database kept of each followed item (the background jobs keep it fresh), by
+// "network:kind:key": shown at once while the networks answer. Nothing without a database.
+const useKept = (reload: number) => {
+  const kept = useApi<FollowedPosts>('/api/library/feed', reload)
+  return useMemo(() => {
+    const byItem: Record<string, FeedEntry[]> = {}
+    if (kept.status !== 'success') return byItem
+    for (const post of kept.data.posts) for (const item of post.items) (byItem[item] ??= []).push(storedEntry(post))
+    return byItem
+  }, [kept])
+}
 
 // Posts of any network one under another, like a social network's timeline (also X's trends).
 export const FeedTimeline = ({ entries }: { entries: FeedEntry[] }) => (
@@ -24,7 +38,8 @@ export const FeedTimeline = ({ entries }: { entries: FeedEntry[] }) => (
 export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: ReactNode }) => {
   const [reload, setReload] = useState(0)
   const [shown, setShown] = useState(PAGE)
-  const feed = useFeed(items, loaderOf, reload)
+  const kept = useKept(reload)
+  const feed = useFeed(items, loaderOf, reload, kept)
   const refresh = useCallback(() => {
     invalidate('/api/')
     setReload((value) => value + 1)

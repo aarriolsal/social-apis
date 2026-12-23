@@ -1,7 +1,15 @@
 // What the network packages and the API server share at runtime (the web only imports
 // types from '@social-apis/core').
-export { defineApi, endpoint, param, type Endpoint, type NetworkApi, type Param } from './api'
+export { defineApi, endpoint, param, type Endpoint, type NetworkApi, type Param, type Refresh, type Backfill } from './api'
 export { createCache, renewable } from './cache'
 export { AccountError, errorResponse, NetworkError, type AccountErrorCode, type NetworkErrorCode } from './errors'
 export { createServer, forward, serveNetwork } from './service'
-export { record, setRecorder, type ContentRecords, type MediaRecord, type PostRecord, type ProfileRecord } from './records'
+export {
+  record,
+  setRecorder,
+  type ContentRecords,
+  type ContentSource,
+  type MediaRecord,
+  type PostRecord,
+  type ProfileRecord,
+} from './records'

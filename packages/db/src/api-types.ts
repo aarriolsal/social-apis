@@ -53,3 +53,7 @@ export type ContentStats = {
   networks: { network: string; posts: number; profiles: number }[]
   retention_days: number
 }
+
+// «Para ti» from the database: the posts of what the user follows, each with the followed
+// items it comes from ("network:kind:key").
+export type FollowedPosts = { posts: (StoredPost & { items: string[] })[] }
