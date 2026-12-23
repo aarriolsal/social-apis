@@ -22,7 +22,8 @@ src/
     Network.tsx         Inicio de cualquier red (el mismo componente para todas)
     Search.tsx          Búsqueda general: filtro Todas / cada red
     SearchResults.tsx   Las dos columnas (perfiles y publicaciones) de una red o de todas mezcladas
-    Profile.tsx         «Perfil» (botón de abajo del menú): cuentas de las redes, seguidos e historial, con filtro por red
+    Profile.tsx         «Perfil» (botón de abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red) y cuentas;
+                        el usuario es «admin» (Administrador) hasta que haya login
     ProfileAccounts.tsx Sus cuentas de las redes: conectar, comprobar y desconectar (y el login remoto)
     Explorer.tsx        Explorador de la API (lee el catálogo de cada red)
   networks/           Una carpeta por red y el registro

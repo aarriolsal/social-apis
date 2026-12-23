@@ -26,11 +26,11 @@ export const App = () => (
         <Route path="archivo/indice" element={<ArchiveIndexPage />} />
         <Route path="archivo/:network/:username" element={<ArchiveProfilePage />} />
         <Route path="perfil" element={<ProfilePage />} />
-        <Route path="accounts" element={<Navigate to="/perfil" replace />} />
+        <Route path="accounts" element={<Navigate to="/perfil?tab=accounts" replace />} />
         {NETWORKS.map((network) => (
           <Route key={network.id} path={network.id} element={<NetworkLayout network={network} />}>
             <Route index element={<NetworkHomePage network={network} />} />
-            <Route path="perfil" element={<Navigate to={`/perfil?red=${network.id}`} replace />} />
+            <Route path="perfil" element={<Navigate to={`/perfil?tab=following&red=${network.id}`} replace />} />
             {network.routes.map((route) => (
               <Route key={route.path} path={route.path} element={route.element} />
             ))}

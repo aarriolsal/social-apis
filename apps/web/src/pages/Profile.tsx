@@ -1,36 +1,34 @@
 import { useSearchParams } from 'react-router'
-import { NetworkAccounts } from './ProfileAccounts'
-import { Icon } from '../components/Icons'
 import { Following } from '../components/library/Following'
 import { History } from '../components/library/History'
 import { NetworkMark } from '../components/NetworkMark'
+import { Tabs } from '../components/Tabs'
 import { useAccounts } from '../lib/accounts'
 import { useAllLibrary, useInDatabase } from '../lib/library'
+import { useTab, type Tab } from '../lib/useTab'
 import { NETWORKS } from '../networks'
+import { NetworkAccounts } from './ProfileAccounts'
+
+type ProfileTab = 'me' | 'following' | 'history' | 'accounts'
+
+const TABS: Tab<ProfileTab>[] = [
+  { id: 'me', label: 'Tu perfil' },
+  { id: 'following', label: 'Seguidos' },
+  { id: 'history', label: 'Historial' },
+  { id: 'accounts', label: 'Cuentas' },
+]
 
 const ALL = NETWORKS.map((network) => network.id)
 
-const Stat = ({ value, label }: { value: number | string; label: string }) => (
-  <li>
-    <strong>{value}</strong>
-    <span className="muted">{label}</span>
-  </li>
-)
+// Who is using the app. There's no login yet (on purpose): everyone is the administrator.
+const ME = { username: 'admin', role: 'Administrador' }
 
-// Everything personal in one place: the networks' accounts, what you follow and what you
-// opened (all networks, or one: ?red=<id>, which old /<id>/perfil links lead to).
-export const ProfilePage = () => {
+const ACCOUNT_STATE: Record<string, string> = { ok: 'Conectada', expired: 'Caducada' }
+
+// Seguidos / Historial of every network, or of one (?red=<id>, where /<id>/perfil leads).
+const useNetworkFilter = () => {
   const [params, setParams] = useSearchParams()
   const only = NETWORKS.find((network) => network.id === params.get('red')) ?? null
-  const networks = only ? [only.id] : ALL
-  const following = useAllLibrary(networks, 'favorites')
-  const history = useAllLibrary(networks, 'history')
-  const allFollowing = useAllLibrary(ALL, 'favorites').length
-  const allHistory = useAllLibrary(ALL, 'history').length
-  const accounts = useAccounts()
-  const inDatabase = useInDatabase()
-  const connected = accounts?.filter((account) => account.status === 'ok').length
-
   const choose = (id: string | null) =>
     setParams(
       (current) => {
@@ -41,60 +39,153 @@ export const ProfilePage = () => {
       },
       { replace: true },
     )
+  return [only, choose] as const
+}
+
+const NetworkFilter = ({ only, onChoose }: { only: string | null; onChoose: (id: string | null) => void }) => (
+  <div className="chips profile-filter" role="tablist" aria-label="Red">
+    {[null, ...NETWORKS].map((network) => (
+      <button
+        key={network?.id ?? 'all'}
+        type="button"
+        role="tab"
+        aria-selected={only === (network?.id ?? null)}
+        className={only === (network?.id ?? null) ? 'chip active' : 'chip'}
+        onClick={() => onChoose(network?.id ?? null)}
+      >
+        {network && <NetworkMark network={network} size={16} />}
+        {network ? network.name : 'Todas'}
+      </button>
+    ))}
+  </div>
+)
+
+// «Tu perfil»: the totals (each opens its tab) and, per network, what's there.
+const Overview = ({ onOpen }: { onOpen: (tab: ProfileTab) => void }) => {
+  const following = useAllLibrary(ALL, 'favorites')
+  const history = useAllLibrary(ALL, 'history')
+  const accounts = useAccounts()
+  const connected = accounts?.filter((account) => account.status === 'ok').length
+  const count = (items: { network: string }[], id: string) => items.filter((item) => item.network === id).length
+
+  return (
+    <div className="profile-overview">
+      <div className="profile-stats">
+        <button type="button" onClick={() => onOpen('following')}>
+          <strong>{following.length}</strong>
+          <span>Seguidos</span>
+        </button>
+        <button type="button" onClick={() => onOpen('history')}>
+          <strong>{history.length}</strong>
+          <span>En el historial</span>
+        </button>
+        <button type="button" onClick={() => onOpen('accounts')}>
+          <strong>{connected ?? '–'}</strong>
+          <span>{connected === 1 ? 'Cuenta conectada' : 'Cuentas conectadas'}</span>
+        </button>
+      </div>
+
+      <table className="profile-networks">
+        <thead>
+          <tr>
+            <th>Red</th>
+            <th>Seguidos</th>
+            <th>Historial</th>
+            <th>Cuenta</th>
+          </tr>
+        </thead>
+        <tbody>
+          {NETWORKS.map((network) => {
+            const account = accounts?.find((item) => item.network === network.id)
+            return (
+              <tr key={network.id}>
+                <td>
+                  <span className="profile-network-name">
+                    <NetworkMark network={network} size={20} />
+                    {network.name}
+                  </span>
+                </td>
+                <td>{count(following, network.id)}</td>
+                <td>{count(history, network.id)}</td>
+                <td className={account?.status === 'ok' ? 'ok' : 'muted'}>
+                  {account?.connected
+                    ? (account.status && ACCOUNT_STATE[account.status]) || 'Sin conectar'
+                    : network.account
+                      ? 'Sin conectar'
+                      : 'No hace falta'}
+                  {account?.status === 'ok' && account.username && <span className="muted"> · @{account.username}</span>}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+const FollowingTab = () => {
+  const [only, choose] = useNetworkFilter()
+  const items = useAllLibrary(only ? [only.id] : ALL, 'favorites')
+  return (
+    <>
+      <NetworkFilter only={only?.id ?? null} onChoose={choose} />
+      <Following items={items} />
+    </>
+  )
+}
+
+const HistoryTab = () => {
+  const [only, choose] = useNetworkFilter()
+  const networks = only ? [only.id] : ALL
+  const items = useAllLibrary(networks, 'history')
+  return (
+    <>
+      <NetworkFilter only={only?.id ?? null} onChoose={choose} />
+      <History items={items} networks={networks} />
+    </>
+  )
+}
+
+// Everything personal, by tabs: a summary, what you follow, what you opened and the
+// networks' accounts.
+export const ProfilePage = () => {
+  const [tab, setTab] = useTab(TABS)
+  const inDatabase = useInDatabase()
 
   return (
     <div className="profile-page wide">
       <header className="me-header">
         <span className="me-avatar" aria-hidden="true">
-          <Icon name="user" size={30} />
+          {ME.username[0].toUpperCase()}
         </span>
         <div className="me-title">
-          <h1>Tu perfil</h1>
+          <h1>
+            {ME.username} <span className="me-role">{ME.role}</span>
+          </h1>
           <p className="muted">
             {inDatabase
               ? 'Lo que sigues y tu historial se guardan en la base de datos del servidor.'
               : 'Lo que sigues y tu historial se guardan en este navegador.'}
           </p>
         </div>
-        <ul className="me-stats">
-          <Stat value={allFollowing} label="seguidos" />
-          <Stat value={allHistory} label="en el historial" />
-          {connected != null && <Stat value={connected} label={connected === 1 ? 'cuenta conectada' : 'cuentas conectadas'} />}
-        </ul>
       </header>
 
-      <section className="me-section">
-        <div className="me-section-head">
-          <h2>Cuentas de las redes</h2>
-          <p className="muted">Solo para lo que pide sesión, como buscar en X o ver los vídeos de un perfil de TikTok.</p>
-        </div>
-        <NetworkAccounts />
-      </section>
+      <Tabs tabs={TABS} current={tab} onSelect={setTab} />
 
-      <section className="me-section">
-        <div className="me-section-head with-filter">
-          <h2>Lo que sigues y lo que has visto</h2>
-          <div className="chips" role="tablist" aria-label="Red">
-            {[null, ...NETWORKS].map((network) => (
-              <button
-                key={network?.id ?? 'all'}
-                type="button"
-                role="tab"
-                aria-selected={(only?.id ?? null) === (network?.id ?? null)}
-                className={(only?.id ?? null) === (network?.id ?? null) ? 'chip active' : 'chip'}
-                onClick={() => choose(network?.id ?? null)}
-              >
-                {network && <NetworkMark network={network} size={16} />}
-                {network ? network.name : 'Todas'}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="home-columns">
-          <Following items={following} />
-          <History items={history} networks={networks} />
-        </div>
-      </section>
+      <div className="profile-tab">
+        {tab === 'me' && <Overview onOpen={setTab} />}
+        {tab === 'following' && <FollowingTab />}
+        {tab === 'history' && <HistoryTab />}
+        {tab === 'accounts' && (
+          <>
+            <p className="muted profile-tab-intro">
+              Solo para lo que pide sesión, como buscar en X o ver los vídeos de un perfil de TikTok.
+            </p>
+            <NetworkAccounts />
+          </>
+        )}
+      </div>
     </div>
   )
 }

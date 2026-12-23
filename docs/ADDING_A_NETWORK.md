@@ -221,7 +221,7 @@ Con eso, sin tocar nada más:
 
 - Entrada en el menú lateral y pestañas en la barra superior (su logo y `sections`).
 - `/mastodon`: su inicio (buscador grande, atajos `examples`) y, cuando se sigue algo, «Para ti».
-- Filtro «Mastodon» en «Perfil» (`/perfil?red=mastodon`): lo seguido y el historial de esa red.
+- Filtro «Mastodon» en «Perfil» (`/perfil?tab=following&red=mastodon`): lo seguido y el historial de esa red.
 - Buscador de la barra superior dentro de la red, y sus sugerencias en el buscador general.
 - Búsqueda general (`/search?q=`): su pestaña con dos columnas y su parte en «Todas».
 - «Tendencias» y «Directos» del inicio, si define `trends` o `live`.

@@ -8,7 +8,7 @@ export const AccountNeeded = ({ expired = false, what }: { expired?: boolean; wh
   <div className="error-state" role="status">
     <strong>{expired ? 'La sesión de TikTok ha caducado' : 'Hace falta una cuenta de TikTok'}</strong>
     <span>
-      Sin sesión TikTok no deja {what}. <Link to="/perfil">Conecta una cuenta en tu perfil</Link> y vuelve a intentarlo.
+      Sin sesión TikTok no deja {what}. <Link to="/perfil?tab=accounts">Conecta una cuenta en tu perfil</Link> y vuelve a intentarlo.
     </span>
   </div>
 )

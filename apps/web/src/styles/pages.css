@@ -13,7 +13,7 @@
   text-decoration: underline;
 }
 
-/* Profile page: a header with a summary, the networks' accounts, what you follow and saw. */
+/* Profile page: who you are, then tabs: a summary, what you follow, what you saw, accounts. */
 .profile-page {
   max-width: 1100px;
   margin: 0 auto;
@@ -26,82 +26,138 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  flex-wrap: wrap;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--border);
 }
 
 .me-avatar {
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--muted);
+  background: var(--text);
+  color: var(--bg);
+  font-size: 1.6rem;
+  font-weight: 700;
 }
 
 .me-title {
-  flex: 1;
-  min-width: 220px;
+  min-width: 0;
 }
 
 .me-title h1 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
   margin: 0;
   font-size: 1.7rem;
   letter-spacing: -0.02em;
+}
+
+.me-role {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 .me-title p {
   margin: 2px 0 0;
 }
 
-.me-stats {
+.profile-page > .tabs {
+  margin-bottom: 0;
+}
+
+.profile-tab {
   display: flex;
-  gap: 28px;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.profile-tab-intro {
   margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.me-stats li {
+.profile-filter {
+  justify-content: flex-start;
+}
+
+.profile-overview {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  line-height: 1.2;
+  gap: 24px;
 }
 
-.me-stats strong {
-  font-size: 1.35rem;
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.me-stats span {
-  font-size: 0.82rem;
-}
-
-.me-section-head {
+.profile-stats button {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 2px;
-  margin-bottom: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.me-section-head h2 {
-  margin: 0;
-  font-size: 1.15rem;
+.profile-stats button:hover {
+  background: var(--surface-2);
 }
 
-.me-section-head p {
-  margin: 0;
-  font-size: 0.9rem;
+.profile-stats strong {
+  font-size: 1.6rem;
+  line-height: 1.1;
 }
 
-.me-section-head.with-filter {
-  flex-direction: row;
-  flex-wrap: wrap;
+.profile-stats span {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.profile-networks {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.profile-networks th {
+  padding: 0 12px 8px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.profile-networks td {
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.profile-networks td.ok {
+  color: var(--ok);
+}
+
+.profile-network-name {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  font-weight: 600;
 }
 
 /* The networks' accounts: one row each, the login (when open) under its row. */
@@ -171,10 +227,6 @@
 }
 
 @media (max-width: 720px) {
-  .me-stats li {
-    align-items: flex-start;
-  }
-
   .net-account-main {
     flex-wrap: wrap;
   }

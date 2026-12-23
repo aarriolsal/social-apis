@@ -26,7 +26,7 @@ export const AccountNeeded = ({ state }: { state: ApiState<unknown> }) => {
     <div className="error-state" role="status">
       <strong>{state.error.code === 'session_expired' ? 'La sesión de X ha caducado' : 'Hace falta una cuenta de X'}</strong>
       <span>
-        Sin sesión X no deja buscar. <Link to="/perfil">Conecta una cuenta en tu perfil</Link> y vuelve a intentarlo.
+        Sin sesión X no deja buscar. <Link to="/perfil?tab=accounts">Conecta una cuenta en tu perfil</Link> y vuelve a intentarlo.
       </span>
     </div>
   )
@@ -96,7 +96,7 @@ export const XSearchPage = () => {
           <p className="muted">
             Sin cuenta X no deja buscar, pero sí leer sus tendencias por tema.{' '}
             <Link to={`/x/trending?topic=${encodeURIComponent(query)}`}>Cambiar el periodo o el idioma</Link> ·{' '}
-            <Link to="/perfil">Conectar una cuenta</Link> para buscarlo todo.
+            <Link to="/perfil?tab=accounts">Conectar una cuenta</Link> para buscarlo todo.
           </p>
         </header>
         <XTopicPosts query={query} />
