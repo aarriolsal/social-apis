@@ -28,15 +28,15 @@ const Follow = ({ account }: { account: ShownAccount & { handle: string; path: s
     <button
       type="button"
       className={following ? 'shown-account-follow saved' : 'shown-account-follow'}
-      title={following ? 'Dejar de seguir' : 'Ver sus novedades en «Para ti»'}
+      title={following ? 'Siguiendo · pulsa para dejar de seguir' : `Seguir a ${account.name}: sus novedades en «Para ti»`}
+      aria-label={following ? `Dejar de seguir a ${account.name}` : `Seguir a ${account.name}`}
       aria-pressed={following}
       onClick={() => {
         setPressed(true)
         toggle(item)
       }}
     >
-      <Icon name={following ? 'check' : 'plus'} size={14} />
-      {following ? 'Siguiendo' : 'Seguir'}
+      <Icon name={following ? 'check' : 'plus'} size={16} />
     </button>
   )
 }
@@ -77,7 +77,15 @@ export const ShownAccounts = ({ entries }: { entries: FeedEntry[] }) => {
   if (!accounts.length) return null
   return (
     <aside className="shown-accounts" aria-label="Cuentas de estos posts">
-      <h2>Cuentas</h2>
+      {/* The toggle up here, so it's always on screen however long the list. */}
+      <header className="shown-accounts-head">
+        <h2>Cuentas</h2>
+        {accounts.length > FIRST && (
+          <button type="button" className="text-button shown-accounts-more" onClick={() => setAll((value) => !value)}>
+            {all ? 'Mostrar menos' : `Mostrar más (${accounts.length - FIRST})`}
+          </button>
+        )}
+      </header>
       <ul>
         {(all ? accounts : accounts.slice(0, FIRST)).map((account) => (
           <li key={`${account.network}:${account.handle ?? account.name}`}>
@@ -85,11 +93,6 @@ export const ShownAccounts = ({ entries }: { entries: FeedEntry[] }) => {
           </li>
         ))}
       </ul>
-      {accounts.length > FIRST && (
-        <button type="button" className="text-button shown-accounts-more" onClick={() => setAll((value) => !value)}>
-          {all ? 'Mostrar menos' : `Mostrar más (${accounts.length - FIRST})`}
-        </button>
-      )}
     </aside>
   )
 }
