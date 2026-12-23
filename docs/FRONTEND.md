@@ -30,7 +30,10 @@ src/
     upcoming.ts         Redes «Próximamente»: nombre, color y qué ofrecerán (menú e inicio, sin enlace)
     <red>/index.tsx     La definición de la red
     <red>/…             Sus páginas, su api.ts, links.ts, feed.ts, searchAdapter.ts, styles.css
-  components/         Componentes sin red concreta: listas, pestañas, estados, buscador, galería…
+  components/         Componentes sin red concreta: listas, pestañas, estados, buscador…
+    MediaGallery.tsx    Fotos y vídeos de cualquier post: mosaico (1, 2, o 3+ con «+N») y visor al pulsar
+    Lightbox.tsx        Visor a pantalla completa: pasar (flechas, teclado, deslizar), contador, Descargar y ✕
+    VideoPlayer.tsx     Reproductor propio: play en el centro, se reproduce en el post; posición, tiempo, sonido, pantalla completa
     library/            Seguidos, historial y la línea de tiempo «Para ti» (mezcla de redes)
   lib/                Lógica sin interfaz
     api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi
@@ -111,4 +114,7 @@ está en `--network`.
   exporta componentes (lo pide el lint por el refresco rápido de Vite).
 - Pestañas en la URL con `useTab` para poder compartir y recargar una vista.
 - Cada página enseña con `JsonLinks` las rutas de la API de las que sale.
+- Fotos y vídeos de una publicación, siempre con `MediaGallery` (nunca `<img>`/`<video>` sueltos):
+  así todos los posts tienen el mismo mosaico, visor y reproductor. Descargar pasa por
+  `/api/download` (solo servidores de imágenes de las redes) cuando el archivo es de otra web.
 - Comprobar: `bun run typecheck`, `cd apps/web && bun run lint`, `bun run build`.

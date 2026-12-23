@@ -356,44 +356,6 @@
   flex: none;
 }
 
-.media {
-  margin-top: 4px;
-}
-
-.media.carousel {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  padding-bottom: 4px;
-}
-
-.media-link {
-  display: contents;
-}
-
-.media-item {
-  display: block;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  object-fit: cover;
-}
-
-.media.single .media-item {
-  width: auto;
-  max-width: 100%;
-  max-height: 460px;
-}
-
-.media.carousel .media-item {
-  height: 260px;
-  width: auto;
-  max-width: 85%;
-  flex: none;
-  scroll-snap-align: start;
-}
-
 .link-card {
   display: flex;
   align-items: stretch;
@@ -1387,22 +1349,6 @@ button.chip {
   display: none;
 }
 
-.feed-post .media {
-  margin: 0;
-}
-
-.feed-post .media.single .media-item {
-  width: 100%;
-  height: auto;
-  max-height: 720px;
-  object-fit: contain;
-}
-
-.feed-post .media.carousel .media-item {
-  height: 440px;
-  max-width: 90%;
-}
-
 .feed-post-cover img {
   display: block;
   width: 100%;
@@ -1501,12 +1447,6 @@ button.chip {
   }
 }
 
-@media (max-width: 560px) {
-  .feed-post .media.carousel .media-item {
-    height: 320px;
-  }
-}
-
 .network-start .search-box {
   width: 100%;
   text-align: left;
@@ -1527,4 +1467,448 @@ button.chip {
 
 .mixed-profile .profile-row {
   padding-right: 60px;
+}
+
+/* ------------------------------------------------------------ photos and videos of a post */
+
+/* Mosaic: one alone fills the width; two side by side; three or more, the first big on the
+   left, the second top right and the third below it (blurred with «+N» when there are more). */
+.mosaic {
+  display: grid;
+  gap: 3px;
+  margin-top: 6px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--border);
+}
+
+.mosaic-single {
+  display: block;
+  background: var(--surface-2);
+}
+
+.mosaic-two {
+  grid-template-columns: 1fr 1fr;
+  aspect-ratio: 16 / 10;
+  max-height: 520px;
+}
+
+.mosaic-three {
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  aspect-ratio: 16 / 10;
+  max-height: 560px;
+}
+
+.mosaic-three > :first-child {
+  grid-row: span 2;
+}
+
+.mosaic-tile {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: var(--surface-2);
+  cursor: zoom-in;
+  overflow: hidden;
+}
+
+div.mosaic-tile {
+  cursor: default;
+}
+
+.mosaic-tile > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s, filter 0.25s;
+}
+
+.mosaic-tile:hover > img {
+  transform: scale(1.02);
+}
+
+.mosaic-single .mosaic-tile > img {
+  height: auto;
+  max-height: 640px;
+  object-fit: contain;
+}
+
+.mosaic-single .mosaic-tile:hover > img {
+  transform: none;
+}
+
+.mosaic-more > img {
+  filter: blur(6px) brightness(0.6);
+  transform: scale(1.1);
+}
+
+.mosaic-more:hover > img {
+  transform: scale(1.12);
+}
+
+.mosaic-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 700;
+  text-shadow: 0 2px 10px rgb(0 0 0 / 0.5);
+}
+
+.mosaic-missing {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 120px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* «See in big» on a video tile (a click on the video plays it). */
+.mosaic-expand {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  cursor: zoom-in;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.mosaic-tile:hover .mosaic-expand,
+.mosaic-expand:focus-visible {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------ video player */
+
+.player {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  outline: none;
+  overflow: hidden;
+}
+
+.mosaic-single .player {
+  max-height: 640px;
+  height: auto;
+}
+
+.player video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: pointer;
+}
+
+.player-contain video {
+  object-fit: contain;
+  max-height: inherit;
+}
+
+.player:fullscreen video {
+  object-fit: contain;
+}
+
+.player-gif video {
+  cursor: default;
+}
+
+/* The big play button in the middle (also on video tiles that open the viewer). */
+.player-big-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0 0 0 4px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  backdrop-filter: blur(2px);
+  transition:
+    transform 0.15s,
+    background 0.15s;
+  pointer-events: auto;
+}
+
+.player-big-play:hover {
+  background: var(--network, rgb(0 0 0 / 0.75));
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+span.player-big-play {
+  pointer-events: none;
+}
+
+.player-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 10px 8px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.7));
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.player:not(.playing) .player-controls,
+.player:hover .player-controls,
+.player:focus-within .player-controls {
+  opacity: 1;
+}
+
+.player-controls button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.player-controls button:hover {
+  background: rgb(255 255 255 / 0.15);
+}
+
+.player-time {
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.player-track {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 18px;
+}
+
+.player-buffered {
+  position: absolute;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.35);
+}
+
+.player-track input {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  margin: 0;
+  border-radius: 2px;
+  appearance: none;
+  background: linear-gradient(to right, #fff var(--progress), rgb(255 255 255 / 0.25) var(--progress));
+  cursor: pointer;
+}
+
+.player-track input::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  appearance: none;
+  background: #fff;
+}
+
+.player-track input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.player-badge {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.player-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 160px;
+  color: #ddd;
+  font-size: 0.9rem;
+}
+
+/* ------------------------------------------------------------ viewer (photos and videos in big) */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background: rgb(0 0 0 / 0.92);
+  color: #fff;
+  touch-action: pan-y;
+}
+
+.lightbox-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+
+.lightbox-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lightbox-button:hover {
+  background: rgb(255 255 255 / 0.22);
+}
+
+.lightbox-close {
+  width: 40px;
+  padding: 0;
+  justify-content: center;
+}
+
+.lightbox-stage {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 64px 72px 56px;
+}
+
+.lightbox-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.lightbox-stage .player {
+  width: min(100%, 1200px);
+  height: 100%;
+  max-height: 100%;
+  background: transparent;
+}
+
+.lightbox-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.lightbox-arrow:hover {
+  background: rgb(255 255 255 / 0.24);
+}
+
+.lightbox-prev {
+  left: 14px;
+}
+
+.lightbox-next {
+  right: 14px;
+}
+
+.lightbox-count {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.12);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+
+@media (max-width: 560px) {
+  .mosaic-two,
+  .mosaic-three {
+    aspect-ratio: 4 / 3;
+  }
+
+  .lightbox-stage {
+    padding: 60px 8px 56px;
+  }
+
+  .lightbox-arrow {
+    width: 40px;
+    height: 40px;
+    background: rgb(0 0 0 / 0.4);
+  }
+
+  .lightbox-prev {
+    left: 6px;
+  }
+
+  .lightbox-next {
+    right: 6px;
+  }
 }

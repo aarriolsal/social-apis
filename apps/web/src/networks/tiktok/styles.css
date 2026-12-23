@@ -79,14 +79,6 @@
   align-items: start;
 }
 
-.tiktok-player {
-  width: 100%;
-  aspect-ratio: 9 / 16;
-  border: 0;
-  border-radius: var(--radius);
-  background: #000;
-}
-
 .tiktok-video-info {
   display: flex;
   flex-direction: column;
@@ -104,8 +96,14 @@
   }
 }
 
+/* The video or photos (the shared mosaic and player), in their column. */
+.tiktok-media {
+  min-width: 0;
+}
+
 @media (max-width: 720px) {
-  .tiktok-player {
+  .tiktok-media {
+    width: 100%;
     max-width: 340px;
     margin: 0 auto;
   }
@@ -176,49 +174,4 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.tiktok-player-failed {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  overflow: hidden;
-}
-
-.tiktok-player-failed img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.35;
-}
-
-.tiktok-player-failed p {
-  position: relative;
-  margin: 0;
-  padding: 16px;
-  color: #fff;
-}
-
-.tiktok-player-failed a {
-  color: #fff;
-  text-decoration: underline;
-}
-
-.tiktok-photos {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  border-radius: var(--radius);
-}
-
-.tiktok-photos img {
-  flex: 0 0 100%;
-  width: 100%;
-  aspect-ratio: 9 / 16;
-  object-fit: contain;
-  background: #000;
-  scroll-snap-align: start;
 }

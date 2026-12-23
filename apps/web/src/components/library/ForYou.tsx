@@ -3,7 +3,7 @@ import type { FollowedPosts } from '@social-apis/db/api-types'
 import { invalidate, useApi } from '../../lib/api'
 import { storedEntry } from '../../lib/archive'
 import { useFeed, type FeedEntry } from '../../lib/feed'
-import type { NetworkLibraryItem } from '../../lib/library'
+import { useInDatabase, type NetworkLibraryItem } from '../../lib/library'
 import { networkById } from '../../networks'
 import { FeedPost } from './FeedPost'
 import { Icon } from '../Icons'
@@ -15,7 +15,7 @@ const loaderOf = (network: string) => networkById(network)?.feed
 // What the database kept of each followed item (the background jobs keep it fresh), by
 // "network:kind:key": shown at once while the networks answer. Nothing without a database.
 const useKept = (reload: number) => {
-  const kept = useApi<FollowedPosts>('/api/library/feed', reload)
+  const kept = useApi<FollowedPosts>(useInDatabase() ? '/api/library/feed' : null, reload)
   return useMemo(() => {
     const byItem: Record<string, FeedEntry[]> = {}
     if (kept.status !== 'success') return byItem

@@ -17,6 +17,7 @@ import { threadsApi } from '@social-apis/threads'
 import { tiktokApi } from '@social-apis/tiktok'
 import { xApi } from '@social-apis/x'
 import { contentRoutes, startRetention } from './content'
+import { downloadRoutes } from './download'
 import { jobRoutes } from './jobs'
 import { connectDatabase, currentDatabase, libraryRoutes } from './library'
 import { startWorker } from './worker'
@@ -91,6 +92,8 @@ app.route('/api/content', contentRoutes)
 startRetention()
 // Background jobs: followed items and the Telegram index kept up to date (JOBS_WORKER=1).
 app.route('/api/jobs', jobRoutes)
+// Photos and videos of posts as downloads (only from the networks' media servers).
+app.route('/api/download', downloadRoutes)
 startWorker({ apis: NETWORK_APIS, port, database: currentDatabase })
 
 // Networks running apart: everything under /api/<network> goes to their service.

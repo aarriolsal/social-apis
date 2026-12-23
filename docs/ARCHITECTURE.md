@@ -165,6 +165,7 @@ contesta con los datos crudos (`?raw=1`). La cuenta de TikTok se conecta en esa 
 | `API_URL` | Solo en desarrollo: adónde reenvía Vite `/api` |
 | `DATABASE_URL`, `DATABASE_PASSWORD_FILE` | En la pasarela: la base de datos (sin contraseña en la URL) y el fichero con la contraseña |
 | `TEST_DATABASE_URL` | Tests de `packages/db` contra una base de pruebas (se vacía) |
+| (ruta) `/api/download?url=&name=` | En la pasarela: una foto o vídeo de un post como descarga, solo de los servidores de imágenes de las redes (twimg, cdninstagram, fbcdn, telesco.pe, TikTok) |
 | `CONTENT_RETENTION_DAYS` | En la pasarela: días sin verse tras los que se borra contenido guardado (365) |
 | `JOBS_WORKER` | `1`: esta pasarela hace los trabajos en segundo plano |
 | `FOLLOW_REFRESH_MINUTES`, `INDEX_REFRESH_MINUTES` | Cada cuánto se refresca lo seguido (120) y los canales del índice (180) |

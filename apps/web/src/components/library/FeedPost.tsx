@@ -123,7 +123,7 @@ export const FeedPost = ({ entry }: { entry: FeedEntry }) => {
 
       <div ref={mediaRef} className="feed-post-media">
         {media ? (
-          <MediaGallery media={media} />
+          <MediaGallery media={media} name={`${entry.network}-${entry.author.handle ?? 'post'}-${entry.id}`} />
         ) : (
           entry.cover && (
             <Link to={entry.path} className="feed-post-cover">

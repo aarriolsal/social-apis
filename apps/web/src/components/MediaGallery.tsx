@@ -1,4 +1,10 @@
-// A photo or video, as both the Threads and the Instagram APIs return them.
+import { useState } from 'react'
+import { isGif, isVideo } from '../lib/media'
+import { Icon } from './Icons'
+import { Lightbox } from './Lightbox'
+import { VideoPlayer } from './VideoPlayer'
+
+// A photo or video, as the networks' APIs return them.
 export type GalleryItem = {
   type: string
   url: string | null
@@ -7,45 +13,80 @@ export type GalleryItem = {
   height: number | null
 }
 
-const MediaItem = ({ item }: { item: GalleryItem }) => {
-  const ratio = item.width && item.height ? `${item.width} / ${item.height}` : undefined
+const ratioOf = (item: GalleryItem) => (item.width && item.height ? `${item.width} / ${item.height}` : undefined)
 
-  if (item.type === 'video') {
+// One tile: a photo opens the viewer; a video plays right there (its cover until then).
+// `more`: how many aren't shown (the last tile, blurred, says «+N» and opens the viewer).
+const Tile = ({ item, onOpen, more = 0, single = false }: { item: GalleryItem; onOpen: () => void; more?: number; single?: boolean }) => {
+  const picture = item.url ?? item.thumbnail_url
+  if (isVideo(item) && item.url && !more)
     return (
-      <video
-        className="media-item"
-        style={{ aspectRatio: ratio }}
-        src={item.url ?? undefined}
-        poster={item.thumbnail_url ?? undefined}
-        controls
-        preload="none"
-        playsInline
-      />
+      <div className="mosaic-tile">
+        <VideoPlayer
+          src={item.url}
+          poster={item.thumbnail_url}
+          gif={isGif(item)}
+          ratio={single ? ratioOf(item) : undefined}
+          fit={single ? 'contain' : 'cover'}
+        />
+        <button type="button" className="mosaic-expand" onClick={onOpen} aria-label="Ver en grande" title="Ver en grande">
+          <Icon name="fullscreen" size={16} />
+        </button>
+      </div>
     )
-  }
-
   return (
-    <a href={item.url ?? undefined} target="_blank" rel="noreferrer noopener" className="media-link">
-      <img
-        className="media-item"
-        style={{ aspectRatio: ratio }}
-        src={item.url ?? undefined}
-        alt=""
-        loading="lazy"
-        referrerPolicy="no-referrer"
-      />
-    </a>
+    <button
+      type="button"
+      className={more ? 'mosaic-tile mosaic-more' : 'mosaic-tile'}
+      onClick={onOpen}
+      aria-label={more ? `Ver ${more} más` : 'Ver en grande'}
+    >
+      {picture ? (
+        <img
+          src={isVideo(item) ? (item.thumbnail_url ?? picture) : picture}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          style={single ? { aspectRatio: ratioOf(item) } : undefined}
+        />
+      ) : (
+        <span className="mosaic-missing">Sin vista previa</span>
+      )}
+      {isVideo(item) && !more && (
+        <span className="player-big-play" aria-hidden="true">
+          <Icon name="play" size={30} filled />
+        </span>
+      )}
+      {more > 0 && <span className="mosaic-count">+{more}</span>}
+    </button>
   )
 }
 
-// One item fills the width; several scroll sideways like the Threads carousel.
-export const MediaGallery = ({ media }: { media: GalleryItem[] }) => {
+// The photos and videos of a post, as a mosaic: one alone fills the width; two side by
+// side; three or more, the first big on the left, the second top right and the third below
+// it (blurred with «+N» when there are more). A click opens them in big (see Lightbox).
+// `name`: for the downloaded files' names.
+export const MediaGallery = ({ media, name = 'social-apis' }: { media: GalleryItem[]; name?: string }) => {
+  const [open, setOpen] = useState<number | null>(null)
   if (!media.length) return null
+  const shown = media.slice(0, 3)
+  const more = media.length > 3 ? media.length - 2 : 0
+  const layout = media.length === 1 ? 'single' : media.length === 2 ? 'two' : 'three'
+
   return (
-    <div className={media.length === 1 ? 'media single' : 'media carousel'}>
-      {media.map((item, index) => (
-        <MediaItem key={`${item.url}-${index}`} item={item} />
-      ))}
-    </div>
+    <>
+      <div className={`mosaic mosaic-${layout}`}>
+        {shown.map((item, index) => (
+          <Tile
+            key={`${item.url ?? item.thumbnail_url}-${index}`}
+            item={item}
+            single={layout === 'single'}
+            more={index === 2 ? more : 0}
+            onOpen={() => setOpen(index)}
+          />
+        ))}
+      </div>
+      {open !== null && <Lightbox media={media} start={open} name={name} onClose={() => setOpen(null)} />}
+    </>
   )
 }

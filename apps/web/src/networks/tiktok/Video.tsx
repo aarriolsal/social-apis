@@ -4,6 +4,7 @@ import type { TikTokComments, TikTokRelated, TikTokVideo } from '@social-apis/ti
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
+import { MediaGallery } from '../../components/MediaGallery'
 import { RichText } from '../../components/RichText'
 import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
@@ -32,45 +33,27 @@ const Stat = ({ value, label }: { value: number | null; label: string }) =>
   )
 
 // The video file comes through the server (TikTok only serves it with its cookies);
-// photo posts show their pictures.
-const Player = ({ video }: { video: TikTokVideo }) => {
-  const [failed, setFailed] = useState(false)
-
-  if (video.kind === 'photos') {
-    return (
-      <div className="tiktok-photos">
-        {video.images.map((url, index) => (
-          <img key={url} src={url} alt={`Foto ${index + 1} de ${video.images.length}`} loading="lazy" referrerPolicy="no-referrer" />
-        ))}
-      </div>
-    )
-  }
-  if (failed) {
-    return (
-      <div className="tiktok-player tiktok-player-failed">
-        {video.cover_url && <img src={video.cover_url} alt="" referrerPolicy="no-referrer" />}
-        <p>
-          No se ha podido cargar el vídeo.{' '}
-          <a href={video.url} target="_blank" rel="noreferrer noopener">
-            Verlo en TikTok
-          </a>
-        </p>
-      </div>
-    )
-  }
-  return (
-    <video
-      className="tiktok-player"
-      src={tiktokApi.media(video.id)}
-      poster={video.cover_url ?? undefined}
-      controls
-      playsInline
-      loop
-      preload="metadata"
-      onError={() => setFailed(true)}
+// photo posts show their pictures. Both like any post: mosaic, viewer and the app's player.
+const Player = ({ video }: { video: TikTokVideo }) => (
+  <div className="tiktok-media">
+    <MediaGallery
+      name={`tiktok-${video.author?.username ?? 'video'}-${video.id}`}
+      media={
+        video.kind === 'photos'
+          ? video.images.map((url) => ({ type: 'image', url, thumbnail_url: null, width: null, height: null }))
+          : [
+              {
+                type: 'video',
+                url: tiktokApi.media(video.id),
+                thumbnail_url: video.cover_url,
+                width: video.width ?? 9,
+                height: video.height ?? 16,
+              },
+            ]
+      }
     />
-  )
-}
+  </div>
+)
 
 const VideoDetails = ({ video }: { video: TikTokVideo }) => (
   <article className="tiktok-video">

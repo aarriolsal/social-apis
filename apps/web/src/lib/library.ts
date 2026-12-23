@@ -253,6 +253,14 @@ export const useFollowing = (network: string) => {
   return { items, isFollowing, toggle }
 }
 
+// Whether what the user follows is in the server's database (else in this browser).
+export const useInDatabase = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => state.mode === 'server',
+    () => false,
+  )
+
 // Whether the library has loaded (from the server or this browser).
 const useReady = () =>
   useSyncExternalStore(
