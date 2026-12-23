@@ -137,7 +137,12 @@ export class Page {
   // once none is pending and `settleMs` passed without new ones (or `timeoutMs`).
   // `expect`: keep waiting (up to `timeoutMs`) until at least that many have arrived, for
   // pages that request their data a while after loading.
-  async capture(match: (url: string) => boolean, action: () => Promise<void>, { settleMs = 2500, timeoutMs = 25_000, expect = 0 } = {}) {
+  // `raw`: the bodies as text, unparsed (e.g. to read data a site puts in its HTML).
+  async capture(
+    match: (url: string) => boolean,
+    action: () => Promise<void>,
+    { settleMs = 2500, timeoutMs = 25_000, expect = 0, raw = false } = {},
+  ) {
     const urls = new Map<string, string>()
     const pending = new Set<Promise<void>>()
     const bodies: { url: string; body: unknown }[] = []
@@ -157,7 +162,7 @@ export class Page {
       const read = this.send<{ body: string; base64Encoded: boolean }>('Network.getResponseBody', { requestId })
         .then(({ body, base64Encoded }) => {
           const text = base64Encoded ? Buffer.from(body, 'base64').toString('utf8') : body
-          bodies.push({ url, body: JSON.parse(text) })
+          bodies.push({ url, body: raw ? text : JSON.parse(text) })
         })
         .catch(() => {})
         .finally(() => {
