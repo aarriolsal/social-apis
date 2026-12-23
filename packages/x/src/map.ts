@@ -160,10 +160,11 @@ const tweetText = (tweet: XTweetResult) => {
   // real posts, so entities are decoded after cutting.
   const range = tweet.details?.display_text_range ?? tweet.legacy?.display_text_range
   if (!note && range) text = Array.from(text).slice(range[0], range[1]).join('')
-  // A card's link at the end is shown as the card (when there are no photos or videos to show
-  // instead): left out of the text before the links are expanded.
+  // The link at the end of a post with photos or videos (theirs: some answers come without the
+  // range that leaves it out) or with a card (shown as the card) is left out before the links
+  // are expanded.
   const media = tweet.media_entities2 ?? tweet.legacy?.extended_entities?.media ?? tweet.legacy?.entities?.media ?? []
-  if (tweet.card && !media.length) text = text.replace(/\s*https:\/\/t\.co\/\w+$/, '')
+  if ((tweet.card && !media.length) || (media.length && !range)) text = text.replace(/\s*https:\/\/t\.co\/\w+$/, '')
   text = expandUrls(text, tweet.url_entities ?? tweet.legacy?.entities?.urls)
   return decodeEntities(text).trim()
 }
@@ -201,10 +202,17 @@ const mapTweetBody = (tweet: XTweetResult) => {
   }
 }
 
+// A repost is shown as the post it shares, saying who reposted it (`reposted_by`).
 export const mapTweet = (result: XTweetResult) => {
-  const tweet = unwrapTweet(result)!
+  const wrapper = unwrapTweet(result)!
+  const original = unwrapTweet(wrapper.legacy?.retweeted_status_results?.result)
+  const tweet = original ?? wrapper
   const quoted = unwrapTweet(tweet.quoted_tweet_results?.result)
-  return { ...mapTweetBody(tweet), quoted: quoted ? mapTweetBody(quoted) : null }
+  return {
+    ...mapTweetBody(tweet),
+    quoted: quoted ? mapTweetBody(quoted) : null,
+    reposted_by: original ? (mapUserRef(wrapper.core?.user_results?.result)?.username ?? null) : null,
+  }
 }
 
 export type XPost = ReturnType<typeof mapTweet>
@@ -226,16 +234,19 @@ const instructionsOf = (timeline: XTimeline | null | undefined): XTimelineInstru
 export const timelineTweets = (timeline: XTimeline | null | undefined) => {
   let pinned: XPost | null = null
   const posts: XPost[] = []
+  const add = (content: unknown) => {
+    const post = tweetOfItem(content)
+    if (post && !posts.some((known) => known.id === post.id)) posts.push(post)
+  }
   for (const instruction of instructionsOf(timeline)) {
     if (instruction.__typename === 'TimelinePinEntry' && instruction.entry) pinned = tweetOfItem(instruction.entry.content)
     for (const entry of instruction.entries ?? []) {
       const items = (entry.content as { items?: { item?: unknown }[] }).items
-      // Modules (conversations) hold several tweets.
-      for (const content of items ? items.map((item) => item.item) : [entry.content]) {
-        const post = tweetOfItem(content)
-        if (post && !posts.some((known) => known.id === post.id)) posts.push(post)
-      }
+      // Modules (conversations, a media grid) hold several tweets.
+      for (const content of items ? items.map((item) => item.item) : [entry.content]) add(content)
     }
+    // Later pages of a module (the media grid) come as items to add to it.
+    for (const item of instruction.module_items ?? instruction.moduleItems ?? []) add(item.item)
   }
   return { pinned, posts }
 }
@@ -245,29 +256,41 @@ export const mapUserPosts = ({ username, sort, data }: { username: string; sort:
   return { username, sort, pinned, posts: posts.filter((post) => post.id !== pinned?.id) }
 }
 
-// A page of a profile's posts read with the account: `next_cursor` is the next page's number.
-export const mapUserTimeline = ({
+// A page of a profile's tab read with the account (account-profile.ts). The replies tab
+// brings each reply with the posts above it: only the profile's own are kept (each says
+// what it answers, `reply_to`). The pinned post comes first in the posts tab.
+export const mapProfileTab = ({
   username,
-  page,
+  tab,
+  cursor,
   data,
-  more,
 }: {
   username: string
-  page: number
+  tab: string
+  cursor: string | null
   data: XUserPostsData
-  more: boolean
 }) => {
-  const { pinned, posts } = mapUserPosts({ username, sort: 'recent', data })
-  return { username, page, pinned: page === 1 ? pinned : null, posts, next_cursor: more ? String(page + 1) : null }
+  const timeline = findTimeline(data.user_result_by_screen_name?.result)
+  const { pinned, posts } = timelineTweets(timeline)
+  const own = (post: { author: { username: string } | null }) => post.author?.username.toLowerCase() === username.toLowerCase()
+  const shown = posts.filter((post) => post.id !== pinned?.id && (tab !== 'replies' || own(post)))
+  return {
+    username,
+    tab,
+    pinned: tab === 'posts' && !cursor ? pinned : null,
+    posts: shown,
+    next_cursor: posts.length ? bottomCursor(timeline) : null,
+  }
 }
 
 // A page of a post's replies with the account (account-replies.ts): without the post itself
-// and those it replies to, which come first in page 1.
-export const mapPostReplies = ({ id, page, data, more }: { id: string; page: number; data: XTweetDetailData; more: boolean }) => {
-  const posts = timelineTweets(data.threaded_conversation_with_injections_v2).posts
+// and those it replies to, which come first in the first page.
+export const mapPostReplies = ({ id, sort, data }: { id: string; sort: string; data: XTweetDetailData }) => {
+  const conversation = data.threaded_conversation_with_injections_v2
+  const posts = timelineTweets(conversation).posts
   const index = posts.findIndex((post) => post.id === id)
   const replies = index >= 0 ? posts.slice(index + 1) : posts.filter((post) => post.id !== id)
-  return { id, page, posts: replies, next_cursor: more && replies.length ? String(page + 1) : null }
+  return { id, sort, posts: replies, next_cursor: posts.length ? bottomCursor(conversation) : null }
 }
 
 // The post, the ones it replies to (`parents`) and the replies X shows logged out.

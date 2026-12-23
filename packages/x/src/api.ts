@@ -4,8 +4,8 @@
 import { isConnected } from '@social-apis/browser'
 import { defineApi, endpoint, param } from '@social-apis/core/server'
 import { searchWithAccount, SEARCH_TYPES } from './account-search'
-import { fetchRepliesWithAccount, repliesHaveMore } from './account-replies'
-import { fetchTimelineWithAccount, timelineHasMore } from './account-timeline'
+import { fetchProfileTabWithAccount, PROFILE_TABS } from './account-profile'
+import { fetchRepliesWithAccount, REPLY_SORTS } from './account-replies'
 import { fetchTrendingWithAccount, fetchTrendsWithAccount } from './account-trends'
 import {
   BROADCAST_ID_PATTERN,
@@ -50,7 +50,7 @@ import {
   mapUser,
   mapUserHighlights,
   mapUserPosts,
-  mapUserTimeline,
+  mapProfileTab,
   mapPostReplies,
   mapTrends,
   mapTrendingCategories,
@@ -79,6 +79,9 @@ const PERIOD_OPTIONS = [
   { value: 'week', label: 'Semana' },
   { value: 'month', label: 'Mes' },
 ]
+
+// Cursors of logged-in timelines, which grow with each page (Global Trending's ~300 characters a page).
+const LONG_CURSOR_PATTERN = /^[A-Za-z0-9+/=_-]{1,8000}$/
 
 export const xApi = defineApi({
   id: 'x',
@@ -142,10 +145,15 @@ export const xApi = defineApi({
     endpoint({
       path: '/users/:username/timeline',
       group: 'Perfiles',
-      summary: 'Todos sus posts originales, de 20 en 20 (con cuenta: sin ella X da solo los 5 últimos)',
-      params: { username, page: param.int(1, 50, 1, 'Página (cada una, un scroll más en su perfil)') },
-      load: ({ username, page }) => fetchTimelineWithAccount({ username, page }),
-      map: (data, { username, page }) => mapUserTimeline({ username, page, data, more: timelineHasMore(data) }),
+      summary:
+        'Con cuenta: una pestaña de su perfil (posts, respuestas, reposts o multimedia), de 20 en 20 (sin cuenta X da solo sus 5 últimos posts)',
+      params: {
+        username,
+        tab: param.oneOf(PROFILE_TABS, 'posts', 'posts, replies (respuestas), reposts o media (multimedia)'),
+        cursor: param.optional('next_cursor de la página anterior', '', { pattern: LONG_CURSOR_PATTERN, max: 8000 }),
+      },
+      load: ({ username, tab, cursor }) => fetchProfileTabWithAccount({ username, tab, cursor: cursor || undefined }),
+      map: (data, { username, tab, cursor }) => mapProfileTab({ username, tab, cursor: cursor || null, data }),
       notFound: 'User not found',
       store: (found) => ({ posts: [...(found.pinned ? [found.pinned] : []), ...found.posts].map(xPost) }),
     }),
@@ -202,10 +210,14 @@ export const xApi = defineApi({
     endpoint({
       path: '/posts/:id/replies',
       group: 'Posts',
-      summary: 'Todas sus respuestas, página a página (con cuenta: sin ella X enseña solo unas pocas)',
-      params: { id: postId('2135829560469991617'), page: param.int(1, 50, 1, 'Página (cada una, un scroll más en el post)') },
-      load: ({ id, page }) => fetchRepliesWithAccount({ id, page }),
-      map: (data, { id, page }) => mapPostReplies({ id, page, data, more: repliesHaveMore(data) }),
+      summary: 'Con cuenta: todas sus respuestas, de página en página y en el orden elegido (sin cuenta X enseña solo unas pocas)',
+      params: {
+        id: postId('2135829560469991617'),
+        sort: param.oneOf(REPLY_SORTS, 'relevance', 'relevance (relevantes), recent (recientes) o likes (más gustadas)'),
+        cursor: param.optional('next_cursor de la página anterior', '', { pattern: LONG_CURSOR_PATTERN, max: 8000 }),
+      },
+      load: ({ id, sort, cursor }) => fetchRepliesWithAccount({ id, sort, cursor: cursor || undefined }),
+      map: (data, { id, sort }) => mapPostReplies({ id, sort, data }),
       notFound: 'Post not found',
       store: (found) => ({ posts: found.posts.map(xPost) }),
     }),
@@ -262,8 +274,7 @@ export const xApi = defineApi({
         place: param.optional('País (código de /trending/places): sus tendencias', 'ES', { pattern: /^[A-Za-z]{2}$/ }),
         topic: param.optional('Tema: posts en tendencia sobre esa palabra o #tag (los de ahora, en /trends)', '', { max: 100 }),
         category: param.optional('Categoría de Global Trending (id de /trending/categories)', '', { pattern: /^g\d{1,25}$/ }),
-        // Global Trending's cursors grow with each page.
-        cursor: param.optional('next_cursor de la página anterior (con cuenta)', '', { pattern: /^[A-Za-z0-9+/=_-]{1,8000}$/, max: 8000 }),
+        cursor: param.optional('next_cursor de la página anterior (con cuenta)', '', { pattern: LONG_CURSOR_PATTERN, max: 8000 }),
       },
       check: ({ place, topic, category, cursor }) => {
         if (place && !TRENDING_PLACES.some((item) => item.code === place.toUpperCase())) return 'Invalid place: see /trending/places'

@@ -1,3 +1,4 @@
+import { useTab, type Tab } from '../../lib/useTab'
 import { useParams } from 'react-router'
 import type { XPostPage as XPostPageData, XPostReplies } from '@social-apis/x/api-types'
 import { useConnected } from '../../lib/accounts'
@@ -36,27 +37,54 @@ const PostView = ({ post }: { post: XPostPageData }) => (
   </>
 )
 
-// With the account, all of them, page by page (as its page goes on); without, the few X shows.
+type ReplySort = 'relevance' | 'recent' | 'likes'
+const REPLY_SORTS: Tab<ReplySort>[] = [
+  { id: 'relevance', label: 'Relevantes' },
+  { id: 'recent', label: 'Recientes' },
+  { id: 'likes', label: 'Más gustadas' },
+]
+
+// With the account, all of them, page by page and in the order chosen (as x.com's «Relevantes /
+// Recientes / Más gustados»); without, the few X shows.
 const Replies = ({ post }: { post: XPostPageData }) => {
   const connected = useConnected('x')
-  const all = useApi<XPostReplies>(connected ? xApi.postReplies(post.id) : null)
+  const [sort, setSort] = useTab(REPLY_SORTS, 'orden')
+  const all = useApi<XPostReplies>(connected ? xApi.postReplies(post.id, sort) : null)
   if (connected == null) return null
   if (connected)
     return (
-      <Async state={all} rows={3}>
-        {(data) => (
-          <PagedPostList
-            initial={data.posts}
-            cursor={data.next_cursor}
-            pathFor={(cursor) => xApi.postReplies(post.id, Number(cursor))}
-            empty="No hay respuestas visibles."
-          />
-        )}
-      </Async>
+      <>
+        <div className="chips replies-sort" role="tablist" aria-label="Orden de las respuestas">
+          {REPLY_SORTS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={sort === item.id}
+              className={sort === item.id ? 'chip active' : 'chip'}
+              onClick={() => setSort(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <Async state={all} rows={3}>
+          {(data) => (
+            <PagedPostList
+              key={sort}
+              initial={data.posts}
+              cursor={data.next_cursor}
+              pathFor={(cursor) => xApi.postReplies(post.id, sort, cursor)}
+              empty="No hay respuestas visibles."
+              context={post.id}
+            />
+          )}
+        </Async>
+      </>
     )
   return (
     <>
-      <PostList posts={post.reply_list} empty="X no muestra respuestas sin sesión." />
+      <PostList posts={post.reply_list} empty="X no muestra respuestas sin sesión." context={post.id} />
       {post.replies > post.reply_list.length && (
         <p className="hint-inline muted">
           Sin sesión, X muestra {post.reply_list.length} de {formatFullCount(post.replies)} respuestas.

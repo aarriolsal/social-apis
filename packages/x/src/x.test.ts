@@ -223,3 +223,30 @@ test('mapUserHighlights: posts and the next page cursor, none when a page is emp
   expect(full.next_cursor).toBe('DAABCgAB')
   expect(mapUserHighlights({ username: 'nasa', data: page([top, cursor]) }).next_cursor).toBeNull()
 })
+
+describe('logged-in timelines', () => {
+  test('a repost is the post it shares, saying who reposted it', () => {
+    const original = tweet('9', {
+      core: { user_results: { result: { ...author, rest_id: '2', core: { screen_name: 'nasa', name: 'NASA' } } } },
+    })
+    const post = mapTweet(tweet('8', { legacy: { retweeted_status_results: { result: original } } }))
+    expect(post.id).toBe('9')
+    expect(post.author?.username).toBe('nasa')
+    expect(post.reposted_by).toBe('ana')
+    expect(mapTweet(tweet('7')).reposted_by).toBeNull()
+  })
+
+  test('the later pages of a media grid come as items added to its module', () => {
+    const { posts } = timelineTweets({
+      instructions: [{ __typename: 'TimelineAddToModule', module_items: [{ item: item(tweet('5')) }, { item: item(tweet('6')) }] }],
+    })
+    expect(posts.map((post) => post.id)).toEqual(['5', '6'])
+  })
+
+  test('replies are kept with what they answer', () => {
+    const post = mapTweet(
+      tweet('4', { reply_to_results: { rest_id: '3' }, reply_to_user_results: { result: { core: { screen_name: 'bob' } } } }),
+    )
+    expect(post.reply_to).toEqual({ id: '3', username: 'bob' })
+  })
+})

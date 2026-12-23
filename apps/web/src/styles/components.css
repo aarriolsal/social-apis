@@ -200,10 +200,14 @@
   display: flex;
   border-bottom: 1px solid var(--border);
   margin-bottom: 4px;
+  /* Many tabs on a narrow screen: they scroll sideways instead of widening the page. */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .tab {
-  flex: 1;
+  flex: 1 0 auto;
+  white-space: nowrap;
   background: none;
   border: 0;
   border-bottom: 2px solid transparent;

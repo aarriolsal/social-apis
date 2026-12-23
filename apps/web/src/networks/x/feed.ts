@@ -19,10 +19,13 @@ const commentOf = (reply: XPostBody): FeedComment => ({
 
 // With the account, a page of all the replies (and the way to the next).
 const repliesPage =
-  (id: string, page: number) =>
+  (id: string, cursor: string | null) =>
   async (signal: AbortSignal): Promise<CommentPage> => {
-    const data = await apiGet<XPostReplies>(xApi.postReplies(id, page), signal)
-    return { comments: data.posts.map(commentOf), next: data.next_cursor ? repliesPage(id, page + 1) : undefined }
+    const data = await apiGet<XPostReplies>(xApi.postReplies(id, 'relevance', cursor), signal)
+    return {
+      comments: data.posts.map(commentOf),
+      next: data.next_cursor && data.posts.length ? repliesPage(id, data.next_cursor) : undefined,
+    }
   }
 
 // A post's comments: all of them with the account; without it (412), the few X shows.
@@ -30,7 +33,7 @@ export const xComments =
   (id: string) =>
   async (signal: AbortSignal): Promise<FeedComment[] | CommentPage> => {
     try {
-      return await repliesPage(id, 1)(signal)
+      return await repliesPage(id, null)(signal)
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 412)) throw error
     }

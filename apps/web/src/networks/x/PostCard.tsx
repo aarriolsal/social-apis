@@ -107,22 +107,24 @@ const XReplyParent = ({ post }: { post: XPost }) => {
   return replyTo ? <ReplyParent replyTo={replyTo} /> : null
 }
 
-export const PostCard = ({ post, note }: { post: XPost; note?: string }) => {
+// `context`: the post these are listed under (its replies): not shown again above each one.
+export const PostCard = ({ post, note, context }: { post: XPost; note?: string; context?: string }) => {
   const opens = useOpenOnClick(`/x/status/${post.id}`)
   return (
     <article className={`post-card ${opens.className}`} onClick={opens.onClick} onAuxClick={opens.onAuxClick}>
       {note && <p className="post-note">{note}</p>}
-      {post.reply_to && <XReplyParent post={post} />}
+      {!note && post.reposted_by && <p className="post-note">🔁 @{post.reposted_by} lo ha reposteado</p>}
+      {post.reply_to && post.reply_to.id !== context && <XReplyParent post={post} />}
       <PostBody post={post} />
     </article>
   )
 }
 
-export const PostList = ({ posts, empty = 'No hay publicaciones.' }: { posts: XPost[]; empty?: string }) =>
+export const PostList = ({ posts, empty = 'No hay publicaciones.', context }: { posts: XPost[]; empty?: string; context?: string }) =>
   posts.length ? (
     <div className="post-list">
       {posts.map((post) => (
-        <PostCard key={post.id} post={post} />
+        <PostCard key={post.id} post={post} context={context} />
       ))}
     </div>
   ) : (

@@ -4,8 +4,11 @@ import { enc } from '../../lib/api'
 export const xApi = {
   user: (username: string) => `/api/x/users/${enc(username)}`,
   userPosts: (username: string, sort: 'recent' | 'top' = 'recent') => `/api/x/users/${enc(username)}/posts?sort=${sort}`,
-  postReplies: (id: string, page = 1) => `/api/x/posts/${enc(id)}/replies${page > 1 ? `?page=${page}` : ''}`,
-  userTimeline: (username: string, page = 1) => `/api/x/users/${enc(username)}/timeline${page > 1 ? `?page=${page}` : ''}`,
+  // Need the account: a post's replies, and a profile's tabs, page after page.
+  postReplies: (id: string, sort: 'relevance' | 'recent' | 'likes' = 'relevance', cursor?: string | null) =>
+    `/api/x/posts/${enc(id)}/replies?sort=${sort}${cursor ? `&cursor=${enc(cursor)}` : ''}`,
+  userTimeline: (username: string, tab: 'posts' | 'replies' | 'reposts' | 'media' = 'posts', cursor?: string | null) =>
+    `/api/x/users/${enc(username)}/timeline?tab=${tab}${cursor ? `&cursor=${enc(cursor)}` : ''}`,
   post: (id: string) => `/api/x/posts/${enc(id)}`,
   community: (id: string) => `/api/x/communities/${enc(id)}`,
   communityPosts: (id: string) => `/api/x/communities/${enc(id)}/posts`,

@@ -74,6 +74,8 @@ export type XTweetResult = {
     created_at?: string
     display_text_range?: [number, number]
     in_reply_to_status_id_str?: string | null
+    // A repost: the original post, inside.
+    retweeted_status_results?: { result?: XTweetResult | null } | null
     in_reply_to_screen_name?: string | null
     favorite_count?: number
     retweet_count?: number
@@ -124,6 +126,9 @@ export type XTimelineInstruction = {
   __typename: string
   entries?: XTimelineEntry[]
   entry?: XTimelineEntry
+  // TimelineAddToModule: more items for a module of an earlier page (a profile's media grid).
+  module_items?: { item?: unknown }[]
+  moduleItems?: { item?: unknown }[]
 }
 
 export type XTimeline = { instructions?: XTimelineInstruction[] }
@@ -131,6 +136,7 @@ export type XTimeline = { instructions?: XTimelineInstruction[] }
 export type XUserData = { user_result_by_screen_name?: { result?: XUserResult | null } | null }
 
 export type XUserPostsData = {
+  // Each tab has its own timeline (profile_user_originals_timeline, …_replies_timeline…).
   user_result_by_screen_name?: { result?: { profile_user_originals_timeline?: { timeline?: XTimeline } } | null } | null
 }
 

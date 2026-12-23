@@ -1,7 +1,7 @@
 import { useParams } from 'react-router'
 import { useState } from 'react'
 import type { ContentSearch, StoredPost } from '@social-apis/db/api-types'
-import type { XProfile, XUserHighlights, XUserPosts, XUserTimeline } from '@social-apis/x/api-types'
+import type { XProfile, XUserHighlights, XUserPosts, XProfileTab } from '@social-apis/x/api-types'
 import { FeedPost } from '../../components/library/FeedPost'
 import { LoadMore } from '../../components/LoadMore'
 import { useConnected } from '../../lib/accounts'
@@ -25,12 +25,24 @@ import { PostCard, PostList } from './PostCard'
 import { formatJoined, NETWORK, X_LINKS } from './shared'
 
 type Sort = 'recent' | 'top'
-type ProfileTab = Sort | 'highlights'
+// The tabs only the account can read (as x.com's profile shows them logged in).
+type AccountTab = 'replies' | 'reposts' | 'media'
+type ProfileTab = Sort | 'highlights' | AccountTab
 const TABS: Tab<ProfileTab>[] = [
   { id: 'recent', label: 'Últimos' },
+  { id: 'replies', label: 'Respuestas' },
+  { id: 'reposts', label: 'Reposts' },
+  { id: 'media', label: 'Multimedia' },
   { id: 'top', label: 'Más populares' },
   { id: 'highlights', label: 'Destacados' },
 ]
+const ACCOUNT_TABS: ProfileTab[] = ['replies', 'reposts', 'media']
+const EMPTY: Record<'posts' | AccountTab, string> = {
+  posts: 'Sin publicaciones visibles.',
+  replies: 'No ha respondido a nadie.',
+  reposts: 'No ha hecho reposts.',
+  media: 'No ha publicado fotos ni vídeos.',
+}
 
 const libraryItem = (profile: XProfile): Omit<LibraryItem, 'at'> => ({
   kind: 'profile',
@@ -153,9 +165,10 @@ const KeptPosts = ({ username, shown }: { username: string; shown: string[] }) =
   )
 }
 
-// With the account: all its posts, as its profile shows them logged in, 20 a page.
-const TimelinePosts = ({ username }: { username: string }) => {
-  const first = useApi<XUserTimeline>(xApi.userTimeline(username))
+// With the account: a tab of its profile as x.com shows it logged in (all its posts, its
+// replies, reposts or photos and videos), 20 a page.
+const TimelinePosts = ({ username, tab }: { username: string; tab: 'posts' | AccountTab }) => {
+  const first = useApi<XProfileTab>(xApi.userTimeline(username, tab))
   return (
     <Async state={first} rows={3}>
       {(data) => (
@@ -164,8 +177,8 @@ const TimelinePosts = ({ username }: { username: string }) => {
           <PagedPostList
             initial={data.posts.filter((post) => post.id !== data.pinned?.id)}
             cursor={data.next_cursor}
-            pathFor={(cursor) => xApi.userTimeline(username, Number(cursor))}
-            empty="Sin publicaciones visibles."
+            pathFor={(cursor) => xApi.userTimeline(username, tab, cursor)}
+            empty={EMPTY[tab]}
           />
         </>
       )}
@@ -199,7 +212,8 @@ export const XProfilePage = () => {
   const connected = useConnected('x')
   const { isFollowing } = useFollowing(NETWORK)
   // With the account, «Últimos» is the whole profile; without, X's 5 (and what's kept).
-  const timeline = tab === 'recent' && connected === true
+  const timeline: 'posts' | AccountTab | null =
+    connected === true && (tab === 'recent' || ACCOUNT_TABS.includes(tab)) ? (tab === 'recent' ? 'posts' : (tab as AccountTab)) : null
 
   if (!username) return <NotFound />
 
@@ -224,12 +238,14 @@ export const XProfilePage = () => {
             ) : tab === 'highlights' ? (
               <ProfileHighlights key={data.username} username={data.username} />
             ) : timeline ? (
-              <TimelinePosts key={data.username} username={data.username} />
-            ) : connected === null ? null : (
+              <TimelinePosts key={`${data.username}:${timeline}`} username={data.username} tab={timeline} />
+            ) : connected === null ? null : ACCOUNT_TABS.includes(tab) ? (
+              <p className="empty">X solo enseña esta pestaña con sesión: conecta tu cuenta de X en «Cuentas».</p>
+            ) : (
               <ProfilePosts
                 key={`${data.username}:${tab}`}
                 username={data.username}
-                sort={tab}
+                sort={tab as Sort}
                 followed={isFollowing({ kind: 'profile', key: data.username })}
               />
             )}
@@ -239,7 +255,11 @@ export const XProfilePage = () => {
       <JsonLinks
         paths={[
           xApi.user(username),
-          tab === 'highlights' ? xApi.userHighlights(username) : timeline ? xApi.userTimeline(username) : xApi.userPosts(username, tab),
+          tab === 'highlights'
+            ? xApi.userHighlights(username)
+            : timeline
+              ? xApi.userTimeline(username, timeline)
+              : xApi.userPosts(username, tab === 'top' ? 'top' : 'recent'),
         ]}
       />
     </>

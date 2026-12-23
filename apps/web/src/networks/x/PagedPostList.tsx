@@ -13,7 +13,10 @@ export const PagedPostList = ({
   cursor: initialCursor,
   pathFor,
   empty,
+  context,
 }: {
+  // The post they answer, when they are its replies (see PostCard).
+  context?: string
   initial: XPost[]
   cursor: string | null
   pathFor: (cursor: string) => string
@@ -42,7 +45,7 @@ export const PagedPostList = ({
 
   return (
     <>
-      <PostList posts={posts} empty={empty} />
+      <PostList posts={posts} empty={empty} context={context} />
       {posts.length > 0 && <LoadMore hasMore={Boolean(cursor)} loading={loading} error={error} onLoad={() => void loadMore()} />}
     </>
   )

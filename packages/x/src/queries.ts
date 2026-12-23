@@ -13,6 +13,12 @@ export const QUERIES = {
   USER_HIGHLIGHTS: { name: 'UserHighlightsTweets', id: 'Y5PoffjUWapGB4vJaL0kgA' },
   TRENDING: { name: 'GlobalTrendingTimelineLoggedOut', id: 'FpiS8b9fwz0rkb7FXFpzbg' },
   TRENDING_TOPIC: { name: 'GlobalTrendingSearchTimelineLoggedOut', id: 'GaKiwBq3XjrYa_lmTjWJlA' },
+  // Logged in (account-profile.ts, account-replies.ts): the ids x.com uses with a session.
+  ACCOUNT_USER_POSTS: { name: 'UserOriginalsTimeline', id: 'tIKhpcUoj-caiwnUT4AqPA' },
+  ACCOUNT_USER_REPLIES: { name: 'UserRepliesTimeline', id: 'gUzThF26xtn1L3DCy4k5mA' },
+  ACCOUNT_USER_REPOSTS: { name: 'UserRepostsTimeline', id: 'UBL0X8TdifhReNv49zQs9w' },
+  ACCOUNT_USER_MEDIA: { name: 'UserPhotoTimeline', id: '2pYYeC3MBq5qhG_Xl6PsZw' },
+  ACCOUNT_TWEET_DETAIL: { name: 'TweetDetail', id: 'TP7WLxSsT2ozgwTGQ-Kc1w' },
   // Logged in only (account-trends.ts): the topics trending now in a country or category.
   GROK_TAGS: { name: 'GrokTags', id: 'fbdUMldqEPrFgd4gcYXLtg' },
   SPACE: { name: 'AudioSpaceById', id: 'gJTZ8exyBGdnOwFxCLTfBg' },
@@ -44,6 +50,14 @@ export const TWEET_FLAGS = {
   [pv('xclientsfeaturestweetliveeventpostcontextliveeventpostcontextenabled')]: true,
   [pv('xclientsfeaturestweetsportspostcontextenabled')]: true,
   [pv('timelineuserbioautotranslation')]: true,
+}
+
+// The same flags as x.com sends them with a session (its profile tabs and conversations).
+export const LOGGED_IN_TWEET_FLAGS = {
+  ...TWEET_FLAGS,
+  [pv('xclientsfeaturesappviewerisloggedin')]: true,
+  [pv('xclientsfeaturestweetcomponentspostctapostctafetchenabled')]: true,
+  [pv('brandpartnertaggingenabled')]: false,
 }
 
 export const USER_FLAGS = { ...LOGGED_OUT, [pv('xclientsfeaturesappviewercansendmoney')]: false }
