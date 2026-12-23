@@ -12,6 +12,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@social-apis/core": "workspace:*",
     "hono": "^3.3.0"
   },
   "devDependencies": {

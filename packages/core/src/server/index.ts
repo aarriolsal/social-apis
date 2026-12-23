@@ -2,4 +2,5 @@
 // types from '@social-apis/core').
 export { defineApi, endpoint, param, type Endpoint, type NetworkApi, type Param } from './api'
 export { createCache, renewable } from './cache'
-export { errorResponse, NetworkError, type NetworkErrorCode } from './errors'
+export { AccountError, errorResponse, NetworkError, type AccountErrorCode, type NetworkErrorCode } from './errors'
+export { createServer, forward, serveNetwork } from './service'

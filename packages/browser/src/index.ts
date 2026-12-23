@@ -13,6 +13,6 @@ export {
   withVisitor,
 } from './accounts'
 export { Page } from './cdp'
-export { ACCOUNT_NETWORKS, type AccountNetwork } from './networks'
+export { ACCOUNT_NETWORKS, isAccountNetwork, type AccountNetwork } from './networks'
 export { DATA_DIR, privateDir } from './paths'
-export { accountRoutes } from './routes'
+export { accountRoutes, accountRoutesFor } from './routes'

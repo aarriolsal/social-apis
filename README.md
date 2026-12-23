@@ -49,16 +49,37 @@ La web reenvía `/api` a la API (ver `apps/web/vite.config.ts`). Otros scripts:
 
 Variables de entorno de la API: `PORT` (3001 por defecto), `DEBUG=1` para ver las consultas a cada red y `WEB_DIST` para cambiar la carpeta de la web compilada.
 
+## Servicios
+
+Cada red es un **servicio independiente** (`packages/<red>/src/server.ts`): su propio proceso y
+puerto, con su API y su cuenta (y el Chrome de esa cuenta). Delante va una **pasarela**
+(`apps/api`) que sirve la web y reenvía `/api/<red>` al servicio de cada red. Si un servicio cae,
+sus rutas responden 503 y el resto sigue funcionando; `GET /api/health` dice cuál está caído.
+
+| Cómo | Qué arranca |
+|---|---|
+| `bun run start` | Todo en un proceso (la pasarela monta todas las redes dentro). Para desarrollo y la instancia del host |
+| `bun run start:services` | Un proceso por red (puertos 3101-3105) y la pasarela (`PORT`, 3001) apuntando a ellos |
+| `bun run --cwd packages/x start` | Solo el servicio de X (o el de cualquier red), en su puerto |
+| `docker compose up -d --build` | Producción: un contenedor por servicio y la pasarela en el 3010 |
+
+La pasarela decide red a red: con `<RED>_SERVICE_URL` (p. ej. `X_SERVICE_URL=http://x:3000`)
+reenvía a ese servicio; sin ella, monta la red en su propio proceso. Ver
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Producción
 
 ```sh
-docker build -t social-apis .
-docker run -d --name social-apis --restart unless-stopped -p 3010:3000 -v social-apis-data:/data social-apis
+docker compose up -d --build          # todo
+docker compose up -d --build tiktok   # solo un servicio, sin tocar los demás
+docker compose ps                     # estado de cada servicio (con su healthcheck)
+docker compose logs -f x
 ```
 
 La imagen lleva Chromium para las cuentas: sin pantalla, el login se muestra dentro de la
-web (ver [`packages/browser`](packages/browser/README.md)). El volumen `/data` guarda las
-cuentas y sus sesiones; la app corre como el usuario `bun`
+web (ver [`packages/browser`](packages/browser/README.md)). El volumen `social-apis-data`
+(`/data`) guarda las cuentas y sus sesiones, compartido por los servicios (cada uno escribe solo
+lo de su red); la app corre como el usuario `bun`
 (si el volumen viene de una versión anterior, que era root:
 `docker run --rm -u root -v social-apis-data:/data --entrypoint chown social-apis -R bun:bun /data`).
 
@@ -84,14 +105,8 @@ puede pedir a otra instancia de la app que corre en el host:
 
    `systemctl --user enable --now social-apis`. Arranca al iniciar sesión en el escritorio.
 
-2. El contenedor con la URL del host:
-
-   ```sh
-   docker run -d --name social-apis --restart unless-stopped -p 3010:3000 -v social-apis-data:/data \
-     --add-host=host.docker.internal:host-gateway \
-     -e TIKTOK_DELEGATE_URL=http://host.docker.internal:3001 \
-     social-apis
-   ```
+2. El servicio de TikTok de Docker, con la URL del host: ya viene en `docker-compose.yml`
+   (`TIKTOK_DELEGATE_URL=http://host.docker.internal:3001`).
 
 Así, la cuenta de TikTok (para buscar) se conecta en «Cuentas» de la instancia del host (3001).
 

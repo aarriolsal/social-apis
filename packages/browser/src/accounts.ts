@@ -13,16 +13,9 @@ import { ACCOUNT_NETWORKS, type AccountNetwork } from './networks'
 import { DATA_DIR, privateDir, profilesDir } from './paths'
 import { RemoteView } from './remote'
 
-export type AccountErrorCode = 'account_required' | 'session_expired' | 'busy'
-
-export class AccountError extends Error {
-  code: AccountErrorCode
-  constructor(message: string, code: AccountErrorCode) {
-    super(message)
-    this.name = 'AccountError'
-    this.code = code
-  }
-}
+// Shared with the API server, which answers it the same way for every network.
+import { AccountError } from '@social-apis/core/server'
+export { AccountError, type AccountErrorCode } from '@social-apis/core/server'
 
 // ---- Metadata (no secrets: ids, names and dates) ----
 
@@ -34,25 +27,39 @@ type AccountMeta = {
   status: 'ok' | 'expired'
 }
 
-const metaFile = () => join(privateDir(DATA_DIR), 'accounts.json')
+// One file per network: each network's service (packages/<network>/src/server.ts) writes
+// only its own, so two services never overwrite each other's.
+const metaFile = (network: AccountNetwork) => join(privateDir(DATA_DIR), `account-${network}.json`)
+// Before, all of them were in one file: still read, so connected accounts are kept.
+const legacyFile = () => join(privateDir(DATA_DIR), 'accounts.json')
 
-const readMeta = (): Partial<Record<AccountNetwork, AccountMeta>> => {
+const readOne = (network: AccountNetwork): AccountMeta | null => {
   try {
-    return JSON.parse(readFileSync(metaFile(), 'utf8'))
+    return JSON.parse(readFileSync(metaFile(network), 'utf8'))
   } catch {
-    return {}
+    try {
+      return JSON.parse(readFileSync(legacyFile(), 'utf8'))[network] ?? null
+    } catch {
+      return null
+    }
   }
 }
 
+const readMeta = (): Partial<Record<AccountNetwork, AccountMeta>> =>
+  Object.fromEntries(
+    (Object.keys(ACCOUNT_NETWORKS) as AccountNetwork[]).flatMap((network) => {
+      const meta = readOne(network)
+      return meta ? [[network, meta]] : []
+    }),
+  )
+
 const writeMeta = (network: AccountNetwork, meta: AccountMeta | null) => {
-  const all = readMeta()
-  if (meta) all[network] = meta
-  else delete all[network]
-  writeFileSync(metaFile(), JSON.stringify(all, null, 2), { mode: 0o600 })
+  // `null` (disconnected) is written too, so the old shared file no longer counts for it.
+  writeFileSync(metaFile(network), JSON.stringify(meta, null, 2), { mode: 0o600 })
 }
 
 const updateMeta = (network: AccountNetwork, change: Partial<AccountMeta>) => {
-  const current = readMeta()[network]
+  const current = readOne(network)
   if (current) writeMeta(network, { ...current, ...change })
 }
 
@@ -260,7 +267,7 @@ export const withVisitor = <T>(work: Task<T>, options?: TaskOptions): Promise<T>
 
 // Runs `work` in a tab of the account's headless Chrome, one task at a time per account.
 export const withAccount = async <T>(network: AccountNetwork, work: Task<T>, options?: TaskOptions): Promise<T> => {
-  const meta = readMeta()[network]
+  const meta = readOne(network)
   if (!meta || !existsSync(profileOf(network))) {
     throw new AccountError(`Connect a ${ACCOUNT_NETWORKS[network].name} account first`, 'account_required')
   }
@@ -289,7 +296,7 @@ export const checkAccount = (network: AccountNetwork) =>
     updateMeta(network, {
       status: 'ok',
       checked_at: new Date().toISOString(),
-      user_id: userIdOf(network, cookies) ?? readMeta()[network]?.user_id ?? null,
+      user_id: userIdOf(network, cookies) ?? readOne(network)?.user_id ?? null,
       ...(username ? { username } : {}),
     })
     return true
@@ -303,11 +310,12 @@ export const disconnectAccount = async (network: AccountNetwork) => {
   writeMeta(network, null)
 }
 
-export const isConnected = (network: AccountNetwork) => readMeta()[network]?.status === 'ok'
+export const isConnected = (network: AccountNetwork) => readOne(network)?.status === 'ok'
 
-export const accountsStatus = (): AccountStatus[] => {
+// The accounts of `networks` (all by default).
+export const accountsStatus = (networks = Object.keys(ACCOUNT_NETWORKS) as AccountNetwork[]): AccountStatus[] => {
   const meta = readMeta()
-  return (Object.keys(ACCOUNT_NETWORKS) as AccountNetwork[]).map((network) => ({
+  return networks.map((network) => ({
     network,
     name: ACCOUNT_NETWORKS[network].name,
     connected: Boolean(meta[network]),

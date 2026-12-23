@@ -55,6 +55,7 @@
       "name": "@social-apis/browser",
       "version": "1.0.0",
       "dependencies": {
+        "@social-apis/core": "workspace:*",
         "hono": "^3.3.0",
       },
       "devDependencies": {
@@ -77,6 +78,7 @@
       "name": "@social-apis/instagram",
       "version": "1.0.0",
       "dependencies": {
+        "@social-apis/browser": "workspace:*",
         "@social-apis/core": "workspace:*",
         "@social-apis/threads": "workspace:*",
         "hono": "^3.3.0",
@@ -103,6 +105,7 @@
       "name": "@social-apis/threads",
       "version": "1.0.0",
       "dependencies": {
+        "@social-apis/browser": "workspace:*",
         "@social-apis/core": "workspace:*",
         "hono": "^3.3.0",
       },

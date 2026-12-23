@@ -23,8 +23,24 @@ export class NetworkError extends Error {
   }
 }
 
-// Status and JSON body for a NetworkError: { error, message, retry_after? }.
-export const errorResponse = (error: NetworkError) => {
+// What needs an account of a network (connected in «Cuentas»). account_required: none is
+// connected; session_expired: the network logged it out; busy: it is being connected now.
+export type AccountErrorCode = 'account_required' | 'session_expired' | 'busy'
+
+export class AccountError extends Error {
+  constructor(
+    message: string,
+    readonly code: AccountErrorCode,
+  ) {
+    super(message)
+    this.name = 'AccountError'
+  }
+}
+
+// Status and JSON body for a NetworkError or AccountError: { error, message, retry_after? }.
+export const errorResponse = (error: NetworkError | AccountError) => {
+  if (error instanceof AccountError)
+    return { status: error.code === 'busy' ? (409 as const) : (412 as const), body: { error: error.code, message: error.message } }
   if (error.code === 'captcha')
     return { status: 503 as const, body: { error: 'captcha', message: error.message, retry_after: error.retryAfter } }
   if (error.code === 'rate_limited' || error.code === 'login_required')

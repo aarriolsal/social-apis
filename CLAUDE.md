@@ -19,7 +19,8 @@ bun test                        # tests de los paquetes (sin red)
 (cd apps/web && bun run lint)   # oxlint
 bun run format                  # Prettier (sin ;, comillas simples, 140 columnas)
 bun run build                   # web en apps/web/dist
-bun run start                   # API que sirve también la web compilada (PORT, por defecto 3001)
+bun run start                   # todo en un proceso: pasarela + todas las redes (PORT, por defecto 3001)
+bun run start:services          # un proceso por red (3101-3105) + la pasarela
 ```
 
 Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado: typecheck, tests,
@@ -35,6 +36,10 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   traduzcas errores por red: `apps/api` monta `NETWORK_APIS` y traduce `NetworkError` igual
   para todas. Rutas con los mismos nombres en todas las redes (`/users/:username`, `/posts/:id`,
   `/search?q=`…).
+- **Servicios**: cada red es un servicio independiente (`src/server.ts`, con `serveNetwork`);
+  `apps/api` es la pasarela, que reenvía a `<RED>_SERVICE_URL` o monta la red dentro si no
+  está. Las cuentas de una red las gestiona su servicio (su Chrome solo puede abrirlo un
+  proceso).
 - **Web**: cada red vive en `apps/web/src/networks/<red>/` y exporta su `NetworkDefinition`
   desde `index.tsx` (contrato en `networks/types.ts`); `networks/index.ts` las registra. Menú,
   rutas, inicio, buscadores, búsqueda general, «Para ti», tendencias, directos y cuentas se
@@ -70,15 +75,14 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
 
 ## Despliegue
 
-Dos instancias: una en el host (servicio de usuario `social-apis`, puerto 3001), que es la que
-lleva el Chrome de TikTok, y la de Docker (puerto 3010), que le pide eso con
-`TIKTOK_DELEGATE_URL`. Tras un cambio:
+Cada red es un servicio (`packages/<red>/src/server.ts`) y `apps/api` es la pasarela (web +
+reenvío a `<RED>_SERVICE_URL`; sin esa variable monta la red dentro). Producción con
+`docker-compose.yml` (un contenedor por servicio, pasarela en el 3010). La instancia del host
+(servicio de usuario `social-apis`, puerto 3001) va todo en uno y es la que lleva el Chrome de
+TikTok, al que el servicio de TikTok de Docker delega con `TIKTOK_DELEGATE_URL`. Tras un cambio:
 
 ```sh
 systemctl --user restart social-apis
-docker build -q -t social-apis . && docker rm -f social-apis && docker run -d --name social-apis \
-  --restart unless-stopped -p 3010:3000 -v social-apis-data:/data \
-  --add-host=host.docker.internal:host-gateway \
-  -e TIKTOK_DELEGATE_URL=http://host.docker.internal:3001 social-apis
-curl localhost:3001/api/health && curl localhost:3010/api/health
+docker compose up -d --build            # o solo el servicio que cambió: docker compose up -d --build x
+curl localhost:3001/api/health && curl localhost:3010/api/health   # el segundo dice el estado de cada servicio
 ```

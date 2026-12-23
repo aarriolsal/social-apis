@@ -24,6 +24,7 @@ Los cuatro paquetes tienen la misma forma (`packages/threads` es el más sencill
 | `src/api-types.ts` | `export type MastodonUser = ReturnType<typeof mapUser>`…: los tipos que usa la web |
 | `src/api.ts` | **Sus endpoints**, declarados con `defineApi`: de ahí salen las rutas y el catálogo |
 | `src/index.ts` | Exporta `mastodonApi`, `MastodonApiError` y lo que usen otros paquetes |
+| `src/server.ts` | Su servicio independiente: `export default serveNetwork({ api: mastodonApi, port: 3106 })` (con `accounts: accountRoutesFor(['mastodon'])` si tiene cuenta). Y en `package.json`, `"start": "bun run src/server.ts"` |
 | `src/*.test.ts` | Tests con `bun test`, sin red (mapeos, lectura de enlaces, validación de parámetros) |
 | `README.md` | Sus endpoints, límites y de dónde sale cada dato |
 
@@ -113,11 +114,14 @@ Para algo que no es JSON (un fichero), `endpoint({ ..., handle: (values, context
 
 Luego:
 
-1. **Servidor** (`apps/api/src/index.ts`): añade `mastodonApi` a `NETWORK_APIS` (y
+1. **Pasarela** (`apps/api/src/index.ts`): añade `mastodonApi` a `NETWORK_APIS` (y
    `"@social-apis/mastodon": "workspace:*"` a `apps/api/package.json`). Rutas y errores ya
-   quedan resueltos.
-2. **Docker** (`Dockerfile`): copia su `package.json` junto a los demás en la fase de build.
-3. **Web**: añade `"@social-apis/mastodon": "workspace:*"` a `devDependencies` de
+   quedan resueltos, dentro de la pasarela o reenviados a su servicio.
+2. **Servicio:** añádelo a `scripts/services.ts` (con su puerto) y a `docker-compose.yml` (un
+   servicio `mastodon` con `command: ['bun', 'run', 'packages/mastodon/src/server.ts']`, y
+   `MASTODON_SERVICE_URL: http://mastodon:3000` en la pasarela).
+3. **Docker** (`Dockerfile`): copia su `package.json` junto a los demás en la fase de build.
+4. **Web**: añade `"@social-apis/mastodon": "workspace:*"` a `devDependencies` de
    `apps/web/package.json` y ejecuta `bun install`.
 
 ## 2. La carpeta de la web (`apps/web/src/networks/mastodon`)

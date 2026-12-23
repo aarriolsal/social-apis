@@ -1,9 +1,16 @@
+// The gateway: serves the web app and /api. Each network runs as its own service
+// (packages/<network>/src/server.ts) when its address is given in <NETWORK>_SERVICE_URL
+// (e.g. X_SERVICE_URL=http://x:3103): then its API and its account are forwarded there.
+// A network without an address runs inside this process, so with none set this is the
+// whole app in one process (development, the host instance).
+
 import { existsSync, readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { Hono } from 'hono'
 import { serveStatic } from 'hono/bun'
-import { AccountError, accountRoutes, closeAllBrowsers } from '@social-apis/browser'
-import { errorResponse, NetworkError, type NetworkApi } from '@social-apis/core/server'
+import { accountRoutesFor, ACCOUNT_NETWORKS, closeAllBrowsers, isAccountNetwork, type AccountNetwork } from '@social-apis/browser'
+import type { AccountStatus } from '@social-apis/browser/api-types'
+import { createServer, forward, type NetworkApi } from '@social-apis/core/server'
 import { instagramApi } from '@social-apis/instagram'
 import { telegramApi } from '@social-apis/telegram'
 import { threadsApi } from '@social-apis/threads'
@@ -11,32 +18,89 @@ import { tiktokApi } from '@social-apis/tiktok'
 import { xApi } from '@social-apis/x'
 
 const port = +(process.env.PORT ?? 3001)
-const isDebug = Boolean(process.env.DEBUG)
 // Built frontend (apps/web/dist), served by this same server in production.
 const webDist = resolve(process.env.WEB_DIST ?? resolve(import.meta.dir, '../../web/dist'))
 
-const app = new Hono()
-
-// The app has no login: whoever reaches this server can use it. Requests that change
-// something (connecting or removing an account) must still come from the app's own pages,
-// so another website open in the same browser can't send them.
-app.use('/api/*', async (context, next) => {
-  const origin = context.req.header('origin')
-  if (context.req.method !== 'GET' && origin && new URL(origin).host !== new URL(context.req.url).host) {
-    return context.json({ error: 'Cross-site request refused' }, 403)
-  }
-  return next()
-})
-app.route('/api/accounts', accountRoutes)
-
-// Each network's API (packages/<network>/src/api.ts), under /api/<network>. To add a
-// network, add its API here (see docs/ADDING_A_NETWORK.md).
+// Every network's API (packages/<network>/src/api.ts). To add a network, add it here (see
+// docs/ADDING_A_NETWORK.md).
 const NETWORK_APIS: NetworkApi[] = [threadsApi, instagramApi, xApi, tiktokApi, telegramApi]
-for (const api of NETWORK_APIS) app.route(`/api/${api.id}`, api.routes)
 
-app.get('/api/health', (context) => context.json({ ok: true }))
+// Where a network's own service is, if it runs apart.
+const serviceUrl = (id: string) => process.env[`${id.toUpperCase()}_SERVICE_URL`]?.replace(/\/$/, '') || null
+
+const local = NETWORK_APIS.filter((api) => !serviceUrl(api.id))
+const remote = NETWORK_APIS.filter((api) => serviceUrl(api.id))
+// A network's account is handled by that network's service (it holds its Chrome).
+const accountNetworks = Object.keys(ACCOUNT_NETWORKS) as AccountNetwork[]
+const localAccounts = accountNetworks.filter((network) => !serviceUrl(network))
+const remoteAccounts = accountNetworks.filter((network) => serviceUrl(network))
+
+// ---------------------------------------------------------------- accounts
+
+type AccountsList = { accounts: AccountStatus[]; login: 'window' | 'remote'; elsewhere: string[] }
+
+const localAccountRoutes = accountRoutesFor(localAccounts)
+const accounts = new Hono()
+
+// Every account, from this process and from each service, in the order of the networks.
+accounts.get('/', async (context) => {
+  const lists = await Promise.all([
+    localAccounts.length ? Promise.resolve(localAccountRoutes.request('/')).then((answer) => answer.json() as Promise<AccountsList>) : null,
+    ...remoteAccounts.map((network) =>
+      fetch(`${serviceUrl(network)}/api/accounts`)
+        .then((answer) => (answer.ok ? (answer.json() as Promise<AccountsList>) : null))
+        .catch(() => null),
+    ),
+  ])
+  const found = lists.filter((list): list is AccountsList => list !== null)
+  return context.json({
+    accounts: found
+      .flatMap((list) => list.accounts)
+      .sort((a, b) => accountNetworks.indexOf(a.network) - accountNetworks.indexOf(b.network)),
+    login: found.some((list) => list.login === 'window') ? 'window' : 'remote',
+    elsewhere: found.flatMap((list) => list.elsewhere ?? []),
+  })
+})
+
+// One network's account: to its service if it runs apart; else to the routes below.
+accounts.all('/:network/*', (context, next) => {
+  const network = context.req.param('network')
+  const base = isAccountNetwork(network) ? serviceUrl(network) : null
+  return base ? forward(context.req.raw, base) : next()
+})
+accounts.all('/:network', (context, next) => {
+  const network = context.req.param('network')
+  const base = isAccountNetwork(network) ? serviceUrl(network) : null
+  return base ? forward(context.req.raw, base) : next()
+})
+accounts.route('/', localAccountRoutes)
+
+// ---------------------------------------------------------------- API
+
+const app = createServer({ apis: local, accounts })
+
+// Networks running apart: everything under /api/<network> goes to their service.
+for (const api of remote) app.all(`/api/${api.id}/*`, (context) => forward(context.req.raw, serviceUrl(api.id)!))
+for (const api of remote) app.all(`/api/${api.id}`, (context) => forward(context.req.raw, serviceUrl(api.id)!))
+
+// This gateway, and whether each service answers.
+app.get('/api/health', async (context) => {
+  const services = Object.fromEntries(
+    await Promise.all(
+      remote.map(async (api) => {
+        const ok = await fetch(`${serviceUrl(api.id)}/api/health`, { signal: AbortSignal.timeout(3000) })
+          .then((answer) => answer.ok)
+          .catch(() => false)
+        return [api.id, ok ? 'ok' : 'down'] as const
+      }),
+    ),
+  )
+  return context.json({ ok: true, in_process: local.map((api) => api.id), services })
+})
 
 app.all('/api/*', (context) => context.json({ error: 'Not Found' }, 404))
+
+// ---------------------------------------------------------------- web
 
 if (existsSync(webDist)) {
   // Built files have a hash in their name: they never change, so they can be cached for good.
@@ -59,31 +123,11 @@ if (existsSync(webDist)) {
 
 app.notFound((context) => context.json({ error: 'Not Found' }, 404))
 
-app.onError((error, context) => {
-  // A network failed, limited this server or asked for a captcha: the same for every network.
-  if (error instanceof NetworkError) {
-    if (isDebug) console.error(error.message, error.details ? JSON.stringify(error.details) : '')
-    const { status, body } = errorResponse(error)
-    if (error.retryAfter) context.header('retry-after', String(error.retryAfter))
-    return context.json(body, status)
-  }
+console.log(`Gateway listening on http://localhost:${port}`)
+console.log(`  in this process: ${local.map((api) => api.id).join(', ') || 'none'}`)
+for (const api of remote) console.log(`  ${api.id} → ${serviceUrl(api.id)}`)
 
-  if (error instanceof AccountError) {
-    // account_required / session_expired: connect the account in the Accounts page.
-    return context.json({ error: error.code, message: error.message }, error.code === 'busy' ? 409 : 412)
-  }
-
-  if (error instanceof DOMException && error.name === 'TimeoutError') {
-    return context.json({ error: 'Upstream request timed out' }, 504)
-  }
-
-  console.error(error)
-  return context.json({ error: 'Internal Server Error' }, 500)
-})
-
-console.log(`API listening on http://localhost:${port}`)
-
-// Headless browsers of the accounts close with the server.
+// Headless browsers of the accounts held here close with the server.
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
     void closeAllBrowsers().finally(() => process.exit(0))

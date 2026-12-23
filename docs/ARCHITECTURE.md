@@ -1,27 +1,55 @@
 # Arquitectura
 
-Social APIs lee datos públicos de Threads, Instagram, X y TikTok sin las APIs oficiales y los
+Social APIs lee datos públicos de Threads, Instagram, X, TikTok y Telegram sin las APIs oficiales y los
 enseña en una web. Es un monorepo de [Bun](https://bun.sh) con workspaces:
 
 ```
 apps/
-  api/            Servidor Hono: monta cada red bajo /api/<red>, las cuentas y, en producción, la web
+  api/            Pasarela: sirve la web y /api, reenviando cada red a su servicio (o montándola dentro)
   web/            Frontend React (Vite)               → docs/FRONTEND.md
 packages/
-  core/           Tipos comunes (ApiCatalog, códigos de posts) y core/server: defineApi, errores y cachés de todas las redes
+  core/           Tipos comunes (ApiCatalog, códigos de posts) y core/server: defineApi, errores, cachés y servidor de un servicio
   browser/        Cuentas: Chrome con perfil propio por red, login asistido, Chrome sin ventana (CDP)
   threads/        Cliente de Threads   ┐
   instagram/      Cliente de Instagram │ cada uno: cliente, tipos crudos, mapeos,
-  x/              Cliente de X         │ api-types y su API (api.ts)
+  x/              Cliente de X         │ api-types, su API (api.ts) y su servicio (server.ts)
   tiktok/         Cliente de TikTok    │
   telegram/       Cliente de Telegram  ┘
 docs/             Esta documentación
 ```
 
+## Servicios
+
+Cada red es un **servicio independiente**: un proceso con su puerto (`packages/<red>/src/server.ts`,
+con `serveNetwork`) que sirve `/api/<red>`, `/api/health` y, si la red tiene cuenta,
+`/api/accounts` de esa red (con su Chrome: el perfil de una cuenta solo lo puede abrir un
+proceso). Delante, la **pasarela** (`apps/api`) sirve la web y `/api`:
+
+```
+                       ┌──▶ threads   :3101 (Docker: threads:3000)
+navegador ──▶ pasarela ┼──▶ instagram :3102
+   (web + /api)        ├──▶ x         :3103  + cuenta de X (Chrome)
+                       ├──▶ tiktok    :3104  + cuenta de TikTok (Chrome) ──▶ instancia del host
+                       └──▶ telegram  :3105
+```
+
+- **Red a red:** con `<RED>_SERVICE_URL` la pasarela reenvía a ese servicio (también en
+  streaming: vídeos con `Range` y el login remoto); sin ella, monta la red en su propio
+  proceso. Sin ninguna, es la app entera en un proceso (`bun run start`): desarrollo y la
+  instancia del host.
+- **Cuentas:** `GET /api/accounts` junta las de cada servicio; `/api/accounts/<red>/…` va al
+  servicio de esa red. Cada servicio guarda los datos de su cuenta en su propio fichero
+  (`account-<red>.json`), así que nunca se pisan.
+- **Fallos aislados:** si un servicio cae o se reinicia, sus rutas responden `503 Service
+  unavailable` y el resto sigue. `GET /api/health` de la pasarela dice el estado de cada uno.
+- **Producción:** `docker-compose.yml`, con un contenedor por servicio desde la misma imagen.
+  Solo la pasarela se publica (3010); los servicios hablan por la red interna de compose.
+  `docker compose up -d --build <servicio>` actualiza uno sin tocar los demás.
+
 ## Flujo de una petición
 
 ```
-navegador ──GET /api/x/users/NASA──▶ apps/api (Hono)
+navegador ──GET /api/x/users/NASA──▶ pasarela (apps/api) ──▶ servicio de X (packages/x/server.ts)
                                         │  middleware: rechaza POST/DELETE de otras webs
                                         ▼
                                    packages/x/api.ts ──▶ fetch.ts ──▶ client.ts ──▶ api.x.com
@@ -41,10 +69,10 @@ navegador ──GET /api/x/users/NASA──▶ apps/api (Hono)
   `defineApi` (`@social-apis/core/server`): ruta, parámetros validados, cómo cargar y cómo
   mapear. De ahí salen el router y el catálogo, y el mismo comportamiento en todas: `?raw=1`
   da los datos de la red sin mapear, 404 si no existe (o si el id no puede existir), 400 si
-  una opción no es válida (`{ error: 'Invalid sort: use …' }`). El servidor monta la lista
-  `NETWORK_APIS` bajo `/api/<red>`.
+  una opción no es válida (`{ error: 'Invalid sort: use …' }`). La pasarela tiene la lista
+  `NETWORK_APIS`.
 - **Errores.** Todos los clientes lanzan `NetworkError` (`XApiError`… son subclases) con un
-  código común, que el servidor traduce igual para todas las redes: `502` si la red responde
+  código común, que cada servicio traduce igual (`createServer`): `502` si la red responde
   con un error, `503` si limita o pide login o captcha (con `retry_after`), `504` si no
   responde, `412` si hace falta una cuenta (`account_required`, `session_expired`), `409` si
   la cuenta está ocupada. El cuerpo siempre es `{ error, message? }`.
@@ -100,7 +128,8 @@ historial no van al servidor: los guarda el navegador (`localStorage`).
 
 | Variable | Para qué |
 |---|---|
-| `PORT` | Puerto del servidor (3001; 3000 en Docker) |
+| `PORT` | Puerto de la pasarela (3001) o de un servicio (3101-3105); 3000 en Docker |
+| `<RED>_SERVICE_URL` | En la pasarela: dirección del servicio de esa red (`THREADS_SERVICE_URL`, `INSTAGRAM_…`, `X_…`, `TIKTOK_…`, `TELEGRAM_…`). Sin ella, la red va dentro de la pasarela |
 | `DATA_DIR` | Carpeta de datos |
 | `WEB_DIST` | Web compilada que sirve el servidor (por defecto `apps/web/dist`) |
 | `DEBUG=1` | Escribe en el log las consultas a cada red |
@@ -119,6 +148,7 @@ packages/<red>/src/
   map.ts         de lo crudo a la forma de la API
   api-types.ts   tipos de las respuestas, para la web
   api.ts         sus endpoints (defineApi): rutas + catálogo
+  server.ts      su servicio independiente (serveNetwork): puerto, API y su cuenta
   index.ts       exporta <red>Api, su error y lo que usen otros paquetes
   *.test.ts      tests sin red
 ```

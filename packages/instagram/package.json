@@ -8,10 +8,12 @@
     "./api-types": "./src/api-types.ts"
   },
   "scripts": {
+    "start": "bun run src/server.ts",
     "typecheck": "tsc --noEmit -p .",
     "test": "bun test"
   },
   "dependencies": {
+    "@social-apis/browser": "workspace:*",
     "@social-apis/core": "workspace:*",
     "@social-apis/threads": "workspace:*",
     "hono": "^3.3.0"

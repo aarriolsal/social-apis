@@ -13,8 +13,9 @@
     "start": "bun run --filter '@social-apis/api' start",
     "typecheck": "bun run --filter '*' typecheck",
     "test": "bun run --filter '*' test",
-    "format": "prettier --write 'apps/*/src/**/*.{ts,tsx}' 'packages/*/src/**/*.ts' '*.json' 'apps/*/*.json' 'packages/*/*.json'",
-    "format:check": "prettier --check 'apps/*/src/**/*.{ts,tsx}' 'packages/*/src/**/*.ts'"
+    "format": "prettier --write 'apps/*/src/**/*.{ts,tsx}' 'packages/*/src/**/*.ts' 'scripts/*.ts' '*.json' 'apps/*/*.json' 'packages/*/*.json'",
+    "format:check": "prettier --check 'apps/*/src/**/*.{ts,tsx}' 'packages/*/src/**/*.ts' 'scripts/*.ts'",
+    "start:services": "bun run scripts/services.ts"
   },
   "devDependencies": {
     "prettier": "^3.6.0"
