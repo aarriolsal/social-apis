@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./api-types": "./src/api-types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
@@ -12,6 +13,7 @@
     "generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@social-apis/core": "workspace:*",
     "drizzle-orm": "^0.45.0"
   },
   "devDependencies": {

@@ -14,6 +14,7 @@ import {
   VIDEO_ID_PATTERN,
 } from './fetch'
 import { mapCategories, mapComments, mapExplore, mapLive, mapRelated, mapSearch, mapUser, mapUserVideos, mapVideoPage } from './map'
+import { tiktokProfile, tiktokVideo } from './store'
 
 const username = param.path('Nombre de usuario, sin @', 'nasa', { pattern: USERNAME_PATTERN })
 const videoId = param.path('ID de /video/<id>', '7716174815970856210', { pattern: VIDEO_ID_PATTERN })
@@ -37,6 +38,7 @@ export const tiktokApi = defineApi({
       load: fetchUser,
       map: mapUser,
       notFound: 'User not found',
+      store: (profile) => ({ profiles: [tiktokProfile(profile)] }),
     }),
     endpoint({
       path: '/users/:username/videos',
@@ -47,6 +49,7 @@ export const tiktokApi = defineApi({
       load: ({ username, page }) => ifUser(username, () => fetchUserVideos({ username, page })),
       map: (data, { username, page }) => mapUserVideos({ username, page, data }),
       notFound: 'User not found',
+      store: (page) => ({ posts: page.videos.map(tiktokVideo) }),
     }),
 
     // ---------------------------------------------------------------- videos
@@ -58,6 +61,7 @@ export const tiktokApi = defineApi({
       load: fetchVideo,
       map: mapVideoPage,
       notFound: 'Video not found',
+      store: (video) => ({ posts: [tiktokVideo(video)] }),
     }),
     endpoint({
       path: '/videos/:id/media',
@@ -96,6 +100,7 @@ export const tiktokApi = defineApi({
       load: ({ id }) => ifVideo(id, async () => (await fetchVideoExtras({ id })).related),
       map: (pages, { id }) => mapRelated({ id, pages }),
       notFound: 'Video not found',
+      store: (page) => ({ posts: page.videos.map(tiktokVideo) }),
     }),
 
     // ---------------------------------------------------------------- explore and lives
@@ -115,6 +120,7 @@ export const tiktokApi = defineApi({
       load: fetchExplore,
       map: (data, { category }) => mapExplore({ category, data }),
       notFound: 'Unknown category',
+      store: (page) => ({ posts: page.videos.map(tiktokVideo) }),
     }),
     endpoint({
       path: '/live',
@@ -138,6 +144,7 @@ export const tiktokApi = defineApi({
       load: ({ q, type, pages }) => searchWithAccount({ query: q, type, pages }),
       map: (captured, { q, type }) => mapSearch({ query: q, type, pages: captured }),
       notFound: 'No results',
+      store: (found) => ({ posts: found.videos.map(tiktokVideo), profiles: found.users.map(tiktokProfile) }),
     }),
   ],
 })

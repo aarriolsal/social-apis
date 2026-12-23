@@ -16,34 +16,26 @@ import {
   importLibrary,
   listLibrary,
   listUsers,
-  openDatabase,
   recordVisit,
   removeVisit,
+  startRecorder,
   unfollow,
   type Database,
   type LibraryItem,
 } from '@social-apis/db'
 
-const RETRY_MS = 10_000
-
 // The database once connected; null until then (or without one).
 let database: Database | null = null
 
-// Connects (and migrates) in the background, trying again until the database answers.
-export const connectDatabase = () => {
-  if (!databaseConfigured()) return
-  const attempt = () =>
-    openDatabase()
-      .then(({ db }) => {
-        database = db
-        console.log('Database ready')
-      })
-      .catch((error: unknown) => {
-        console.error(`Database not available (${error instanceof Error ? error.message : error}); trying again in ${RETRY_MS / 1000} s`)
-        setTimeout(attempt, RETRY_MS)
-      })
-  void attempt()
-}
+// Connects (and migrates) in the background, trying again until the database answers;
+// the same connection keeps what passes through the networks run in this process.
+export const connectDatabase = () =>
+  startRecorder((db) => {
+    database = db
+  })
+
+// The database, once connected (for the other routes of the gateway).
+export const currentDatabase = () => database
 
 const unavailable = (context: Context) =>
   context.json(

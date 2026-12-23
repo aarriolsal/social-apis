@@ -1,8 +1,25 @@
 import type { CSSProperties } from 'react'
-import { Navigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
+import type { ContentSearch } from '@social-apis/db/api-types'
 import { NetworkMark } from '../components/NetworkMark'
+import { useApi } from '../lib/api'
 import { NETWORKS } from '../networks'
 import { SearchResults } from './SearchResults'
+
+// How much of the query is in the archive (what was kept before), with a link to it.
+const ArchiveHint = ({ query, network }: { query: string; network: string | null }) => {
+  const params = new URLSearchParams({ q: query, limit: '1', ...(network ? { network } : {}) })
+  const found = useApi<ContentSearch>(`/api/content/search?${params}`)
+  if (found.status !== 'success' || !found.data.total) return null
+  params.delete('limit')
+  return (
+    <p className="hint-inline archive-hint">
+      <Link to={`/archivo?${params}`}>
+        {found.data.total} {found.data.total === 1 ? 'publicación guardada' : 'publicaciones guardadas'} con «{query}» → ver en el Archivo
+      </Link>
+    </p>
+  )
+}
 
 // Results of the general search: profiles and posts side by side, of one network or of
 // all of them mixed («Todas»).
@@ -57,6 +74,7 @@ export const GlobalSearchPage = () => {
       </header>
 
       {/* key: start fresh when switching networks or queries. */}
+      <ArchiveHint key={query} query={query} network={current?.id ?? null} />
       <SearchResults key={`${current?.id ?? 'all'}:${query}`} networks={current ? [current] : NETWORKS} query={query} />
     </div>
   )

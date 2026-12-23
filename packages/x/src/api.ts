@@ -49,6 +49,7 @@ import {
 } from './map'
 import { TRENDING_PLACES } from './places'
 import { searchUsers } from './search'
+import { xPost, xProfile } from './store'
 
 const username = param.path('Nombre de usuario, sin @', 'NASA', { pattern: USERNAME_PATTERN })
 const postId = (example: string, description = 'ID de /status/<id>') => param.path(description, example, { pattern: ID_PATTERN })
@@ -69,6 +70,7 @@ export const xApi = defineApi({
       load: fetchUser,
       map: mapUser,
       notFound: 'User not found',
+      store: (profile) => ({ profiles: [xProfile(profile)] }),
     }),
     endpoint({
       path: '/users/:username/posts',
@@ -78,6 +80,7 @@ export const xApi = defineApi({
       load: fetchUserPosts,
       map: (data, { username, sort }) => mapUserPosts({ username, sort, data }),
       notFound: 'User not found',
+      store: (page) => ({ posts: [...(page.pinned ? [page.pinned] : []), ...page.posts].map(xPost) }),
     }),
     endpoint({
       path: '/users/:username/highlights',
@@ -91,6 +94,7 @@ export const xApi = defineApi({
       },
       map: (data, { username }) => mapUserHighlights({ username, data }),
       notFound: 'User not found',
+      store: (page) => ({ posts: page.posts.map(xPost) }),
     }),
     endpoint({
       path: '/search/users',
@@ -99,6 +103,7 @@ export const xApi = defineApi({
       params: { q: param.query('@nombre o nombre', 'midudev') },
       load: ({ q }) => searchUsers({ query: q }),
       map: (users, { q }) => mapSearchUsers({ query: q, users }),
+      store: (found) => ({ profiles: found.profiles.map(xProfile) }),
     }),
 
     // ---------------------------------------------------------------- search
@@ -113,6 +118,7 @@ export const xApi = defineApi({
       },
       load: ({ q, type, pages }) => searchWithAccount({ query: q, type, pages }),
       map: (bodies, { q, type }) => mapSearch({ query: q, type, bodies }),
+      store: (found) => ({ posts: found.posts.map(xPost), profiles: found.users.map(xProfile) }),
     }),
 
     // ---------------------------------------------------------------- posts
@@ -124,6 +130,7 @@ export const xApi = defineApi({
       load: fetchTweet,
       map: mapTweetPage,
       notFound: 'Post not found',
+      store: (page) => ({ posts: [page, ...page.parents, ...page.reply_list].map(xPost) }),
     }),
     endpoint({
       path: '/posts/:id/article',
@@ -153,6 +160,7 @@ export const xApi = defineApi({
       load: ({ id }) => ifCommunity(id, () => fetchCommunityPosts({ id })),
       map: (data, { id }) => mapCommunityPosts({ id, data }),
       notFound: 'Community not found',
+      store: (page) => ({ posts: page.posts.map(xPost) }),
     }),
     endpoint({
       path: '/communities/:id/media',
@@ -162,6 +170,7 @@ export const xApi = defineApi({
       load: ({ id }) => ifCommunity(id, () => fetchCommunityMedia({ id })),
       map: (data, { id }) => mapCommunityMedia({ id, data }),
       notFound: 'Community not found',
+      store: (page) => ({ posts: page.posts.map(xPost) }),
     }),
 
     // ---------------------------------------------------------------- trends
@@ -186,6 +195,7 @@ export const xApi = defineApi({
       map: (data, { period, lang, place, topic }) =>
         mapTrending({ period, language: lang, place: place?.toUpperCase() ?? null, topic, data }),
       notFound: 'Nothing trending',
+      store: (page) => ({ posts: page.posts.map(xPost) }),
     }),
     endpoint({
       path: '/trending/places',

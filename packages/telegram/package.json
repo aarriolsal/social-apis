@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@social-apis/core": "workspace:*",
+    "@social-apis/db": "workspace:*",
     "hono": "^3.3.0",
     "node-html-parser": "^7.0.1"
   },

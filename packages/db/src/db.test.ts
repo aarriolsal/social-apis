@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { sql } from 'drizzle-orm'
 import { openDatabase, type Database } from './client'
+import { contentStats, profileHistory, pruneContent, searchPosts, searchProfiles, storeContent, topHashtags } from './content'
 import { clearHistory, follow, HISTORY_LIMIT, importLibrary, listLibrary, recordVisit, removeVisit, unfollow } from './library'
 import { createUser, defaultUser } from './users'
 
@@ -15,7 +16,7 @@ describe.skipIf(!url)('database', () => {
 
   beforeAll(async () => {
     ;({ db, close } = await openDatabase(url))
-    await db.execute(sql`TRUNCATE users CASCADE`)
+    await db.execute(sql`TRUNCATE users, profiles, posts, hashtags CASCADE`)
     userId = (await defaultUser(db)).id
   })
   afterAll(() => close())
@@ -78,5 +79,70 @@ describe.skipIf(!url)('database', () => {
     await importLibrary(db, userId, stored)
     expect((await listLibrary(db, userId, 'favorites')).map((item) => item.at)).toEqual([5_000])
     expect((await listLibrary(db, userId, 'history')).map((item) => item.at)).toEqual([6_000])
+  })
+
+  describe('content', () => {
+    const post = (id: string, text: string, extra: Record<string, unknown> = {}) => ({
+      network: 'x',
+      externalId: id,
+      author: { username: 'NASA', name: 'NASA', avatarUrl: 'https://img/nasa.jpg' },
+      text,
+      createdAt: `2026-12-${String(10 + Number(id)).padStart(2, '0')}T10:00:00Z`,
+      path: `/x/status/${id}`,
+      media: [],
+      likes: 10,
+      ...extra,
+    })
+
+    test('keeps posts once, with the longest text, their hashtags and their author', async () => {
+      await storeContent(db, {
+        profiles: [{ network: 'x', username: 'NASA', name: 'NASA', followers: 100 }],
+        posts: [
+          post('1', 'Lanzamiento de #Artemis con @esa…'),
+          post('2', 'Foto de Marte', { media: [{ type: 'photo', url: 'https://img/m.jpg' }] }),
+        ],
+      })
+      await storeContent(db, { posts: [post('1', 'Lanzamiento de #Artemis con @esa, en directo: https://nasa.gov/live')] })
+      const all = await searchPosts(db, {})
+      expect(all.total).toBe(2)
+      expect(all.posts[1].text).toBe('Lanzamiento de #Artemis con @esa, en directo: https://nasa.gov/live')
+      expect(all.posts[1].author?.avatar_url).toBe('https://img/nasa.jpg')
+    })
+
+    test('searches words without accents, phrases, exclusions, filters and hashtags', async () => {
+      await storeContent(db, { posts: [post('3', 'Misión a Marte cancelada', { network: 'threads', path: '/threads/post/3' })] })
+      expect((await searchPosts(db, { query: 'mision' })).total).toBe(1)
+      expect((await searchPosts(db, { query: 'marte' })).total).toBe(2)
+      expect((await searchPosts(db, { query: 'marte -cancelada' })).total).toBe(1)
+      expect((await searchPosts(db, { query: '"foto de marte"' })).total).toBe(1)
+      expect((await searchPosts(db, { query: 'marte', network: 'threads' })).total).toBe(1)
+      expect((await searchPosts(db, { query: 'marte', withMedia: true })).posts.map((item) => item.id)).toEqual(['2'])
+      expect((await searchPosts(db, { query: '#artemis' })).posts.map((item) => item.id)).toEqual(['1'])
+      expect((await searchPosts(db, { from: '2026-12-12' })).total).toBe(2)
+      expect((await topHashtags(db)).hashtags[0]).toMatchObject({ tag: 'artemis', posts: 1 })
+      // Hashtags given apart from the text count too.
+      await storeContent(db, { posts: [post('4', 'Sin etiqueta en el texto', { hashtags: ['#Luna'] })] })
+      expect((await searchPosts(db, { query: '#luna' })).posts.map((item) => item.id)).toEqual(['4'])
+    })
+
+    test('finds profiles by similar names, with their figures over time', async () => {
+      expect((await searchProfiles(db, 'nasa', { network: 'x' })).profiles.map((item) => item.username)).toEqual(['NASA'])
+      // The Threads post made its author there too.
+      expect((await searchProfiles(db, 'nasa')).profiles.map((item) => item.network).sort()).toEqual(['threads', 'x'])
+      await storeContent(db, { profiles: [{ network: 'x', username: 'nasa', followers: 200 }] })
+      const history = await profileHistory(db, 'x', 'nasa')
+      // One snapshot per hour: the second one waits.
+      expect(history?.snapshots.map((item) => item.followers)).toEqual([100])
+      expect(history?.profile.followers).toBe(200)
+      expect(history?.posts.length).toBe(3)
+      expect((await contentStats(db)).posts).toBe(4)
+    })
+
+    test('pruning keeps what followed profiles posted', async () => {
+      await db.execute(sql`UPDATE posts SET last_seen = now() - interval '400 days'`)
+      await follow(db, userId, { network: 'x', kind: 'profile', key: 'nasa', label: '@nasa', path: '/x/@nasa' })
+      expect((await pruneContent(db, 365)).posts).toBe(1)
+      expect((await searchPosts(db, {})).posts.map((item) => item.network)).toEqual(['x', 'x', 'x'])
+    })
   })
 })

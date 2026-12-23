@@ -1,6 +1,9 @@
-// The app's database (PostgreSQL): users, what they follow and their history. Only the
-// gateway (apps/api) uses it.
+// The app's database (PostgreSQL): users, what they follow and their history, and the
+// content that passed through the APIs with its search.
 export { databaseConfigured, openDatabase, type Database } from './client'
+export * from './content'
+export type * from './api-types'
 export * from './library'
+export { startRecorder } from './recorder'
 export * from './users'
 export * as schema from './schema'

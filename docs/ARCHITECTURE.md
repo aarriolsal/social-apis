@@ -122,8 +122,15 @@ contesta con los datos crudos (`?raw=1`). La cuenta de TikTok se conecta en esa 
 ## Datos
 
 - **PostgreSQL** (`packages/db`, servicio `db` de compose): usuarios, lo que cada uno sigue y su
-  historial. Solo la pasarela se conecta (rutas `/api/me`, `/api/users`, `/api/library/…`); las
-  dos instancias comparten la base. Migraciones versionadas en `packages/db/drizzle`, aplicadas
+  historial (rutas `/api/me`, `/api/users`, `/api/library/…` de la pasarela), y el **contenido
+  que pasa por la app**. Las dos instancias comparten la base.
+- **Archivo:** cada endpoint con `store` (en `api.ts` de cada red, con las funciones de
+  `store.ts`) dice qué perfiles y publicaciones hay en su respuesta, en un formato común
+  (`ProfileRecord`, `PostRecord` de `core/server`). `defineApi` los pasa, después de responder
+  y sin esperar, al grabador que pone `startRecorder()` (en cada servicio y en la pasarela), que
+  los guarda con sus hashtags, menciones, enlaces y una anotación de sus cifras por hora. La
+  pasarela busca en todo eso (`/api/content/…`) y borra a diario lo que lleva
+  `CONTENT_RETENTION_DAYS` sin verse. Migraciones versionadas en `packages/db/drizzle`, aplicadas
   al arrancar con un bloqueo (`pg_advisory_lock`) para que dos instancias no migren a la vez.
   Sin `DATABASE_URL` la web guarda eso en el navegador (`localStorage`), como antes.
 - **Usuarios sin login:** todo lo personal lleva `user_id`. Cada petición es del usuario por
@@ -149,6 +156,7 @@ contesta con los datos crudos (`?raw=1`). La cuenta de TikTok se conecta en esa 
 | `API_URL` | Solo en desarrollo: adónde reenvía Vite `/api` |
 | `DATABASE_URL`, `DATABASE_PASSWORD_FILE` | En la pasarela: la base de datos (sin contraseña en la URL) y el fichero con la contraseña |
 | `TEST_DATABASE_URL` | Tests de `packages/db` contra una base de pruebas (se vacía) |
+| `CONTENT_RETENTION_DAYS` | En la pasarela: días sin verse tras los que se borra contenido guardado (365) |
 
 ## Forma común de un paquete de red
 
@@ -161,7 +169,8 @@ packages/<red>/src/
   map.ts         de lo crudo a la forma de la API
   api-types.ts   tipos de las respuestas, para la web
   api.ts         sus endpoints (defineApi): rutas + catálogo
-  server.ts      su servicio independiente (serveNetwork): puerto, API y su cuenta
+  store.ts       sus publicaciones y perfiles en el formato común que se guarda (archivo)
+  server.ts      su servicio independiente (serveNetwork): puerto, API, su cuenta y startRecorder()
   index.ts       exporta <red>Api, su error y lo que usen otros paquetes
   *.test.ts      tests sin red
 ```

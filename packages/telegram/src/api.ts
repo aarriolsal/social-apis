@@ -5,6 +5,7 @@ import { defineApi, endpoint, param } from '@social-apis/core/server'
 import { POST_ID_PATTERN, USERNAME_PATTERN } from './consts'
 import { fetchChannelPosts, fetchChannelSearch, fetchComments, fetchPost, fetchProfile, fetchUser } from './fetch'
 import { mapCard, mapChannelInfo, mapChannelPosts, mapChannelSearch, mapComments, mapPostPage, mapProfile } from './map'
+import { telegramPost, telegramProfile } from './store'
 
 const username = param.path('Nombre público, sin @', 'durov', { pattern: USERNAME_PATTERN })
 const postId = param.path('Número del mensaje (t.me/<canal>/<número>)', '400', { pattern: POST_ID_PATTERN })
@@ -35,6 +36,7 @@ export const telegramApi = defineApi({
       map: (data, { username }) => mapProfile(data, username),
       raw: (data) => data.card,
       notFound: 'User not found',
+      store: (card) => ({ profiles: [telegramProfile(card)] }),
     }),
     endpoint({
       path: '/search/users',
@@ -47,6 +49,7 @@ export const telegramApi = defineApi({
         return { name, card }
       },
       map: ({ name, card }, { q }) => ({ query: q, profiles: name && card ? [mapCard(card, name)] : [] }),
+      store: (found) => ({ profiles: found.profiles.map(telegramProfile) }),
     }),
 
     // ---------------------------------------------------------------- channels
@@ -76,6 +79,7 @@ export const telegramApi = defineApi({
         fetchChannelPosts({ username, before: toNumber(before), after: toNumber(after), around: toNumber(around) }),
       map: (data, { username }) => mapChannelPosts(data, username),
       notFound: 'No public channel with that name',
+      store: (page) => ({ posts: page.posts.filter((post) => !post.is_service).map(telegramPost) }),
     }),
     endpoint({
       path: '/channels/:username/search',
@@ -89,6 +93,7 @@ export const telegramApi = defineApi({
       load: ({ username, q, before }) => fetchChannelSearch({ username, query: q, before: toNumber(before) }),
       map: (data, { username, q }) => mapChannelSearch(data, username, q),
       notFound: 'No public channel with that name',
+      store: (found) => ({ posts: found.posts.filter((post) => !post.is_service).map(telegramPost) }),
     }),
 
     // ---------------------------------------------------------------- posts
@@ -100,6 +105,7 @@ export const telegramApi = defineApi({
       load: ({ username, id }) => fetchPost({ username, id: Number(id) }),
       map: mapPostPage,
       notFound: 'Post not found',
+      store: (post) => ({ posts: post.is_service ? [] : [telegramPost(post)] }),
     }),
     endpoint({
       path: '/channels/:username/posts/:id/comments',

@@ -88,6 +88,7 @@ export const Layout = () => {
 
         <nav className="nav-group" aria-label="General">
           <MainLink to="/" end icon="home" label="Inicio" />
+          <MainLink to="/archivo" icon="clock" label="Archivo" />
           <MainLink to="/explorer" icon="terminal" label="Explorador de API" />
         </nav>
 

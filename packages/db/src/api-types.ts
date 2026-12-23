@@ -1,0 +1,55 @@
+// Shapes of the JSON /api/content/* returns (the archive of kept content). Plain types,
+// so the web can import them without the database code.
+
+export type StoredPost = {
+  network: string
+  id: string
+  author: { username: string; name: string | null; avatar_url: string | null; verified: boolean } | null
+  text: string
+  created_at: string | null
+  url: string | null
+  // Where it opens in the app.
+  path: string
+  media: { type: string; url: string | null; thumbnail_url: string | null }[]
+  likes: number | null
+  replies: number | null
+  reposts: number | null
+  views: number | null
+  first_seen: string
+  last_seen: string
+}
+
+export type StoredProfile = {
+  network: string
+  username: string
+  name: string | null
+  bio: string | null
+  avatar_url: string | null
+  url: string | null
+  verified: boolean
+  followers: number | null
+  following: number | null
+  posts_count: number | null
+  // How many of its posts are kept.
+  posts_kept: number
+  first_seen: string
+  last_seen: string
+}
+
+export type ContentSearch = { query: string; hashtag: string | null; total: number; offset: number; posts: StoredPost[] }
+export type ProfileSearch = { query: string; profiles: StoredProfile[] }
+export type ProfileHistory = {
+  profile: StoredProfile
+  snapshots: { at: string; followers: number | null; following: number | null; posts_count: number | null }[]
+  posts: StoredPost[]
+}
+export type TopHashtags = { hashtags: { tag: string; posts: number; networks: string[] }[] }
+export type ContentStats = {
+  posts: number
+  profiles: number
+  hashtags: number
+  snapshots: number
+  oldest: string | null
+  networks: { network: string; posts: number; profiles: number }[]
+  retention_days: number
+}

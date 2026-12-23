@@ -42,8 +42,9 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   `apps/api` es la pasarela, que reenvía a `<RED>_SERVICE_URL` o monta la red dentro si no
   está. Las cuentas de una red las gestiona su servicio (su Chrome solo puede abrirlo un
   proceso).
-- **Base de datos** (`packages/db`, PostgreSQL + Drizzle): usuarios, seguidos e historial;
-  solo la usa la pasarela. Para cambiar el esquema: editar `src/schema.ts` y `bun run generate`
+- **Base de datos** (`packages/db`, PostgreSQL + Drizzle): usuarios, seguidos e historial (la
+  pasarela) y el archivo del contenido que pasa por la app (cada servicio lo guarda: endpoints
+  con `store`, funciones en `store.ts` de cada red, `startRecorder()` en `server.ts`). Para cambiar el esquema: editar `src/schema.ts` y `bun run generate`
   en el paquete (escribe la migración en `drizzle/`, que se aplica sola al arrancar). Todo lo
   personal lleva `user_id`. Nunca guardar ahí cookies ni sesiones de las cuentas.
 - **Web**: cada red vive en `apps/web/src/networks/<red>/` y exporta su `NetworkDefinition`

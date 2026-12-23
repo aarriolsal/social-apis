@@ -17,6 +17,7 @@ import {
 } from './fetch'
 import { mapLocation, mapPopular, mapPost, mapProfile, mapProfilePosts, mapRelatedReels, mapSearchUsers, mapSimilarAccounts } from './map'
 import { searchUserProfiles, searchUsers } from './search'
+import { instagramPost, instagramProfile, instagramProfileSummary } from './store'
 
 const username = param.path('Nombre de usuario, sin @', 'midu.dev', { pattern: USERNAME_PATTERN })
 const postCode = param.path('Código de la URL (/p/<código>/ o /reel/<código>/) o ID numérico', 'DhGSoV5DadM', { pattern: CODE_PATTERN })
@@ -43,6 +44,7 @@ export const instagramApi = defineApi({
       load: fetchProfile,
       map: mapProfile,
       notFound: 'User not found',
+      store: (profile) => ({ profiles: [instagramProfile(profile)], posts: profile.posts.map((post) => instagramPost(post, profile)) }),
     }),
     endpoint({
       path: '/users/:username/posts',
@@ -55,6 +57,7 @@ export const instagramApi = defineApi({
       load: ({ username, after }) => (after ? fetchProfilePosts({ username, after }) : firstPosts(username)),
       map: (connection, { username }) => mapProfilePosts({ username, connection }),
       notFound: 'User not found or invalid cursor',
+      store: (page) => ({ posts: page.posts.map((post) => instagramPost(post)) }),
     }),
     endpoint({
       path: '/users/:username/similar',
@@ -64,6 +67,7 @@ export const instagramApi = defineApi({
       load: fetchSimilarAccounts,
       map: mapSimilarAccounts,
       notFound: 'User not found',
+      store: (found) => ({ profiles: found.accounts.map(instagramProfileSummary) }),
     }),
     endpoint({
       path: '/search/users',
@@ -72,6 +76,7 @@ export const instagramApi = defineApi({
       params: { q: param.query('Nombre o palabra clave', 'midu') },
       load: ({ q }) => searchUsers({ query: q }),
       map: (response, { q }) => mapSearchUsers({ query: q, profiles: searchUserProfiles(q, response) }),
+      store: (found) => ({ profiles: found.profiles.map(instagramProfileSummary) }),
     }),
 
     // ---------------------------------------------------------------- posts
@@ -83,6 +88,7 @@ export const instagramApi = defineApi({
       load: fetchPost,
       map: mapPost,
       notFound: 'Post not found',
+      store: (post) => ({ posts: [instagramPost(post), ...post.author_posts.map((other) => instagramPost(other, post.author))] }),
     }),
     endpoint({
       path: '/posts/:code/related',
@@ -92,6 +98,7 @@ export const instagramApi = defineApi({
       load: fetchRelatedReels,
       map: mapRelatedReels,
       notFound: 'Post not found or invalid cursor',
+      store: (page) => ({ posts: page.reels.map((post) => instagramPost(post)) }),
     }),
 
     // ---------------------------------------------------------------- places and topics
@@ -103,6 +110,7 @@ export const instagramApi = defineApi({
       load: fetchLocation,
       map: mapLocation,
       notFound: 'Location not found',
+      store: (place) => ({ posts: place.posts.map((post) => instagramPost(post)) }),
     }),
     endpoint({
       path: '/popular/:keyword',
@@ -112,6 +120,7 @@ export const instagramApi = defineApi({
       load: ({ keyword }) => fetchPopular({ keyword: popularSlug(keyword) }),
       map: (data, { keyword }) => mapPopular({ keyword: popularSlug(keyword), data }),
       notFound: 'Keyword not found',
+      store: (topic) => ({ posts: topic.reels.map((post) => instagramPost(post)) }),
     }),
   ],
 })

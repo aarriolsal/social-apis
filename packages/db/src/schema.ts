@@ -2,7 +2,21 @@
 // running `bun run generate` writes the migration (drizzle/); it is applied on startup.
 
 import { sql } from 'drizzle-orm'
-import { bigserial, boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import {
+  bigint,
+  bigserial,
+  boolean,
+  customType,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core'
 
 // People using the app. Until there is a login, everything belongs to the default user;
 // with one, each request's user comes from its session and nothing here changes.
@@ -69,4 +83,136 @@ export const visits = pgTable(
     uniqueIndex('visits_item').on(table.userId, table.network, table.kind, sql`lower(${table.key})`),
     index('visits_by_user').on(table.userId, table.visitedAt),
   ],
+)
+
+// ---------------------------------------------------------------- content (shared by all users)
+// What passed through the APIs (see ProfileRecord / PostRecord in @social-apis/core/server).
+
+const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' })
+
+const firstSeen = () => timestamp('first_seen', { withTimezone: true }).notNull().defaultNow()
+const lastSeen = () => timestamp('last_seen', { withTimezone: true }).notNull().defaultNow()
+
+// Profiles, channels… of any network, once per network and @name (ignoring case).
+export const profiles = pgTable(
+  'profiles',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    network: text('network').notNull(),
+    username: text('username').notNull(),
+    externalId: text('external_id'),
+    name: text('name'),
+    bio: text('bio'),
+    avatarUrl: text('avatar_url'),
+    url: text('url'),
+    verified: boolean('verified'),
+    followers: bigint('followers', { mode: 'number' }),
+    following: bigint('following', { mode: 'number' }),
+    postsCount: bigint('posts_count', { mode: 'number' }),
+    firstSeen: firstSeen(),
+    lastSeen: lastSeen(),
+  },
+  (table) => [
+    uniqueIndex('profiles_item').on(table.network, sql`lower(${table.username})`),
+    // Similar names: «nasa» finds «NASA_es» and «NASA Spaceflight».
+    index('profiles_names').using('gin', sql`f_unaccent(lower(${table.username} || ' ' || coalesce(${table.name}, ''))) gin_trgm_ops`),
+  ],
+)
+
+// Posts, videos, messages… of any network, once per network and id.
+export const posts = pgTable(
+  'posts',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    network: text('network').notNull(),
+    externalId: text('external_id').notNull(),
+    profileId: bigint('profile_id', { mode: 'number' }).references(() => profiles.id, { onDelete: 'set null' }),
+    authorUsername: text('author_username'),
+    authorName: text('author_name'),
+    text: text('text').notNull().default(''),
+    createdAt: timestamp('created_at', { withTimezone: true }),
+    url: text('url'),
+    // Where it opens in the app.
+    path: text('path').notNull(),
+    media: jsonb('media').$type<{ type: string; url: string | null; thumbnail_url: string | null }[]>().notNull().default([]),
+    likes: bigint('likes', { mode: 'number' }),
+    replies: bigint('replies', { mode: 'number' }),
+    reposts: bigint('reposts', { mode: 'number' }),
+    views: bigint('views', { mode: 'number' }),
+    // Words of the text and its author, without accents: what the search looks in.
+    search: tsvector('search').generatedAlwaysAs(
+      sql`to_tsvector('simple', f_unaccent(coalesce(text, '') || ' ' || coalesce(author_username, '') || ' ' || coalesce(author_name, '')))`,
+    ),
+    firstSeen: firstSeen(),
+    lastSeen: lastSeen(),
+  },
+  (table) => [
+    uniqueIndex('posts_item').on(table.network, table.externalId),
+    index('posts_search').using('gin', table.search),
+    index('posts_by_date').on(table.createdAt),
+    index('posts_by_profile').on(table.profileId, table.createdAt),
+  ],
+)
+
+export const hashtags = pgTable('hashtags', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  // Without «#», lower case and without accents: #Otán and #otan are one.
+  tag: text('tag').notNull().unique(),
+})
+
+export const postHashtags = pgTable(
+  'post_hashtags',
+  {
+    postId: bigint('post_id', { mode: 'number' })
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    hashtagId: bigint('hashtag_id', { mode: 'number' })
+      .notNull()
+      .references(() => hashtags.id, { onDelete: 'cascade' }),
+  },
+  (table) => [primaryKey({ columns: [table.postId, table.hashtagId] }), index('post_hashtags_by_tag').on(table.hashtagId)],
+)
+
+// @names a post mentions (on its own network).
+export const postMentions = pgTable(
+  'post_mentions',
+  {
+    postId: bigint('post_id', { mode: 'number' })
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    username: text('username').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.postId, table.username] }), index('post_mentions_by_name').on(sql`lower(${table.username})`)],
+)
+
+// Addresses a post links to, and their domain (to see which sites are shared).
+export const postLinks = pgTable(
+  'post_links',
+  {
+    postId: bigint('post_id', { mode: 'number' })
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    url: text('url').notNull(),
+    domain: text('domain').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.postId, table.url] }), index('post_links_by_domain').on(table.domain)],
+)
+
+// A profile's or a post's figures over time (at most one per hour each).
+export const metricSnapshots = pgTable(
+  'metric_snapshots',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    profileId: bigint('profile_id', { mode: 'number' }).references(() => profiles.id, { onDelete: 'cascade' }),
+    postId: bigint('post_id', { mode: 'number' }).references(() => posts.id, { onDelete: 'cascade' }),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+    followers: bigint('followers', { mode: 'number' }),
+    following: bigint('following', { mode: 'number' }),
+    postsCount: bigint('posts_count', { mode: 'number' }),
+    likes: bigint('likes', { mode: 'number' }),
+    replies: bigint('replies', { mode: 'number' }),
+    reposts: bigint('reposts', { mode: 'number' }),
+    views: bigint('views', { mode: 'number' }),
+  },
+  (table) => [index('metric_snapshots_profile').on(table.profileId, table.at), index('metric_snapshots_post').on(table.postId, table.at)],
 )

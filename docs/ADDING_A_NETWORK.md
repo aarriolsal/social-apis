@@ -23,8 +23,9 @@ Los cuatro paquetes tienen la misma forma (`packages/threads` es el más sencill
 | `src/map.ts` | `mapUser`, `mapPost`…: de lo crudo a la forma de la API |
 | `src/api-types.ts` | `export type MastodonUser = ReturnType<typeof mapUser>`…: los tipos que usa la web |
 | `src/api.ts` | **Sus endpoints**, declarados con `defineApi`: de ahí salen las rutas y el catálogo |
+| `src/store.ts` | `mastodonPost(post)` y `mastodonProfile(profile)`: sus publicaciones y perfiles en el formato común (`PostRecord`, `ProfileRecord` de `core/server`). Cada endpoint que devuelve contenido lo dice con `store: (answer) => ({ posts: answer.posts.map(mastodonPost) })`, y entra solo en el Archivo |
 | `src/index.ts` | Exporta `mastodonApi`, `MastodonApiError` y lo que usen otros paquetes |
-| `src/server.ts` | Su servicio independiente: `export default serveNetwork({ api: mastodonApi, port: 3106 })` (con `accounts: accountRoutesFor(['mastodon'])` si tiene cuenta). Y en `package.json`, `"start": "bun run src/server.ts"` |
+| `src/server.ts` | Su servicio independiente: `startRecorder()` (de `@social-apis/db`, para guardar lo que pasa) y `export default serveNetwork({ api: mastodonApi, port: 3106 })` (con `accounts: accountRoutesFor(['mastodon'])` si tiene cuenta). Y en `package.json`, `"start": "bun run src/server.ts"` |
 | `src/*.test.ts` | Tests con `bun test`, sin red (mapeos, lectura de enlaces, validación de parámetros) |
 | `README.md` | Sus endpoints, límites y de dónde sale cada dato |
 

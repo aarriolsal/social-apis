@@ -5,6 +5,7 @@
 
 import { Hono, type Context } from 'hono'
 import type { ApiCatalog, ApiEndpoint } from '../index'
+import { record, type ContentRecords } from './records'
 
 // ---------------------------------------------------------------- parameters
 
@@ -94,14 +95,17 @@ type Base<P extends Params> = {
 }
 
 // Loads the network's data and maps it. ?raw=1 returns the data as loaded (or `raw(data)`).
-type Loaded<P extends Params, D> = Base<P> & {
+type Loaded<P extends Params, D, M = unknown> = Base<P> & {
   // The network's data, or null when it doesn't exist (404 with `notFound`).
   load: (values: Values<P>) => Promise<D | null>
   // The API's shape; null also means 404. Without it the data is already the answer, and
   // the endpoint has no ?raw=1.
-  map?: (data: D, values: Values<P>) => unknown
+  map?: (data: D, values: Values<P>) => M
   raw?: (data: D) => unknown
   notFound?: string
+  // The profiles and posts in the mapped answer, to keep them (see ./records). Runs after
+  // answering; not for ?raw=1.
+  store?: (answer: NonNullable<M>, values: Values<P>) => ContentRecords
 }
 
 // Answers by itself (e.g. streams a file). No ?raw=1.
@@ -112,7 +116,7 @@ type Handled<P extends Params> = Base<P> & {
 export type Endpoint = Loaded<Params, unknown> | Handled<Params>
 
 // Declares one endpoint, with its parameters' types checked against `load`, `map`…
-export function endpoint<P extends Params, D>(definition: Loaded<P, D>): Endpoint
+export function endpoint<P extends Params, D, M = unknown>(definition: Loaded<P, D, M>): Endpoint
 export function endpoint<P extends Params>(definition: Handled<P>): Endpoint
 export function endpoint(definition: Endpoint): Endpoint {
   return definition
@@ -187,7 +191,10 @@ export const defineApi = ({ id, endpoints }: { id: string; endpoints: Endpoint[]
       if (data == null) return json(notFound, 404)
       if (definition.map && wantsRaw(context)) return json(definition.raw ? definition.raw(data) : data)
       const answer = definition.map ? definition.map(data, values as never) : data
-      return answer == null ? json(notFound, 404) : json(answer)
+      if (answer == null) return json(notFound, 404)
+      const store = definition.store
+      if (store) record(() => store(answer as never, values as never))
+      return json(answer)
     })
   }
   return { id, routes, catalog }

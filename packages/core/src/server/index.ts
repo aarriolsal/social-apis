@@ -4,3 +4,4 @@ export { defineApi, endpoint, param, type Endpoint, type NetworkApi, type Param 
 export { createCache, renewable } from './cache'
 export { AccountError, errorResponse, NetworkError, type AccountErrorCode, type NetworkErrorCode } from './errors'
 export { createServer, forward, serveNetwork } from './service'
+export { record, setRecorder, type ContentRecords, type MediaRecord, type PostRecord, type ProfileRecord } from './records'

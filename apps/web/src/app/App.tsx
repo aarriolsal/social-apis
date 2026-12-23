@@ -1,6 +1,8 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { NETWORKS } from '../networks'
 import { AccountsPage } from '../pages/Accounts'
+import { ArchivePage } from '../pages/Archive'
+import { ArchiveProfilePage } from '../pages/ArchiveProfile'
 import { ExplorerPage } from '../pages/Explorer'
 import { HomePage } from '../pages/Home'
 import { NetworkHomePage, NetworkProfilePage } from '../pages/Network'
@@ -18,6 +20,8 @@ export const App = () => (
         <Route index element={<HomePage />} />
         <Route path="explorer" element={<ExplorerPage />} />
         <Route path="search" element={<GlobalSearchPage />} />
+        <Route path="archivo" element={<ArchivePage />} />
+        <Route path="archivo/:network/:username" element={<ArchiveProfilePage />} />
         <Route path="accounts" element={<AccountsPage />} />
         {NETWORKS.map((network) => (
           <Route key={network.id} path={network.id} element={<NetworkLayout network={network} />}>

@@ -40,6 +40,7 @@ import {
   mapUserThreads,
 } from './map'
 import { SEARCH_SORTS, type SearchResponses } from './search'
+import { threadsPost, threadsProfile, threadsProfileSummary } from './store'
 
 const username = param.path('Nombre de usuario, sin @', 'zuck', { pattern: /^[\w.]{1,30}$/ })
 const code = param.path('Código de la URL (/@usuario/post/<código>) o ID numérico', 'DhJACmWiP3Y', { pattern: /^(\d{1,25}|[\w-]{1,20})$/ })
@@ -72,6 +73,7 @@ export const threadsApi = defineApi({
       load: fetchUser,
       map: mapUserProfile,
       notFound: 'User not found',
+      store: (profile) => ({ profiles: [threadsProfile(profile)] }),
     }),
     endpoint({
       path: '/users/:username/threads',
@@ -81,6 +83,7 @@ export const threadsApi = defineApi({
       load: fetchUserThreads,
       map: (response, { username }) => mapUserThreads({ username, response }),
       notFound: 'User not found',
+      store: (page) => ({ posts: page.threads.map(threadsPost) }),
     }),
     endpoint({
       path: '/users/:username/replies',
@@ -90,6 +93,7 @@ export const threadsApi = defineApi({
       load: fetchUserReplies,
       map: (response, { username }) => mapUserReplies({ username, response }),
       notFound: 'User not found',
+      store: (page) => ({ posts: page.replies.map(threadsPost) }),
     }),
     endpoint({
       path: '/users/:username/media',
@@ -99,6 +103,7 @@ export const threadsApi = defineApi({
       load: fetchUserMedia,
       map: (response, { username }) => mapUserMedia({ username, response }),
       notFound: 'User not found',
+      store: (page) => ({ posts: page.threads.map(threadsPost) }),
     }),
     endpoint({
       path: '/users/:username/reposts',
@@ -108,6 +113,7 @@ export const threadsApi = defineApi({
       load: fetchUserReposts,
       map: (response, { username }) => mapUserReposts({ username, response }),
       notFound: 'User not found',
+      store: (page) => ({ posts: page.reposts.map((repost) => threadsPost(repost.post)) }),
     }),
     endpoint({
       path: '/users/:username/interests',
@@ -137,6 +143,7 @@ export const threadsApi = defineApi({
       load: byCode(fetchPost),
       map: mapPostResponse,
       notFound: 'Post not found',
+      store: (post) => ({ posts: [threadsPost(post)] }),
     }),
     endpoint({
       path: '/posts/:code/replies',
@@ -146,6 +153,7 @@ export const threadsApi = defineApi({
       load: byCode(fetchPostReplies),
       map: (response, { code }) => mapPostReplies({ postId: toPostId(code)!, response }),
       notFound: 'Post not found',
+      store: (page) => ({ posts: page.replies.map(threadsPost) }),
     }),
     endpoint({
       path: '/posts/:code/parents',
@@ -155,6 +163,7 @@ export const threadsApi = defineApi({
       load: byCode(fetchPostParents),
       map: (response, { code }) => mapPostParents({ postId: toPostId(code)!, response }),
       notFound: 'Post not found',
+      store: (page) => ({ posts: page.parents.map(threadsPost) }),
     }),
     endpoint({
       path: '/posts/:code/related',
@@ -164,6 +173,7 @@ export const threadsApi = defineApi({
       load: byCode(fetchPostRelated),
       map: (response, { code }) => mapPostRelated({ postId: toPostId(code)!, response }),
       notFound: 'Post not found',
+      store: (page) => ({ posts: page.related.map(threadsPost) }),
     }),
 
     // ---------------------------------------------------------------- search
@@ -175,6 +185,7 @@ export const threadsApi = defineApi({
       load: ({ q, sort }) => fetchSearchPosts({ query: q, sort }),
       map: (responses, { q }) => mapSearchPosts({ query: q, responses }),
       raw: rawSearch,
+      store: (found) => ({ posts: found.threads.map(threadsPost) }),
     }),
     endpoint({
       path: '/search/users',
@@ -183,6 +194,7 @@ export const threadsApi = defineApi({
       params: { q: param.query('Texto a buscar', 'mosseri') },
       load: ({ q }) => fetchSearchProfiles({ query: q }),
       map: (response, { q }) => mapSearchProfiles({ query: q, response }),
+      store: (found) => ({ profiles: found.profiles.map(threadsProfileSummary) }),
     }),
     endpoint({
       path: '/search/tags',
@@ -202,6 +214,7 @@ export const threadsApi = defineApi({
       load: fetchTag,
       map: mapTag,
       raw: (data) => rawSearch(data.threads),
+      store: (tag) => ({ posts: tag.threads.map((post) => ({ ...threadsPost(post), hashtags: [tag.tag] })) }),
     }),
     endpoint({
       path: '/tags/:tag/profiles',
@@ -210,6 +223,7 @@ export const threadsApi = defineApi({
       params: { tag },
       load: fetchTagProfiles,
       map: (response, { tag }) => mapTagProfiles({ tag, response }),
+      store: (found) => ({ profiles: found.profiles.map(threadsProfileSummary) }),
     }),
   ],
 })

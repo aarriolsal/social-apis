@@ -71,9 +71,10 @@ reenvía a ese servicio; sin ella, monta la red en su propio proceso. Ver
 ## Base de datos
 
 PostgreSQL 18 (servicio `db` de `docker-compose.yml`) guarda los **usuarios**, lo que cada uno
-**sigue** (perfiles, hashtags, lugares, comunidades, búsquedas) y su **historial**. La usa solo la
-pasarela; las dos instancias (host y Docker) comparten la misma base. Ver
-[`packages/db`](packages/db/README.md).
+**sigue** (perfiles, hashtags, lugares, comunidades, búsquedas) y su **historial**, y además el
+**contenido que pasa por la app** (perfiles, publicaciones, hashtags, menciones, enlaces y la
+evolución de sus cifras), en el que se busca desde la página **Archivo** (`/archivo`). Las dos
+instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages/db/README.md).
 
 - **Contraseña:** se crea una vez en `~/.local/share/social-apis/db-password` (permisos `600`) y
   compose la pasa como secreto. La base escucha solo en `127.0.0.1:5432`.
@@ -92,6 +93,11 @@ pasarela; las dos instancias (host y Docker) comparten la misma base. Ver
   `docker compose exec -T db pg_restore -U social_apis -d social_apis --clean < copia.dump`.
 - **Del navegador a la base:** la primera vez que la web encuentra la base, importa lo que ese
   navegador tenía guardado (y lo deja ahí como copia).
+- **Archivo:** cada servicio guarda lo que devuelve (perfiles y publicaciones de las cinco
+  redes). Se busca con `/api/content/search` (palabras, `"frase"`, `or`, `-sin`, `#hashtag`,
+  filtros de red, autor, fechas y multimedia), `/api/content/profiles`, `/api/content/hashtags` y
+  `/api/content/profiles/<red>/<usuario>` (evolución). Lo que nadie ve en
+  `CONTENT_RETENTION_DAYS` días (365) se borra cada día, salvo lo de perfiles seguidos.
 - **Usuarios:** sin login todavía; todo es del usuario por defecto. La API ya acepta otro con la
   cabecera `x-user-id` (`GET`/`POST /api/users`).
 

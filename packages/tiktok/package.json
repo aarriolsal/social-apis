@@ -15,6 +15,7 @@
   "dependencies": {
     "@social-apis/browser": "workspace:*",
     "@social-apis/core": "workspace:*",
+    "@social-apis/db": "workspace:*",
     "hono": "^3.3.0"
   },
   "devDependencies": {

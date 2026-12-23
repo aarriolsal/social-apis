@@ -579,3 +579,131 @@
   background: color-mix(in srgb, var(--network) 16%, var(--surface));
   color: var(--text);
 }
+
+/* Archive: search over what was kept from every network. */
+.archive-stats {
+  max-width: 760px;
+}
+
+.archive-search {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.archive-query {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface);
+}
+
+.archive-query input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.05rem;
+  outline: none;
+}
+
+.archive-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 0.9rem;
+}
+
+.archive-filters select,
+.archive-filters input[type='date'] {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.archive-filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.archive-profile-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.archive-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--network, var(--border));
+  border-radius: 12px;
+}
+
+.archive-profile > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.archive-profile small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.archive-bio {
+  white-space: pre-line;
+}
+
+.archive-hint {
+  margin: 0 0 12px;
+}
+
+.sparkline {
+  margin: 0 0 16px;
+}
+
+.sparkline svg {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: 120px;
+  margin-top: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.sparkline path {
+  fill: none;
+  stroke: var(--network, var(--accent));
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.sparkline-up {
+  color: var(--ok);
+}
+
+.sparkline-down {
+  color: var(--danger);
+}

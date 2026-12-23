@@ -38,6 +38,7 @@
       "devDependencies": {
         "@social-apis/browser": "workspace:*",
         "@social-apis/core": "workspace:*",
+        "@social-apis/db": "workspace:*",
         "@social-apis/instagram": "workspace:*",
         "@social-apis/telegram": "workspace:*",
         "@social-apis/threads": "workspace:*",
@@ -79,6 +80,7 @@
       "name": "@social-apis/db",
       "version": "1.0.0",
       "dependencies": {
+        "@social-apis/core": "workspace:*",
         "drizzle-orm": "^0.45.0",
       },
       "devDependencies": {
@@ -93,6 +95,7 @@
       "dependencies": {
         "@social-apis/browser": "workspace:*",
         "@social-apis/core": "workspace:*",
+        "@social-apis/db": "workspace:*",
         "@social-apis/threads": "workspace:*",
         "hono": "^3.3.0",
       },
@@ -106,6 +109,7 @@
       "version": "1.0.0",
       "dependencies": {
         "@social-apis/core": "workspace:*",
+        "@social-apis/db": "workspace:*",
         "hono": "^3.3.0",
         "node-html-parser": "^7.0.1",
       },
@@ -120,6 +124,7 @@
       "dependencies": {
         "@social-apis/browser": "workspace:*",
         "@social-apis/core": "workspace:*",
+        "@social-apis/db": "workspace:*",
         "hono": "^3.3.0",
       },
       "devDependencies": {
@@ -133,6 +138,7 @@
       "dependencies": {
         "@social-apis/browser": "workspace:*",
         "@social-apis/core": "workspace:*",
+        "@social-apis/db": "workspace:*",
         "hono": "^3.3.0",
       },
       "devDependencies": {
@@ -146,6 +152,7 @@
       "dependencies": {
         "@social-apis/browser": "workspace:*",
         "@social-apis/core": "workspace:*",
+        "@social-apis/db": "workspace:*",
         "hono": "^3.3.0",
       },
       "devDependencies": {

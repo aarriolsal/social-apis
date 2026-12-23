@@ -1,7 +1,8 @@
 # @social-apis/db
 
 La base de datos de la app (PostgreSQL), con [Drizzle ORM](https://orm.drizzle.team) sobre el
-cliente de Postgres que trae Bun. Solo la usa la pasarela (`apps/api`).
+cliente de Postgres que trae Bun. La pasarela (`apps/api`) sirve con ella usuarios, seguidos,
+historial y el archivo; cada servicio de red guarda en ella lo que pasa por él (`startRecorder`).
 
 | Fichero | Contenido |
 |---|---|
@@ -9,6 +10,9 @@ cliente de Postgres que trae Bun. Solo la usa la pasarela (`apps/api`).
 | `src/client.ts` | Conexión (`DATABASE_URL` + `DATABASE_PASSWORD_FILE`) y migraciones al abrir |
 | `src/users.ts` | Usuario por defecto, crear y buscar usuarios |
 | `src/library.ts` | Seguir, dejar de seguir, visitas, borrar historial, importar del navegador |
+| `src/content.ts` | Guardar perfiles y publicaciones (con hashtags, menciones, enlaces y cifras), buscar, evolución, retención |
+| `src/recorder.ts` | `startRecorder()`: abre la base (reintentando) y guarda lo que devuelven los endpoints con `store` |
+| `src/api-types.ts` | Tipos de las respuestas de `/api/content/*` (sin código, para la web) |
 | `drizzle/` | Migraciones SQL versionadas (generadas desde `schema.ts`) |
 
 ## Tablas
@@ -18,6 +22,14 @@ cliente de Postgres que trae Bun. Solo la usa la pasarela (`apps/api`).
 | `users` | id (uuid), nombre, si es el usuario por defecto (solo uno), preferencias (`jsonb`), fecha |
 | `follows` | Lo que sigue cada usuario: red, tipo (`profile`, `post`, `tag`, `search`, `place`, `community`), clave, cómo mostrarlo (etiqueta, subtítulo, imagen, ruta) y desde cuándo. Una vez por usuario y elemento, sin distinguir mayúsculas |
 | `visits` | Su historial: lo mismo, con la última visita y cuántas veces. Se guardan las 1000 últimas por usuario |
+| `profiles` | Perfiles de cualquier red, una vez por red y @nombre: nombre, bio, avatar, cifras, vistos por primera y última vez. Índice de trigramas para encontrar nombres parecidos |
+| `posts` | Publicaciones de cualquier red, una vez por red e id: autor, texto (el más largo visto), fecha, multimedia, cifras, ruta en la app y una columna `tsvector` generada (sin acentos) para buscar |
+| `hashtags`, `post_hashtags` | Hashtags sin `#`, en minúsculas y sin acentos, y en qué publicaciones salen |
+| `post_mentions`, `post_links` | @nombres que menciona y enlaces (con su dominio) |
+| `metric_snapshots` | Cifras de perfiles y publicaciones a lo largo del tiempo (como mucho una por hora cada uno) |
+
+Extensiones: `unaccent` y `pg_trgm` (vienen con PostgreSQL), con `f_unaccent()`, una versión
+inmutable de `unaccent` para poder indexar.
 
 ## Cambiar el esquema
 
