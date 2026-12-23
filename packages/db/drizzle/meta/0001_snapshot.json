@@ -130,13 +130,9 @@
         "follows_user_id_users_id_fk": {
           "name": "follows_user_id_users_id_fk",
           "tableFrom": "follows",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -344,13 +340,9 @@
         "visits_user_id_users_id_fk": {
           "name": "visits_user_id_users_id_fk",
           "tableFrom": "visits",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }

@@ -208,7 +208,9 @@ export type PostSearch = {
   query?: string
   network?: string | null
   author?: string | null
-  hashtag?: string | null
+  // One or more hashtags: posts with any of them, or with all ('all').
+  hashtag?: string | string[] | null
+  hashtagMode?: 'any' | 'all'
   from?: string | null
   to?: string | null
   withMedia?: boolean
@@ -268,7 +270,13 @@ export const searchPosts = async (db: Database, search: PostSearch): Promise<Con
   const raw = search.query?.trim() ?? ''
   // A lone #tag is a hashtag search (exact), not words.
   const tagOnly = /^#[\p{L}][\p{L}\p{N}_]*$/u.test(raw) ? normalizeTag(raw) : null
-  const hashtag = search.hashtag ? normalizeTag(search.hashtag) : tagOnly
+  const given = (Array.isArray(search.hashtag) ? search.hashtag : search.hashtag ? [search.hashtag] : []).map(normalizeTag)
+  const tags = [...new Set([...given, ...(tagOnly ? [tagOnly] : [])].filter((tag) => tag.length > 0 && tag.length <= 100))].slice(0, 20)
+  const hasTags = sql`SELECT 1 FROM post_hashtags ph JOIN hashtags h ON h.id = ph.hashtag_id
+    WHERE ph.post_id = p.id AND h.tag IN (${sql.join(
+      tags.map((tag) => sql`${tag}`),
+      sql`, `,
+    )})`
   const words = tagOnly ? '' : raw
   const query = words ? sql`websearch_to_tsquery('simple', f_unaccent(${words}))` : null
   const limit = Math.min(Math.max(search.limit ?? 20, 1), 100)
@@ -278,9 +286,11 @@ export const searchPosts = async (db: Database, search: PostSearch): Promise<Con
     query ? sql`p.search @@ ${query}` : null,
     search.network ? sql`p.network = ${search.network}` : null,
     search.author ? sql`lower(p.author_username) = lower(${search.author})` : null,
-    hashtag
-      ? sql`EXISTS (SELECT 1 FROM post_hashtags ph JOIN hashtags h ON h.id = ph.hashtag_id WHERE ph.post_id = p.id AND h.tag = ${hashtag})`
-      : null,
+    !tags.length
+      ? null
+      : search.hashtagMode === 'all' && tags.length > 1
+        ? sql`(SELECT count(*) FROM (${hasTags}) AS found) = ${tags.length}`
+        : sql`EXISTS (${hasTags})`,
     search.from ? sql`p.created_at >= ${date(search.from)}` : null,
     search.to ? sql`p.created_at < ${date(search.to)}::timestamptz + interval '1 day'` : null,
     search.withMedia ? sql`jsonb_array_length(p.media) > 0` : null,
@@ -298,7 +308,7 @@ export const searchPosts = async (db: Database, search: PostSearch): Promise<Con
       ${where} ${order} LIMIT ${limit} OFFSET ${offset}`),
     db.execute<{ total: number }>(sql`SELECT count(*)::int AS total FROM posts p ${where}`),
   ])
-  return { query: raw, hashtag, total: total[0].total, offset, posts: [...rows].map(toPost) }
+  return { query: raw, hashtag: tags[0] ?? null, hashtags: tags, total: total[0].total, offset, posts: [...rows].map(toPost) }
 }
 
 type ProfileRow = {

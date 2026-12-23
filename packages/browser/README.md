@@ -52,7 +52,10 @@ Variables: `CHROME_BIN`, `CHROME_FLAGS`, `CHROME_PASSWORD_STORE`, `ACCOUNTS_LOGI
 import { withAccount, markExpired, AccountError } from '@social-apis/browser'
 
 const bodies = await withAccount('x', (page) =>
-  page.capture((url) => url.includes('/SearchTimeline'), () => page.goto('https://x.com/search?q=…')),
+  page.capture(
+    (url) => url.includes('/SearchTimeline'),
+    () => page.goto('https://x.com/search?q=…'),
+  ),
 )
 ```
 

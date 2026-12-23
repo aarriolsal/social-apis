@@ -36,7 +36,14 @@ export type StoredProfile = {
   last_seen: string
 }
 
-export type ContentSearch = { query: string; hashtag: string | null; total: number; offset: number; posts: StoredPost[] }
+export type ContentSearch = {
+  query: string
+  hashtag: string | null
+  hashtags: string[]
+  total: number
+  offset: number
+  posts: StoredPost[]
+}
 export type ProfileSearch = { query: string; profiles: StoredProfile[] }
 export type ProfileHistory = {
   profile: StoredProfile

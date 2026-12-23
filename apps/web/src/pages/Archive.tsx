@@ -84,7 +84,14 @@ const SORTS = [
   ['relevance', 'Relevantes'],
 ] as const
 
-const FILTER_KEYS = ['network', 'media', 'from', 'to', 'sort', 'author'] as const
+const FILTER_KEYS = ['network', 'hashtag', 'hashtag_mode', 'media', 'from', 'to', 'sort', 'author'] as const
+
+// The chosen hashtags travel as ?hashtag=a,b (&hashtag_mode=all to need every one).
+const tagsOf = (params: URLSearchParams) => (params.get('hashtag') ?? '').split(',').filter(Boolean)
+const MATCHES = [
+  ['any', 'Cualquiera'],
+  ['all', 'Todos'],
+] as const
 
 // Every filter, in one dialog opened from the search box, so the page shows only results.
 const FilterDialog = ({
@@ -92,13 +99,11 @@ const FilterDialog = ({
   onClose,
   params,
   update,
-  onTag,
 }: {
   open: boolean
   onClose: () => void
   params: URLSearchParams
   update: Update
-  onTag: (tag: string) => void
 }) => {
   const sort = params.get('sort') ?? 'date'
   const media = params.get('media') === '1'
@@ -162,7 +167,7 @@ const FilterDialog = ({
           </div>
         </section>
         <NetworkPicker network={params.get('network')} onNetwork={(id) => update({ network: id })} />
-        <HashtagCloud onPick={onTag} />
+        <HashtagCloud params={params} update={update} />
       </div>
     </Dialog>
   )
@@ -183,9 +188,32 @@ const ActiveFilters = ({ params, update }: { params: URLSearchParams; update: Up
   if (params.get('from')) pills.push({ key: 'from', label: `Desde ${params.get('from')}`, icon: <Icon name="calendar" size={14} /> })
   if (params.get('to')) pills.push({ key: 'to', label: `Hasta ${params.get('to')}`, icon: <Icon name="calendar" size={14} /> })
   if (params.get('author')) pills.push({ key: 'author', label: `@${params.get('author')}` })
-  if (!pills.length) return null
+  const tags = tagsOf(params)
+  const all = params.get('hashtag_mode') === 'all'
+  if (!pills.length && !tags.length) return null
+  const removeTag = (tag: string) => {
+    const rest = tags.filter((item) => item !== tag)
+    update({ hashtag: rest.join(',') || null, ...(rest.length < 2 ? { hashtag_mode: null } : {}) })
+  }
   return (
     <ul className="archive-filters">
+      {tags.map((tag, index) => (
+        <li key={tag} className="archive-filter-tag">
+          {index > 0 && (
+            <button
+              type="button"
+              className="filter-joiner"
+              onClick={() => update({ hashtag_mode: all ? null : 'all' })}
+              title={all ? 'Todos los hashtags' : 'Cualquiera de los hashtags'}
+            >
+              {all ? 'y' : 'o'}
+            </button>
+          )}
+          <button type="button" className="filter-pill active" onClick={() => removeTag(tag)} title="Quitar">
+            #{tag} <Icon name="close" size={14} />
+          </button>
+        </li>
+      ))}
       {pills.map((pill) => (
         <li key={pill.key}>
           <button type="button" className="filter-pill active" onClick={() => update({ [pill.key]: null })} title="Quitar">
@@ -198,30 +226,58 @@ const ActiveFilters = ({ params, update }: { params: URLSearchParams; update: Up
   )
 }
 
-// The most used hashtags, sized by how much.
-const HashtagCloud = ({ onPick }: { onPick: (tag: string) => void }) => {
+// The most used hashtags, sized by how much; several can be chosen, matching any or all.
+const HashtagCloud = ({ params, update }: { params: URLSearchParams; update: Update }) => {
   const tags = useApi<TopHashtags>(archiveApi.hashtags())
   if (tags.status !== 'success' || !tags.data.hashtags.length) return null
-  const shown = tags.data.hashtags.slice(0, CLOUD_SIZE)
-  const counts = shown.map((tag) => tag.posts)
+  const chosen = tagsOf(params)
+  // The chosen ones stay in sight even if they aren't among the most used.
+  const top = tags.data.hashtags.slice(0, CLOUD_SIZE)
+  const shown = [...chosen.filter((tag) => !top.some((item) => item.tag === tag)).map((tag) => ({ tag, posts: 0 })), ...top]
+  const counts = top.map((tag) => tag.posts)
   const min = Math.min(...counts)
   const span = Math.max(...counts) - min || 1
+  const mode = params.get('hashtag_mode') === 'all' ? 'all' : 'any'
+  const toggle = (tag: string) => {
+    const next = chosen.includes(tag) ? chosen.filter((item) => item !== tag) : [...chosen, tag]
+    update({ hashtag: next.join(',') || null, ...(next.length < 2 ? { hashtag_mode: null } : {}) })
+  }
   return (
     <section className="filter-panel-section">
-      <h3>Hashtags</h3>
+      <div className="filter-panel-head">
+        <h3>Hashtags</h3>
+        {chosen.length > 1 && (
+          <div className="segmented small" role="tablist" aria-label="Coincidir">
+            {MATCHES.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={mode === id}
+                className={mode === id ? 'active' : undefined}
+                onClick={() => update({ hashtag_mode: id === 'all' ? 'all' : null })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <ul className="hashtag-cloud">
         {shown.map((tag) => {
-          const weight = (tag.posts - min) / span
+          const weight = tag.posts ? (tag.posts - min) / span : 0
+          const on = chosen.includes(tag.tag)
           return (
             <li key={tag.tag}>
               <button
                 type="button"
-                onClick={() => onPick(`#${tag.tag}`)}
+                className={on ? 'active' : undefined}
+                aria-pressed={on}
+                onClick={() => toggle(tag.tag)}
                 style={{ '--weight': weight.toFixed(2) } as CSSProperties}
-                title={`${tag.posts} publicaciones`}
               >
                 #{tag.tag}
-                <small>{formatCount(tag.posts)}</small>
+                {tag.posts > 0 && <small>{formatCount(tag.posts)}</small>}
               </button>
             </li>
           )
@@ -328,7 +384,7 @@ export const ArchivePage = () => {
   const q = params.get('q')?.trim() ?? ''
   const network = params.get('network')
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const filters = FILTER_KEYS.filter((key) => params.get(key)).length
+  const filters = FILTER_KEYS.filter((key) => key !== 'hashtag' && key !== 'hashtag_mode' && params.get(key)).length + tagsOf(params).length
 
   const update: Update = (changes) =>
     setParams(
@@ -398,20 +454,10 @@ export const ArchivePage = () => {
       </header>
 
       <ActiveFilters params={params} update={update} />
-      <FilterDialog
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        params={params}
-        update={update}
-        onTag={(tag) => {
-          setDraft(tag)
-          update({ q: tag })
-          setFiltersOpen(false)
-        }}
-      />
+      <FilterDialog open={filtersOpen} onClose={() => setFiltersOpen(false)} params={params} update={update} />
 
       {q && !q.startsWith('#') && <ProfileMatches key={`${q}:${network}`} query={q} network={network} />}
-      <Results key={search.toString()} params={search} title={q ? 'Publicaciones' : 'Lo último'} />
+      <Results key={search.toString()} params={search} title={q || params.get('hashtag') ? 'Publicaciones' : 'Lo último'} />
       <JsonLinks paths={[archiveApi.search(search), archiveApi.stats()]} />
     </div>
   )

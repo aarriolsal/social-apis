@@ -949,18 +949,20 @@
 
 .archive-filter-count {
   position: absolute;
-  top: 2px;
-  right: 1px;
+  top: -4px;
+  right: -4px;
   display: grid;
   place-items: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border: 2px solid var(--surface-2);
   border-radius: 999px;
   background: var(--text);
   color: var(--bg);
-  font-size: 0.66rem;
+  font-size: 0.7rem;
   font-weight: 700;
+  line-height: 1;
 }
 
 /* The archive's filter dialog. */
@@ -968,6 +970,46 @@
   display: flex;
   flex-direction: column;
   gap: 22px;
+}
+
+.filter-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.filter-panel-head h3 {
+  margin: 0 !important;
+}
+
+.segmented.small button {
+  padding: 4px 11px;
+  font-size: 0.8rem;
+}
+
+.archive-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-joiner {
+  padding: 2px 8px;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-joiner:hover {
+  border-style: solid;
+  color: var(--text);
 }
 
 .filter-panel-section h3 {
@@ -1021,6 +1063,13 @@
 
 .filter-option.active input[type='date'] {
   color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  .filter-option.active input[type='date'],
+  .filter-pill.active input[type='date'] {
+    color-scheme: light;
+  }
 }
 
 .filter-option small {
@@ -1271,7 +1320,17 @@
   cursor: pointer;
 }
 
-.hashtag-cloud button:hover {
+.hashtag-cloud button.active {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.hashtag-cloud button.active small {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.hashtag-cloud button:not(.active):hover {
   background: var(--border);
 }
 

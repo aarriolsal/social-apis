@@ -39,14 +39,14 @@ bun run dev        # API en http://localhost:3001 y web en http://localhost:5173
 
 La web reenvía `/api` a la API (ver `apps/web/vite.config.ts`). Otros scripts:
 
-| Script | Qué hace |
-|---|---|
-| `bun run dev:api` / `bun run dev:web` | Arranca solo una de las dos partes |
-| `bun run typecheck` | Comprueba los tipos de todos los paquetes |
-| `bun test` | Tests de los paquetes |
-| `cd apps/web && bun run lint` | Lint de la web (oxlint) |
-| `bun run build` | Compila la web en `apps/web/dist` |
-| `bun run start` | Arranca la API, que sirve también la web compilada |
+| Script                                | Qué hace                                           |
+| ------------------------------------- | -------------------------------------------------- |
+| `bun run dev:api` / `bun run dev:web` | Arranca solo una de las dos partes                 |
+| `bun run typecheck`                   | Comprueba los tipos de todos los paquetes          |
+| `bun test`                            | Tests de los paquetes                              |
+| `cd apps/web && bun run lint`         | Lint de la web (oxlint)                            |
+| `bun run build`                       | Compila la web en `apps/web/dist`                  |
+| `bun run start`                       | Arranca la API, que sirve también la web compilada |
 
 Variables de entorno de la API: `PORT` (3001 por defecto), `DEBUG=1` para ver las consultas a cada red y `WEB_DIST` para cambiar la carpeta de la web compilada.
 
@@ -57,12 +57,12 @@ puerto, con su API y su cuenta (y el Chrome de esa cuenta). Delante va una **pas
 (`apps/api`) que sirve la web y reenvía `/api/<red>` al servicio de cada red. Si un servicio cae,
 sus rutas responden 503 y el resto sigue funcionando; `GET /api/health` dice cuál está caído.
 
-| Cómo | Qué arranca |
-|---|---|
-| `bun run start` | Todo en un proceso (la pasarela monta todas las redes dentro). Para desarrollo y la instancia del host |
-| `bun run start:services` | Un proceso por red (puertos 3101-3105) y la pasarela (`PORT`, 3001) apuntando a ellos |
-| `bun run --cwd packages/x start` | Solo el servicio de X (o el de cualquier red), en su puerto |
-| `docker compose up -d --build` | Producción: un contenedor por servicio y la pasarela en el 3010 |
+| Cómo                             | Qué arranca                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `bun run start`                  | Todo en un proceso (la pasarela monta todas las redes dentro). Para desarrollo y la instancia del host |
+| `bun run start:services`         | Un proceso por red (puertos 3101-3105) y la pasarela (`PORT`, 3001) apuntando a ellos                  |
+| `bun run --cwd packages/x start` | Solo el servicio de X (o el de cualquier red), en su puerto                                            |
+| `docker compose up -d --build`   | Producción: un contenedor por servicio y la pasarela en el 3010                                        |
 
 La pasarela decide red a red: con `<RED>_SERVICE_URL` (p. ej. `X_SERVICE_URL=http://x:3000`)
 reenvía a ese servicio; sin ella, monta la red en su propio proceso. Ver
@@ -95,7 +95,8 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
   navegador tenía guardado (y lo deja ahí como copia).
 - **Archivo:** cada servicio guarda lo que devuelve (perfiles y publicaciones de las cinco
   redes). Se busca con `/api/content/search` (palabras, `"frase"`, `or`, `-sin`, `#hashtag`,
-  filtros de red, autor, fechas y multimedia), `/api/content/profiles`, `/api/content/hashtags` y
+  varios hashtags con `hashtag=a,b` y `hashtag_mode=any|all`, filtros de red, autor, fechas y
+  multimedia), `/api/content/profiles`, `/api/content/hashtags` y
   `/api/content/profiles/<red>/<usuario>` (evolución). Lo que nadie ve en
   `CONTENT_RETENTION_DAYS` días (365) se borra cada día, salvo lo de perfiles seguidos.
 - **Trabajos en segundo plano** (la pasarela con `JOBS_WORKER=1`, la de Docker): refrescan
@@ -153,13 +154,13 @@ Así, la cuenta de TikTok (para buscar) se conecta en «Perfil» de la instancia
 
 ## Redes
 
-| Red | Paquete | Rutas | Estado |
-|---|---|---|---|
-| Threads | [`packages/threads`](packages/threads/README.md) | `/api/threads/...` | Disponible |
-| Instagram | [`packages/instagram`](packages/instagram/README.md) | `/api/instagram/...` | Disponible |
-| X / Twitter | [`packages/x`](packages/x/README.md) | `/api/x/...` | Disponible (sin sesión: perfiles, posts, artículos, comunidades, tendencias, directos, Spaces y deportes) |
-| TikTok | [`packages/tiktok`](packages/tiktok/README.md) | `/api/tiktok/...` | Disponible (sin sesión: perfiles, vídeos, comentarios, explorar y directos; búsqueda con cuenta) |
-| Telegram | [`packages/telegram`](packages/telegram/README.md) | `/api/telegram/...` | Disponible (sin cuenta: canales públicos con mensajes, búsqueda y comentarios; fichas de grupos, personas y bots) |
+| Red         | Paquete                                              | Rutas                | Estado                                                                                                            |
+| ----------- | ---------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Threads     | [`packages/threads`](packages/threads/README.md)     | `/api/threads/...`   | Disponible                                                                                                        |
+| Instagram   | [`packages/instagram`](packages/instagram/README.md) | `/api/instagram/...` | Disponible                                                                                                        |
+| X / Twitter | [`packages/x`](packages/x/README.md)                 | `/api/x/...`         | Disponible (sin sesión: perfiles, posts, artículos, comunidades, tendencias, directos, Spaces y deportes)         |
+| TikTok      | [`packages/tiktok`](packages/tiktok/README.md)       | `/api/tiktok/...`    | Disponible (sin sesión: perfiles, vídeos, comentarios, explorar y directos; búsqueda con cuenta)                  |
+| Telegram    | [`packages/telegram`](packages/telegram/README.md)   | `/api/telegram/...`  | Disponible (sin cuenta: canales públicos con mensajes, búsqueda y comentarios; fichas de grupos, personas y bots) |
 
 ### Añadir una red
 

@@ -15,6 +15,7 @@
   --scroll-thumb: rgb(0 0 0 / 18%);
   --scroll-thumb-hover: rgb(0 0 0 / 38%);
   --danger: #b42318;
+  --on-danger: #ffffff;
   --ok: #067647;
   --star: #d97706;
   --json-key: #7c3aed;
@@ -53,6 +54,7 @@
     --scroll-thumb: rgb(255 255 255 / 18%);
     --scroll-thumb-hover: rgb(255 255 255 / 38%);
     --danger: #ff8a80;
+    --on-danger: #1a0705;
     --ok: #4ade80;
     --star: #fbbf24;
     --json-key: #c4a5ff;

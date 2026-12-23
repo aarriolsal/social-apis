@@ -133,6 +133,13 @@ describe.skipIf(!url)('database', () => {
       // Hashtags given apart from the text count too.
       await storeContent(db, { posts: [post('4', 'Sin etiqueta en el texto', { hashtags: ['#Luna'] })] })
       expect((await searchPosts(db, { query: '#luna' })).posts.map((item) => item.id)).toEqual(['4'])
+      // Several hashtags: any of them, or all of them.
+      await storeContent(db, { posts: [post('5', 'Las dos: #Luna y #Artemis')] })
+      const ids = async (mode: 'any' | 'all') =>
+        (await searchPosts(db, { hashtag: ['luna', '#Artemis'], hashtagMode: mode })).posts.map((item) => item.id).sort()
+      expect(await ids('any')).toEqual(['1', '4', '5'])
+      expect(await ids('all')).toEqual(['5'])
+      await db.execute(sql`DELETE FROM posts WHERE external_id = '5'`)
     })
 
     test('finds profiles by similar names, with their figures over time', async () => {

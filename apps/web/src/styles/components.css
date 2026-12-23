@@ -2126,13 +2126,14 @@ span.player-big-play {
 /* The app's dialogs (components/Dialog.tsx). */
 .dialog {
   width: min(640px, calc(100vw - 32px));
-  max-height: min(86dvh, 760px);
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 24px 60px rgb(0 0 0 / 20%);
+  /* Only the body scrolls, never the dialog itself. */
+  overflow: hidden;
 }
 
 .dialog.small {
@@ -2157,7 +2158,7 @@ span.player-big-play {
 .dialog-box {
   display: flex;
   flex-direction: column;
-  max-height: inherit;
+  max-height: min(86dvh, 760px);
 }
 
 .dialog-head {
@@ -2191,6 +2192,8 @@ span.player-big-play {
 }
 
 .dialog-body {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 4px 22px 18px;
 }
@@ -2228,5 +2231,5 @@ span.player-big-play {
 
 .primary-button.danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
 }

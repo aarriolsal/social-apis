@@ -21,8 +21,9 @@ const network = (value: string | undefined) => (value && /^[a-z0-9-]{1,40}$/.tes
 
 export const contentRoutes = new Hono()
 
-// Posts kept: ?q= (words, "phrase", or, -without, #tag), &network=, &author=, &hashtag=,
-// &from=&to= (YYYY-MM-DD), &media=1, &sort=date|relevance, &limit=, &offset=.
+// Posts kept: ?q= (words, "phrase", or, -without, #tag), &network=, &author=,
+// &hashtag=a,b (with &hashtag_mode=any|all), &from=&to= (YYYY-MM-DD), &media=1,
+// &sort=date|relevance, &limit=, &offset=.
 contentRoutes.get('/search', async (context) => {
   const db = currentDatabase()
   if (!db) return unavailable(context)
@@ -33,7 +34,8 @@ contentRoutes.get('/search', async (context) => {
       query: query.q,
       network: network(query.network),
       author: query.author?.replace(/^@/, '') || null,
-      hashtag: query.hashtag || null,
+      hashtag: query.hashtag ? query.hashtag.split(',').filter(Boolean) : null,
+      hashtagMode: query.hashtag_mode === 'all' ? 'all' : 'any',
       from: dateParam(query.from),
       to: dateParam(query.to),
       withMedia: query.media === '1',

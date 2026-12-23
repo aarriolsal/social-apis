@@ -2,43 +2,44 @@
 
 Cliente no oficial de Threads: lo usa la API (`apps/api`) bajo `/api/threads` y la web importa sus tipos desde `@social-apis/threads/api-types`.
 
-| Fichero | Contenido |
-|---|---|
-| `src/queries.ts` | Consultas GraphQL persistidas (`doc_id` y *provided variables*) |
-| `src/client.ts` | Token `lsd`, llamadas GraphQL a threads.com, caché breve y errores |
-| `src/fetch.ts` | Perfiles (por @nombre), posts, búsqueda y tags: datos crudos de Threads |
-| `src/map.ts` | Conversión de las respuestas de Threads al JSON simplificado |
-| `src/api.ts` | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/threads` |
-| `src/types.ts` | Tipos de las respuestas de Threads |
-| `src/api-types.ts` | Tipos del JSON que devuelven los endpoints |
+| Fichero            | Contenido                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `src/queries.ts`   | Consultas GraphQL persistidas (`doc_id` y _provided variables_)                                                           |
+| `src/client.ts`    | Token `lsd`, llamadas GraphQL a threads.com, caché breve y errores                                                        |
+| `src/fetch.ts`     | Perfiles (por @nombre), posts, búsqueda y tags: datos crudos de Threads                                                   |
+| `src/map.ts`       | Conversión de las respuestas de Threads al JSON simplificado                                                              |
+| `src/api.ts`       | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/threads` |
+| `src/types.ts`     | Tipos de las respuestas de Threads                                                                                        |
+| `src/api-types.ts` | Tipos del JSON que devuelven los endpoints                                                                                |
 
 ## Endpoints
 
-| Endpoint | Descripción |
-|---|---|
-| `GET /api/threads` | Catálogo de endpoints, con parámetros y ejemplos |
-| `GET /api/threads/users/:username` | Perfil por nombre de usuario |
-| `GET /api/threads/users/:username/threads` | Pestaña «Hilos» |
-| `GET /api/threads/users/:username/replies` | Pestaña «Respuestas»: respuestas del usuario con el post al que responden |
-| `GET /api/threads/users/:username/media` | Pestaña «Multimedia»: hilos con foto o vídeo |
-| `GET /api/threads/users/:username/reposts` | Pestaña «Reposts»: hilos reposteados y cuándo |
-| `GET /api/threads/users/:username/interests` | Temas que el usuario muestra en su perfil |
-| `GET /api/threads/users/:username/links` | Enlaces de la bio |
-| `GET /api/threads/posts/:code` | Un post, por ID o por el código de su URL (`/@user/post/DhJACmWiP3Y`) |
-| `GET /api/threads/posts/:code/replies` | Respuestas a un post |
-| `GET /api/threads/posts/:code/parents` | Posts por encima de una respuesta, de la raíz al padre directo |
-| `GET /api/threads/posts/:code/related` | Hilos relacionados de otros autores |
-| `GET /api/threads/search?q=&sort=` | Búsqueda de hilos por palabra clave (ver «Más resultados») |
-| `GET /api/threads/search/users?q=` | Búsqueda de perfiles |
-| `GET /api/threads/search/tags?q=` | Sugerencias de tags (autocompletado) |
-| `GET /api/threads/tags/:tag?sort=` | Página de un tag, como `threads.com/tag/otan`: contadores e hilos (ver «Más resultados») |
-| `GET /api/threads/tags/:tag/profiles` | Perfiles relacionados con el tag (pestaña «Perfiles») |
+| Endpoint                                     | Descripción                                                                              |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `GET /api/threads`                           | Catálogo de endpoints, con parámetros y ejemplos                                         |
+| `GET /api/threads/users/:username`           | Perfil por nombre de usuario                                                             |
+| `GET /api/threads/users/:username/threads`   | Pestaña «Hilos»                                                                          |
+| `GET /api/threads/users/:username/replies`   | Pestaña «Respuestas»: respuestas del usuario con el post al que responden                |
+| `GET /api/threads/users/:username/media`     | Pestaña «Multimedia»: hilos con foto o vídeo                                             |
+| `GET /api/threads/users/:username/reposts`   | Pestaña «Reposts»: hilos reposteados y cuándo                                            |
+| `GET /api/threads/users/:username/interests` | Temas que el usuario muestra en su perfil                                                |
+| `GET /api/threads/users/:username/links`     | Enlaces de la bio                                                                        |
+| `GET /api/threads/posts/:code`               | Un post, por ID o por el código de su URL (`/@user/post/DhJACmWiP3Y`)                    |
+| `GET /api/threads/posts/:code/replies`       | Respuestas a un post                                                                     |
+| `GET /api/threads/posts/:code/parents`       | Posts por encima de una respuesta, de la raíz al padre directo                           |
+| `GET /api/threads/posts/:code/related`       | Hilos relacionados de otros autores                                                      |
+| `GET /api/threads/search?q=&sort=`           | Búsqueda de hilos por palabra clave (ver «Más resultados»)                               |
+| `GET /api/threads/search/users?q=`           | Búsqueda de perfiles                                                                     |
+| `GET /api/threads/search/tags?q=`            | Sugerencias de tags (autocompletado)                                                     |
+| `GET /api/threads/tags/:tag?sort=`           | Página de un tag, como `threads.com/tag/otan`: contadores e hilos (ver «Más resultados») |
+| `GET /api/threads/tags/:tag/profiles`        | Perfiles relacionados con el tag (pestaña «Perfiles»)                                    |
 
 Sin sesión iniciada Threads solo devuelve la primera página de cada lista: no hay paginación.
 
 Todos los endpoints devuelven un JSON simplificado. Con `?raw=1` devuelven la respuesta GraphQL de Threads tal cual.
 
 Los posts tienen siempre el mismo formato (abajo, dentro de `threads`). Según el endpoint llevan además:
+
 - `in_reply_to` (búsquedas, tags, relacionados, pestaña «Respuestas»): el post al que responde, si es una respuesta.
 - `continuation` (pestañas «Hilos» y «Multimedia», respuestas a un post): los posts encadenados debajo en el mismo hilo.
 
@@ -71,11 +72,11 @@ Sin sesión, Threads no pagina: cada pestaña («Destacados» y «Recientes») d
 página de 10-20 hilos, sin cursor. Para sacar más, la API pide varias pestañas en paralelo
 y las junta sin duplicados:
 
-| `sort` | `/search` | `/tags/:tag` |
-|---|---|---|
+| `sort`              | `/search`                                                     | `/tags/:tag`                     |
+| ------------------- | ------------------------------------------------------------- | -------------------------------- |
 | `all` (por defecto) | destacados y recientes, como texto y como tag (unos 45 hilos) | destacados y recientes (unos 25) |
-| `top` | solo destacados | solo destacados |
-| `recent` | solo recientes | solo recientes |
+| `top`               | solo destacados                                               | solo destacados                  |
+| `recent`            | solo recientes                                                | solo recientes                   |
 
 Cada hilo trae `found_in` con las pestañas donde apareció (`top`, `recent`, `tag_top`,
 `tag_recent`), y la respuesta incluye `sources` con cuántos dio cada una. Con `?raw=1` y
@@ -86,6 +87,6 @@ varias pestañas se devuelve un objeto con la respuesta original de cada una.
 Las peticiones van a `https://www.threads.com/api/graphql` como lo hace la web sin sesión iniciada:
 
 1. Se lee un token `lsd` de una página pública de Threads. Se guarda 30 minutos y se renueva si una petición falla.
-2. Se envía la consulta persistida (`doc_id`) junto con sus variables y las *provided variables* de Relay (`__relay_internal__pv__*`), todas a `false`.
+2. Se envía la consulta persistida (`doc_id`) junto con sus variables y las _provided variables_ de Relay (`__relay_internal__pv__*`), todas a `false`.
 
-Meta cambia los `doc_id` y la lista de *provided variables* cada vez que despliega la web. Cuando una consulta empiece a fallar con `missing_required_variable_value` o `GraphQLError`, hay que actualizar `src/queries.ts`: los valores están en el módulo `<NombreConsulta>.threads.graphql` de los bundles JS de threads.com.
+Meta cambia los `doc_id` y la lista de _provided variables_ cada vez que despliega la web. Cuando una consulta empiece a fallar con `missing_required_variable_value` o `GraphQLError`, hay que actualizar `src/queries.ts`: los valores están en el módulo `<NombreConsulta>.threads.graphql` de los bundles JS de threads.com.
