@@ -737,3 +737,17 @@ export const mapTrends = (data: { topics: string[]; categories: { id: string; na
 })
 
 export const mapTrendingCategories = () => ({ categories: TRENDING_CATEGORIES.map(({ id, name }) => ({ id, name })) })
+
+// A page of the account's home (account-home.ts), without its ads (promoted-tweet entries).
+export const mapHome = ({ feed, data }: { feed: string; data: unknown }) => {
+  const timeline = findTimeline(data)
+  const organic: XTimeline | null = timeline && {
+    ...timeline,
+    instructions: (timeline.instructions ?? []).map((instruction) => ({
+      ...instruction,
+      entries: instruction.entries?.filter((entry) => !entry.entry_id?.startsWith('promoted-')),
+    })),
+  }
+  const { posts } = timelineTweets(organic)
+  return { feed, posts, next_cursor: posts.length ? bottomCursor(timeline) : null }
+}

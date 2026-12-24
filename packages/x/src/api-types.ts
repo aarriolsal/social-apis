@@ -20,6 +20,7 @@ import type {
   mapUserHighlights,
   mapUserPosts,
   mapProfileTab,
+  mapHome,
   mapPostReplies,
   mapTrends,
   mapTrendingCategories,
@@ -33,6 +34,7 @@ export type XPostBody = NonNullable<XPost['quoted']>
 export type XMediaItem = XPost['media'][number]
 export type XUserPosts = ReturnType<typeof mapUserPosts>
 export type XProfileTab = ReturnType<typeof mapProfileTab>
+export type XHome = ReturnType<typeof mapHome>
 export type XPostPage = ReturnType<typeof mapTweetPage>
 export type XCommunity = ReturnType<typeof mapCommunity>
 export type XCommunityPosts = ReturnType<typeof mapCommunityPosts>

@@ -2,6 +2,7 @@ import { enc } from '../../lib/api'
 
 // Paths of its endpoints in the API server (apps/api), under /api/x.
 export const xApi = {
+  home: (feed: 'for-you' | 'following', cursor?: string | null) => `/api/x/home?feed=${feed}${cursor ? `&cursor=${enc(cursor)}` : ''}`,
   user: (username: string) => `/api/x/users/${enc(username)}`,
   userPosts: (username: string, sort: 'recent' | 'top' = 'recent') => `/api/x/users/${enc(username)}/posts?sort=${sort}`,
   // Need the account: a post's replies, and a profile's tabs, page after page.

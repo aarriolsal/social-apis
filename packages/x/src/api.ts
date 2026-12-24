@@ -5,6 +5,7 @@ import { isConnected } from '@social-apis/accounts'
 import { defineApi, endpoint, param } from '@social-apis/core/server'
 import { searchSuggestionsWithAccount, searchWithAccount, SEARCH_TYPES } from './account-search'
 import { fetchProfileTabWithAccount, PROFILE_TABS } from './account-profile'
+import { fetchHomeWithAccount, HOME_FEEDS } from './account-home'
 import { fetchRepliesWithAccount, REPLY_SORTS } from './account-replies'
 import { fetchTrendingWithAccount, fetchTrendsWithAccount } from './account-trends'
 import {
@@ -52,6 +53,7 @@ import {
   mapUserHighlights,
   mapUserPosts,
   mapProfileTab,
+  mapHome,
   mapPostReplies,
   mapTrends,
   mapTrendingCategories,
@@ -162,6 +164,18 @@ export const xApi = defineApi({
         posts: [...(found.pinned ? [found.pinned] : []), ...found.posts].map(xPost),
         ...(tab === 'reposts' ? { source: { kind: 'profile', key: username } } : {}),
       }),
+    }),
+    endpoint({
+      path: '/home',
+      group: 'Inicio',
+      summary: 'Con cuenta: su inicio de x.com, «Para ti» (lo que X le recomienda) o «Siguiendo», de 20 en 20 y sin anuncios',
+      params: {
+        feed: param.oneOf(HOME_FEEDS, 'for-you', 'for-you (Para ti) o following (Siguiendo)'),
+        cursor: param.optional('next_cursor de la página anterior', '', { pattern: LONG_CURSOR_PATTERN, max: 8000 }),
+      },
+      load: ({ feed, cursor }) => fetchHomeWithAccount({ feed, cursor: cursor || undefined }),
+      map: (data, { feed }) => mapHome({ feed, data }),
+      store: (page) => ({ posts: page.posts.map(xPost) }),
     }),
     endpoint({
       path: '/users/:username/highlights',

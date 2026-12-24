@@ -93,6 +93,9 @@ export type NetworkDefinition = {
   // its home, under what you follow there, with `hint` (the invitation to scroll down), and
   // alone in the home page's «Explorar».
   homeFeed?: ComponentType<{ hint?: boolean }>
+  // What it gives to discover as a list of posts (page after page), mixed with the other
+  // networks' in the home page's «Explorar». A hook: called on every render, always.
+  useExplore?: () => Source<FeedEntry[]>
   // Lives on air, in the home page's «Directos».
   live?: { Rooms: ComponentType; path: string }
   // Its account in «Cuentas»: what connecting it adds, and its official login page (its name

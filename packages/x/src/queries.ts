@@ -21,6 +21,9 @@ export const QUERIES = {
   ACCOUNT_USER_REPOSTS: { name: 'UserRepostsTimeline', id: 'UBL0X8TdifhReNv49zQs9w' },
   ACCOUNT_USER_MEDIA: { name: 'UserPhotoTimeline', id: '2pYYeC3MBq5qhG_Xl6PsZw' },
   ACCOUNT_TWEET_DETAIL: { name: 'TweetDetail', id: 'TP7WLxSsT2ozgwTGQ-Kc1w' },
+  // The account's home (account-home.ts): «Para ti» (what X recommends) and «Siguiendo».
+  ACCOUNT_HOME: { name: 'HomeTimeline', id: 'mThLGG90Tf5JNnZzWnSdOQ' },
+  ACCOUNT_HOME_LATEST: { name: 'HomeLatestTimelineQuery', id: 'HoCmoCmbDfQhD--MsysrVQ' },
   // Logged in only (account-trends.ts): the topics trending now in a country or category.
   GROK_TAGS: { name: 'GrokTags', id: 'fbdUMldqEPrFgd4gcYXLtg' },
   SPACE: { name: 'AudioSpaceById', id: 'gJTZ8exyBGdnOwFxCLTfBg' },

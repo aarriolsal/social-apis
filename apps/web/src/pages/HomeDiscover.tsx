@@ -268,36 +268,52 @@ export const HomeLive = () => {
   )
 }
 
-// «Explorar»: what the networks show to discover, one network at a time (?red=, the first by
-// default; the choice only when more than one has it).
+// The networks that give something to discover (fixed: their hooks are always called, in order).
+const EXPLORING = NETWORKS.filter((network) => network.useExplore)
+
+// «Explorar»: what the networks give to discover (X's «Para ti» of the account, TikTok's
+// videos…), mixed like «Siguiendo», page after page.
 export const HomeExplore = () => {
-  const networks = NETWORKS.filter((network) => network.homeFeed)
-  const [id, setId] = useTab(
-    networks.map((network) => ({ id: network.id, label: network.name })),
-    'red',
-  )
-  const network = networks.find((item) => item.id === id) ?? networks[0]
-  if (!network?.homeFeed) return null
-  const Feed = network.homeFeed
+  const sources = EXPLORING.map((network) => network.useExplore!())
+  const paged = usePagedSources(sources)
+  const entries = uniqueEntries(interleave(paged.lists))
+  const shown = EXPLORING.map((network, index) => ({ network, state: paged.states[index] }))
+  const loading = shown.filter(({ state }) => isLoading(state))
+  const failed = shown.filter(({ state }) => state.status === 'error')
+  const unavailable = shown.flatMap(({ network, state }) => (state.status === 'unavailable' ? [{ network, reason: state.reason }] : []))
+
   return (
-    <>
-      {networks.length > 1 && (
-        <div className="chips" role="tablist" aria-label="Red">
-          {networks.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={item.id === network.id}
-              className={item.id === network.id ? 'chip active' : 'chip'}
-              onClick={() => setId(item.id)}
-            >
-              <NetworkMark network={item} size={16} /> {item.name}
-            </button>
+    <section className="for-you">
+      {unavailable.length > 0 && (
+        <div className="tab-toolbar">
+          {unavailable.map(({ network, reason }) => (
+            <span key={network.id} className="muted">
+              Sin {network.name}: {reason}.
+            </span>
           ))}
         </div>
       )}
-      <Feed key={network.id} hint={false} />
-    </>
+      {entries.length > 0 && (
+        <FeedTimeline
+          entries={entries}
+          footer={
+            loading.length ? (
+              <p className="muted load-more">Cargando lo de {listNames(loading.map(({ network }) => network))}…</p>
+            ) : (
+              <LoadMore hasMore={paged.hasMore} loading={paged.loading} error={paged.error} onLoad={() => void paged.loadMore()} />
+            )
+          }
+        />
+      )}
+      {loading.length > 0 && !entries.length && <Loading rows={3} />}
+      {failed.map(({ network, state }) => (
+        <p key={network.id} className="muted feed-failed">
+          No se pudo cargar lo de {network.name}
+          {state.status === 'error' ? `: ${state.error.message}` : ''}.
+        </p>
+      ))}
+      {!loading.length && !entries.length && !failed.length && <p className="hint">Nada que explorar ahora.</p>}
+      <JsonLinks paths={sources.flatMap((item) => (item && 'path' in item ? [item.path] : []))} />
+    </section>
   )
 }

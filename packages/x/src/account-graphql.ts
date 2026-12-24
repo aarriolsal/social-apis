@@ -13,9 +13,10 @@ import { REQUEST_TIMEOUT_MS, USER_AGENT, WEB_BEARER, X_API_URL, X_BASE_URL } fro
 
 const cache = createCache({ ttlMs: 2 * 60 * 1000, size: 200 })
 
-const request = async <T>(query: GraphqlQuery, url: string, language: string): Promise<T> => {
+const request = async <T>(query: GraphqlQuery, url: string, language: string, payload?: string): Promise<T> => {
   const cookies = sessionOf('x')
   const response = await fetch(url, {
+    ...(payload ? { method: 'POST', body: payload } : {}),
     headers: {
       authorization: `Bearer ${WEB_BEARER}`,
       'user-agent': USER_AGENT,
@@ -48,7 +49,17 @@ const request = async <T>(query: GraphqlQuery, url: string, language: string): P
   return body.data
 }
 
-export const graphqlWithAccount = <T>(query: GraphqlQuery, variables: Record<string, unknown>, { language = 'en' } = {}): Promise<T> => {
+// `post`: as x.com asks some (its home), with the variables in the body.
+export const graphqlWithAccount = <T>(
+  query: GraphqlQuery,
+  variables: Record<string, unknown>,
+  { language = 'en', post = false } = {},
+): Promise<T> => {
+  if (post) {
+    const url = `${X_API_URL}/graphql/${query.id}/${query.name}`
+    const payload = JSON.stringify({ queryId: query.id, variables })
+    return cache.get(`${language} ${url} ${payload}`, () => request<T>(query, url, language, payload))
+  }
   const url = `${X_API_URL}/graphql/${query.id}/${query.name}?${new URLSearchParams({ variables: JSON.stringify(variables) })}`
   return cache.get(`${language} ${url}`, () => request<T>(query, url, language))
 }

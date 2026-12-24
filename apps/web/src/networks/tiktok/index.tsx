@@ -5,6 +5,7 @@ import type { FoundProfile, NetworkDefinition } from '../types'
 import './styles.css'
 import { tiktokApi } from './api'
 import { TikTokExplorePage } from './Explore'
+import { useTikTokExplore } from './explore'
 import { tiktokEntry, tiktokFeed } from './feed'
 import { LiveRooms, TikTokLivePage } from './Live'
 import { TikTokPlaylistPage } from './Playlist'
@@ -73,5 +74,6 @@ export const tiktok: NetworkDefinition = {
   trends: archiveTrends,
   live: { Rooms: LiveRooms, path: tiktokApi.live() },
   homeFeed: TikTokDiscover,
+  useExplore: useTikTokExplore,
   account: { unlocks: 'Búsqueda de vídeos y usuarios en TikTok (lo demás funciona sin cuenta).', login: 'https://www.tiktok.com/login' },
 }

@@ -13,7 +13,7 @@ export const useFollowsAnything = () => useAllLibrary(homeNetworks(), 'favorites
 // «Tendencias» and «Directos» only if some network has them.
 export const homeTabs = (following: boolean): Tab<HomeTab>[] => {
   const discover: Tab<HomeTab>[] = [
-    ...(NETWORKS.some((network) => network.homeFeed) ? [{ id: 'explore', label: 'Explorar' } as const] : []),
+    ...(NETWORKS.some((network) => network.useExplore) ? [{ id: 'explore', label: 'Explorar' } as const] : []),
     ...(NETWORKS.some((network) => network.trends) ? [{ id: 'trends', label: 'Tendencias' } as const] : []),
     ...(NETWORKS.some((network) => network.live) ? [{ id: 'live', label: 'Directos' } as const] : []),
   ]

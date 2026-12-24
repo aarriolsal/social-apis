@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { xApi } from './api'
-import { mapSearch, mapTweet, mapTweetPage, mapUserHighlights, mapUserPosts, timelineTweets } from './map'
+import { mapHome, mapSearch, mapTweet, mapTweetPage, mapUserHighlights, mapUserPosts, timelineTweets } from './map'
 import { usernameCandidates } from './search'
 import type { XTweetResult } from './types'
 
@@ -246,5 +246,30 @@ describe('logged-in timelines', () => {
       tweet('4', { reply_to_results: { rest_id: '3' }, reply_to_user_results: { result: { core: { screen_name: 'bob' } } } }),
     )
     expect(post.reply_to).toEqual({ id: '3', username: 'bob' })
+  })
+})
+
+describe('mapHome', () => {
+  test('keeps the posts of the home without its ads, with the next cursor', () => {
+    const data = {
+      home: {
+        home_timeline_urt: {
+          instructions: [
+            {
+              __typename: 'TimelineAddEntries',
+              entries: [
+                { entry_id: 'tweet-1', content: item(tweet('1')) },
+                { entry_id: 'promoted-tweet-2-abc', content: item(tweet('2')) },
+                { entry_id: 'tweet-3', content: item(tweet('3')) },
+                { entry_id: 'cursor-bottom-4', content: { cursor_type: 'Bottom', value: 'next' } },
+              ],
+            },
+          ],
+        },
+      },
+    }
+    const page = mapHome({ feed: 'for-you', data })
+    expect(page.posts.map((post) => post.id)).toEqual(['1', '3'])
+    expect(page.next_cursor).toBe('next')
   })
 })

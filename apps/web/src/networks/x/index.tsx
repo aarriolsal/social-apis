@@ -4,6 +4,7 @@ import type { NetworkDefinition } from '../types'
 import './styles.css'
 import { xApi } from './api'
 import { XCommunityPage } from './Community'
+import { useXExplore } from './explore'
 import { xEntry, xComments, xFeed } from './feed'
 import { XBroadcastPage, XSpacePage } from './Live'
 import { XPostPage } from './Post'
@@ -79,6 +80,7 @@ export const x: NetworkDefinition = {
     },
     postsLabel: 'Posts',
   },
+  useExplore: useXExplore,
   trends: (period) => trendingSource(period, GLOBAL_LANGUAGE, {}),
   trendFilters: { unfiltered: 'Global Trending: lo más popular hoy en X', useGroups: useXTrendGroups, sources: xTrendSources },
   account: {

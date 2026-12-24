@@ -208,7 +208,8 @@ Campos opcionales, según lo que la red permita:
   elegir nada. Cada grupo es una pestaña del diálogo (`multiple`: casillas; si no, una opción,
   con `none` como «nada elegido»; `pills`: sus elegidos también junto a «Filtrar»). Van en la URL como `?<red>_<grupo>=valor`.
 - `live`: `{ Rooms, path }`, un componente con los directos en emisión: aparece en «Directos» del inicio.
-- `homeFeed` (opcional): un componente con lo que la red da para descubrir (TikTok: sus vídeos uno tras otro, un vídeo por cada gesto de scroll). Sale en su inicio, debajo de lo que se sigue (con `hint`: la invitación a bajar), y solo en la pestaña «Explorar» del inicio general (`hint={false}`; si varias redes lo tienen, se elige con `?red=`).
+- `homeFeed` (opcional): un componente con lo que la red da para descubrir, a pantalla (TikTok: sus vídeos uno tras otro, un vídeo por cada gesto de scroll). Sale en su inicio, debajo de lo que se sigue (con `hint`: la invitación a bajar).
+- `useExplore` (opcional): un hook que devuelve la `Source<FeedEntry[]>` (con `next` si pagina) de lo que la red da para descubrir, como lista de posts; la pestaña «Explorar» del inicio mezcla las de todas las redes, como «Siguiendo» (X: el «Para ti» de la cuenta; TikTok: los vídeos de su explore). Devuelve `null` mientras no se sepa (por ejemplo, si hay cuenta) y `{ unavailable }` si no se puede.
 - `account`: `{ unlocks: '…', login: 'https://…' }` para su tarjeta en «Perfil» → «Cuentas»: qué añade conectarla y su página oficial de inicio de sesión, a la que lleva su nombre (necesita además su red en `packages/accounts/src/networks.ts`: sus cookies de sesión y cómo comprobarla).
 - `find.accountGroup`: redes que comparten cuentas (Threads e Instagram usan `'meta'`).
 
