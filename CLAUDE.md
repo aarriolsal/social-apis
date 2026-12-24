@@ -103,11 +103,10 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
 
 Cada red es un servicio (`packages/<red>/src/server.ts`) y `apps/api` es la pasarela (web +
 reenvío a `<RED>_SERVICE_URL`; sin esa variable monta la red dentro). Producción con
-`docker-compose.yml` (un contenedor por servicio, pasarela en el 3010). La instancia del host
-(servicio de usuario `social-apis`, puerto 3001) va todo en uno, para desarrollo. Tras un cambio:
+`docker-compose.yml` (un contenedor por servicio, pasarela en el 3010): es la única instancia
+que queda en marcha (no hay otra en el host). Tras un cambio:
 
 ```sh
-systemctl --user restart social-apis
 docker compose up -d --build            # o solo el servicio que cambió: docker compose up -d --build x
-curl localhost:3001/api/health && curl localhost:3010/api/health   # el segundo dice el estado de cada servicio
+curl localhost:3010/api/health          # dice el estado de cada servicio
 ```
