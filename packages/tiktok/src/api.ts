@@ -87,6 +87,14 @@ export const tiktokApi = defineApi({
   },
   // What's popular, by category, on a schedule (read without the browser).
   collect: {
+    search: {
+      group: 'search',
+      label: 'Búsqueda',
+      account: true,
+      params: [{ name: 'q', label: 'Buscar', placeholder: 'Palabras o #tag' }],
+      paths: ({ q }) => [`/search?q=${encodeURIComponent(q)}&type=videos`],
+      title: ({ q }) => q,
+    },
     explore: {
       group: 'trend',
       label: 'Populares',

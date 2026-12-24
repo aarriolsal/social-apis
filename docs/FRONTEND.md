@@ -31,8 +31,10 @@ src/
     BrowserExtension.tsx La extensión que envía la sesión con un clic: descarga e instalación
     Archive.tsx         Archivo: buscador, filtros en un diálogo (red, origen, hashtags con o/y, fechas…) y resultados
     ArchiveProfile.tsx  Lo guardado de un perfil y cómo cambiaron sus cifras
-    Collect.tsx         «Recolección», por pestañas: resumen, programadas, seguidos, índice, actividad y ajustes
-    Collect*.tsx        Cada pestaña (la nueva recolección se crea con lo que da /api/jobs/collectors: sin redes a mano)
+    Collect.tsx         «Recolección»: lo encontrado hoy, «Qué se recoge» (temas, seguidos, otras recolecciones e
+                        índice de Telegram si tiene canales), «Actividad» y los ajustes en un diálogo
+    CollectTopic.tsx    Un tema (/recoleccion/temas/:q): cifras, publicadas por día, quién más publica y sus posts
+    Collect*.tsx        Cada parte (lo que se puede recoger sale de /api/jobs/collectors y /api/jobs/topics: sin redes a mano)
     Explorer.tsx        Explorador de la API (lee el catálogo de cada red)
   networks/           Una carpeta por red y el registro
     index.ts            Registro: la lista de redes y funciones para consultarla

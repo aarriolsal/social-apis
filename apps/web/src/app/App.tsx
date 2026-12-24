@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { NETWORKS } from '../networks'
 import { ArchivePage } from '../pages/Archive'
 import { CollectPage } from '../pages/Collect'
+import { CollectTopicPage } from '../pages/CollectTopic'
 import { ArchiveProfilePage } from '../pages/ArchiveProfile'
 import { ExplorerPage } from '../pages/Explorer'
 import { HomePage } from '../pages/Home'
@@ -23,8 +24,9 @@ export const App = () => (
         <Route path="explorer" element={<ExplorerPage />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="archivo" element={<ArchivePage />} />
-        <Route path="archivo/indice" element={<Navigate to="/recoleccion?tab=index" replace />} />
+        <Route path="archivo/indice" element={<Navigate to="/recoleccion" replace />} />
         <Route path="recoleccion" element={<CollectPage />} />
+        <Route path="recoleccion/temas/:query" element={<CollectTopicPage />} />
         <Route path="archivo/:network/:username" element={<ArchiveProfilePage />} />
         <Route path="perfil" element={<ProfilePage />} />
         <Route path="accounts" element={<Navigate to="/perfil?tab=accounts" replace />} />

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { ConfirmDialog } from '../components/Dialog'
 import { Icon } from '../components/Icons'
 import { NetworkMark } from '../components/NetworkMark'
 import { apiSend } from '../lib/api'
 import { collectApi, stateTag, targetName, type Target } from '../lib/collect'
+import { formatCount } from '../lib/format'
 import { networkById, NETWORKS } from '../networks'
 
 // A job's network mark and name.
@@ -121,3 +122,30 @@ export const NetworkChips = ({ ids, value, onChange }: { ids: string[]; value: s
     ))}
   </div>
 )
+
+const DAY = new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric' })
+
+// Posts per day as bars (the last days, today last), with the total in the title.
+export const DayBars = ({ days, title }: { days: { day: string; posts: number }[]; title: string }) => {
+  const top = Math.max(1, ...days.map((day) => day.posts))
+  return (
+    <section className="archive-block">
+      <h2 className="archive-block-title">
+        <Icon name="layers" size={18} /> {title}
+        <span className="archive-count">{formatCount(days.reduce((sum, day) => sum + day.posts, 0))}</span>
+      </h2>
+      <ol className="collect-chart">
+        {days.map((day, index) => {
+          const label = DAY.format(new Date(`${day.day}T12:00:00`))
+          return (
+            <li key={day.day} title={`${label}: ${day.posts}`}>
+              <span className="collect-bar-value">{day.posts ? formatCount(day.posts) : ''}</span>
+              <span className="collect-bar" style={{ '--share': day.posts / top } as CSSProperties} />
+              <span className={index === days.length - 1 ? 'collect-bar-day today' : 'collect-bar-day'}>{label}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}

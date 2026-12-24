@@ -1,11 +1,14 @@
-import type { StoredPost } from '@social-apis/db/api-types'
+import type { ContentSearch, StoredPost } from '@social-apis/db/api-types'
 import { networkById } from '../networks'
 import { enc } from './api'
 import type { FeedEntry } from './feed'
+import { source } from './sources'
 
 // The archive's endpoints (search over what was kept from every network).
 export const archiveApi = {
   stats: () => '/api/content/stats',
+  // What a search's posts add up to: total, per day, by network, top authors.
+  searchStats: (params: URLSearchParams) => `/api/content/search/stats?${params}`,
   search: (params: URLSearchParams, offset = 0) => {
     const query = new URLSearchParams(params)
     query.delete('offset')
@@ -49,3 +52,9 @@ export const storedEntry = (post: StoredPost): FeedEntry => ({
   extra: [{ icon: 'repost', label: 'reposts', value: post.reposts }],
   loadComments: networkById(post.network)?.comments?.(post.id),
 })
+
+// A search of the archive as a source that pages (usePagedSources, PagedFeed): 20 at a time.
+export const archiveSource = (params: URLSearchParams) =>
+  source(archiveApi.search(params), (data: ContentSearch) => data.posts.map(storedEntry), {
+    next: (data) => (data.offset + data.posts.length < data.total ? archiveApi.search(params, data.offset + data.posts.length) : null),
+  })

@@ -45,6 +45,17 @@ export type ContentSearch = {
   offset: number
   posts: StoredPost[]
 }
+// What the kept posts of a search add up to (a topic of the collection page).
+export type PostStats = {
+  query: string
+  total: number
+  // Published today and in the last 7 days.
+  today: number
+  week: number
+  days: { day: string; posts: number }[]
+  networks: { network: string; posts: number }[]
+  authors: { network: string; username: string; name: string | null; avatar_url: string | null; posts: number }[]
+}
 export type ProfileSearch = { query: string; profiles: StoredProfile[] }
 export type ProfileHistory = {
   profile: StoredProfile

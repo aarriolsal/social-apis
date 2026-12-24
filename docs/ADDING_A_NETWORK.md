@@ -119,7 +119,9 @@ pueden leer hacia atrás para un índice, también `backfill` (ver la de Telegra
 puede recoger con horario en **Recolección** sin ser algo seguido (tendencias, una búsqueda) va
 en `collect`: su etiqueta, sus parámetros (con opciones o texto), las rutas para unos valores y
 un nombre corto (ver X o TikTok). Solo lo que se lee sin cuenta: nada se
-ejecuta solo en él. Para que el Archivo sepa de dónde vino lo traído, su `store` devuelve
+ejecuta solo en él. La excepción es `search` (un parámetro, `q`): es lo que usan los **temas**
+de Recolección (la misma búsqueda en cada red que la tenga). Si la red solo busca con cuenta,
+va con `account: true`, y un tema la usa solo si el usuario la elige a mano. Para que el Archivo sepa de dónde vino lo traído, su `store` devuelve
 `source: { kind: 'trend' | 'search' | …, key }`.
 
 Usa las mismas rutas que las demás redes cuando existan: `/users/:username` (y

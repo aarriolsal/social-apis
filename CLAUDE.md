@@ -47,7 +47,8 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   con `store`, funciones en `store.ts` de cada red, `startRecorder()` en `server.ts`). Los
   trabajos en segundo plano (`apps/api/src/worker.ts`, `JOBS_WORKER=1`; página «Recolección»)
   usan el `refresh`, `collect` y `backfill` que cada red declara en `defineApi` (`collect`
-  solo con lo que se lee sin cuenta); nunca piden más rápido que `JOBS_PACE_MS` ni
+  solo con lo que se lee sin cuenta, salvo la búsqueda `search` marcada `account: true`, que un
+  tema solo usa si el usuario elige esa red a mano); nunca piden más rápido que `JOBS_PACE_MS` ni
   rotan IPs o cuentas. Para cambiar el esquema: editar `src/schema.ts` y `bun run generate`
   en el paquete (escribe la migración en `drizzle/`, que se aplica sola al arrancar). Todo lo
   personal lleva `user_id`. Nunca guardar ahí cookies ni sesiones de las cuentas.

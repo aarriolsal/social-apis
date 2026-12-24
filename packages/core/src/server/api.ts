@@ -176,9 +176,12 @@ export type CollectParam = {
 }
 
 export type Collector = {
-  // trend: what's popular; search: a query.
+  // trend: what's popular; search: a query. A network's `search` collector (one param, q) is
+  // what the collection page's topics use: the same query in every network that has one.
   group: 'trend' | 'search'
   label: string
+  // Only with the network's account connected (without one, its runs fail).
+  account?: boolean
   params: CollectParam[]
   // The paths of this API to ask, relative to /api/<id>, for the chosen values.
   paths: (values: Record<string, string>) => string[]

@@ -1,127 +1,130 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { Icon } from '../components/Icons'
 import { JsonLinks } from '../components/JsonLinks'
 import { NetworkMark } from '../components/NetworkMark'
 import { Async } from '../components/States'
 import { Tabs } from '../components/Tabs'
 import { apiSend, invalidate, useApi } from '../lib/api'
-import { collectApi, JOBS_PATH, kindLabel, type Jobs } from '../lib/collect'
+import { collectApi, JOBS_PATH, topicChange, topicPath, type Jobs, type TargetSource, type Topic, type Topics } from '../lib/collect'
 import { formatCount, formatRelative } from '../lib/format'
 import { useTab, type Tab } from '../lib/useTab'
 import { networkById } from '../networks'
 import { ActivityTab } from './CollectActivity'
-import { TargetName } from './CollectParts'
 import { SchedulesTab } from './CollectSchedules'
-import { SettingsTab } from './CollectSettings'
+import { SettingsDialog } from './CollectSettings'
 import { FollowedTab, IndexTab } from './CollectTargets'
+import { TopicsTab } from './CollectTopics'
 
-type CollectTab = 'summary' | 'schedules' | 'follows' | 'index' | 'activity' | 'settings'
+type CollectTab = 'what' | 'activity'
 
 const TABS: Tab<CollectTab>[] = [
-  { id: 'summary', label: 'Resumen' },
-  { id: 'schedules', label: 'Programadas' },
-  { id: 'follows', label: 'Seguidos' },
-  { id: 'index', label: 'Índice' },
+  { id: 'what', label: 'Qué se recoge' },
   { id: 'activity', label: 'Actividad' },
-  { id: 'settings', label: 'Ajustes' },
 ]
 
-const DAY = new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric' })
-
-// Posts kept per day, the last two weeks.
-const Days = ({ days }: { days: Jobs['days'] }) => {
-  const top = Math.max(1, ...days.map((day) => day.posts))
+// What today brought: new posts of the followed profiles and how each topic goes.
+const Found = ({ jobs, topics }: { jobs: Jobs; topics: Topic[] }) => {
+  const followed = jobs.followed_today.reduce((sum, item) => sum + item.posts, 0)
+  const newToday = jobs.days.at(-1)?.posts ?? 0
+  const hot = topics
+    .filter((topic) => topic.found?.today)
+    .sort((a, b) => (b.found?.today ?? 0) - (a.found?.today ?? 0))
+    .slice(0, 3)
   return (
-    <section className="archive-block">
-      <h2 className="archive-block-title">
-        <Icon name="layers" size={18} /> Publicaciones guardadas
-        <span className="archive-count">{formatCount(days.reduce((sum, day) => sum + day.posts, 0))}</span>
-      </h2>
-      <ol className="collect-chart">
-        {days.map((day, index) => {
-          const label = DAY.format(new Date(`${day.day}T12:00:00`))
-          return (
-            <li key={day.day} title={`${label}: ${day.posts}`}>
-              <span className="collect-bar-value">{day.posts ? formatCount(day.posts) : ''}</span>
-              <span className="collect-bar" style={{ '--share': day.posts / top } as CSSProperties} />
-              <span className={index === days.length - 1 ? 'collect-bar-day today' : 'collect-bar-day'}>{label}</span>
-            </li>
-          )
-        })}
-      </ol>
-    </section>
+    <ul className="archive-figures collect-found">
+      <li>
+        <strong>{formatCount(newToday)}</strong> publicaciones nuevas hoy
+      </li>
+      <li>
+        <strong>{formatCount(followed)}</strong> de tus seguidos
+      </li>
+      {hot.map((topic) => {
+        const change = topicChange(topic.found)
+        return (
+          <li key={topic.query}>
+            <Link to={topicPath(topic.query)}>
+              <strong>{formatCount(topic.found?.today ?? 0)}</strong> de «{topic.query}»
+            </Link>
+            {change && <span className={change.startsWith('+') ? 'account-badge ok' : 'account-badge'}>{change}</span>}
+          </li>
+        )
+      })}
+      {jobs.today.failed > 0 && (
+        <li>
+          <span className="account-badge warn">
+            {jobs.today.failed} {jobs.today.failed === 1 ? 'fallo' : 'fallos'} hoy
+          </span>
+        </li>
+      )}
+    </ul>
   )
 }
 
-const Summary = ({ jobs, onOpen }: { jobs: Jobs; onOpen: (tab: CollectTab) => void }) => {
+// A part of «Qué se recoge»: its title, how many and how it goes.
+const Part = ({ title, count, note, children }: { title: string; count?: number; note?: ReactNode; children: ReactNode }) => (
+  <section className="archive-block collect-part">
+    <h2 className="archive-block-title">
+      {title} {count !== undefined && <span className="archive-count">{count}</span>}
+      {note && <span className="muted collect-part-note">{note}</span>}
+    </h2>
+    {children}
+  </section>
+)
+
+// Everything collected, with its state: topics, followed items, other collections and the
+// Telegram index (only once it has channels).
+const WhatTab = ({ jobs, topics, round, onChange }: { jobs: Jobs; topics: Topic[]; round: number; onChange: () => void }) => {
   const live = jobs.groups.filter((group) => group.state !== 'rejected')
-  const networks = [...new Set(live.map((group) => group.network))]
+  const count = (sources: TargetSource[]) =>
+    live.filter((group) => sources.includes(group.source)).reduce((sum, group) => sum + group.targets, 0)
+  const lastOf = (sources: TargetSource[]) =>
+    live
+      .filter((group) => sources.includes(group.source))
+      .map((group) => group.last_ok)
+      .filter(Boolean)
+      .sort()
+      .at(-1)
+  const note = (sources: TargetSource[]) => {
+    const last = lastOf(sources)
+    return last ? `al día ${formatRelative(last)}` : undefined
+  }
+  const indexed = count(['seed', 'discovered'])
   return (
     <>
-      <Days days={jobs.days} />
-
-      {networks.length > 0 && (
-        <section className="archive-block">
-          <h2 className="archive-block-title">Por red</h2>
-          <div className="archive-networks">
-            {networks.map((id) => {
-              const network = networkById(id)
-              if (!network) return null
-              const groups = live.filter((group) => group.network === id)
-              const lastOk = groups
-                .map((group) => group.last_ok)
-                .filter(Boolean)
-                .sort()
-                .at(-1)
-              const due = groups.reduce((sum, group) => sum + group.due, 0)
-              return (
-                <div key={id} className="archive-network static" style={{ '--network': network.color } as CSSProperties}>
-                  <span className="archive-network-head">
-                    <NetworkMark network={network} size={20} />
-                    {network.name}
-                  </span>
-                  <strong>{groups.reduce((sum, group) => sum + group.targets, 0)}</strong>
-                  <small className="muted">
-                    {lastOk ? formatRelative(lastOk) : '—'}
-                    {due > 0 && ` · ${due} pendientes`}
-                  </small>
-                </div>
-              )
-            })}
-          </div>
-        </section>
+      <Part title="Temas" count={topics.length}>
+        <TopicsTab round={round} onChange={onChange} />
+      </Part>
+      <Part title="Seguidos" count={count(['follow'])} note={note(['follow'])}>
+        <FollowedTab round={round} onChange={onChange} />
+      </Part>
+      <Part title="Otras recolecciones" count={count(['schedule']) - topics.reduce((sum, topic) => sum + topic.targets.length, 0)}>
+        <SchedulesTab round={round} onChange={onChange} />
+      </Part>
+      {indexed > 0 && jobs.settings && (
+        <Part title="Índice de Telegram" count={indexed} note={note(['seed', 'discovered'])}>
+          <IndexTab round={round} onChange={onChange} settings={jobs.settings} />
+        </Part>
       )}
+      {jobs.errors.length > 0 && <Errors errors={jobs.errors} />}
+    </>
+  )
+}
 
-      {jobs.next.length > 0 && (
+const Errors = ({ errors }: { errors: Jobs['errors'] }) => {
+  const [, setTab] = useTab(TABS)
+  return (
+    <>
+      {errors.length > 0 && (
         <section className="archive-block">
           <h2 className="archive-block-title">
-            <Icon name="clock" size={18} /> Lo siguiente
-          </h2>
-          <ul className="collect-runs">
-            {jobs.next.map((target) => (
-              <li key={target.id}>
-                <span className="collect-dot ok" />
-                <TargetName target={target} sub={kindLabel(target.kind)} />
-                <span className="collect-run-error" />
-                <time className="muted" dateTime={target.next_run}>
-                  {new Date(target.next_run) <= new Date() ? 'ahora' : formatRelative(target.next_run)}
-                </time>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {jobs.errors.length > 0 && (
-        <section className="archive-block">
-          <h2 className="archive-block-title">
-            Errores <span className="archive-count">{jobs.errors.length}</span>
-            <button type="button" className="text-button collect-more" onClick={() => onOpen('activity')}>
+            Errores <span className="archive-count">{errors.length}</span>
+            <button type="button" className="text-button collect-more" onClick={() => setTab('activity')}>
               Actividad
             </button>
           </h2>
           <ul className="index-errors">
-            {jobs.errors.map((error) => {
+            {errors.map((error) => {
               const network = networkById(error.network)
               return (
                 <li key={`${error.network}:${error.kind}:${error.key}`}>
@@ -142,12 +145,15 @@ const Summary = ({ jobs, onOpen }: { jobs: Jobs; onOpen: (tab: CollectTab) => vo
   )
 }
 
-// /recoleccion: what the server collects on its own (followed items, the collections set
-// up here, the Telegram index), how it goes and its settings.
+// /recoleccion: what the server collects on its own (topics, followed items, other
+// collections, the Telegram index), what that found today, its activity and its settings.
 export const CollectPage = () => {
   const [tab, setTab] = useTab(TABS)
   const [round, setRound] = useState(0)
+  const [configuring, setConfiguring] = useState(false)
   const jobs = useApi<Jobs>(collectApi.summary(), round)
+  const topics = useApi<Topics>(collectApi.topics(), round)
+  const topicList = topics.status === 'success' ? topics.data.topics : []
   // Answers are cached by path: drop them so everything is read again.
   const reload = () => {
     invalidate(JOBS_PATH)
@@ -167,63 +173,38 @@ export const CollectPage = () => {
       : settings.paused
         ? { label: 'En pausa', tone: 'warn' }
         : { label: 'Activa', tone: 'ok' }
-  const count = (filter: (group: Jobs['groups'][number]) => boolean) =>
-    jobs.status === 'success'
-      ? jobs.data.groups.filter((group) => group.state !== 'rejected' && filter(group)).reduce((sum, group) => sum + group.targets, 0)
-      : 0
 
   return (
     <div className="profile-page collect-page wide">
       <header className="archive-hero">
         <div className="archive-hero-top">
           <h1>Recolección {status && <span className={`account-badge ${status.tone}`}>{status.label}</span>}</h1>
-          {settings?.enabled && (
-            <button type="button" className="secondary-button" onClick={() => void togglePause()}>
-              <Icon name={settings.paused ? 'play' : 'pause'} size={16} /> {settings.paused ? 'Reanudar' : 'Pausar'}
+          <div className="collect-hero-actions">
+            {settings?.enabled && (
+              <button type="button" className="secondary-button" onClick={() => void togglePause()}>
+                <Icon name={settings.paused ? 'play' : 'pause'} size={16} /> {settings.paused ? 'Reanudar' : 'Pausar'}
+              </button>
+            )}
+            <button type="button" className="secondary-button" onClick={() => setConfiguring(true)}>
+              <Icon name="sliders" size={16} /> Ajustes
             </button>
-          )}
+          </div>
         </div>
-        {jobs.status === 'success' && (
-          <ul className="archive-figures">
-            <li>
-              <strong>{count((group) => group.source === 'schedule')}</strong> programadas
-            </li>
-            <li>
-              <strong>{count((group) => group.source === 'follow')}</strong> seguidos
-            </li>
-            <li>
-              <strong>{count((group) => group.source === 'seed' || group.source === 'discovered')}</strong> en el índice
-            </li>
-            <li>
-              <strong>{jobs.data.groups.filter((group) => group.state !== 'rejected').reduce((sum, group) => sum + group.due, 0)}</strong>{' '}
-              pendientes
-            </li>
-            <li>
-              <strong>{formatCount(jobs.data.today.posts)}</strong> posts hoy
-            </li>
-            <li>
-              <strong>{jobs.data.today.runs}</strong> ejecuciones hoy
-              {jobs.data.today.failed > 0 && <span className="account-badge warn">{jobs.data.today.failed} con error</span>}
-            </li>
-          </ul>
-        )}
+        {jobs.status === 'success' && <Found jobs={jobs.data} topics={topicList} />}
       </header>
 
       <Tabs tabs={TABS} current={tab} onSelect={setTab} />
 
       <div className="profile-tab">
-        {tab === 'summary' && (
+        {tab === 'what' && (
           <Async state={jobs} rows={4}>
-            {(data) => <Summary jobs={data} onOpen={setTab} />}
+            {(data) => <WhatTab jobs={data} topics={topicList} round={round} onChange={reload} />}
           </Async>
         )}
-        {tab === 'schedules' && <SchedulesTab round={round} onChange={reload} />}
-        {tab === 'follows' && <FollowedTab round={round} onChange={reload} />}
-        {tab === 'index' && settings && <IndexTab round={round} onChange={reload} settings={settings} />}
         {tab === 'activity' && <ActivityTab round={round} />}
-        {tab === 'settings' && <SettingsTab round={round} onChange={reload} />}
       </div>
-      <JsonLinks paths={[collectApi.summary(), collectApi.collectors(), collectApi.runs({})]} />
+      <JsonLinks paths={[collectApi.summary(), collectApi.topics(), collectApi.collectors(), collectApi.runs({})]} />
+      {configuring && <SettingsDialog round={round} onClose={() => setConfiguring(false)} onChange={reload} />}
     </div>
   )
 }

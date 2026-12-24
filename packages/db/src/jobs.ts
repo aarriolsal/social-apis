@@ -338,21 +338,28 @@ export const listRuns = async (
 export const pruneRuns = async (db: Database, days: number) =>
   (await db.execute(sql`DELETE FROM crawl_runs WHERE started_at < now() - make_interval(days => ${days}) RETURNING 1`)).length
 
-// For the summary: posts kept per day (two weeks), today's runs and what comes next.
+// For the summary: posts kept per day (two weeks), today's runs, the posts first seen today
+// of followed profiles, and what comes next.
 export const collectionStats = async (db: Database) => {
-  const [days, today, next] = await Promise.all([
+  const [days, today, followed, next] = await Promise.all([
     db.execute<{ day: string; posts: number }>(sql`
       SELECT to_char(d, 'YYYY-MM-DD') AS day, (SELECT count(*)::int FROM posts p WHERE p.first_seen >= d AND p.first_seen < d + interval '1 day') AS posts
       FROM generate_series(date_trunc('day', now()) - interval '13 days', date_trunc('day', now()), interval '1 day') AS d ORDER BY d`),
     db.execute<{ runs: number; failed: number; posts: number }>(sql`
       SELECT count(*)::int AS runs, count(*) FILTER (WHERE NOT ok)::int AS failed, coalesce(sum(posts), 0)::int AS posts
       FROM crawl_runs WHERE started_at >= date_trunc('day', now())`),
+    db.execute<{ network: string; posts: number }>(sql`
+      SELECT p.network, count(*)::int AS posts FROM posts p
+      WHERE p.first_seen >= date_trunc('day', now())
+        AND EXISTS (SELECT 1 FROM follows f WHERE f.network = p.network AND f.kind = 'profile' AND lower(f.key) = lower(p.author_username))
+      GROUP BY p.network ORDER BY posts DESC`),
     db.execute<TargetRow>(sql`
       SELECT * FROM crawl_targets WHERE state IN ('active', 'pending') ORDER BY next_run LIMIT 6`),
   ])
   return {
     days: [...days],
     today: today[0],
+    followed_today: [...followed].map((row) => ({ network: String(row.network), posts: Number(row.posts) })),
     next: [...next].map((row) => toTarget(row as TargetRow)),
   }
 }

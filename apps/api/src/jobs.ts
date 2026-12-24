@@ -8,6 +8,7 @@ import {
   collectionStats,
   getTarget,
   jobStats,
+  postStats,
   listRuns,
   listTargets,
   removeTarget,
@@ -16,6 +17,7 @@ import {
   saveSettings,
   setSourceInterval,
   updateTarget,
+  type Target,
   type TargetSource,
 } from '@social-apis/db'
 import type { CollectParam, NetworkApi } from '@social-apis/core/server'
@@ -37,7 +39,14 @@ const ITEM_KINDS: Record<string, { label: string; param: CollectParam; prefix: s
   community: { label: 'Comunidad', param: { name: 'key', label: 'ID de la comunidad', placeholder: '1493446837214187523' }, prefix: '' },
 }
 
-export type CollectorInfo = { network: string; kind: string; group: 'trend' | 'search' | 'item'; label: string; params: CollectParam[] }
+export type CollectorInfo = {
+  network: string
+  kind: string
+  group: 'trend' | 'search' | 'item'
+  label: string
+  params: CollectParam[]
+  account?: boolean
+}
 
 const collectorsOf = (apis: NetworkApi[]): CollectorInfo[] =>
   apis.flatMap((api) => [
@@ -47,11 +56,41 @@ const collectorsOf = (apis: NetworkApi[]): CollectorInfo[] =>
       group: collector.group,
       label: collector.label,
       params: collector.params,
+      account: collector.account ?? false,
     })),
     ...Object.keys(api.refresh)
       .filter((kind) => ITEM_KINDS[kind])
       .map((kind) => ({ network: api.id, kind, group: 'item' as const, label: ITEM_KINDS[kind].label, params: [ITEM_KINDS[kind].param] })),
   ])
+
+// A topic: the same query collected in several networks, each with its `search` collector.
+// They are collections (source 'schedule', kind 'search'), one per network, keyed by the query.
+const TOPIC_KIND = 'search'
+const topicKey = (query: string) => `q=${query}`
+const cleanQuery = (value: unknown) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '')
+const sameQuery = (target: Target, query: string) => (target.params.q ?? '').toLowerCase() === query.toLowerCase()
+
+export type Topic = {
+  query: string
+  interval_minutes: number
+  targets: Target[]
+  // Its posts published today, in the last 7 days and on a usual day of the 7 before today.
+  found?: { today: number; week: number; usual: number }
+}
+
+// The topics, from the collections of kind `search`, by query (as first written).
+const topicsOf = (targets: Target[]): Topic[] => {
+  const topics = new Map<string, Topic>()
+  for (const target of targets) {
+    if (target.kind !== TOPIC_KIND || !target.params.q) continue
+    const id = target.params.q.toLowerCase()
+    const topic = topics.get(id) ?? { query: target.params.q, interval_minutes: target.interval_minutes, targets: [] }
+    topic.targets.push(target)
+    topic.interval_minutes = Math.min(topic.interval_minutes, target.interval_minutes)
+    topics.set(id, topic)
+  }
+  return [...topics.values()].sort((a, b) => a.query.localeCompare(b.query, 'es'))
+}
 
 const intParam = (value: string | undefined, fallback: number) => {
   const number = Number(value)
@@ -134,6 +173,99 @@ export const jobRoutes = (apis: NetworkApi[]) => {
       intervalMinutes: interval,
     })
     return context.json({ ok: true, target }, 201)
+  })
+
+  // ------------------------------------------------------------------ topics
+
+  const schedules = async (db: NonNullable<ReturnType<typeof currentDatabase>>) => listTargets(db, { sources: ['schedule'] })
+  const topicOf = async (db: NonNullable<ReturnType<typeof currentDatabase>>, query: string) =>
+    topicsOf(await schedules(db)).find((topic) => topic.query.toLowerCase() === query.toLowerCase()) ?? null
+
+  // The topics, and in which networks a topic can be searched (the `search` collectors).
+  routes.get('/topics', async (context) => {
+    const db = currentDatabase()
+    if (!db) return unavailable(context)
+    const topics = await Promise.all(
+      topicsOf(await schedules(db)).map(async (topic): Promise<Topic> => {
+        const stats = await postStats(db, { query: topic.query }, 8)
+        const before = stats.days.slice(0, -1)
+        return {
+          ...topic,
+          found: {
+            today: stats.today,
+            week: stats.week,
+            usual: Math.round(before.reduce((sum, day) => sum + day.posts, 0) / Math.max(1, before.length)),
+          },
+        }
+      }),
+    )
+    return context.json({
+      topics,
+      networks: collectors
+        .filter((item) => item.kind === TOPIC_KIND)
+        .map((item) => ({ network: item.network, account: item.account ?? false })),
+    })
+  })
+
+  // A topic, new or changed: body { query, networks, interval } (minutes). The networks left
+  // out of a topic that had them stop collecting it.
+  routes.put('/topics', async (context) => {
+    const db = currentDatabase()
+    if (!db) return unavailable(context)
+    const body = (await context.req.json().catch(() => null)) as { query?: unknown; networks?: unknown; interval?: unknown } | null
+    const query = cleanQuery(body?.query)
+    if (!query || query.length > 100) return context.json({ error: 'Invalid query: 1-100 characters' }, 400)
+    const searchable = new Set(collectors.filter((item) => item.kind === TOPIC_KIND).map((item) => item.network))
+    const networks = Array.isArray(body?.networks) ? [...new Set(body.networks.filter((id): id is string => typeof id === 'string'))] : []
+    if (!networks.length || networks.some((id) => !searchable.has(id))) return context.json({ error: 'Invalid networks' }, 400)
+    const interval = Number(body?.interval)
+    if (!Number.isInteger(interval) || interval < INTERVAL[0] || interval > INTERVAL[1])
+      return context.json({ error: `Invalid interval: ${INTERVAL[0]}-${INTERVAL[1]} minutes` }, 400)
+
+    for (const target of (await topicOf(db, query))?.targets ?? [])
+      if (!networks.includes(target.network)) await removeTargetById(db, target.id)
+    for (const network of networks)
+      await addSchedule(db, {
+        network,
+        kind: TOPIC_KIND,
+        key: topicKey(query),
+        name: query,
+        params: { q: query },
+        intervalMinutes: interval,
+      })
+    return context.json({ ok: true, topic: await topicOf(db, query) })
+  })
+
+  // Pauses or resumes a whole topic: ?q=, body { state }.
+  routes.patch('/topics', async (context) => {
+    const db = currentDatabase()
+    if (!db) return unavailable(context)
+    const topic = await topicOf(db, cleanQuery(context.req.query('q')))
+    if (!topic) return context.json({ error: 'Not found' }, 404)
+    const body = (await context.req.json().catch(() => null)) as { state?: unknown } | null
+    if (body?.state !== 'active' && body?.state !== 'paused') return context.json({ error: 'Invalid state' }, 400)
+    for (const target of topic.targets) await updateTarget(db, target.id, { state: body.state })
+    return context.json({ ok: true, topic: await topicOf(db, topic.query) })
+  })
+
+  // Collects a topic in every network at the next round: ?q=.
+  routes.post('/topics/run', async (context) => {
+    const db = currentDatabase()
+    if (!db) return unavailable(context)
+    const topic = await topicOf(db, cleanQuery(context.req.query('q')))
+    if (!topic) return context.json({ error: 'Not found' }, 404)
+    for (const target of topic.targets) await runTargetNow(db, target.id)
+    return context.json({ ok: true })
+  })
+
+  // Stops collecting a topic (what it brought stays in the archive): ?q=.
+  routes.delete('/topics', async (context) => {
+    const db = currentDatabase()
+    if (!db) return unavailable(context)
+    const topic = await topicOf(db, cleanQuery(context.req.query('q')))
+    if (!topic) return context.json({ error: 'Not found' }, 404)
+    for (const target of topic.targets) if (sameQuery(target, topic.query)) await removeTargetById(db, target.id)
+    return context.json({ ok: true })
   })
 
   // Pauses or resumes a job, or changes a collection's interval: body { state?, interval? }.

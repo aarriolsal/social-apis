@@ -95,6 +95,14 @@ export const xApi = defineApi({
   },
   // Trends on a schedule (the search needs the account's browser: not unattended).
   collect: {
+    search: {
+      group: 'search',
+      label: 'Búsqueda',
+      account: true,
+      params: [{ name: 'q', label: 'Buscar', placeholder: 'Palabras o #tag' }],
+      paths: ({ q }) => [`/search?q=${encodeURIComponent(q)}&type=latest`],
+      title: ({ q }) => q,
+    },
     trending: {
       group: 'trend',
       label: 'Tendencias',

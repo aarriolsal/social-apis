@@ -1,0 +1,233 @@
+import type { PostStats } from '@social-apis/db/api-types'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { Avatar } from '../components/Avatar'
+import { ConfirmDialog } from '../components/Dialog'
+import { Icon } from '../components/Icons'
+import { JsonLinks } from '../components/JsonLinks'
+import { PagedFeed } from '../components/library/PagedFeed'
+import { NetworkMark } from '../components/NetworkMark'
+import { Async } from '../components/States'
+import { profilePath } from '../components/library/accounts'
+import { apiSend, invalidate, useApi } from '../lib/api'
+import { archiveApi, archiveSource } from '../lib/archive'
+import { collectApi, formatInterval, JOBS_PATH, topicChange, topicTag, type Topics } from '../lib/collect'
+import { formatCount, formatRelative } from '../lib/format'
+import { sourcePaths, usePagedSources } from '../lib/sources'
+import { useTab, type Tab } from '../lib/useTab'
+import { networkById } from '../networks'
+import { DayBars } from './CollectParts'
+import { TopicDialog } from './CollectTopics'
+
+const TABS: Tab<'recent' | 'popular'>[] = [
+  { id: 'recent', label: 'Recientes' },
+  { id: 'popular', label: 'Más vistos' },
+]
+const ARCHIVE = { id: 'archive', name: 'el archivo' }
+
+// Today against the usual day of the week before.
+const changeOf = (stats: PostStats) => {
+  const before = stats.days.slice(-8, -1)
+  const usual = Math.round(before.reduce((sum, day) => sum + day.posts, 0) / Math.max(1, before.length))
+  const change = topicChange({ today: stats.today, week: stats.week, usual })
+  return change && `${change} sobre un día normal`
+}
+
+const Figures = ({ stats }: { stats: PostStats }) => {
+  const change = changeOf(stats)
+  return (
+    <dl className="collect-figures">
+      <div>
+        <dt>Hoy</dt>
+        <dd>{formatCount(stats.today)}</dd>
+        {change && <span className="muted">{change}</span>}
+      </div>
+      <div>
+        <dt>7 días</dt>
+        <dd>{formatCount(stats.week)}</dd>
+      </div>
+      <div>
+        <dt>En total</dt>
+        <dd>{formatCount(stats.total)}</dd>
+      </div>
+      {stats.networks.map((item) => {
+        const network = networkById(item.network)
+        return (
+          <div key={item.network}>
+            <dt>
+              {network && <NetworkMark network={network} size={14} />} {network?.name ?? item.network}
+            </dt>
+            <dd>{formatCount(item.posts)}</dd>
+          </div>
+        )
+      })}
+    </dl>
+  )
+}
+
+// The accounts that publish most about it.
+const Authors = ({ authors }: { authors: PostStats['authors'] }) =>
+  authors.length ? (
+    <section className="archive-block">
+      <h2 className="archive-block-title">
+        <Icon name="user" size={18} /> Quién más publica
+      </h2>
+      <ol className="collect-authors">
+        {authors.map((author) => {
+          const network = networkById(author.network)
+          const path = profilePath(author.network, author.username)
+          const body = (
+            <>
+              <Avatar src={author.avatar_url} name={author.name ?? author.username} size={32} />
+              <span className="collect-author-name">
+                <strong>{author.name ?? author.username}</strong>
+                <span className="muted">
+                  {network && <NetworkMark network={network} size={12} />} @{author.username}
+                </span>
+              </span>
+              <span className="archive-count">{formatCount(author.posts)}</span>
+            </>
+          )
+          return <li key={`${author.network}:${author.username}`}>{path ? <Link to={path}>{body}</Link> : body}</li>
+        })}
+      </ol>
+    </section>
+  ) : null
+
+// The posts the archive has of it: newest first, or the most viewed.
+const Posts = ({ query, sort }: { query: string; sort: 'recent' | 'popular' }) => {
+  const params = useMemo(() => new URLSearchParams({ q: query, sort: sort === 'popular' ? 'popular' : 'date' }), [query, sort])
+  const sources = useMemo(() => [archiveSource(params)], [params])
+  const paged = usePagedSources(sources)
+  const state = paged.states[0]
+  return (
+    <PagedFeed
+      entries={paged.lists[0] ?? []}
+      more={paged.more}
+      loading={state.status === 'loading' ? [ARCHIVE] : []}
+      failed={state.status === 'error' ? [{ network: ARCHIVE, message: state.error.message }] : []}
+      what="las publicaciones"
+      empty="Aún no hay nada de este tema: llegará con la próxima recolección."
+      paths={sourcePaths(sources)}
+    />
+  )
+}
+
+// A topic: what it found per day and in each network, who publishes most about it, and its
+// posts; and editing, pausing or removing it.
+export const CollectTopicPage = () => {
+  const query = useParams().query ?? ''
+  const navigate = useNavigate()
+  const [round, setRound] = useState(0)
+  const [tab, setTab] = useTab(TABS, 'orden')
+  const [editing, setEditing] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const topics = useApi<Topics>(collectApi.topics(), round)
+  const statsPath = archiveApi.searchStats(new URLSearchParams({ q: query }))
+  const stats = useApi<PostStats>(statsPath, round)
+  const topic = topics.status === 'success' ? topics.data.topics.find((item) => item.query.toLowerCase() === query.toLowerCase()) : null
+  const paused = topic ? topic.targets.every((target) => target.state === 'paused') : false
+  // Answers are cached by path: drop them so everything is read again.
+  const refresh = () => {
+    invalidate(JOBS_PATH)
+    invalidate(statsPath)
+    invalidate('/api/content/search?')
+    setRound((value) => value + 1)
+  }
+  const act = async (method: 'PATCH' | 'POST' | 'DELETE', path: string, body?: unknown) => {
+    await apiSend(method, path, body)
+    refresh()
+  }
+
+  return (
+    <section className="profile-page collect-page wide collect-topic">
+      <Link to="/recoleccion" className="text-button">
+        <Icon name="back" size={14} /> Recolección
+      </Link>
+      <header className="collect-topic-head">
+        <div>
+          <h1>{query}</h1>
+          {topic ? (
+            <p className="muted">
+              <span className={`account-badge ${topicTag(topic).tone}`}>{topicTag(topic).label}</span> Se busca cada{' '}
+              {formatInterval(topic.interval_minutes)} en{' '}
+              {topic.targets.map((target) => networkById(target.network)?.name ?? target.network).join(', ')}
+            </p>
+          ) : (
+            topics.status === 'success' && <p className="muted">No se está recogiendo: esto es lo que ya había en el archivo.</p>
+          )}
+        </div>
+        {topic && (
+          <div className="collect-topic-actions">
+            <button type="button" className="secondary-button" onClick={() => void act('POST', collectApi.runTopic(topic.query))}>
+              <Icon name="refresh" size={16} /> Buscar ya
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => void act('PATCH', collectApi.topic(topic.query), { state: paused ? 'active' : 'paused' })}
+            >
+              {paused ? 'Reanudar' : 'Pausar'}
+            </button>
+            <button type="button" className="secondary-button" onClick={() => setEditing(true)}>
+              Editar
+            </button>
+            <button type="button" className="text-button danger" onClick={() => setRemoving(true)}>
+              Quitar
+            </button>
+          </div>
+        )}
+      </header>
+      {topic?.targets.some((target) => target.last_error) && (
+        <ul className="collect-topic-errors">
+          {topic.targets
+            .filter((target) => target.last_error)
+            .map((target) => (
+              <li key={target.id} className="collect-card-error">
+                {networkById(target.network)?.name ?? target.network}: {target.last_error}
+                {target.last_run && <span className="muted"> ({formatRelative(target.last_run)})</span>}
+              </li>
+            ))}
+        </ul>
+      )}
+      <Async state={stats} rows={2}>
+        {(data) => (
+          <>
+            <Figures stats={data} />
+            <DayBars days={data.days} title="Publicadas por día" />
+            <Authors authors={data.authors} />
+          </>
+        )}
+      </Async>
+      <div className="segmented" role="tablist" aria-label="Orden">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            className={tab === item.id ? 'active' : undefined}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <Posts key={`${query}:${tab}:${round}`} query={query} sort={tab} />
+      <JsonLinks paths={[collectApi.topics(), statsPath]} />
+      {editing && topic && topics.status === 'success' && (
+        <TopicDialog topic={topic} networks={topics.data.networks} onClose={() => setEditing(false)} onSaved={refresh} />
+      )}
+      <ConfirmDialog
+        open={removing}
+        title={`¿Dejar de seguir «${query}»?`}
+        confirmLabel="Quitar"
+        danger
+        onConfirm={() => void act('DELETE', collectApi.topic(query)).then(() => navigate('/recoleccion'))}
+        onCancel={() => setRemoving(false)}
+      >
+        Lo ya recogido se queda en el archivo.
+      </ConfirmDialog>
+    </section>
+  )
+}

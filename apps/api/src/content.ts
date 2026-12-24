@@ -2,7 +2,16 @@
 // every user. Each day, what nobody has seen for CONTENT_RETENTION_DAYS is removed.
 
 import { Hono, type Context } from 'hono'
-import { contentStats, profileHistory, pruneContent, searchPosts, searchProfiles, topHashtags } from '@social-apis/db'
+import {
+  contentStats,
+  postStats,
+  profileHistory,
+  pruneContent,
+  searchPosts,
+  searchProfiles,
+  topHashtags,
+  type PostSearch,
+} from '@social-apis/db'
 import { currentDatabase } from './library'
 
 const RETENTION_DAYS = Number(process.env.CONTENT_RETENTION_DAYS) || 365
@@ -27,28 +36,39 @@ export const contentRoutes = new Hono()
 // Posts kept: ?q= (words, "phrase", or, -without, #tag), &network=, &author=,
 // &hashtag=a,b (with &hashtag_mode=any|all), &origin=trend|search|tag|place|community|story, &from=&to= (YYYY-MM-DD, published), &seen_from= (YYYY-MM-DD, last seen), &media=1,
 // &sort=date|relevance|popular (most viewed), &limit=, &offset=.
+const searchOf = (query: Record<string, string>): PostSearch => ({
+  query: query.q,
+  network: network(query.network),
+  author: query.author?.replace(/^@/, '') || null,
+  hashtag: query.hashtag ? query.hashtag.split(',').filter(Boolean) : null,
+  hashtagMode: query.hashtag_mode === 'all' ? 'all' : 'any',
+  origin: ORIGINS.includes(query.origin) ? query.origin : null,
+  from: dateParam(query.from),
+  seenFrom: dateParam(query.seen_from),
+  to: dateParam(query.to),
+  withMedia: query.media === '1',
+  sort: query.sort === 'relevance' || query.sort === 'popular' ? query.sort : 'date',
+  limit: intParam(query.limit, 20),
+  offset: intParam(query.offset, 0),
+})
+
 contentRoutes.get('/search', async (context) => {
   const db = currentDatabase()
   if (!db) return unavailable(context)
   const query = context.req.query()
   if ((query.q?.length ?? 0) > 200) return context.json({ error: 'Invalid q: at most 200 characters' }, 400)
-  return context.json(
-    await searchPosts(db, {
-      query: query.q,
-      network: network(query.network),
-      author: query.author?.replace(/^@/, '') || null,
-      hashtag: query.hashtag ? query.hashtag.split(',').filter(Boolean) : null,
-      hashtagMode: query.hashtag_mode === 'all' ? 'all' : 'any',
-      origin: ORIGINS.includes(query.origin) ? query.origin : null,
-      from: dateParam(query.from),
-      seenFrom: dateParam(query.seen_from),
-      to: dateParam(query.to),
-      withMedia: query.media === '1',
-      sort: query.sort === 'relevance' || query.sort === 'popular' ? query.sort : 'date',
-      limit: intParam(query.limit, 20),
-      offset: intParam(query.offset, 0),
-    }),
-  )
+  return context.json(await searchPosts(db, searchOf(query)))
+})
+
+// What the posts of a search add up to (a topic of the collection page), with the same
+// filters as /search: total, today, this week, per day (the last 14), by network and the
+// authors with most.
+contentRoutes.get('/search/stats', async (context) => {
+  const db = currentDatabase()
+  if (!db) return unavailable(context)
+  const query = context.req.query()
+  if (!query.q?.trim() || query.q.length > 200) return context.json({ error: 'Invalid q' }, 400)
+  return context.json(await postStats(db, searchOf(query)))
 })
 
 // Profiles kept whose @name or name look like ?q= (&network=).

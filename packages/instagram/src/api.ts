@@ -53,6 +53,16 @@ export const instagramApi = defineApi({
     tag: (key) => [`/popular/${encodeURIComponent(key)}`],
     place: (key) => [`/locations/${encodeURIComponent(key)}`],
   },
+  collect: {
+    search: {
+      group: 'search',
+      label: 'Búsqueda',
+      params: [{ name: 'q', label: 'Buscar', placeholder: 'Palabras o #tag' }],
+      // Instagram has no search logged out: the popular reels of the topic.
+      paths: ({ q }) => [`/popular/${encodeURIComponent(q.replace(/^#/, '').trim())}`],
+      title: ({ q }) => q,
+    },
+  },
   endpoints: [
     // ---------------------------------------------------------------- profiles
     endpoint({

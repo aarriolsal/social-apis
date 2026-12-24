@@ -1,5 +1,7 @@
 // The collection page's API (/api/jobs) and its shapes.
 
+import { enc } from './api'
+
 export type TargetSource = 'follow' | 'seed' | 'discovered' | 'schedule'
 export type TargetState = 'active' | 'pending' | 'rejected' | 'paused'
 
@@ -41,6 +43,8 @@ export type Jobs = {
   errors: { network: string; kind: string; key: string; last_error: string; fails: number; last_run: string }[]
   days: { day: string; posts: number }[]
   today: { runs: number; failed: number; posts: number }
+  // Posts first seen today of followed profiles, by network.
+  followed_today: { network: string; posts: number }[]
   next: Target[]
 }
 
@@ -51,7 +55,33 @@ export type CollectParam = {
   default?: string
   placeholder?: string
 }
-export type Collector = { network: string; kind: string; group: 'trend' | 'search' | 'item'; label: string; params: CollectParam[] }
+export type Collector = {
+  network: string
+  kind: string
+  group: 'trend' | 'search' | 'item'
+  label: string
+  params: CollectParam[]
+  // Only with the network's account connected.
+  account?: boolean
+}
+
+// A topic: the same query collected in several networks (a collection of kind `search` in each).
+export const TOPIC_KIND = 'search'
+export type Topic = {
+  query: string
+  interval_minutes: number
+  targets: Target[]
+  // Its posts published today, in the last 7 days and on a usual day of the 7 before today.
+  found?: { today: number; week: number; usual: number }
+}
+
+// How today goes for a topic against a usual day: «+40 %», or null without a usual day.
+export const topicChange = (found: Topic['found']) => {
+  if (!found?.usual) return null
+  const change = Math.round(((found.today - found.usual) / found.usual) * 100)
+  return change > 0 ? `+${change} %` : `${change} %`
+}
+export type Topics = { topics: Topic[]; networks: { network: string; account: boolean }[] }
 
 export type Run = {
   id: number
@@ -87,7 +117,21 @@ export const collectApi = {
     return `${JOBS_PATH}/runs${query.size ? `?${query}` : ''}`
   },
   settings: () => `${JOBS_PATH}/settings`,
+  topics: () => `${JOBS_PATH}/topics`,
+  topic: (query: string) => `${JOBS_PATH}/topics?q=${enc(query)}`,
+  runTopic: (query: string) => `${JOBS_PATH}/topics/run?q=${enc(query)}`,
 }
+
+// Where a topic's page is.
+export const topicPath = (query: string) => `/recoleccion/temas/${encodeURIComponent(query)}`
+
+// A topic's state, from its networks': paused if all are, with errors if any has them.
+export const topicTag = (topic: Topic) =>
+  topic.targets.every((target) => target.state === 'paused')
+    ? { label: 'En pausa', tone: 'warn' }
+    : topic.targets.some((target) => target.last_error)
+      ? { label: 'Con errores', tone: 'warn' }
+      : { label: 'Activo', tone: 'ok' }
 
 // How often a job can run, as offered.
 export const INTERVALS = [
@@ -109,7 +153,7 @@ export const SOURCE_LABEL: Record<TargetSource, string> = {
   follow: 'Seguido',
   seed: 'Índice',
   discovered: 'Índice',
-  schedule: 'Programada',
+  schedule: 'Recolección',
 }
 
 // A job's state as a tag: its text and the badge's look.

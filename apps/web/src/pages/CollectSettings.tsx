@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Dialog } from '../components/Dialog'
 import { Async } from '../components/States'
 import { apiSend, useApi } from '../lib/api'
 import { collectApi, INTERVALS, type JobSettings, type SettingsAnswer } from '../lib/collect'
@@ -118,7 +119,22 @@ const SettingsForm = ({ answer, onSaved }: { answer: SettingsAnswer; onSaved: ()
   )
 }
 
-export const SettingsTab = ({ round, onChange }: { round: number; onChange: () => void }) => {
+// The collection's settings, in a dialog that closes once they are saved.
+export const SettingsDialog = ({ round, onClose, onChange }: { round: number; onClose: () => void; onChange: () => void }) => {
   const answer = useApi<SettingsAnswer>(collectApi.settings(), round)
-  return <Async state={answer}>{(data) => <SettingsForm answer={data} onSaved={onChange} />}</Async>
+  return (
+    <Dialog open onClose={onClose} title="Ajustes de la recolección">
+      <Async state={answer}>
+        {(data) => (
+          <SettingsForm
+            answer={data}
+            onSaved={() => {
+              onChange()
+              onClose()
+            }}
+          />
+        )}
+      </Async>
+    </Dialog>
+  )
 }

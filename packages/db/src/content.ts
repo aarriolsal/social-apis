@@ -3,7 +3,7 @@
 
 import { sql, type SQL } from 'drizzle-orm'
 import type { ContentSource, PostRecord, ProfileRecord } from '@social-apis/core/server'
-import type { ContentSearch, ProfileHistory, ProfileSearch, StoredPost, StoredProfile, TopHashtags } from './api-types'
+import type { ContentSearch, PostStats, ProfileHistory, ProfileSearch, StoredPost, StoredProfile, TopHashtags } from './api-types'
 import type { Database } from './client'
 
 // The common shapes every network's answers are turned into.
@@ -275,8 +275,8 @@ const and = (conditions: (SQL | null)[]) => {
   return present.length ? sql`WHERE ${sql.join(present, sql` AND `)}` : sql``
 }
 
-// Posts kept, newest or most relevant first, and how many match in all.
-export const searchPosts = async (db: Database, search: PostSearch): Promise<ContentSearch> => {
+// The WHERE of a search of kept posts (on `posts p`), its full-text query and its hashtags.
+const postFilter = (search: PostSearch) => {
   const raw = search.query?.trim() ?? ''
   // A lone #tag is a hashtag search (exact), not words.
   const tagOnly = /^#[\p{L}][\p{L}\p{N}_]*$/u.test(raw) ? normalizeTag(raw) : null
@@ -289,10 +289,7 @@ export const searchPosts = async (db: Database, search: PostSearch): Promise<Con
     )})`
   const words = tagOnly ? '' : raw
   const query = words ? sql`websearch_to_tsquery('simple', f_unaccent(${words}))` : null
-  const limit = Math.min(Math.max(search.limit ?? 20, 1), 100)
-  const offset = Math.max(search.offset ?? 0, 0)
-
-  const where = and([
+  const conditions = [
     query ? sql`p.search @@ ${query}` : null,
     search.network ? sql`p.network = ${search.network}` : null,
     search.author ? sql`lower(p.author_username) = lower(${search.author})` : null,
@@ -306,7 +303,16 @@ export const searchPosts = async (db: Database, search: PostSearch): Promise<Con
     search.seenFrom ? sql`p.last_seen >= ${date(search.seenFrom)}` : null,
     search.to ? sql`p.created_at < ${date(search.to)}::timestamptz + interval '1 day'` : null,
     search.withMedia ? sql`jsonb_array_length(p.media) > 0` : null,
-  ])
+  ]
+  return { raw, tags, query, conditions, where: and(conditions) }
+}
+
+// Posts kept, newest or most relevant first, and how many match in all.
+export const searchPosts = async (db: Database, search: PostSearch): Promise<ContentSearch> => {
+  const { raw, tags, query, where } = postFilter(search)
+  const limit = Math.min(Math.max(search.limit ?? 20, 1), 100)
+  const offset = Math.max(search.offset ?? 0, 0)
+
   const rank = query ? sql`ts_rank_cd(p.search, ${query})` : sql`NULL::real`
   const order =
     search.sort === 'relevance' && query
@@ -323,6 +329,47 @@ export const searchPosts = async (db: Database, search: PostSearch): Promise<Con
     db.execute<{ total: number }>(sql`SELECT count(*)::int AS total FROM posts p ${where}`),
   ])
   return { query: raw, hashtag: tags[0] ?? null, hashtags: tags, total: total[0].total, offset, posts: [...rows].map(toPost) }
+}
+
+// What the kept posts of a search add up to (a topic of the collection page): how many,
+// how many published each of the last `days` days, by network and the authors with most.
+export const postStats = async (db: Database, search: PostSearch, days = 14): Promise<PostStats> => {
+  const { raw, conditions, where } = postFilter(search)
+  const since = sql`(current_date - ${days - 1}::int)`
+  const [totals, byDay, byNetwork, authors] = await Promise.all([
+    db.execute<{ total: number; today: number; week: number }>(sql`
+      SELECT count(*)::int AS total,
+        count(*) FILTER (WHERE p.created_at >= current_date)::int AS today,
+        count(*) FILTER (WHERE p.created_at >= current_date - 6)::int AS week
+      FROM posts p ${where}`),
+    db.execute<{ day: string; posts: number }>(sql`
+      SELECT to_char(d.day, 'YYYY-MM-DD') AS day, count(p.id)::int AS posts
+      FROM generate_series(${since}, current_date, interval '1 day') AS d(day)
+      LEFT JOIN (SELECT p.id, p.created_at FROM posts p ${where}) p ON p.created_at >= d.day AND p.created_at < d.day + interval '1 day'
+      GROUP BY d.day ORDER BY d.day`),
+    db.execute<{ network: string; posts: number }>(sql`
+      SELECT p.network, count(*)::int AS posts FROM posts p ${where} GROUP BY p.network ORDER BY posts DESC`),
+    db.execute<{ network: string; username: string; name: string | null; avatar_url: string | null; posts: number }>(sql`
+      SELECT p.network, p.author_username AS username, max(p.author_name) AS name, max(pr.avatar_url) AS avatar_url, count(*)::int AS posts
+      FROM posts p LEFT JOIN profiles pr ON pr.id = p.profile_id
+      ${and([...conditions, sql`p.author_username IS NOT NULL`])}
+      GROUP BY p.network, p.author_username ORDER BY posts DESC, username LIMIT 10`),
+  ])
+  return {
+    query: raw,
+    total: totals[0].total,
+    today: totals[0].today,
+    week: totals[0].week,
+    days: [...byDay].map((row) => ({ day: String(row.day), posts: Number(row.posts) })),
+    networks: [...byNetwork].map((row) => ({ network: String(row.network), posts: Number(row.posts) })),
+    authors: [...authors].map((row) => ({
+      network: String(row.network),
+      username: String(row.username),
+      name: (row.name as string | null) ?? null,
+      avatar_url: (row.avatar_url as string | null) ?? null,
+      posts: Number(row.posts),
+    })),
+  }
 }
 
 type ProfileRow = {

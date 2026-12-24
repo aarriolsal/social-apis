@@ -141,7 +141,10 @@ contraseña. La red comprueba la sesión con una petición y se guarda en
   (30 días) y los ajustes cambiados desde la web en `job_settings` (por encima de las variables
   de entorno; el ritmo nunca baja de `JOBS_PACE_MS`). El trabajador deja en cada vuelta su
   señal (`workerSeen`): cualquier instancia sabe así si hay alguno en marcha, aunque no sea ella. Todo eso sale por `/api/jobs` (resumen,
-  `/collectors`, `/targets`, `/schedules`, `/runs`, `/settings`). El
+  `/collectors`, `/targets`, `/schedules`, `/topics`, `/runs`, `/settings`). Un **tema** es la
+  misma búsqueda recogida en varias redes: una recolección `search` por red, con la clave
+  `q=<búsqueda>`; su página lee lo guardado con `/api/content/search?q=` y sus cifras con
+  `/api/content/search/stats`. El
   trabajador sincroniza lo que se sigue con la lista, coge cada 30 s lo que toca
   (`FOR UPDATE SKIP LOCKED`: dos trabajadores nunca hacen lo mismo), pide esas rutas a la propia
   pasarela (así lo traído se guarda como cualquier respuesta) con 3 s entre peticiones a una red,

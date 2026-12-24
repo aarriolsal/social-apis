@@ -5,12 +5,12 @@ import { Icon } from '../components/Icons'
 import { NetworkMark } from '../components/NetworkMark'
 import { Async } from '../components/States'
 import { apiSend, useApi } from '../lib/api'
-import { collectApi, formatInterval, INTERVALS, kindLabel, type Collector, type Target } from '../lib/collect'
+import { collectApi, formatInterval, INTERVALS, kindLabel, TOPIC_KIND, type Collector, type Target } from '../lib/collect'
 import { formatCount, formatRelative } from '../lib/format'
 import { NETWORKS } from '../networks'
 import { StateTag, TargetActions, TargetName } from './CollectParts'
 
-const GROUP_LABEL = { trend: 'Tendencias', search: 'Búsquedas', item: 'Perfiles y temas' } as const
+const GROUP_LABEL = { trend: 'Tendencias', search: 'Búsquedas', item: 'Perfiles y hashtags' } as const
 // Where the Archive shows what a collection brought.
 const ORIGIN = { trend: 'trend', search: 'search' } as const
 
@@ -206,29 +206,27 @@ const ScheduleCard = ({ target, collectors, onChange }: { target: Target; collec
   )
 }
 
-// The collections set up by hand, by kind, and the button to add one.
+// The collections set up by hand other than topics (trends, a profile or tag of one
+// network…), by kind, and the button to add one.
 export const SchedulesTab = ({ round, onChange }: { round: number; onChange: () => void }) => {
   const targets = useApi<{ targets: Target[] }>(collectApi.targets('schedule'), round)
   const collectors = useApi<{ collectors: Collector[] }>(collectApi.collectors())
   const [creating, setCreating] = useState(false)
-  const known = collectors.status === 'success' ? collectors.data.collectors : []
+  // A network's search is a topic's (TopicsTab).
+  const known = collectors.status === 'success' ? collectors.data.collectors.filter((item) => item.kind !== TOPIC_KIND) : []
 
   return (
     <>
       <div className="collect-toolbar">
-        <span />
-        <button type="button" className="primary-button" onClick={() => setCreating(true)} disabled={!known.length}>
+        <p className="muted">Lo popular de una red, o un perfil o hashtag que no sigues.</p>
+        <button type="button" className="secondary-button" onClick={() => setCreating(true)} disabled={!known.length}>
           <Icon name="plus" size={16} /> Nueva
         </button>
       </div>
       <Async state={targets} rows={3}>
-        {(data) => {
-          if (!data.targets.length)
-            return (
-              <button type="button" className="archive-empty collect-empty" onClick={() => setCreating(true)}>
-                <Icon name="plus" size={28} />
-              </button>
-            )
+        {(answer) => {
+          const data = { targets: answer.targets.filter((target) => target.kind !== TOPIC_KIND) }
+          if (!data.targets.length) return null
           const groups = (['trend', 'search', 'item'] as const)
             .map((group) => ({
               group,
@@ -239,9 +237,9 @@ export const SchedulesTab = ({ round, onChange }: { round: number; onChange: () 
             .filter((item) => item.targets.length)
           return groups.map(({ group, targets: list }) => (
             <section key={group} className="archive-block">
-              <h2 className="archive-block-title">
+              <h3 className="archive-block-title">
                 {GROUP_LABEL[group]} <span className="archive-count">{list.length}</span>
-              </h2>
+              </h3>
               <ul className="collect-cards">
                 {list.map((target) => (
                   <ScheduleCard key={target.id} target={target} collectors={known} onChange={onChange} />
