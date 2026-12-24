@@ -2618,24 +2618,31 @@ span.player-big-play {
   max-width: 1180px;
 }
 
-.post-layout {
+.post-layout-top {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
-  align-items: start;
-  gap: 20px 28px;
+  gap: 28px;
+  margin-bottom: 20px;
 }
 
 .post-layout-main {
   min-width: 0;
 }
 
-/* Under the top bar while the post scrolls by, never taller than the screen. */
+/* As tall as the post (its own content doesn't count: size containment), at least 420px. */
+.post-layout-side {
+  contain: size;
+  min-height: 420px;
+}
+
+/* Under the top bar while the post goes by, never taller than the screen; it stops at the end
+   of the post (where the account's posts begin). */
 .post-layout-comments {
   position: sticky;
   top: 76px;
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 96px);
+  height: min(100%, calc(100vh - 96px));
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
@@ -2657,17 +2664,86 @@ span.player-big-play {
 }
 
 .post-layout-more {
-  grid-column: 1 / -1;
   min-width: 0;
 }
 
+/* Replies of X and Threads are whole post cards: in the column, smaller and calmer. */
+.post-layout-scroll .post-card {
+  padding: 12px 0;
+}
+
+.post-layout-scroll .post-row {
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.post-layout-scroll .post-rail .avatar {
+  width: 32px !important;
+  height: 32px !important;
+}
+
+.post-layout-scroll .post-main {
+  font-size: 0.93rem;
+}
+
+.post-layout-scroll .post-author > .muted,
+.post-layout-scroll .post-external {
+  display: none;
+}
+
+.post-layout-scroll .post-time {
+  margin-left: auto;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.post-layout-scroll .post-metrics {
+  gap: 14px;
+}
+
+.post-layout-scroll .metric {
+  font-size: 0.8rem;
+}
+
+.post-layout-scroll .metric:not(:has(span)) {
+  display: none;
+}
+
+.post-layout-scroll .mosaic,
+.post-layout-scroll .quoted-post,
+.post-layout-scroll .reply-parent {
+  max-width: 100%;
+  font-size: 0.88rem;
+}
+
+.post-layout-scroll .mosaic {
+  max-height: 260px;
+  overflow: hidden;
+}
+
+/* A TikTok video in the left column: the player above its details, not squeezed beside them. */
+.post-layout-main .tiktok-video {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 @media (max-width: 900px) {
-  .post-layout {
+  .post-layout-top {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .post-layout-side {
+    contain: none;
+    min-height: 0;
   }
 
   .post-layout-comments {
     position: static;
+    height: auto;
     max-height: 70vh;
   }
+}
+
+/* Among a post's replies, the one answered is just above: only «En respuesta a @…». */
+.post-layout-scroll .reply-parent > :not(.reply-parent-label) {
+  display: none;
 }
