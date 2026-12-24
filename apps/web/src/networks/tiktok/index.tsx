@@ -69,5 +69,5 @@ export const tiktok: NetworkDefinition = {
   },
   trends: archiveTrends,
   live: { Rooms: LiveRooms, path: tiktokApi.live() },
-  account: { unlocks: 'Búsqueda de vídeos y usuarios en TikTok (lo demás funciona sin cuenta).' },
+  account: { unlocks: 'Búsqueda de vídeos y usuarios en TikTok (lo demás funciona sin cuenta).', login: 'https://www.tiktok.com/login' },
 }

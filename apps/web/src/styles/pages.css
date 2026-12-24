@@ -212,49 +212,95 @@
   font-weight: 600;
 }
 
-/* The networks' accounts: one row each, the login (when open) under its row. */
+/* The networks' accounts: a card each (name and state, what it adds, its buttons). */
 .account-list {
+  display: grid;
+  /* All the cards the same size, whatever each one says. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.net-account {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  overflow: hidden;
+  background: var(--surface);
 }
 
-.net-account + .net-account {
-  border-top: 1px solid var(--border);
-}
-
-.net-account-main {
+.net-account-head {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
 }
 
-.net-account-text {
+.net-account-title {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-width: 0;
+  gap: 2px;
 }
 
-.net-account-text small {
+.net-account-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  color: var(--text);
+  font-weight: 700;
+}
+
+a.net-account-name:hover {
+  text-decoration: underline;
+}
+
+.net-account-title small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.net-account-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
+.net-account-head .account-badge {
+  align-self: flex-start;
+  margin-left: 12px;
 }
 
-.net-account-login {
-  margin: 0 16px 14px;
+.net-account-unlocks {
+  flex: 1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.net-account .error-text {
+  margin: 0;
+}
+
+.net-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.net-account-actions .text-button.danger {
+  margin-right: auto;
+}
+
+.secondary-button.small {
+  padding: 6px 14px;
+  font-size: 0.86rem;
 }
 
 .primary-button.small {
@@ -303,17 +349,8 @@
     display: none;
   }
 
-  .net-account-main {
-    flex-wrap: wrap;
-  }
-
-  .net-account-text {
-    flex-basis: calc(100% - 140px);
-  }
-
-  .net-account-actions {
-    width: 100%;
-    justify-content: flex-end;
+  .account-list {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1928,7 +1965,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 12px;
+  margin-bottom: 14px;
   padding: 12px 16px;
   border: 1px solid var(--border);
   border-radius: 14px;

@@ -84,5 +84,6 @@ export const x: NetworkDefinition = {
   account: {
     unlocks:
       'Búsqueda y sus sugerencias, pestañas del perfil (respuestas, reposts, multimedia), todas las respuestas de un post y tendencias por tema.',
+    login: 'https://x.com/i/flow/login',
   },
 }

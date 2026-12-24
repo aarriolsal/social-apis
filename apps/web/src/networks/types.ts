@@ -93,8 +93,9 @@ export type NetworkDefinition = {
   }
   // Lives on air, in the home page's «Directos».
   live?: { Rooms: ComponentType; path: string }
-  // What connecting an account in «Cuentas» adds. Without it, no account card is offered.
-  account?: { unlocks: string }
+  // Its account in «Cuentas»: what connecting it adds, and its official login page (its name
+  // links there: the session is started in the network's own web). Without it, no card.
+  account?: { unlocks: string; login: string }
 }
 
 // A group of options of a network's trend filters: a category, the topics trending now…

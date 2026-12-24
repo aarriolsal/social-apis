@@ -60,4 +60,8 @@ export const instagram: NetworkDefinition = {
     }),
     accountGroup: 'meta',
   },
+  account: {
+    unlocks: 'De momento nada: todo lo de Instagram funciona sin sesión. Puedes dejarla conectada para lo que se añada.',
+    login: 'https://www.instagram.com/accounts/login/',
+  },
 }

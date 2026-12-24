@@ -8,11 +8,9 @@ import { formatRelative } from '../lib/format'
 import { NetworkMark } from '../components/NetworkMark'
 import { NETWORKS } from '../networks'
 
-// What an account adds in each network (its definition's `account`). Networks without
-// it use none: their card only shows up if one was connected before, to disconnect it.
-const UNLOCKS: Record<string, string> = Object.fromEntries(
-  NETWORKS.flatMap((network) => (network.account ? [[network.id, network.account.unlocks]] : [])),
-)
+// Each network's account (its definition's `account`: what it adds, its login page). Networks
+// without it use none: their card only shows up if one was connected before, to disconnect it.
+const ACCOUNTS = Object.fromEntries(NETWORKS.flatMap((network) => (network.account ? [[network.id, network.account]] : [])))
 
 type AccountsList = { accounts: AccountStatus[] }
 
@@ -49,57 +47,72 @@ const AccountRow = ({ account, onChange }: { account: AccountStatus; onChange: (
 
   const status = account.status === 'ok' ? 'Conectada' : account.status === 'expired' ? 'Sesión caducada' : 'Sin conectar'
 
+  const about = ACCOUNTS[account.network]
+  const badge = account.status === 'ok' ? 'ok' : account.connected ? 'warn' : ''
+
   return (
     <li className="net-account">
-      <div className="net-account-main">
-        <NetworkMark network={{ id: account.network, name: account.name }} size={28} />
-        <span className="net-account-text">
-          <strong>
-            {account.name}
-            {account.connected && (account.username ? <span className="muted"> · @{account.username}</span> : null)}
-          </strong>
-          <small className="muted">
-            {account.connected && account.connected_at
-              ? `Conectada ${formatRelative(account.connected_at)}${account.checked_at ? ` · comprobada ${formatRelative(account.checked_at)}` : ''}`
-              : (UNLOCKS[account.network] ?? 'De momento no se usa: todo lo de esta red funciona sin sesión.')}
-          </small>
-        </span>
-        <span className={`account-badge ${account.status === 'ok' ? 'ok' : account.connected ? 'warn' : ''}`}>{status}</span>
-        <div className="net-account-actions">
-          <>
-            {account.connected && (
-              <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => act('check', 'POST', `${base}/check`)}>
-                {busy === 'check' ? 'Comprobando…' : 'Comprobar'}
-              </button>
-            )}
-            {account.connected && (
-              <button type="button" className="text-button danger" disabled={Boolean(busy)} onClick={() => setConfirming(true)}>
-                Desconectar
-              </button>
-            )}
-            <ConfirmDialog
-              open={confirming}
-              title={`¿Desconectar ${account.name}?`}
-              confirmLabel="Desconectar"
-              danger
-              onConfirm={() => void act('disconnect', 'DELETE', base)}
-              onCancel={() => setConfirming(false)}
+      <div className="net-account-head">
+        <NetworkMark network={{ id: account.network, name: account.name }} size={36} />
+        <div className="net-account-title">
+          {about ? (
+            <a
+              href={about.login}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="net-account-name"
+              title={`Iniciar sesión en ${account.name} (en otra pestaña)`}
             >
-              <p>Se borrará la sesión guardada.</p>
-            </ConfirmDialog>
-            <button
-              type="button"
-              className={account.status === 'ok' ? 'text-button' : 'primary-button small'}
-              disabled={Boolean(busy)}
-              onClick={() => setPasting(true)}
-            >
-              {account.connected ? 'Cambiar sesión' : 'Pegar sesión'}
-            </button>
-            <PasteSession account={account} open={pasting} onClose={() => setPasting(false)} onDone={onChange} />
-          </>
+              {account.name}
+            </a>
+          ) : (
+            <strong className="net-account-name">{account.name}</strong>
+          )}
+          {account.connected && (
+            <small className="muted">
+              {account.username && `@${account.username} · `}
+              {account.connected_at ? `conectada ${formatRelative(account.connected_at)}` : 'conectada'}
+              {account.checked_at && ` · comprobada ${formatRelative(account.checked_at)}`}
+            </small>
+          )}
         </div>
+        <span className={`account-badge ${badge}`}>{status}</span>
       </div>
-      {error && <p className="error-text net-account-login">{error}</p>}
+      <p className="net-account-unlocks">{about?.unlocks ?? 'De momento no se usa: todo lo de esta red funciona sin sesión.'}</p>
+      {error && <p className="error-text">{error}</p>}
+      <div className="net-account-actions">
+        {account.connected && (
+          <button type="button" className="text-button danger" disabled={Boolean(busy)} onClick={() => setConfirming(true)}>
+            Desconectar
+          </button>
+        )}
+        {account.connected && (
+          <button
+            type="button"
+            className="secondary-button small"
+            disabled={Boolean(busy)}
+            onClick={() => act('check', 'POST', `${base}/check`)}
+          >
+            {busy === 'check' ? 'Comprobando…' : 'Comprobar'}
+          </button>
+        )}
+        {account.status !== 'ok' && (
+          <button type="button" className="primary-button small" disabled={Boolean(busy)} onClick={() => setPasting(true)}>
+            Pegar sesión
+          </button>
+        )}
+      </div>
+      <ConfirmDialog
+        open={confirming}
+        title={`¿Desconectar ${account.name}?`}
+        confirmLabel="Desconectar"
+        danger
+        onConfirm={() => void act('disconnect', 'DELETE', base)}
+        onCancel={() => setConfirming(false)}
+      >
+        <p>Se borrará la sesión guardada.</p>
+      </ConfirmDialog>
+      <PasteSession account={account} open={pasting} onClose={() => setPasting(false)} onDone={onChange} />
     </li>
   )
 }
@@ -124,16 +137,16 @@ export const NetworkAccounts = () => {
 
   return (
     <>
+      <BrowserExtension />
       {error && <p className="error-text">No se pudieron cargar las cuentas: {error}</p>}
       <ul className="account-list">
         {accounts
-          ?.filter((account) => UNLOCKS[account.network] || account.connected)
+          ?.filter((account) => ACCOUNTS[account.network] || account.connected)
           .sort((a, b) => ORDER.indexOf(a.network) - ORDER.indexOf(b.network))
           .map((account) => (
             <AccountRow key={account.network} account={account} onChange={load} />
           ))}
       </ul>
-      <BrowserExtension />
       <details className="accounts-help">
         <summary>Cómo funciona y qué se guarda</summary>
         <p>
