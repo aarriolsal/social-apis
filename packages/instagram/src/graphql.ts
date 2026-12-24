@@ -16,6 +16,8 @@ export const GRAPHQL_QUERIES = {
   POPULAR_CHAINING: { name: 'PolarisLoggedOutPopularSearchChainingReelModalQuery', docId: '29067414689606158' },
   POPULAR_CHAINING_PAGE: { name: 'PolarisLoggedOutPopularSearchChainingReelModalPaginationQuery', docId: '29140834122225138' },
   PROFILE_POSTS: { name: 'PolarisLoggedOutDesktopWWWProfilePostsTabContentQuery', docId: '29483846714553007' },
+  // The profile's «Reels» tab (/<username>/reels/): only its reels, with plays; `after` goes on.
+  PROFILE_REELS: { name: 'PolarisLoggedOutDesktopWWWProfileReelsTabContentQuery', docId: '30218390884417269' },
   // "Suggested for you" accounts of a profile.
   SIMILAR_ACCOUNTS: { name: 'PolarisAYMLFollowChainingListLoggedOutQuery', docId: '26772329349085526' },
   // The logged-out reel viewer: from one reel, more by its author, then by others.

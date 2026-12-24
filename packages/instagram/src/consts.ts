@@ -12,6 +12,7 @@ export const REQUEST_TIMEOUT_MS = 20_000
 export const QUERIES = {
   PROFILE: 'PolarisLoggedOutDesktopWWWProfileRootContentQuery',
   PROFILE_POSTS: 'PolarisLoggedOutDesktopWWWProfilePostsTabContentQuery',
+  PROFILE_REELS: 'PolarisLoggedOutDesktopWWWProfileReelsTabContentQuery',
   POST: 'PolarisLoggedOutDesktopWWWPostRootContentQuery',
   POPULAR: 'PolarisLoggedOutPopularSearchPageQuery',
   LOCATION: 'PolarisExploreLocationsContainerQuery',

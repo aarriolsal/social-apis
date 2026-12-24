@@ -228,6 +228,23 @@ export const fetchProfilePosts = async ({ username, after }: { username: string;
   return data.xig_user_by_username?.polaris_ordered_timeline_connection ?? null
 }
 
+// A profile's reels, 12 at a time: the first from its /reels/ page (or asked when the page
+// comes without them), the next ones after `after`.
+export const fetchProfileReels = async ({ username, after }: { username: string; after?: string | null }) => {
+  const name = username.trim().replace(/^@/, '')
+  if (!USERNAME_PATTERN.test(name)) return null
+  const path = `/${name}/reels/`
+  const variables = { first: 12, username: name }
+  if (after) {
+    const data = await graphql<IgProfileResult>(GRAPHQL_QUERIES.PROFILE_REELS, { ...variables, after }, path)
+    return data.xig_user_by_username?.polaris_clips_connection ?? null
+  }
+  const { data } = await pageQuery<IgProfileResult>(path, QUERIES.PROFILE_REELS, GRAPHQL_QUERIES.PROFILE_REELS, variables, (result) =>
+    Boolean(result?.xig_user_by_username?.polaris_clips_connection),
+  )
+  return data?.xig_user_by_username?.polaris_clips_connection ?? null
+}
+
 // "Suggested for you" accounts of a profile (about 15). Needs the profile's numeric
 // id, taken from its page (usually cached already).
 export const fetchSimilarAccounts = async ({ username }: { username: string }) => {

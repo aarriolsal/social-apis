@@ -7,6 +7,7 @@ export const instagramApi = {
   post: (codeOrId: string) => `/api/instagram/posts/${enc(codeOrId)}`,
   popular: (keyword: string) => `/api/instagram/popular/${enc(keyword)}`,
   searchUsers: (query: string) => `/api/instagram/search/users?q=${enc(query)}`,
+  userReels: (username: string, after?: string) => `/api/instagram/users/${enc(username)}/reels${after ? `?after=${enc(after)}` : ''}`,
   similar: (username: string) => `/api/instagram/users/${enc(username)}/similar`,
   comments: (code: string, after: string) => `/api/instagram/posts/${enc(code)}/comments?after=${enc(after)}`,
   related: (code: string, after?: string) => `/api/instagram/posts/${enc(code)}/related${after ? `?after=${enc(after)}` : ''}`,

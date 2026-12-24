@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router'
-import type { InstagramProfile, InstagramSimilarAccounts } from '@social-apis/instagram/api-types'
+import type { InstagramProfile, InstagramProfileReels, InstagramSimilarAccounts } from '@social-apis/instagram/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
 import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
@@ -14,6 +14,32 @@ import { useRecordVisit, type LibraryItem } from '../../lib/library'
 import { NotFound } from '../../components/NotFound'
 import { PagedMediaGrid } from './PagedMediaGrid'
 import { INSTAGRAM_LINKS, NETWORK } from './shared'
+import { Tabs } from '../../components/Tabs'
+import { useTab, type Tab } from '../../lib/useTab'
+
+type ProfileTab = 'posts' | 'reels'
+
+const TABS: Tab<ProfileTab>[] = [
+  { id: 'posts', label: 'Publicaciones' },
+  { id: 'reels', label: 'Reels' },
+]
+
+// Its reels (the «Reels» tab of Instagram, with plays), page after page.
+const ProfileReels = ({ username }: { username: string }) => {
+  const first = useApi<InstagramProfileReels>(instagramApi.userReels(username))
+  return (
+    <Async state={first} rows={2}>
+      {(data) => (
+        <PagedMediaGrid
+          initial={data.reels}
+          cursor={data.next_cursor}
+          pathFor={(cursor) => instagramApi.userReels(username, cursor)}
+          empty="Este perfil no tiene reels."
+        />
+      )}
+    </Async>
+  )
+}
 
 const libraryItem = (profile: InstagramProfile): Omit<LibraryItem, 'at'> => ({
   kind: 'profile',
@@ -132,6 +158,7 @@ export const InstagramProfilePage = () => {
   const { handle = '' } = useParams()
   const username = handle.startsWith('@') ? handle.slice(1) : null
   const profile = useApi<InstagramProfile>(username ? instagramApi.user(username) : null)
+  const [tab, setTab] = useTab(TABS)
   useRecordVisit(NETWORK, profile.status === 'success' ? libraryItem(profile.data) : null)
 
   if (!username) return <NotFound />
@@ -151,22 +178,31 @@ export const InstagramProfilePage = () => {
         {(data) => (
           <>
             <ProfileHeader profile={data} />
-            <h2 className="section-title">Últimas publicaciones</h2>
             {data.is_private ? (
               <p className="empty">Esta cuenta es privada.</p>
             ) : (
-              <PagedMediaGrid
-                key={data.username}
-                initial={data.posts}
-                cursor={data.posts_cursor}
-                pathFor={(cursor) => instagramApi.userPosts(data.username, cursor)}
-              />
+              <>
+                <Tabs tabs={TABS} current={tab} onSelect={setTab} />
+                {tab === 'reels' ? (
+                  <ProfileReels key={data.username} username={data.username} />
+                ) : (
+                  // Instagram's grid mixes in the reels: here they have their own tab.
+                  <PagedMediaGrid
+                    key={data.username}
+                    initial={data.posts}
+                    cursor={data.posts_cursor}
+                    pathFor={(cursor) => instagramApi.userPosts(data.username, cursor)}
+                    show={(post) => !post.is_reel}
+                    empty="Este perfil no tiene publicaciones (aparte de los reels)."
+                  />
+                )}
+              </>
             )}
             <SimilarAccounts username={data.username} />
           </>
         )}
       </Async>
-      <JsonLinks paths={[instagramApi.user(username)]} />
+      <JsonLinks paths={[instagramApi.user(username), ...(tab === 'reels' ? [instagramApi.userReels(username)] : [])]} />
     </>
   )
 }

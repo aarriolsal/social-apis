@@ -20,6 +20,7 @@ Cliente de la web pública de Instagram (sin sesión) y sus rutas Hono, montadas
 | `GET /api/instagram`                              | Catálogo de endpoints, con parámetros y ejemplos                                                                                                                                            |
 | `GET /api/instagram/users/:username`              | Perfil (bio, enlaces, seguidores, destacadas) y sus 12 últimas publicaciones                                                                                                                |
 | `GET /api/instagram/users/:username/posts?after=` | Posts del perfil de 12 en 12: sin `after`, la primera tanda; con el `posts_cursor` del perfil o el `next_cursor` de la tanda anterior, la siguiente                                         |
+| `GET /api/instagram/users/:username/reels?after=` | Solo los reels del perfil (su pestaña «Reels»), de 12 en 12, con reproducciones, me gusta y comentarios                                                                                     |
 | `GET /api/instagram/users/:username/similar`      | Cuentas similares («Sugerencias para ti»), unas 15                                                                                                                                          |
 | `GET /api/instagram/search/users?q=`              | Búsqueda de perfiles por nombre o palabra clave, a través de Threads (ver abajo)                                                                                                            |
 | `GET /api/instagram/posts/:code`                  | Post o reel por código de URL (`/p/<código>/`, `/reel/<código>/`) o ID numérico: medios, likes, comentarios, audio, temas, ubicación, personas etiquetadas, coautores y más posts del autor |
@@ -59,14 +60,15 @@ Para cargar más al hacer scroll, la web sin sesión llama a `POST /api/graphql`
 una visita a cualquier página: el token LSD del HTML y la cookie `csrftoken`
 (`src/graphql.ts`). Consultas que usa la API:
 
-| Consulta                                                                   | `doc_id`                              | Para qué                                                               |
-| -------------------------------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------- |
-| `PolarisLoggedOutPopularSearchPagePaginationQuery`                         | 30443181118616883                     | Más reels de un tema (rejilla, con reproducciones)                     |
-| `PolarisLoggedOutPopularSearchChainingReelModalQuery` y `…PaginationQuery` | 29067414689606158 / 29140834122225138 | La cadena de reels al abrir uno (trae likes, comentarios y fecha)      |
-| `PolarisLoggedOutDesktopWWWPostCommentsPaginationQuery`                    | 29066632289630283                     | Más comentarios de un post (por su id numérico), de 10 en 10           |
-| `PolarisLoggedOutDesktopWWWProfilePostsTabContentQuery`                    | 29483846714553007                     | Más posts de un perfil, de 12 en 12                                    |
-| `PolarisAYMLFollowChainingListLoggedOutQuery`                              | 26772329349085526                     | Cuentas similares de un perfil (`owner_id`: su ID numérico)            |
-| `PolarisLoggedOutDesktopWWWClipsContainerQuery`                            | 40730050106638418                     | Reels relacionados (`chaining_mode: SAME_AUTHOR_UNCONNECTED_FALLBACK`) |
+| Consulta                                                                   | `doc_id`                              | Para qué                                                                                                    |
+| -------------------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `PolarisLoggedOutPopularSearchPagePaginationQuery`                         | 30443181118616883                     | Más reels de un tema (rejilla, con reproducciones)                                                          |
+| `PolarisLoggedOutPopularSearchChainingReelModalQuery` y `…PaginationQuery` | 29067414689606158 / 29140834122225138 | La cadena de reels al abrir uno (trae likes, comentarios y fecha)                                           |
+| `PolarisLoggedOutDesktopWWWPostCommentsPaginationQuery`                    | 29066632289630283                     | Más comentarios de un post (por su id numérico), de 10 en 10                                                |
+| `PolarisLoggedOutDesktopWWWProfileReelsTabContentQuery`                    | 30218390884417269                     | Los reels de un perfil (la página `/<usuario>/reels/` la trae ya hecha; con `after`, las siguientes tandas) |
+| `PolarisLoggedOutDesktopWWWProfilePostsTabContentQuery`                    | 29483846714553007                     | Más posts de un perfil, de 12 en 12                                                                         |
+| `PolarisAYMLFollowChainingListLoggedOutQuery`                              | 26772329349085526                     | Cuentas similares de un perfil (`owner_id`: su ID numérico)                                                 |
+| `PolarisLoggedOutDesktopWWWClipsContainerQuery`                            | 40730050106638418                     | Reels relacionados (`chaining_mode: SAME_AUTHOR_UNCONNECTED_FALLBACK`)                                      |
 
 `/popular/:keyword` junta la página, su paginación y la cadena: unos 25 reels (Instagram
 no da más). Si Instagram rechaza las páginas extra, devuelve los 12 de la página y lo

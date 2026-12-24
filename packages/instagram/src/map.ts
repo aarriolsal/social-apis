@@ -113,6 +113,12 @@ export const mapProfile = ({
   }
 }
 
+export const mapProfileReels = ({ username, connection }: { username: string; connection: Connection<IgMedia> }) => ({
+  username,
+  reels: nodes(connection).map(mapMedia),
+  next_cursor: nextCursor(connection),
+})
+
 export const mapProfilePosts = ({ username, connection }: { username: string; connection: Connection<IgMedia> }) => ({
   username,
   posts: nodes(connection).map(mapMedia),

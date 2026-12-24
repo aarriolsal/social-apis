@@ -62,6 +62,8 @@ export type IgUser = IgUserRef & {
   pronouns?: string[]
   lox_highlights_connection?: Connection<{ id: string; title: string; cover_media_cropped_thumbnail_url?: string }>
   polaris_ordered_timeline_connection?: Connection<IgMedia>
+  // Only its reels (the «Reels» tab).
+  polaris_clips_connection?: Connection<IgMedia>
 }
 
 export type IgComment = {

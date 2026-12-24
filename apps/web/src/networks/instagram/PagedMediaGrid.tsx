@@ -10,17 +10,20 @@ type Batch = { next_cursor: string | null } & ({ posts: InstagramMediaSummary[] 
 const itemsOf = (batch: Batch) => ('posts' in batch ? batch.posts : batch.reels)
 
 // A grid that starts with `initial` and loads the next batches as the end comes near:
-// `pathFor(cursor)` is the endpoint of the batch after that cursor.
+// `pathFor(cursor)` is the endpoint of the batch after that cursor. `show`: which items go in
+// the grid (the rest are skipped, e.g. reels in «Publicaciones»).
 export const PagedMediaGrid = ({
   initial,
   cursor: initialCursor,
   pathFor,
   empty,
+  show = () => true,
 }: {
   initial: InstagramMediaSummary[]
   cursor: string | null
   pathFor: (cursor: string) => string
   empty?: string
+  show?: (item: InstagramMediaSummary) => boolean
 }) => {
   const [items, setItems] = useState(initial)
   const [cursor, setCursor] = useState(initialCursor)
@@ -43,9 +46,11 @@ export const PagedMediaGrid = ({
     }
   }
 
+  const shown = items.filter(show)
   return (
     <>
-      <MediaGrid items={items.map(toGridItem)} empty={empty} />
+      {/* Nothing shown yet but more to come: no «empty» while the next batches load. */}
+      {(shown.length > 0 || !cursor) && <MediaGrid items={shown.map(toGridItem)} empty={empty} />}
       <LoadMore hasMore={Boolean(cursor)} loading={loading} error={error} onLoad={() => void loadMore()} />
     </>
   )
