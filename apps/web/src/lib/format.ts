@@ -7,6 +7,10 @@ export const formatCount = (value: number) => compact.format(value)
 export const formatFullCount = (value: number) => full.format(value)
 export const formatDate = (iso: string) => dateFormat.format(new Date(iso))
 
+const dayFormat = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' })
+// Just the day, short («3 dic»).
+export const formatDay = (iso: string) => dayFormat.format(new Date(iso))
+
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', 365 * 24 * 3600],
   ['month', 30 * 24 * 3600],

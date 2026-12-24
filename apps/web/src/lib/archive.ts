@@ -15,6 +15,9 @@ export const archiveApi = {
   profiles: (q: string, network?: string | null) => `/api/content/profiles?q=${enc(q)}${network ? `&network=${enc(network)}` : ''}`,
   profile: (network: string, username: string) => `/api/content/profiles/${enc(network)}/${enc(username)}`,
   hashtags: () => '/api/content/hashtags?limit=40',
+  // A profile's kept stories (origin «story»), newest first.
+  stories: (network: string, username: string) =>
+    `/api/content/search?network=${enc(network)}&author=${enc(username)}&origin=story&limit=100`,
 }
 
 // A kept post in the timeline (the same look as «Para ti»).

@@ -20,12 +20,12 @@ const intParam = (value: string | undefined, fallback: number) => {
 const network = (value: string | undefined) => (value && /^[a-z0-9-]{1,40}$/.test(value) ? value : null)
 
 // Where posts can have been kept from (post_sources' kinds).
-const ORIGINS = ['trend', 'search', 'tag', 'place', 'community']
+const ORIGINS = ['trend', 'search', 'tag', 'place', 'community', 'story']
 
 export const contentRoutes = new Hono()
 
 // Posts kept: ?q= (words, "phrase", or, -without, #tag), &network=, &author=,
-// &hashtag=a,b (with &hashtag_mode=any|all), &origin=trend|search|tag|place|community, &from=&to= (YYYY-MM-DD), &media=1,
+// &hashtag=a,b (with &hashtag_mode=any|all), &origin=trend|search|tag|place|community|story, &from=&to= (YYYY-MM-DD), &media=1,
 // &sort=date|relevance|popular (most viewed), &limit=, &offset=.
 contentRoutes.get('/search', async (context) => {
   const db = currentDatabase()

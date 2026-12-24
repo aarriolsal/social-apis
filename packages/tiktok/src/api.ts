@@ -82,7 +82,8 @@ export const tiktokApi = defineApi({
   // What the background jobs ask to keep a followed profile up to date: only its card and
   // figures (its videos are read with Chrome: asking for them unattended brings captchas).
   refresh: {
-    profile: (key) => [`/users/${encodeURIComponent(key)}`],
+    // Its stories too: they last a day, so this is the only way to keep them.
+    profile: (key) => [`/users/${encodeURIComponent(key)}`, `/users/${encodeURIComponent(key)}/stories`],
   },
   // What's popular, by category, on a schedule (read without the browser).
   collect: {
@@ -134,6 +135,8 @@ export const tiktokApi = defineApi({
       load: ({ username, cursor }) => fetchUserStories({ username, cursor: cursor || undefined }),
       map: (data, { username }) => mapUserStories({ username, data }),
       notFound: 'User not found',
+      // Kept as the profile's stories (origin «story» in the archive), as they go after a day.
+      store: (page) => ({ posts: page.stories.map(tiktokVideo), source: { kind: 'story', key: page.username.toLowerCase() } }),
     }),
     endpoint({
       path: '/users/:username/playlists',

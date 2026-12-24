@@ -96,16 +96,31 @@ export const fetchUserReposts = async ({ username, cursor }: { username: string;
   return getJson<TikTokItemList>(TIKTOK_URL, '/api/repost/item_list/', { secUid, count: 30, cursor: cursor ?? 0 })
 }
 
-// A profile's stories (they last a day), by its numeric id. No signatures needed.
+// Most pages of stories asked in one go (TikTok gives at most 4 a page).
+const MAX_STORY_PAGES = 10
+
+// A profile's stories (they last a day), by its numeric id, oldest first. No signatures
+// needed. All of them, page after page (from `cursor`, if given).
 export const fetchUserStories = async ({ username, cursor }: { username: string; cursor?: string }) => {
   const id = (await fetchUser({ username }))?.userInfo?.user?.id
   if (!id) return null
-  return getJson<TikTokStoryList>(TIKTOK_URL, '/api/story/item_list/', {
-    authorId: id,
-    count: 10,
-    cursor: cursor ?? 0,
-    loadBackward: 'false',
-  })
+  const items: NonNullable<TikTokStoryList['itemList']> = []
+  let next: string | number = cursor ?? 0
+  for (let page = 0; page < MAX_STORY_PAGES; page++) {
+    const data = await getJson<TikTokStoryList>(TIKTOK_URL, '/api/story/item_list/', {
+      authorId: id,
+      count: 10,
+      cursor: next,
+      loadBackward: 'false',
+    })
+    const found = data.itemList ?? []
+    items.push(...found.filter((item) => !items.some((known) => known.id === item.id)))
+    if (!data.HasMoreAfter || !data.MaxCursor || !found.length || data.MaxCursor === String(next)) {
+      return { itemList: items, HasMoreAfter: false } satisfies TikTokStoryList
+    }
+    next = data.MaxCursor
+  }
+  return { itemList: items, HasMoreAfter: true, MaxCursor: String(next) } satisfies TikTokStoryList
 }
 
 // A profile's playlists («mixes»): their names, covers and how many videos each has.

@@ -94,6 +94,7 @@ const ORIGINS = [
   ['tag', 'Hashtags y temas'],
   ['place', 'Lugares'],
   ['community', 'Comunidades'],
+  ['story', 'Historias'],
 ] as const
 
 // The chosen hashtags travel as ?hashtag=a,b (&hashtag_mode=all to need every one).
