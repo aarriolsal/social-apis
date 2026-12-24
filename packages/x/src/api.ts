@@ -156,7 +156,12 @@ export const xApi = defineApi({
       load: ({ username, tab, cursor }) => fetchProfileTabWithAccount({ username, tab, cursor: cursor || undefined }),
       map: (data, { username, tab, cursor }) => mapProfileTab({ username, tab, cursor: cursor || null, data }),
       notFound: 'User not found',
-      store: (found) => ({ posts: [...(found.pinned ? [found.pinned] : []), ...found.posts].map(xPost) }),
+      // A profile's reposts are by others: kept as that profile's (its source), so «Para ti»
+      // shows them with whoever follows it.
+      store: (found, { username, tab }) => ({
+        posts: [...(found.pinned ? [found.pinned] : []), ...found.posts].map(xPost),
+        ...(tab === 'reposts' ? { source: { kind: 'profile', key: username } } : {}),
+      }),
     }),
     endpoint({
       path: '/users/:username/highlights',

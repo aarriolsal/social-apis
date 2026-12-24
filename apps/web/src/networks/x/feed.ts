@@ -1,4 +1,4 @@
-import type { XCommunityPosts, XPostBody, XPostPage, XPostReplies, XUserPosts } from '@social-apis/x/api-types'
+import type { XCommunityPosts, XPostBody, XPostPage, XPostReplies, XProfileTab, XUserPosts } from '@social-apis/x/api-types'
 import { ApiError, apiGet } from '../../lib/api'
 import { xApi } from './api'
 import { postMedia, sharedBroadcast } from './broadcast'
@@ -50,6 +50,7 @@ export const xEntry = (post: XPostBody, fallback?: { label: string; image?: stri
   created_at: post.created_at,
   media: postMedia(post),
   cover: null,
+  repostedBy: 'reposted_by' in post ? (post.reposted_by as string | null) : null,
   likes: post.likes,
   replies: post.replies,
   views: post.views,
@@ -83,6 +84,10 @@ export const xFeed: FeedLoader = async (item, signal) => {
     return community.posts.map((post) => xEntry(post, item))
   }
   if (item.kind !== 'profile') return []
-  const posts = await apiGet<XUserPosts>(xApi.userPosts(item.key), signal)
-  return [...(posts.pinned ? [posts.pinned] : []), ...posts.posts].map((post) => xEntry(post, item))
+  // Its reposts only come with the X account: without one, just its own posts.
+  const [posts, reposts] = await Promise.all([
+    apiGet<XUserPosts>(xApi.userPosts(item.key), signal),
+    apiGet<XProfileTab>(xApi.userTimeline(item.key, 'reposts'), signal).catch(() => null),
+  ])
+  return [...(posts.pinned ? [posts.pinned] : []), ...posts.posts, ...(reposts?.posts ?? [])].map((post) => xEntry(post, item))
 }

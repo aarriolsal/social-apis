@@ -46,6 +46,8 @@ export type FeedEntry = {
   link?: { url: string; title: string | null; domain: string | null; image: string | null } | null
   // The post it quotes, shown inside it.
   quoted?: FeedEntry | null
+  // Who reposted it (its @name), when it is shown because they shared it.
+  repostedBy?: string | null
   // The post it answers: who, and how to load it (shown above, as the networks do).
   replyTo?: { handle: string | null; load: (signal: AbortSignal) => Promise<FeedEntry | null> } | null
   // Its comments, loaded only when asked for (a page with the way to the next, if there are more).

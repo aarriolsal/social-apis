@@ -21,7 +21,14 @@ const useKept = (reload: number) => {
   return useMemo(() => {
     const byItem: Record<string, FeedEntry[]> = {}
     if (kept.status !== 'success') return byItem
-    for (const post of kept.data.posts) for (const item of post.items) (byItem[item] ??= []).push(storedEntry(post))
+    for (const post of kept.data.posts)
+      for (const item of post.items) {
+        // Kept for a followed profile but by someone else: that profile reposted it.
+        const [, kind, key] = item.split(':')
+        const entry = storedEntry(post)
+        const reposted = kind === 'profile' && entry.author.handle?.toLowerCase() !== key.toLowerCase()
+        ;(byItem[item] ??= []).push(reposted ? { ...entry, repostedBy: key } : entry)
+      }
     return byItem
   }, [kept])
 }

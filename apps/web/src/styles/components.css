@@ -237,6 +237,12 @@
   border-bottom: 1px solid var(--border);
 }
 
+.feed-post-repost {
+  color: var(--muted);
+  font-size: 0.84rem;
+  margin: 0 0 8px;
+}
+
 .post-note {
   color: var(--muted);
   font-size: 0.84rem;
