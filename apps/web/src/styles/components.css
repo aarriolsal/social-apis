@@ -283,6 +283,8 @@
   position: relative;
   display: flex;
   justify-content: center;
+  /* Only the picture opens the profile: the blank below it is the post's (a click opens it). */
+  align-items: flex-start;
 }
 
 /* Thread line from this avatar down to the next post of the chain. */
@@ -2758,4 +2760,27 @@ span.player-big-play {
 .feed-post,
 .post-card {
   --muted: color-mix(in srgb, var(--muted-base) 80%, var(--text));
+}
+
+/* The post of a chain being seen (its page): a stronger touch of the network's colour, from edge
+   to edge of its card (no frame of the lighter one around it). */
+.post-card .highlight {
+  margin: 0 -14px;
+  padding: 12px 14px;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--network, var(--accent)) 10%, var(--surface));
+}
+
+.post-card > .highlight:first-child {
+  margin-top: -14px;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.post-card > .highlight:last-child {
+  margin-bottom: -14px;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.post-card > .highlight:only-child {
+  border-radius: var(--radius);
 }
