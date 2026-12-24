@@ -2540,3 +2540,74 @@ span.player-big-play {
   margin-top: 4px;
   border-radius: 8px;
 }
+
+/* A profile's first link and «+N» as one button (see ProfileLinks). */
+.profile-links-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.profile-links-more:hover .profile-link {
+  text-decoration: underline;
+}
+
+.profile-links-count {
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.profile-links-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-links-list .profile-link {
+  display: flex;
+  padding: 8px 10px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.profile-links-list .profile-link:hover {
+  background: var(--surface-2);
+}
+
+/* A profile with a big picture: its text in one column and the picture beside, so the bio and
+   counts go on next to it instead of below (as TikTok and Instagram show them). */
+.profile-header.with-photo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 24px;
+}
+
+.profile-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.profile-main h1,
+.profile-main .profile-handle {
+  margin: 0;
+}
+
+.profile-header.with-photo > :last-child {
+  grid-column: 2;
+  grid-row: 1;
+}

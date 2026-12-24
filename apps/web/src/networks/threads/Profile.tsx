@@ -10,7 +10,6 @@ import type {
 } from '@social-apis/threads/api-types'
 import { Link } from 'react-router'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
-import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
 import { PostCard, PostList } from './PostCard'
 import { Async } from '../../components/States'
@@ -20,7 +19,8 @@ import { FollowButton } from '../../components/FollowButton'
 import { useApi } from '../../lib/api'
 import { threadsApi } from './api'
 import { useRecordVisit, type LibraryItem } from '../../lib/library'
-import { formatCount, formatFullCount } from '../../lib/format'
+import { formatCount, formatFullCount, linkLabel } from '../../lib/format'
+import { ProfileLinks } from '../../components/ProfileLinks'
 import { NotFound } from '../../components/NotFound'
 
 type ProfileTab = 'threads' | 'replies' | 'media' | 'reposts'
@@ -59,15 +59,13 @@ const ProfileHeader = ({ profile }: { profile: ThreadsProfile }) => {
         <Avatar src={picture} name={profile.username} size={84} />
       </div>
       {profile.biography && <p className="profile-bio">{profile.biography}</p>}
+      {links.status === 'success' && links.data.links.length > 0 && (
+        <div>
+          <ProfileLinks links={links.data.links.map((link) => ({ label: link.title || linkLabel(link.url), href: link.url }))} />
+        </div>
+      )}
       <p className="profile-stats">
         <strong title={formatFullCount(profile.follower_count)}>{formatCount(profile.follower_count)}</strong> seguidores
-        {links.status === 'success' &&
-          links.data.links.map((link) => (
-            <a key={link.url} href={link.url} target="_blank" rel="noreferrer noopener" className="profile-link">
-              <Icon name="link" size={14} />
-              {link.title || link.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
-            </a>
-          ))}
       </p>
       <div>
         <FollowButton network="threads" item={libraryItem(profile)} />

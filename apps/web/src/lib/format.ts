@@ -27,3 +27,6 @@ export const formatRelative = (iso: string) => {
   }
   return 'ahora'
 }
+
+// An address without its scheme, «www.» and the last slash: what a link without a title shows.
+export const linkLabel = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')

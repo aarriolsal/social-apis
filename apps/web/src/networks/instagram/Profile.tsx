@@ -8,7 +8,8 @@ import { RichText } from '../../components/RichText'
 import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
 import { instagramApi } from './api'
-import { formatCount, formatFullCount } from '../../lib/format'
+import { formatCount, formatFullCount, linkLabel } from '../../lib/format'
+import { ProfileLinks, type ProfileLinkItem } from '../../components/ProfileLinks'
 import { resolveInstagramLink } from './links'
 import { useRecordVisit, type LibraryItem } from '../../lib/library'
 import { NotFound } from '../../components/NotFound'
@@ -57,73 +58,58 @@ const Count = ({ value, label }: { value: number | null; label: string }) =>
     </span>
   )
 
+// Its links (those to Instagram open here), then its Threads and Facebook.
+const profileLinks = (profile: InstagramProfile): ProfileLinkItem[] => [
+  ...profile.links.map((link): ProfileLinkItem => {
+    const label = link.title || linkLabel(link.url)
+    const internal = resolveInstagramLink(link.url)
+    return internal ? { label, to: internal } : { label, href: link.url }
+  }),
+  ...(profile.threads_username ? [{ label: 'Threads', to: `/threads/@${profile.threads_username}` }] : []),
+  ...(profile.facebook_page ? [{ label: profile.facebook_page.name, href: `https://www.facebook.com/${profile.facebook_page.id}` }] : []),
+]
+
 const ProfileHeader = ({ profile }: { profile: InstagramProfile }) => (
-  <section className="profile-header">
-    <div className="profile-top">
-      <div>
-        <h1>{profile.full_name || profile.username}</h1>
-        <p className="profile-handle">
-          @{profile.username}
-          {profile.is_verified && <VerifiedBadge />}
-          {profile.pronouns.length > 0 && <span className="muted"> · {profile.pronouns.join('/')}</span>}
-        </p>
+  <section className="profile-header with-photo">
+    <div className="profile-main">
+      <div className="profile-top">
+        <div>
+          <h1>{profile.full_name || profile.username}</h1>
+          <p className="profile-handle">
+            @{profile.username}
+            {profile.is_verified && <VerifiedBadge />}
+            {profile.pronouns.length > 0 && <span className="muted"> · {profile.pronouns.join('/')}</span>}
+          </p>
+        </div>
       </div>
-      <Avatar src={profile.profile_pic_url} name={profile.username} size={84} />
-    </div>
-    {profile.biography && <RichText text={profile.biography} links={INSTAGRAM_LINKS} />}
-    <p className="profile-stats">
-      <Count value={profile.followers} label="seguidores" />
-      <Count value={profile.following} label="seguidos" />
-    </p>
-    {(profile.links.length > 0 || profile.threads_username || profile.facebook_page) && (
+      {profile.biography && <RichText text={profile.biography} links={INSTAGRAM_LINKS} />}
+      {profileLinks(profile).length > 0 && (
+        <div>
+          <ProfileLinks links={profileLinks(profile)} />
+        </div>
+      )}
       <p className="profile-stats">
-        {profile.links.map((link) => {
-          const label = link.title || link.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
-          // Links to Instagram itself open here.
-          const internal = resolveInstagramLink(link.url)
-          return internal ? (
-            <Link key={link.url} to={internal} className="profile-link">
-              <Icon name="link" size={14} /> {label}
-            </Link>
-          ) : (
-            <a key={link.url} href={link.url} target="_blank" rel="noreferrer noopener" className="profile-link">
-              <Icon name="link" size={14} /> {label}
-            </a>
-          )
-        })}
-        {profile.threads_username && (
-          <a href={`/threads/@${profile.threads_username}`} className="profile-link">
-            <Icon name="link" size={14} /> Threads
-          </a>
-        )}
-        {profile.facebook_page && (
-          <a
-            href={`https://www.facebook.com/${profile.facebook_page.id}`}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="profile-link"
-          >
-            <Icon name="external" size={14} /> {profile.facebook_page.name}
-          </a>
-        )}
+        <Count value={profile.followers} label="seguidores" />
+        <Count value={profile.following} label="seguidos" />
       </p>
-    )}
-    <div className="profile-actions">
-      <FollowButton network={NETWORK} item={libraryItem(profile)} />
-      <a href={profile.url} target="_blank" rel="noreferrer noopener" className="text-button">
-        <Icon name="external" size={14} /> Ver en Instagram
-      </a>
+      <div className="profile-actions">
+        <FollowButton network={NETWORK} item={libraryItem(profile)} />
+        <a href={profile.url} target="_blank" rel="noreferrer noopener" className="text-button">
+          <Icon name="external" size={14} /> Ver en Instagram
+        </a>
+      </div>
+      {profile.highlights.length > 0 && (
+        <ul className="highlights" aria-label="Historias destacadas">
+          {profile.highlights.map((highlight) => (
+            <li key={highlight.id}>
+              <Avatar src={highlight.cover_url} name={highlight.title} size={64} />
+              <span>{highlight.title}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
-    {profile.highlights.length > 0 && (
-      <ul className="highlights" aria-label="Historias destacadas">
-        {profile.highlights.map((highlight) => (
-          <li key={highlight.id}>
-            <Avatar src={highlight.cover_url} name={highlight.title} size={64} />
-            <span>{highlight.title}</span>
-          </li>
-        ))}
-      </ul>
-    )}
+    <Avatar src={profile.profile_pic_url} name={profile.username} size={112} />
   </section>
 )
 
@@ -178,6 +164,7 @@ export const InstagramProfilePage = () => {
         {(data) => (
           <>
             <ProfileHeader profile={data} />
+            <SimilarAccounts username={data.username} />
             {data.is_private ? (
               <p className="empty">Esta cuenta es privada.</p>
             ) : (
@@ -198,7 +185,6 @@ export const InstagramProfilePage = () => {
                 )}
               </>
             )}
-            <SimilarAccounts username={data.username} />
           </>
         )}
       </Async>

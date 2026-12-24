@@ -40,8 +40,8 @@ const Count = ({ value, label }: { value: number | null; label: string }) =>
 
 // `onStories`: it has stories today; the picture opens them (with TikTok's ring around it).
 const ProfileHeader = ({ profile, onStories }: { profile: TikTokProfile; onStories?: () => void }) => (
-  <section className="profile-header tiktok-profile-header">
-    <div className="tiktok-profile-main">
+  <section className="profile-header with-photo">
+    <div className="profile-main">
       <div className="profile-top">
         <div>
           <h1>{profile.name}</h1>
