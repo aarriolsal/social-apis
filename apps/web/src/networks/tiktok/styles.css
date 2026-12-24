@@ -426,6 +426,19 @@ button.tiktok-grid-item {
   margin-top: 32px;
 }
 
+/* «Explorar»: the feed fits the screen as it comes, under the bar (no page scroll first). */
+.page:has(.tt-discover.alone) {
+  padding-bottom: 0;
+}
+
+.tt-discover.alone {
+  margin-top: 0;
+}
+
+.tt-discover.alone .tt-feed {
+  height: calc(100vh - 96px);
+}
+
 .tt-discover-hint {
   display: flex;
   flex-direction: column;

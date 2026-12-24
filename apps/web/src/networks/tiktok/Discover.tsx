@@ -70,7 +70,8 @@ const FeedVideo = ({ video, near }: { video: TikTokVideo; near: boolean }) => (
 
 // Below TikTok's home: a message that invites to scroll, then what TikTok shows to discover
 // (its «Explorar», a new batch each time), one video per screen; each scroll moves exactly one.
-export const TikTokDiscover = () => {
+// `hint`: the message that invites to scroll (on the home, under its search).
+export const TikTokDiscover = ({ hint = true }: { hint?: boolean }) => {
   const [videos, setVideos] = useState<TikTokVideo[]>([])
   const [current, setCurrent] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -144,9 +145,9 @@ export const TikTokDiscover = () => {
       if (inGesture) return
       gestureEnd = now + 600
       // Not yet in place (coming down the page): the first gesture only brings it under the bar.
-      const top = root.getBoundingClientRect().top
-      if (step > 0 && top > 70) {
-        window.scrollBy({ top: top - 64, behavior: 'smooth' })
+      const rect = root.getBoundingClientRect()
+      if (step > 0 && rect.top > 70 && rect.bottom > innerHeight + 2) {
+        window.scrollBy({ top: rect.top - 64, behavior: 'smooth' })
         return
       }
       go(step)
@@ -169,11 +170,13 @@ export const TikTokDiscover = () => {
   }, [])
 
   return (
-    <section className="tt-discover" aria-label="Descubrir vídeos de TikTok">
-      <button type="button" className="tt-discover-hint" onClick={() => feed.current?.scrollIntoView({ behavior: 'smooth' })}>
-        <span>Desliza para descubrir vídeos de TikTok</span>
-        <Icon name="chevron" size={22} />
-      </button>
+    <section className={hint ? 'tt-discover' : 'tt-discover alone'} aria-label="Descubrir vídeos de TikTok">
+      {hint && (
+        <button type="button" className="tt-discover-hint" onClick={() => feed.current?.scrollIntoView({ behavior: 'smooth' })}>
+          <span>Desliza para descubrir vídeos de TikTok</span>
+          <Icon name="chevron" size={22} />
+        </button>
+      )}
       <div ref={feed} className="tt-feed">
         {videos.map((video, index) => (
           <div key={video.id} data-index={index} className="tt-feed-slot">
@@ -193,3 +196,6 @@ export const TikTokDiscover = () => {
     </section>
   )
 }
+
+// «Explorar»: only the videos, one per screen, from the top.
+export const TikTokDiscoverPage = () => <TikTokDiscover hint={false} />

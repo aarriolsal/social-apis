@@ -1,4 +1,4 @@
-import { TikTokDiscover } from './Discover'
+import { TikTokDiscover, TikTokDiscoverPage } from './Discover'
 import type { TikTokProfile, TikTokSearch } from '@social-apis/tiktok/api-types'
 import { source } from '../../lib/sources'
 import type { FoundProfile, NetworkDefinition } from '../types'
@@ -30,10 +30,12 @@ export const tiktok: NetworkDefinition = {
   color: '#fe2c55',
   tagline: 'Perfiles con sus vídeos, comentarios, explorar y directos; búsqueda con cuenta.',
   sections: [
+    { to: '/tiktok/discover', label: 'Explorar' },
     { to: '/tiktok/explore', label: 'Tendencias' },
     { to: '/tiktok/live', label: 'Directos' },
   ],
   routes: [
+    { path: 'discover', element: <TikTokDiscoverPage /> },
     { path: 'explore', element: <TikTokExplorePage /> },
     { path: 'live', element: <TikTokLivePage /> },
     { path: 'video/:id', element: <TikTokVideoPage /> },
