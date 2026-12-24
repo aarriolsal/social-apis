@@ -7,10 +7,9 @@ import { NetworkMark } from '../components/NetworkMark'
 import { PeriodChips } from '../components/PeriodChips'
 import { Loading } from '../components/States'
 import { LoadMore } from '../components/LoadMore'
-import { interleave, isLoading, uniqueEntries, usePagedSources } from '../lib/sources'
+import { interleave, isLoading, uniqueEntries, useGrowingInterleave, usePagedSources } from '../lib/sources'
 import { listNames, NETWORKS, type Network } from '../networks'
 import { TREND_PERIODS } from '../lib/periods'
-import { useGrowingByDate } from '../lib/feed'
 import { useTab } from '../lib/useTab'
 import { useUpdateParams } from '../lib/useUpdateParams'
 import type { TrendFilterGroup } from '../networks/types'
@@ -273,14 +272,14 @@ export const HomeLive = () => {
 const EXPLORING = NETWORKS.filter((network) => network.useExplore)
 
 // «Explorar»: what the networks give to discover (X's «Para ti» of the account, TikTok's
-// videos…), together by date like «Siguiendo», page after page (each one below).
+// videos…), mixed, page after page.
 export const HomeExplore = () => {
   const sources = EXPLORING.map((network) => network.useExplore!())
   const paged = usePagedSources(sources)
   const shown = EXPLORING.map((network, index) => ({ network, state: paged.states[index] }))
   const loading = shown.filter(({ state }) => isLoading(state))
-  // By date, newest first, as «Siguiendo»; the pages loaded later go below (useGrowingByDate).
-  const entries = useGrowingByDate(uniqueEntries(paged.lists.flat()), !loading.length)
+  // As they come, one of each network in turn; each later page below (useGrowingInterleave).
+  const entries = useGrowingInterleave(paged.lists, !loading.length)
   const failed = shown.filter(({ state }) => state.status === 'error')
   const unavailable = shown.flatMap(({ network, state }) => (state.status === 'unavailable' ? [{ network, reason: state.reason }] : []))
 

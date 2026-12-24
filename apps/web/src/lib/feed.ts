@@ -60,28 +60,6 @@ export type FeedEntry = {
 export const newestFirst = <T extends { created_at: string | null }>(entries: T[]) =>
   entries.sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
 
-const entryKey = (entry: { network: string; id: string }) => `${entry.network}:${entry.id}`
-
-// Posts that arrive page after page from several networks, by date without moving what is
-// already shown: until `settled` (every first page in) all of them newest first; then each
-// new arrival, newest first among itself, goes below. Networks don't give their posts in
-// date order, so a later page may bring newer ones: sorting everything again would put them
-// above, where the reader already is.
-export const useGrowingByDate = <T extends { network: string; id: string; created_at: string | null }>(entries: T[], settled: boolean) => {
-  const [order, setOrder] = useState<string[]>([])
-  const byKey = new Map(entries.map((entry) => [entryKey(entry), entry]))
-  const known = new Set(order)
-  const fresh = entries.filter((entry) => !known.has(entryKey(entry)))
-  const next = !settled
-    ? newestFirst([...entries]).map(entryKey)
-    : fresh.length
-      ? [...order.filter((key) => byKey.has(key)), ...newestFirst(fresh).map(entryKey)]
-      : order
-  // Adjusting state while rendering (React re-renders at once, before painting).
-  if (next.length !== order.length || next.some((key, index) => key !== order[index])) setOrder(next)
-  return next.flatMap((key) => byKey.get(key) ?? [])
-}
-
 // What a followed item has published lately: a network's adapter for «Siguiendo».
 export type FeedLoader = (item: NetworkLibraryItem, signal: AbortSignal) => Promise<FeedEntry[]>
 

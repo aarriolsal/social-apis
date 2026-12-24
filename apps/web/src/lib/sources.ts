@@ -132,6 +132,30 @@ export const usePagedSources = <T>(sources: Source<T[]>[]) => {
   return { states, lists, hasMore: nexts.some(Boolean), loading, error, loadMore }
 }
 
+// Lists that grow page after page (usePagedSources), mixed one of each in turn without moving
+// what is already shown: until `settled` (every first page in) all of them interleaved; then
+// what each page brings, interleaved among itself, goes below. Interleaving the whole lists
+// again would slip the new items between those above, where the reader already is.
+export const useGrowingInterleave = <T extends { id: string; network: string }>(lists: T[][], settled: boolean) => {
+  // `fixed`: the order was made with every first page in; from then on it only grows below.
+  const [shown, setShown] = useState<{ order: string[]; fixed: boolean }>({ order: [], fixed: false })
+  const keyOf = (entry: T) => `${entry.network}:${entry.id}`
+  const all = uniqueEntries(interleave(lists))
+  const byKey = new Map(all.map((entry) => [keyOf(entry), entry]))
+  const known = new Set(shown.order)
+  const fresh = uniqueEntries(interleave(lists.map((list) => list.filter((entry) => !known.has(keyOf(entry))))))
+  const order = !shown.fixed
+    ? all.map(keyOf)
+    : fresh.length
+      ? [...shown.order.filter((key) => byKey.has(key)), ...fresh.map(keyOf)]
+      : shown.order
+  const fixed = shown.fixed || settled
+  // Adjusting state while rendering (React renders again at once, before painting).
+  if (fixed !== shown.fixed || order.length !== shown.order.length || order.some((key, index) => key !== shown.order[index]))
+    setShown({ order, fixed })
+  return order.flatMap((key) => byKey.get(key) ?? [])
+}
+
 // The same post from two sources (two topics, two pages) only once: the first.
 export const uniqueEntries = <T extends { id: string; network: string }>(entries: T[]) => {
   const seen = new Set<string>()
