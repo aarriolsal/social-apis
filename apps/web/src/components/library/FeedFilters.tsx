@@ -19,21 +19,14 @@ export const FeedFilters = ({ networks, done = 'Ver publicaciones' }: { networks
             id: 'networks',
             label: 'Redes',
             count: filter.networks.length,
-            note: 'De qué redes ver las publicaciones (al menos una).',
+            note: 'Sin ninguna marcada salen las de todas; marca las redes que quieras ver.',
             content: (
               <MultiSelect
                 label="Redes"
                 options={networks.map((id) => ({ value: id, label: name(id) }))}
-                values={filter.networks.length ? filter.networks : networks}
+                values={filter.networks}
                 searchable={false}
-                clearable={false}
-                onChange={(values) =>
-                  update((next) => {
-                    if (!values.length) return
-                    if (values.length === networks.length) next.delete('redes')
-                    else next.set('redes', values.join(','))
-                  })
-                }
+                onChange={(values) => update({ redes: values.join(',') })}
               />
             ),
           },

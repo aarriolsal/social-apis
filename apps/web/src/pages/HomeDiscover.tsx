@@ -64,21 +64,18 @@ const filterTabs = (
       id: 'networks',
       label: 'Redes',
       count: only.length,
-      note: 'De qué redes ver las tendencias (al menos una). Cada una con filtros propios tiene sus pestañas; si eliges alguno, solo salen las redes con filtros elegidos.',
+      note: 'Sin ninguna marcada salen las de todas; marca las redes que quieras ver. Cada una con filtros propios tiene sus pestañas; si eliges alguno, solo salen las redes con filtros elegidos.',
       content: (
         <MultiSelect
           label="Redes"
           options={networks.map((network) => ({ value: network.id, label: network.name }))}
-          // Nothing in the URL is all of them, marked.
-          values={only.length ? only : networks.map((network) => network.id)}
+          // None marked (nothing in the URL): all of them.
+          values={only}
           searchable={false}
-          clearable={false}
           onChange={(values) =>
             update((next) => {
-              // At least one: unmarking the last one does nothing.
-              if (!values.length) return
-              if (values.length === networks.length) next.delete('redes')
-              else next.set('redes', values.join(','))
+              if (values.length) next.set('redes', values.join(','))
+              else next.delete('redes')
             })
           }
         />
