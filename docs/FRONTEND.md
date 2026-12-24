@@ -20,10 +20,7 @@ src/
     Home.tsx            Inicio: Redes · Tendencias · Directos · Perfil (y «Para ti» si se sigue algo)
     HomeDiscover.tsx    Tendencias (Hoy / Esta semana / Este mes) y Directos de todas las redes mezclados
     Network.tsx         Inicio de cualquier red (el mismo componente para todas)
-    Search.tsx          Búsqueda general: filtro Todas / cada red y pestañas Destacados, Recientes, Perfiles, Multimedia
-    NetworkSearch.tsx   La búsqueda de una red (/<red>/search?q=): la general, solo con esa red
-    SearchHeader.tsx    Cabecera de las búsquedas: lo buscado en grande y dónde
-    searchViews.ts      Las pestañas de las búsquedas
+    Search.tsx          Las búsquedas: la general (/search, filtro Todas / cada red) y la de cada red (/<red>/search), con pestañas Destacados, Recientes, Perfiles, Multimedia
     SearchResults.tsx   Lo de la pestaña actual (perfiles o publicaciones), de una red o de todas mezcladas
     Profile.tsx         «Perfil» (botón de abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red) y cuentas;
                         el usuario (nombre, @usuario y rol) sale de `lib/user.ts`: «admin», administrador, hasta que haya login
@@ -56,6 +53,7 @@ src/
   lib/                Lógica sin interfaz
     api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi
     sources.ts          Source / useSources / usePagedSources / interleave: listas de varias redes a la vez
+    useUpdateParams.ts  Cambiar parámetros de la URL sin perder los demás (filtros, pestañas)
     periods.ts          Los periodos de las tendencias (Hoy, Esta semana, Este mes) y desde qué día cuenta cada uno
     morePages.ts        useMorePages: las páginas siguientes de una lista con next_cursor
     accounts.ts         useAccounts, useConnected(red)

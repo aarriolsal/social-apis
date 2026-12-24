@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router'
 import { FilterButton, FilterPill, FilterTabsDialog, GroupChoice } from '../../components/FilterTabs'
 import { JsonLinks } from '../../components/JsonLinks'
 import { FeedTimeline } from '../../components/library/ForYou'
@@ -7,6 +6,7 @@ import { Loading } from '../../components/States'
 import { LoadMore } from '../../components/LoadMore'
 import { interleave, isLoading, uniqueEntries, usePagedSources } from '../../lib/sources'
 import { useTab } from '../../lib/useTab'
+import { useUpdateParams } from '../../lib/useUpdateParams'
 import { useConnected } from '../../lib/accounts'
 import { TREND_PERIODS } from '../../lib/periods'
 import { PeriodChips } from '../../components/PeriodChips'
@@ -18,22 +18,13 @@ export const XTrendingPage = () => {
   const [period, setPeriod] = useTab(TREND_PERIODS)
   // With the account, the topics are chosen in «Filtrar»; without it, typed in.
   const connected = useConnected('x')
-  const [params, setParams] = useSearchParams()
+  const [params, update] = useUpdateParams()
   const chosen: Record<string, string[]> = {}
   for (const id of X_TREND_GROUPS) if (params.getAll(id).length) chosen[id] = params.getAll(id)
   const groups = useXTrendGroups(chosen)
   const [dialog, setDialog] = useState(false)
   const [draft, setDraft] = useState('')
 
-  const update = (change: (next: URLSearchParams) => void) =>
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous)
-        change(next)
-        return next
-      },
-      { replace: true },
-    )
   const setValues = (key: string, values: string[]) =>
     update((next) => {
       next.delete(key)

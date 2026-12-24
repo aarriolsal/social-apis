@@ -8,8 +8,7 @@ import { HomePage } from '../pages/Home'
 import { NetworkHomePage } from '../pages/Network'
 import { ProfilePage } from '../pages/Profile'
 import { NotFound } from '../components/NotFound'
-import { NetworkSearchPage } from '../pages/NetworkSearch'
-import { GlobalSearchPage } from '../pages/Search'
+import { SearchPage } from '../pages/Search'
 import { Layout } from './Layout'
 import { NetworkLayout } from './NetworkLayout'
 
@@ -22,7 +21,7 @@ export const App = () => (
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="explorer" element={<ExplorerPage />} />
-        <Route path="search" element={<GlobalSearchPage />} />
+        <Route path="search" element={<SearchPage />} />
         <Route path="archivo" element={<ArchivePage />} />
         <Route path="archivo/indice" element={<Navigate to="/recoleccion?tab=index" replace />} />
         <Route path="recoleccion" element={<CollectPage />} />
@@ -33,7 +32,7 @@ export const App = () => (
           <Route key={network.id} path={network.id} element={<NetworkLayout network={network} />}>
             <Route index element={<NetworkHomePage network={network} />} />
             <Route path="perfil" element={<Navigate to={`/perfil?tab=following&red=${network.id}`} replace />} />
-            <Route path="search" element={<NetworkSearchPage network={network} />} />
+            <Route path="search" element={<SearchPage network={network} />} />
             {network.routes.map((route) => (
               <Route key={route.path} path={route.path} element={route.element} />
             ))}

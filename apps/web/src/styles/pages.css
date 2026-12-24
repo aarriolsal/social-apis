@@ -709,11 +709,8 @@ a.net-account-name:hover {
 }
 
 .search-header {
-  margin-bottom: 22px;
-}
-
-.search-header {
   --network: var(--accent);
+  margin-bottom: 22px;
 }
 
 /* The query, big and in italics. */

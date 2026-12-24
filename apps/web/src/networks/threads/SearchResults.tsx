@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router'
+import { useUpdateParams } from '../../lib/useUpdateParams'
 import type { ThreadsSearchPosts } from '@social-apis/threads/api-types'
 import { PostList } from './PostCard'
 
@@ -29,20 +29,11 @@ const pick = <T extends string>(value: string | null, options: { id: T }[]) =>
   options.find((option) => option.id === value)?.id ?? options[0].id
 
 export const SearchResults = ({ threads, empty }: { threads: Result[]; empty: string }) => {
-  const [params, setParams] = useSearchParams()
+  const [params, update] = useUpdateParams()
   const filter = pick(params.get('filtro'), FILTERS)
   const order = pick(params.get('orden'), ORDERS)
 
-  const set = (key: string, value: string, fallback: string) =>
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-        if (value === fallback) next.delete(key)
-        else next.set(key, value)
-        return next
-      },
-      { replace: true },
-    )
+  const set = (key: string, value: string, fallback: string) => update({ [key]: value === fallback ? null : value })
 
   const active = FILTERS.find((option) => option.id === filter)!
   const shown = threads.filter(active.test)

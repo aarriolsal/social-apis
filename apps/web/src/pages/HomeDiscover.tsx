@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
 import { MultiSelect } from '../components/Choice'
 import { FilterButton, FilterPill, FilterTabsDialog, GroupChoice, type FilterTab } from '../components/FilterTabs'
 import { JsonLinks } from '../components/JsonLinks'
@@ -12,6 +11,7 @@ import { interleave, isLoading, uniqueEntries, usePagedSources } from '../lib/so
 import { listNames, NETWORKS, type Network } from '../networks'
 import { TREND_PERIODS } from '../lib/periods'
 import { useTab } from '../lib/useTab'
+import { useUpdateParams } from '../lib/useUpdateParams'
 import type { TrendFilterGroup } from '../networks/types'
 
 // The filters live in the URL: ?redes=x,tiktok (none: all) and, for each network, its
@@ -149,19 +149,10 @@ const NetworkPills = ({
 export const HomeTrends = () => {
   const withTrends = NETWORKS.filter((network) => network.trends)
   const without = NETWORKS.filter((network) => !network.trends)
-  const [params, setParams] = useSearchParams()
+  const [params, update] = useUpdateParams()
   const [dialog, setDialog] = useState(false)
   const groups = useFilterGroups(params)
   const [period, setPeriod] = useTab(TREND_PERIODS, 'periodo')
-  const update: Update = (change) =>
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous)
-        change(next)
-        return next
-      },
-      { replace: true },
-    )
 
   const only = onlyOf(params, withTrends)
   // A network's own filters chosen (X's country, topics…): only the networks filtered so, the

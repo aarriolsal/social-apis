@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { useParams } from 'react-router'
+import { useUpdateParams } from '../../lib/useUpdateParams'
 import type { TelegramPost, TelegramPosts, TelegramProfile, TelegramSearch } from '@social-apis/telegram/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
 import { FollowButton } from '../../components/FollowButton'
@@ -173,23 +174,14 @@ const Found = ({ username, query }: { username: string; query: string }) => {
 export const TelegramProfilePage = () => {
   const { handle = '' } = useParams()
   const username = handle.startsWith('@') ? handle.slice(1) : null
-  const [params, setParams] = useSearchParams()
+  const [params, update] = useUpdateParams()
   const query = params.get('q')?.trim() ?? ''
   const profile = useApi<TelegramProfile>(username ? telegramApi.user(username) : null)
   useRecordVisit(NETWORK, profile.status === 'success' && profile.data.has_preview ? libraryItem(profile.data) : null)
 
   if (!username) return <NotFound />
 
-  const search = (next: string) =>
-    setParams(
-      (previous) => {
-        const updated = new URLSearchParams(previous)
-        if (next) updated.set('q', next)
-        else updated.delete('q')
-        return updated
-      },
-      { replace: true },
-    )
+  const search = (next: string) => update({ q: next })
 
   return (
     <Async state={profile} rows={1}>

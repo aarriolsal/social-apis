@@ -1,10 +1,10 @@
-import { useSearchParams } from 'react-router'
 import type { AccountStatus } from '@social-apis/accounts/api-types'
 import { Following } from '../components/library/Following'
 import { History } from '../components/library/History'
 import { NetworkMark } from '../components/NetworkMark'
 import { Tabs } from '../components/Tabs'
 import { useAccounts } from '../lib/accounts'
+import { useUpdateParams } from '../lib/useUpdateParams'
 import { ALL_NETWORKS, useAllLibrary } from '../lib/library'
 import { useTab, type Tab } from '../lib/useTab'
 import { ROLE_LABEL, useCurrentUser } from '../lib/user'
@@ -39,18 +39,9 @@ const AccountTag = ({ account, needed }: { account: AccountStatus | undefined; n
 
 // Seguidos / Historial of every network, or of one (?red=<id>, where /<id>/perfil leads).
 const useNetworkFilter = () => {
-  const [params, setParams] = useSearchParams()
+  const [params, update] = useUpdateParams()
   const only = NETWORKS.find((network) => network.id === params.get('red')) ?? null
-  const choose = (id: string | null) =>
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-        if (id) next.set('red', id)
-        else next.delete('red')
-        return next
-      },
-      { replace: true },
-    )
+  const choose = (id: string | null) => update({ red: id })
   return [only, choose] as const
 }
 

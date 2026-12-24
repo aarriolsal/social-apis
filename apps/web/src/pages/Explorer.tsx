@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { useUpdateParams } from '../lib/useUpdateParams'
 import type { ApiCatalog, ApiEndpoint } from '@social-apis/core'
 import { Icon } from '../components/Icons'
 import { JsonView } from '../components/JsonView'
@@ -237,7 +237,7 @@ const EndpointConsole = ({ entry }: { entry: Entry }) => {
 
 // Every endpoint of every network, to read about and try.
 export const ExplorerPage = () => {
-  const [params, setParams] = useSearchParams()
+  const [params, update] = useUpdateParams()
   const [catalogs, setCatalogs] = useState<Record<string, ApiCatalog> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState('')
@@ -260,19 +260,6 @@ export const ExplorerPage = () => {
     : entries
   const groups = [...new Set(visible.map((entry) => entry.endpoint.group))]
   const selected = entries.find((entry) => entryId(entry) === params.get('endpoint')) ?? entries[0]
-
-  const update = (change: Record<string, string | null>) =>
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous)
-        for (const [key, value] of Object.entries(change)) {
-          if (value == null) next.delete(key)
-          else next.set(key, value)
-        }
-        return next
-      },
-      { replace: true },
-    )
 
   if (error) return <ErrorState status={0} message={error} />
 

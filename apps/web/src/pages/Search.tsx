@@ -1,91 +1,99 @@
-import type { CSSProperties } from 'react'
-import { Navigate, useSearchParams } from 'react-router'
+import type { CSSProperties, ReactNode } from 'react'
+import { Navigate } from 'react-router'
 import { NetworkMark } from '../components/NetworkMark'
 import { Tabs } from '../components/Tabs'
-import { useTab } from '../lib/useTab'
-import { useAccountNames } from '../lib/accounts'
+import { useAccountName, useAccountNames } from '../lib/accounts'
 import { ALL_NETWORKS, useRecordVisit } from '../lib/library'
-import { NETWORKS } from '../networks'
-import { SearchHeader } from './SearchHeader'
-import { SearchResults } from './SearchResults'
-import { SEARCH_VIEWS } from './searchViews'
+import { useTab, type Tab } from '../lib/useTab'
+import { useUpdateParams } from '../lib/useUpdateParams'
+import { listNames, NETWORKS, type Network } from '../networks'
+import { SearchResults, type SearchView } from './SearchResults'
 
-// Results of the general search, of one network or of all of them mixed («Todas»), in
-// tabs: the most relevant, the latest, profiles and media.
-export const GlobalSearchPage = () => {
-  const [params, setParams] = useSearchParams()
+const SEARCH_VIEWS: Tab<SearchView>[] = [
+  { id: 'top', label: 'Destacados' },
+  { id: 'latest', label: 'Recientes' },
+  { id: 'people', label: 'Perfiles' },
+  { id: 'media', label: 'Multimedia' },
+]
+
+// What was searched, big and in italics, and where.
+const SearchHeader = ({ query, where, color, children }: { query: string; where: string; color?: string; children?: ReactNode }) => (
+  <header className="search-header" style={color ? ({ '--network': color } as CSSProperties) : undefined}>
+    <div className="search-hero">
+      <div className="search-hero-text">
+        <p className="search-hero-eyebrow">Resultados de búsqueda</p>
+        <h1>
+          <em>{query}</em>
+        </h1>
+        <p className="muted">{where}</p>
+      </div>
+    </div>
+    {children}
+  </header>
+)
+
+// Todas / each network, in the general search.
+const NetworkFilter = ({ current, onSelect }: { current: Network | undefined; onSelect: (id: string | null) => void }) => (
+  <div className="network-filter" role="tablist" aria-label="Redes">
+    {[undefined, ...NETWORKS].map((network) => (
+      <button
+        key={network?.id ?? 'all'}
+        type="button"
+        role="tab"
+        aria-selected={current === network}
+        className={current === network ? 'filter-pill active' : 'filter-pill'}
+        style={network ? ({ '--network': network.color } as CSSProperties) : undefined}
+        onClick={() => onSelect(network?.id ?? null)}
+      >
+        {network ? (
+          <>
+            <NetworkMark network={network} size={18} /> {network.name}
+          </>
+        ) : (
+          'Todas'
+        )}
+      </button>
+    ))}
+  </div>
+)
+
+// A search's results in tabs: the most relevant, the latest, profiles and media. With
+// `network`, that network's search (/<network>/search?q=); without it, the general one
+// (/search?q=), of all networks mixed («Todas») or of the one chosen in its filter (?tab=).
+export const SearchPage = ({ network }: { network?: Network }) => {
+  const [params, update] = useUpdateParams()
   const query = params.get('q')?.trim() ?? ''
-  const current = NETWORKS.find((network) => network.id === params.get('tab'))
+  const current = network ?? NETWORKS.find((item) => item.id === params.get('tab'))
   const [view, setView] = useTab(SEARCH_VIEWS, 'ver')
-  // The accounts its results use: those of the networks that search with one.
-  const accounts = useAccountNames(NETWORKS.filter((network) => network.account).map((network) => network.id))
+  // The account(s) its results use: the network's, or those of every network that has one.
+  const account = useAccountName(network?.id ?? '')
+  const accounts = useAccountNames(NETWORKS.filter((item) => item.account).map((item) => item.id))
+  const usedAccount = network ? account : accounts
   useRecordVisit(
-    ALL_NETWORKS,
-    query && accounts !== undefined
+    network?.id ?? ALL_NETWORKS,
+    query && usedAccount !== undefined
       ? {
           kind: 'search',
           key: query,
           label: `«${query}»`,
-          sublabel: 'Todas las redes',
-          path: `/search?q=${encodeURIComponent(query)}`,
-          account: accounts,
+          ...(network ? {} : { sublabel: 'Todas las redes' }),
+          path: `${network?.path ?? ''}/search?q=${encodeURIComponent(query)}`,
+          account: usedAccount || null,
         }
       : null,
   )
 
-  const select = (id: string | null) =>
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous)
-        if (id) next.set('tab', id)
-        else next.delete('tab')
-        return next
-      },
-      { replace: true },
-    )
-
-  // Without text there is nothing to show: the search box is on the home page.
-  if (!query) return <Navigate to="/" replace />
+  if (!query) return network ? <p className="empty">Escribe algo en el buscador.</p> : <Navigate to="/" replace />
 
   return (
     <div className="search-results wide">
       <SearchHeader
         query={query}
         color={current?.color}
-        where={`En ${
-          current
-            ? current.name
-            : NETWORKS.map((network) => network.name)
-                .join(', ')
-                .replace(/, ([^,]*)$/, ' y $1')
-        }`}
+        where={`En ${current ? current.name : listNames(NETWORKS)}${network && account ? ` · con @${account}` : ''}`}
       >
-        <div className="network-filter" role="tablist" aria-label="Redes">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!current}
-            className={!current ? 'filter-pill active' : 'filter-pill'}
-            onClick={() => select(null)}
-          >
-            Todas
-          </button>
-          {NETWORKS.map((network) => (
-            <button
-              key={network.id}
-              type="button"
-              role="tab"
-              aria-selected={current?.id === network.id}
-              className={current?.id === network.id ? 'filter-pill active' : 'filter-pill'}
-              style={{ '--network': network.color } as CSSProperties}
-              onClick={() => select(network.id)}
-            >
-              <NetworkMark network={network} size={18} /> {network.name}
-            </button>
-          ))}
-        </div>
+        {!network && <NetworkFilter current={current} onSelect={(id) => update({ tab: id })} />}
       </SearchHeader>
-
       <Tabs tabs={SEARCH_VIEWS} current={view} onSelect={setView} sticky />
       {/* key: start fresh when switching networks, tabs or queries. */}
       <SearchResults key={`${current?.id ?? 'all'}:${view}:${query}`} networks={current ? [current] : NETWORKS} query={query} view={view} />

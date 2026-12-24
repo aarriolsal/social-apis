@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useUpdateParams } from '../../lib/useUpdateParams'
 import type { TikTokCategories, TikTokExplore, TikTokVideo } from '@social-apis/tiktok/api-types'
 import { JsonLinks } from '../../components/JsonLinks'
 import { Async } from '../../components/States'
@@ -53,20 +53,11 @@ export const ExploreVideos = ({ category, limit }: { category: number; limit?: n
 }
 
 export const TikTokExplorePage = () => {
-  const [params, setParams] = useSearchParams()
+  const [params, update] = useUpdateParams()
   const categories = useApi<TikTokCategories>(tiktokApi.categories())
   const category = Number(params.get('category')) || ALL
 
-  const select = (id: number) =>
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous)
-        if (id === ALL) next.delete('category')
-        else next.set('category', String(id))
-        return next
-      },
-      { replace: true },
-    )
+  const select = (id: number) => update({ category: id === ALL ? null : String(id) })
 
   return (
     <>

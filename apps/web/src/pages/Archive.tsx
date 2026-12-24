@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
+import { useUpdateParams } from '../lib/useUpdateParams'
 import type { ContentSearch, ContentStats, ProfileSearch, StoredPost, StoredProfile, TopHashtags } from '@social-apis/db/api-types'
 import { Avatar, VerifiedBadge } from '../components/Avatar'
 import { Dialog } from '../components/Dialog'
@@ -408,25 +409,12 @@ const Results = ({ params, title }: { params: URLSearchParams; title: string }) 
 
 // /archivo: search over everything kept from every network.
 export const ArchivePage = () => {
-  const [params, setParams] = useSearchParams()
+  const [params, update] = useUpdateParams()
   const [draft, setDraft] = useState(params.get('q') ?? '')
   const q = params.get('q')?.trim() ?? ''
   const network = params.get('network')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const filters = FILTER_KEYS.filter((key) => key !== 'hashtag' && key !== 'hashtag_mode' && params.get(key)).length + tagsOf(params).length
-
-  const update: Update = (changes) =>
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous)
-        for (const [key, value] of Object.entries(changes)) {
-          if (value) next.set(key, value)
-          else next.delete(key)
-        }
-        return next
-      },
-      { replace: true },
-    )
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
