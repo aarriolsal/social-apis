@@ -10,6 +10,7 @@ import { LoadMore } from '../components/LoadMore'
 import { interleave, isLoading, uniqueEntries, usePagedSources } from '../lib/sources'
 import { listNames, NETWORKS, type Network } from '../networks'
 import { TREND_PERIODS } from '../lib/periods'
+import { newestFirst } from '../lib/feed'
 import { useTab } from '../lib/useTab'
 import { useUpdateParams } from '../lib/useUpdateParams'
 import type { TrendFilterGroup } from '../networks/types'
@@ -272,11 +273,12 @@ export const HomeLive = () => {
 const EXPLORING = NETWORKS.filter((network) => network.useExplore)
 
 // «Explorar»: what the networks give to discover (X's «Para ti» of the account, TikTok's
-// videos…), mixed like «Siguiendo», page after page.
+// videos…), together by date like «Siguiendo», page after page.
 export const HomeExplore = () => {
   const sources = EXPLORING.map((network) => network.useExplore!())
   const paged = usePagedSources(sources)
-  const entries = uniqueEntries(interleave(paged.lists))
+  // By date, newest first, as «Siguiendo»: a page that arrives later can place posts above.
+  const entries = newestFirst(uniqueEntries(paged.lists.flat()))
   const shown = EXPLORING.map((network, index) => ({ network, state: paged.states[index] }))
   const loading = shown.filter(({ state }) => isLoading(state))
   const failed = shown.filter(({ state }) => state.status === 'error')

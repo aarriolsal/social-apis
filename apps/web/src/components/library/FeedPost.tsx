@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Link } from 'react-router'
 import type { CommentPage, FeedComment, FeedDetail, FeedEntry } from '../../lib/feed'
 import { LoadMore } from '../LoadMore'
-import { formatCount, formatFullCount, formatRelative } from '../../lib/format'
+import { formatCount, formatDate, formatFullCount, formatRelative } from '../../lib/format'
 import { networkById } from '../../networks'
 import { Avatar, VerifiedBadge } from '../Avatar'
 import { Icon } from '../Icons'
@@ -168,7 +168,11 @@ export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; as
           </AccountLink>
           <span className="muted">
             {entry.author.handle && entry.author.handle !== entry.author.name ? `@${entry.author.handle} · ` : ''}
-            {entry.created_at ? formatRelative(entry.created_at) : ''}
+            {entry.created_at && (
+              <time dateTime={entry.created_at} title={formatDate(entry.created_at)}>
+                {formatRelative(entry.created_at)}
+              </time>
+            )}
           </span>
         </div>
         {network && (

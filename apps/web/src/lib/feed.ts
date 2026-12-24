@@ -56,6 +56,10 @@ export type FeedEntry = {
   loadComments?: (signal: AbortSignal) => Promise<FeedComment[] | CommentPage>
 }
 
+// Posts of several networks by date, newest first (in place; without a date, last).
+export const newestFirst = <T extends { created_at: string | null }>(entries: T[]) =>
+  entries.sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
+
 // What a followed item has published lately: a network's adapter for «Siguiendo».
 export type FeedLoader = (item: NetworkLibraryItem, signal: AbortSignal) => Promise<FeedEntry[]>
 
@@ -118,7 +122,7 @@ export const useFeed = (
         }
       }
     }
-    entries.sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
+    newestFirst(entries)
     return { entries, loading, failed, total: keys.size }
   }, [items, states, reload, kept])
 }
