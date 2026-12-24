@@ -1,9 +1,9 @@
 // X's endpoints (mounted under /api/x): each one with its parameters, how it loads X's
 // data and how it maps it. Also the catalog of GET /api/x.
 
-import { isConnected } from '@social-apis/browser'
+import { isConnected } from '@social-apis/accounts'
 import { defineApi, endpoint, param } from '@social-apis/core/server'
-import { searchWithAccount, SEARCH_TYPES } from './account-search'
+import { searchSuggestionsWithAccount, searchWithAccount, SEARCH_TYPES } from './account-search'
 import { fetchProfileTabWithAccount, PROFILE_TABS } from './account-profile'
 import { fetchRepliesWithAccount, REPLY_SORTS } from './account-replies'
 import { fetchTrendingWithAccount, fetchTrendsWithAccount } from './account-trends'
@@ -42,6 +42,7 @@ import {
   mapNflGames,
   mapNflStandings,
   mapSearch,
+  mapSearchSuggestions,
   mapSearchUsers,
   mapSpace,
   mapTrending,
@@ -189,11 +190,19 @@ export const xApi = defineApi({
       params: {
         q: param.query('Texto, #hashtag, from:usuario… (la sintaxis de X)', 'inteligencia artificial'),
         type: param.oneOf(SEARCH_TYPES, 'top', 'Qué buscar'),
-        pages: param.int(1, 4, 2, 'Páginas de resultados'),
+        cursor: param.optional('next_cursor de la página anterior', '', { pattern: LONG_CURSOR_PATTERN, max: 8000 }),
       },
-      load: ({ q, type, pages }) => searchWithAccount({ query: q, type, pages }),
-      map: (bodies, { q, type }) => mapSearch({ query: q, type, bodies }),
+      load: ({ q, type, cursor }) => searchWithAccount({ query: q, type, cursor }),
+      map: (data, { q, type }) => mapSearch({ query: q, type, data }),
       store: (found) => ({ posts: found.posts.map(xPost), profiles: found.users.map(xProfile) }),
+    }),
+    endpoint({
+      path: '/search/suggestions',
+      group: 'Búsqueda (con cuenta)',
+      summary: 'Lo que sugiere el buscador de x.com mientras escribes: búsquedas y perfiles. Necesita una cuenta de X',
+      params: { q: param.query('Lo escrito hasta ahora', 'navid', { max: 100 }) },
+      load: ({ q }) => searchSuggestionsWithAccount({ query: q }),
+      map: (data, { q }) => mapSearchSuggestions({ query: q, data }),
     }),
 
     // ---------------------------------------------------------------- posts

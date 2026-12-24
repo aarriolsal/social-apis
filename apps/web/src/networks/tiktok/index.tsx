@@ -67,5 +67,4 @@ export const tiktok: NetworkDefinition = {
   trends: source(tiktokApi.explore(), (data: TikTokExplore) => data.videos.map((video) => tiktokEntry(video))),
   live: { Rooms: LiveRooms, path: tiktokApi.live() },
   account: { unlocks: 'Búsqueda de vídeos y usuarios en TikTok (lo demás funciona sin cuenta).' },
-  commentsNote: 'TikTok tarda unos segundos',
 }

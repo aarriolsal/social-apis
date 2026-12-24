@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { AccountStatus } from '@social-apis/browser/api-types'
+import type { AccountStatus } from '@social-apis/accounts/api-types'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icons'
 import { ACCOUNTS_PATH, ApiError, apiSend, invalidate } from '../lib/api'

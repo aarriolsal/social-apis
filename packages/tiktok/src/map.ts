@@ -201,12 +201,16 @@ const uniqueVideos = (pages: TikTokItem[][]) => {
     .map(mapVideo)
 }
 
-export const mapUserVideos = ({ username, page, data }: { username: string; page: number; data: TikTokItemList }) => ({
-  username,
-  page,
-  videos: mapItems(data.itemList),
-  has_more: hasMore(data),
-})
+// The next page of a profile: before the time of its last video.
+export const mapUserVideos = ({ username, data }: { username: string; data: TikTokItemList & { hasMorePrevious?: boolean } }) => {
+  const items = data.itemList ?? []
+  const last = Number(items.at(-1)?.createTime)
+  return {
+    username,
+    videos: mapItems(items),
+    next_cursor: data.hasMorePrevious && last ? String(last * 1000) : null,
+  }
+}
 
 const mapComment = (comment: TikTokComment) => ({
   id: comment.cid ?? '',
@@ -224,21 +228,11 @@ const mapComment = (comment: TikTokComment) => ({
     : null,
 })
 
-export const mapComments = ({ id, pages }: { id: string; pages: TikTokCommentList[] }) => {
-  const seen = new Set<string>()
-  return {
-    id,
-    total: count(pages[0]?.total),
-    comments: pages
-      .flatMap((page) => page.comments ?? [])
-      .filter((comment) => comment.cid && !seen.has(comment.cid) && seen.add(comment.cid))
-      .map(mapComment),
-  }
-}
-
-export const mapRelated = ({ id, pages }: { id: string; pages: TikTokItemList[] }) => ({
+export const mapComments = ({ id, data }: { id: string; data: TikTokCommentList }) => ({
   id,
-  videos: uniqueVideos(pages.map((page) => page.itemList ?? [])).filter((video) => video.id !== id),
+  total: count(data.total),
+  comments: (data.comments ?? []).filter((comment) => comment.cid).map(mapComment),
+  next_cursor: data.has_more && data.cursor ? String(data.cursor) : null,
 })
 
 const mapSearchUser = (entry: TikTokSearchUser) => {
@@ -254,13 +248,12 @@ const mapSearchUser = (entry: TikTokSearchUser) => {
   }
 }
 
-export const mapSearch = ({ query, type, pages }: { query: string; type: string; pages: TikTokSearchAnswer[] }) => {
-  const items = pages.flatMap((page) => [
-    ...(page.item_list ?? []),
-    ...(page.data ?? []).map((entry) => entry.item).filter((item): item is TikTokItem => Boolean(item)),
-  ])
-  const users = pages
-    .flatMap((page) => [...(page.user_list ?? []), ...(page.data ?? []).flatMap((entry) => entry.user_list ?? [])])
+export const mapSearch = ({ query, type, data }: { query: string; type: string; data: TikTokSearchAnswer }) => {
+  const items = [
+    ...(data.item_list ?? []),
+    ...(data.data ?? []).map((entry) => entry.item).filter((item): item is TikTokItem => Boolean(item)),
+  ]
+  const users = [...(data.user_list ?? []), ...(data.data ?? []).flatMap((entry) => entry.user_list ?? [])]
     .map(mapSearchUser)
     .filter((user): user is NonNullable<typeof user> => Boolean(user))
   const seen = new Set<string>()
@@ -269,5 +262,6 @@ export const mapSearch = ({ query, type, pages }: { query: string; type: string;
     type,
     videos: uniqueVideos([items]),
     users: users.filter((user) => !seen.has(user.username) && seen.add(user.username)),
+    next_cursor: data.has_more && data.cursor ? String(data.cursor) : null,
   }
 }

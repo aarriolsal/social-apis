@@ -52,7 +52,7 @@ export const createServer = ({ apis, accounts }: { apis: NetworkApi[]; accounts?
 }
 
 // Runs one network as its own service: its API under /api/<id>, its accounts (if it has
-// any) under /api/accounts, and /api/health. `onStop`: closes what it holds (browsers).
+// any) under /api/accounts, and /api/health. `onStop`: closes what it holds.
 export const serveNetwork = ({
   api,
   port,
@@ -73,8 +73,8 @@ export const serveNetwork = ({
   }
   const listen = Number(process.env.PORT ?? port)
   console.log(`${api.id} service listening on http://localhost:${listen}`)
-  // Bun.serve options: reading with a headless Chrome can take longer than Bun's default 10 s.
-  return { port: listen, idleTimeout: 120, fetch: app.fetch }
+  // Bun.serve options: a slow network's answer can take longer than Bun's default 10 s.
+  return { port: listen, idleTimeout: 60, fetch: app.fetch }
 }
 
 // Headers not passed on between services (they describe the connection, not the request).

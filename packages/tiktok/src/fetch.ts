@@ -1,9 +1,19 @@
-// Logged-out data: the HTML pages of profiles and videos, and the JSON endpoints that
-// answer without the web's signatures (explore and lives).
+// What TikTok answers without its web's signatures (X-Bogus, X-Gnarly, msToken, which are
+// not reproduced, and no browser makes them for the app): the HTML pages of profiles and
+// videos, and the JSON endpoints that do without them (a profile's videos, comments,
+// explore, lives and, with the account, search).
 
 import { getJson, media, page } from './client'
 import { TIKTOK_URL, WEBCAST_URL } from './consts'
-import type { TikTokCategory, TikTokItemList, TikTokLiveFeed, TikTokUserDetail, TikTokVideoDetail } from './types'
+import type {
+  TikTokCategory,
+  TikTokCommentList,
+  TikTokItemList,
+  TikTokLiveFeed,
+  TikTokSearchAnswer,
+  TikTokUserDetail,
+  TikTokVideoDetail,
+} from './types'
 
 export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{1,40}$/
 export const VIDEO_ID_PATTERN = /^\d{8,25}$/
@@ -58,3 +68,41 @@ export const fetchLive = () =>
     webcast_language: 'es',
     user_is_login: 'false',
   })
+
+// A profile's videos, newest first, from its creator list (the post list wants signatures).
+// `cursor`: the time (ms) its last video was posted; the page brings older ones.
+export const fetchUserVideos = async ({ username, cursor }: { username: string; cursor?: string }) => {
+  const secUid = (await fetchUser({ username }))?.userInfo?.user?.secUid
+  if (!secUid) return null
+  return getJson<TikTokItemList & { hasMorePrevious?: boolean }>(TIKTOK_URL, '/api/creator/item_list/', {
+    secUid,
+    count: 15,
+    type: 1,
+    // Not cached without a cursor: "now" changes every time.
+    cursor: cursor ?? Math.floor(Date.now() / 60_000) * 60_000,
+  })
+}
+
+// A video's comments, 20 a page. Only with the app id: with the web's other parameters
+// TikTok wants their signatures.
+export const fetchComments = ({ id, cursor }: { id: string; cursor?: string }) =>
+  getJson<TikTokCommentList>(TIKTOK_URL, '/api/comment/list/', { aweme_id: id, count: 20, cursor: cursor ?? 0 }, { bare: true })
+
+export const SEARCH_TYPES = ['top', 'videos', 'users'] as const
+export type SearchType = (typeof SEARCH_TYPES)[number]
+
+const SEARCH_PATH: Record<SearchType, string> = {
+  top: '/api/search/general/full/',
+  videos: '/api/search/item/full/',
+  users: '/api/search/user/full/',
+}
+
+// Search, with the account (without a session TikTok's web shows «Something went wrong»).
+// `cursor`: the offset of the next page.
+export const searchWithAccount = ({ query, type, cursor }: { query: string; type: SearchType; cursor?: string }) =>
+  getJson<TikTokSearchAnswer>(
+    TIKTOK_URL,
+    SEARCH_PATH[type],
+    { keyword: query, [type === 'users' ? 'cursor' : 'offset']: cursor ?? 0 },
+    { bare: true, who: 'account' },
+  )

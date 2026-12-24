@@ -1,6 +1,5 @@
-import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import type { TikTokComments, TikTokRelated, TikTokVideo } from '@social-apis/tiktok/api-types'
+import type { TikTokComments, TikTokVideo } from '@social-apis/tiktok/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
@@ -12,9 +11,9 @@ import { tiktokApi } from './api'
 import { formatCount, formatDate, formatFullCount, formatRelative } from '../../lib/format'
 import { useRecordVisit, type LibraryItem } from '../../lib/library'
 import { NotFound } from '../../components/NotFound'
-import { AccountGate } from './AccountNeeded'
-import { formatDuration, NETWORK, needsAccount, TIKTOK_LINKS } from './shared'
-import { VideoGrid } from './VideoGrid'
+import { formatDuration, NETWORK, TIKTOK_LINKS } from './shared'
+import { LoadMore } from '../../components/LoadMore'
+import { useMorePages } from '../../lib/morePages'
 
 const libraryItem = (video: TikTokVideo): Omit<LibraryItem, 'at'> => ({
   kind: 'post',
@@ -123,61 +122,65 @@ const VideoDetails = ({ video }: { video: TikTokVideo }) => (
   </article>
 )
 
+// Its comments, 20 a page: the next ones load when scrolling reaches the end.
 const Comments = ({ id }: { id: string }) => {
-  const [attempt, setAttempt] = useState(0)
-  const comments = useApi<TikTokComments>(tiktokApi.comments(id), attempt)
-  if (needsAccount(comments)) return <AccountGate state={comments} what="ver los comentarios" onRetry={() => setAttempt(attempt + 1)} />
+  const comments = useApi<TikTokComments>(tiktokApi.comments(id))
+  const more = useMorePages(
+    comments.status === 'success' ? comments.data : null,
+    (cursor) => tiktokApi.comments(id, cursor),
+    (page) => page.comments,
+  )
   return (
     <Async state={comments} rows={3}>
       {(data) =>
         data.comments.length ? (
-          <ul className="comments">
-            {data.comments.map((comment) => (
-              <li key={comment.id} className="comment">
-                {comment.author ? (
-                  <Link to={`/tiktok/@${comment.author.username}`} aria-label={comment.author.name}>
-                    <Avatar src={comment.author.avatar_url} name={comment.author.username} size={32} />
-                  </Link>
-                ) : (
-                  <Avatar src={null} name="?" size={32} />
-                )}
-                <div>
-                  <p className="comment-head">
+          <>
+            <ul className="comments">
+              {[...data.comments, ...more.items.filter((comment) => !data.comments.some((known) => known.id === comment.id))].map(
+                (comment) => (
+                  <li key={comment.id} className="comment">
                     {comment.author ? (
-                      <Link to={`/tiktok/@${comment.author.username}`}>
-                        <strong>{comment.author.name}</strong>
+                      <Link to={`/tiktok/@${comment.author.username}`} aria-label={comment.author.name}>
+                        <Avatar src={comment.author.avatar_url} name={comment.author.username} size={32} />
                       </Link>
                     ) : (
-                      <strong>Anónimo</strong>
+                      <Avatar src={null} name="?" size={32} />
                     )}
-                    {comment.created_at && <small className="muted"> · {formatRelative(comment.created_at)}</small>}
-                  </p>
-                  <RichText text={comment.text} links={TIKTOK_LINKS} />
-                  <small className="muted">
-                    ♥ {formatCount(comment.likes ?? 0)}
-                    {comment.replies ? ` · ${comment.replies} respuestas` : ''}
-                    {comment.liked_by_author ? ' · ❤ del autor' : ''}
-                  </small>
-                </div>
-              </li>
-            ))}
-          </ul>
+                    <div>
+                      <p className="comment-head">
+                        {comment.author ? (
+                          <Link to={`/tiktok/@${comment.author.username}`}>
+                            <strong>{comment.author.name}</strong>
+                          </Link>
+                        ) : (
+                          <strong>Anónimo</strong>
+                        )}
+                        {comment.created_at && <small className="muted"> · {formatRelative(comment.created_at)}</small>}
+                      </p>
+                      <RichText text={comment.text} links={TIKTOK_LINKS} />
+                      <small className="muted">
+                        ♥ {formatCount(comment.likes ?? 0)}
+                        {comment.replies ? ` · ${comment.replies} respuestas` : ''}
+                        {comment.liked_by_author ? ' · ❤ del autor' : ''}
+                      </small>
+                    </div>
+                  </li>
+                ),
+              )}
+            </ul>
+            <LoadMore
+              hasMore={more.hasMore}
+              loading={more.loading}
+              error={more.error}
+              onLoad={() => void more.loadMore()}
+              onlyAfterScroll
+              label="Cargando más comentarios…"
+            />
+          </>
         ) : (
           <p className="empty">Sin comentarios visibles.</p>
         )
       }
-    </Async>
-  )
-}
-
-const Related = ({ id }: { id: string }) => {
-  const [attempt, setAttempt] = useState(0)
-  const related = useApi<TikTokRelated>(tiktokApi.related(id), attempt)
-  if (needsAccount(related))
-    return <AccountGate state={related} what="ver los vídeos relacionados" onRetry={() => setAttempt(attempt + 1)} />
-  return (
-    <Async state={related} rows={2}>
-      {(data) => <VideoGrid videos={data.videos} showAuthor empty="Sin vídeos relacionados." />}
     </Async>
   )
 }
@@ -207,12 +210,10 @@ export const TikTokVideoPage = () => {
             <VideoDetails video={data} />
             <h2 className="subsection-title">Comentarios</h2>
             <Comments id={data.id} />
-            <h2 className="subsection-title">Relacionados</h2>
-            <Related id={data.id} />
           </>
         )}
       </Async>
-      <JsonLinks paths={[tiktokApi.video(id), tiktokApi.comments(id), tiktokApi.related(id)]} />
+      <JsonLinks paths={[tiktokApi.video(id), tiktokApi.comments(id)]} />
     </>
   )
 }

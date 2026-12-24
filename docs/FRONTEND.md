@@ -147,5 +147,5 @@ está en `--network`.
   «Abrir»); enlaces, botones, fotos y vídeos de dentro siguen haciendo lo suyo. La cuenta
   (foto y nombre) abre su perfil. Contadores extra de cada red en `FeedEntry.extra`.
 - Listas por páginas: siempre `LoadMore` (nada de botones «Cargar más»). Con `onlyAfterScroll`
-  cada página espera a que el usuario baje (TikTok responde con captchas a ráfagas).
+  cada página espera a que el usuario baje (para no encadenar peticiones a la red).
 - Comprobar: `bun run typecheck`, `cd apps/web && bun run lint`, `bun run build`.

@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@social-apis/browser": "workspace:*",
+    "@social-apis/accounts": "workspace:*",
     "@social-apis/core": "workspace:*",
     "@social-apis/db": "workspace:*",
     "@social-apis/instagram": "workspace:*",

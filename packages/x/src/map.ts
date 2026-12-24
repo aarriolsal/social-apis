@@ -368,16 +368,36 @@ export const timelineUsers = (timeline: XTimeline | null | undefined) => {
   return users
 }
 
-// Search results captured from x.com/search (one body per page loaded).
-export const mapSearch = ({ query, type, bodies }: { query: string; type: string; bodies: unknown[] }) => {
-  const posts: XPost[] = []
-  const users: ReturnType<typeof mapUserSummary>[] = []
-  for (const body of bodies) {
-    const timeline = findTimeline(body)
-    for (const post of timelineTweets(timeline).posts) if (!posts.some((known) => known.id === post.id)) posts.push(post)
-    for (const user of timelineUsers(timeline)) if (!users.some((known) => known.id === user.id)) users.push(user)
+// A page of search results: posts, or people for the people search.
+export const mapSearch = ({ query, type, data }: { query: string; type: string; data: unknown }) => {
+  const timeline = findTimeline(data)
+  const posts = timelineTweets(timeline).posts
+  const users = timelineUsers(timeline)
+  return {
+    query,
+    type,
+    source: 'account' as const,
+    posts,
+    users,
+    next_cursor: posts.length || users.length ? bottomCursor(timeline) : null,
   }
-  return { query, type, source: 'account' as const, posts, users }
+}
+
+type TypeaheadItem = { __typename?: string; query?: string; user_results?: { result?: XUserResult | null } }
+
+// The suggestions of x.com's search box: searches to make, and profiles.
+export const mapSearchSuggestions = ({ query, data }: { query: string; data: unknown }) => {
+  const items =
+    (data as { viewer?: { search_search_by_raw_query?: { global_search_typeahead?: { items?: TypeaheadItem[] } } } }).viewer
+      ?.search_search_by_raw_query?.global_search_typeahead?.items ?? []
+  return {
+    query,
+    queries: [...new Set(items.flatMap((item) => (item.__typename === 'TypeaheadQuerySuggestionItem' && item.query ? [item.query] : [])))],
+    users: items.flatMap((item) => {
+      const user = item.user_results?.result
+      return user && mapUserRef(user) ? [mapUserSummary(user)] : []
+    }),
+  }
 }
 
 // The cursor of a timeline's next page, if it has one.

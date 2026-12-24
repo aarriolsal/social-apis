@@ -8,8 +8,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { Hono } from 'hono'
 import { serveStatic } from 'hono/bun'
-import { accountRoutesFor, ACCOUNT_NETWORKS, closeAllBrowsers, isAccountNetwork, type AccountNetwork } from '@social-apis/browser'
-import type { AccountStatus } from '@social-apis/browser/api-types'
+import { accountRoutesFor, ACCOUNT_NETWORKS, isAccountNetwork, type AccountNetwork } from '@social-apis/accounts'
+import type { AccountStatus } from '@social-apis/accounts/api-types'
 import { createServer, forward, type NetworkApi } from '@social-apis/core/server'
 import { instagramApi } from '@social-apis/instagram'
 import { telegramApi } from '@social-apis/telegram'
@@ -35,14 +35,14 @@ const serviceUrl = (id: string) => process.env[`${id.toUpperCase()}_SERVICE_URL`
 
 const local = NETWORK_APIS.filter((api) => !serviceUrl(api.id))
 const remote = NETWORK_APIS.filter((api) => serviceUrl(api.id))
-// A network's account is handled by that network's service (it holds its Chrome).
+// A network's account is handled by that network's service (only it reads its session).
 const accountNetworks = Object.keys(ACCOUNT_NETWORKS) as AccountNetwork[]
 const localAccounts = accountNetworks.filter((network) => !serviceUrl(network))
 const remoteAccounts = accountNetworks.filter((network) => serviceUrl(network))
 
 // ---------------------------------------------------------------- accounts
 
-type AccountsList = { accounts: AccountStatus[]; login: 'window' | 'remote'; elsewhere: string[] }
+type AccountsList = { accounts: AccountStatus[] }
 
 const localAccountRoutes = accountRoutesFor(localAccounts)
 const accounts = new Hono()
@@ -62,8 +62,6 @@ accounts.get('/', async (context) => {
     accounts: found
       .flatMap((list) => list.accounts)
       .sort((a, b) => accountNetworks.indexOf(a.network) - accountNetworks.indexOf(b.network)),
-    login: found.some((list) => list.login === 'window') ? 'window' : 'remote',
-    elsewhere: found.flatMap((list) => list.elsewhere ?? []),
   })
 })
 
@@ -144,16 +142,9 @@ console.log(`Gateway listening on http://localhost:${port}`)
 console.log(`  in this process: ${local.map((api) => api.id).join(', ') || 'none'}`)
 for (const api of remote) console.log(`  ${api.id} → ${serviceUrl(api.id)}`)
 
-// Headless browsers of the accounts held here close with the server.
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.on(signal, () => {
-    void closeAllBrowsers().finally(() => process.exit(0))
-  })
-}
-
 export default {
   port,
-  // Checking an account or loading its Chrome can take longer than Bun's default 10 s.
-  idleTimeout: 120,
+  // Some answers (a network that is slow, a service starting) take longer than Bun's default 10 s.
+  idleTimeout: 60,
   fetch: app.fetch,
 }

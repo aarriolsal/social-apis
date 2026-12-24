@@ -69,5 +69,8 @@ export const x: NetworkDefinition = {
   },
   trends: trendingSource('day', GLOBAL_LANGUAGE, {}),
   trendFilters: { unfiltered: 'Global Trending: lo más popular hoy en X', useGroups: useXTrendGroups, sources: xTrendSources },
-  account: { unlocks: 'Búsqueda de posts y personas en X (Destacados, Recientes, Personas, Multimedia).' },
+  account: {
+    unlocks:
+      'Búsqueda y sus sugerencias, pestañas del perfil (respuestas, reposts, multimedia), todas las respuestas de un post y tendencias por tema.',
+  },
 }

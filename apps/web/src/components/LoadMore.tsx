@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 // The end of a list that goes on by itself: when it comes near the screen, the next page
 // loads (no button). While loading it says so; after an error, «Reintentar»; when there is
 // nothing more, nothing. `onlyAfterScroll`: wait until the user scrolls (for networks that
-// answer bursts of requests with captchas, so a page that fits on screen doesn't chain them).
+// limit bursts of requests, so a page that fits on screen doesn't chain them).
 export const LoadMore = ({
   hasMore,
   loading = false,

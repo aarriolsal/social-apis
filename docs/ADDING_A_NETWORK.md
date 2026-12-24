@@ -118,7 +118,7 @@ recibe `refresh`: por cada tipo de cosa seguible, las rutas que hay que pedir
 pueden leer hacia atrás para un índice, también `backfill` (ver la de Telegram). Lo que se
 puede recoger con horario en **Recolección** sin ser algo seguido (tendencias, una búsqueda) va
 en `collect`: su etiqueta, sus parámetros (con opciones o texto), las rutas para unos valores y
-un nombre corto (ver X o TikTok). Solo lo que se lee sin el Chrome de una cuenta: nada se
+un nombre corto (ver X o TikTok). Solo lo que se lee sin cuenta: nada se
 ejecuta solo en él. Para que el Archivo sepa de dónde vino lo traído, su `store` devuelve
 `source: { kind: 'trend' | 'search' | …, key }`.
 
@@ -208,7 +208,7 @@ Campos opcionales, según lo que la red permita:
   elegir nada. Cada grupo es una pestaña del diálogo (`multiple`: casillas; si no, una opción,
   con `none` como «nada elegido»; `pills`: sus elegidos también junto a «Filtrar»). Van en la URL como `?<red>_<grupo>=valor`.
 - `live`: `{ Rooms, path }`, un componente con los directos en emisión: aparece en «Directos» del inicio.
-- `account`: `{ unlocks: '…' }` si conectar una cuenta en «Perfil» añade algo (necesita además su soporte en `packages/browser`).
+- `account`: `{ unlocks: '…' }` si conectar una cuenta en «Perfil» añade algo (necesita además su red en `packages/accounts/src/networks.ts`: sus cookies de sesión y cómo comprobarla).
 - `find.more`: enlace a su propia página de búsqueda; `find.accountGroup`: redes que comparten cuentas (Threads e Instagram usan `'meta'`).
 - `commentsNote`: aviso mientras cargan sus comentarios, si tardan.
 

@@ -335,13 +335,6 @@
   color: var(--danger-text);
 }
 
-.account-waiting {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--highlight);
-  font-size: 0.9rem;
-}
-
 .dashboard {
   display: flex;
   flex-direction: column;

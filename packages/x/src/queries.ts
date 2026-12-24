@@ -11,6 +11,8 @@ export const QUERIES = {
   COMMUNITY_POSTS: { name: 'communityTimelineRankedQuery', id: 'j3Fy26auEFQ9yGF2_YQBgw' },
   COMMUNITY_MEDIA: { name: 'communityTimelineMediaQuery', id: 'HlGXOTuCJFxa17E0ln8gow' },
   USER_HIGHLIGHTS: { name: 'UserHighlightsTweets', id: 'Y5PoffjUWapGB4vJaL0kgA' },
+  SEARCH: { name: 'SearchByRawQuery', id: '9-YiA0IE5vIPiTdQ1ZZgmA' },
+  SEARCH_TYPEAHEAD: { name: 'globalSearchTypeaheadQuery', id: '8EkcHX2dTxcWwcO3P2m6Uw' },
   TRENDING: { name: 'GlobalTrendingTimelineLoggedOut', id: 'FpiS8b9fwz0rkb7FXFpzbg' },
   TRENDING_TOPIC: { name: 'GlobalTrendingSearchTimelineLoggedOut', id: 'GaKiwBq3XjrYa_lmTjWJlA' },
   // Logged in (account-profile.ts, account-replies.ts): the ids x.com uses with a session.

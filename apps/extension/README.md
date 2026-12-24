@@ -3,7 +3,8 @@
 Envía a tu app la sesión iniciada en tu navegador de X, Instagram, Threads o TikTok, sin
 copiar cookies a mano. Es la misma ruta que «Pegar sesión» (`POST /api/accounts/:red/session`,
 con las cookies en el formato de exportación de Cookie-Editor): la app se queda solo con las
-del dominio de la red, comprueba la sesión y la guarda en el perfil de Chrome de la cuenta.
+del dominio de la red, pregunta a la red si la sesión vale y la guarda en un archivo privado del
+servicio de esa red, que la usa en sus peticiones (la app no abre ningún navegador).
 
 - Una sola extensión (WebExtensions, Manifest V3) para Chrome, Edge, Brave, Opera, Vivaldi y
   Firefox 128+.

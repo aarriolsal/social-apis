@@ -17,13 +17,13 @@ apps/
   api/        Servidor Hono (Bun). Monta cada red bajo /api/<red> y, en producción, sirve el frontend.
   web/        Frontend Vite + React. Cada red en src/networks/<red>, el resto se construye a partir de ellas.
 packages/
-  browser/    Cuentas: login asistido en Chrome, sesiones cifradas y Chrome sin ventana.
+  accounts/   Cuentas: la sesión que envía la extensión (o se pega), su comprobación y sus rutas.
   core/       Tipos y utilidades comunes (catálogo de endpoints, códigos de posts) y core/server (API, errores, servicios).
   db/         Base de datos PostgreSQL (Drizzle): usuarios, seguidos e historial, con sus migraciones.
   instagram/  Cliente de Instagram: lectura de páginas, mapeos, tipos y sus rutas Hono.
   x/          Cliente de X (Twitter): token de invitado, GraphQL, mapeos, tipos y sus rutas Hono.
   threads/    Cliente de Threads: consultas, mapeos, tipos y sus rutas Hono.
-  tiktok/     Cliente de TikTok: páginas, JSON sin firmar, Chrome sin pantalla para lo firmado y sus rutas Hono.
+  tiktok/     Cliente de TikTok: páginas, los JSON que responden sin firmas, mapeos y sus rutas Hono.
   telegram/   Cliente de Telegram: páginas públicas de t.me (fichas, canales, mensajes y comentarios).
 docs/         Arquitectura, frontend y cómo añadir una red.
 ```
@@ -53,7 +53,7 @@ Variables de entorno de la API: `PORT` (3001 por defecto), `DEBUG=1` para ver la
 ## Servicios
 
 Cada red es un **servicio independiente** (`packages/<red>/src/server.ts`): su propio proceso y
-puerto, con su API y su cuenta (y el Chrome de esa cuenta). Delante va una **pasarela**
+puerto, con su API y su cuenta (solo él lee la sesión de esa cuenta). Delante va una **pasarela**
 (`apps/api`) que sirve la web y reenvía `/api/<red>` al servicio de cada red. Si un servicio cae,
 sus rutas responden 503 y el resto sigue funcionando; `GET /api/health` dice cuál está caído.
 
@@ -105,7 +105,7 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
   añadiendo canales en **Recolección → Índice** y crece con los canales que mencionan
   (con al menos `TELEGRAM_INDEX_MIN_SUBSCRIBERS` suscriptores, 1000, hasta `TELEGRAM_INDEX_MAX`,
   500). Lo que traen se guarda en el Archivo y «Para ti» lo enseña al momento. De TikTok solo se
-  refresca el perfil (sus vídeos se leen con Chrome y pedirlos solos traería captchas).
+  refresca el perfil.
 - **Recolección** (`/recoleccion`): resumen (publicaciones por día, por red, lo siguiente y los
   errores), recolecciones **programadas** (tendencias de X por país o idioma, populares de
   TikTok por categoría, búsquedas de Threads y perfiles, hashtags, lugares o comunidades sin
@@ -125,39 +125,11 @@ docker compose ps                     # estado de cada servicio (con su healthch
 docker compose logs -f x
 ```
 
-La imagen lleva Chromium para las cuentas: sin pantalla, el login se muestra dentro de la
-web (ver [`packages/browser`](packages/browser/README.md)). El volumen `social-apis-data`
+La app no usa navegadores: todo son peticiones HTTP a las redes. El volumen `social-apis-data`
 (`/data`) guarda las cuentas y sus sesiones, compartido por los servicios (cada uno escribe solo
 lo de su red); la app corre como el usuario `bun`
 (si el volumen viene de una versión anterior, que era root:
 `docker run --rm -u root -v social-apis-data:/data --entrypoint chown social-apis -R bun:bun /data`).
-
-### TikTok a través del host
-
-TikTok responde con captchas al Chromium del contenedor, y no al Chrome del ordenador. Por eso lo
-que en TikTok necesita navegador (vídeos de perfiles, comentarios, relacionados y búsqueda) se
-puede pedir a otra instancia de la app que corre en el host:
-
-1. Instancia del host como servicio de usuario (`~/.config/systemd/user/social-apis.service`):
-
-   ```ini
-   [Service]
-   WorkingDirectory=%h/Documentos/Repositorios/social-apis
-   Environment=PORT=3001
-   Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-   ExecStart=%h/.local/bin/npx -y bun run start
-   Restart=on-failure
-
-   [Install]
-   WantedBy=default.target
-   ```
-
-   `systemctl --user enable --now social-apis`. Arranca al iniciar sesión en el escritorio.
-
-2. El servicio de TikTok de Docker, con la URL del host: ya viene en `docker-compose.yml`
-   (`TIKTOK_DELEGATE_URL=http://host.docker.internal:3001`).
-
-Así, la cuenta de TikTok (para buscar) se conecta en «Perfil» de la instancia del host (3001).
 
 ## Redes
 
@@ -182,8 +154,7 @@ solos de la definición. Paso a paso en [docs/ADDING_A_NETWORK.md](docs/ADDING_A
   puede usarla, también las cuentas conectadas (para buscar con ellas). Ábrela solo en
   `localhost` o en una red de confianza; no la publiques en Internet. Solo se rechazan las
   peticiones que cambian algo (conectar o quitar cuentas) si vienen de otra web.
-- **Cuentas de las redes** (en «Perfil»): login asistido en una ventana de Chrome del
-  servidor, con la sesión cifrada por el llavero del sistema. Ver
-  [`packages/browser`](packages/browser/README.md).
-- `DATA_DIR` (por defecto `~/.local/share/social-apis`) guarda las cuentas y los perfiles de
-  Chrome. No lo copies ni lo subas a ningún sitio.
+- **Cuentas de las redes** (en «Perfil»): inicias sesión en tu navegador y la extensión envía la
+  sesión (o la pegas). Ver [`packages/accounts`](packages/accounts/README.md).
+- `DATA_DIR` (por defecto `~/.local/share/social-apis`) guarda las cuentas y sus sesiones. No
+  lo copies ni lo subas a ningún sitio.

@@ -182,25 +182,23 @@ test('mapSearch: posts in the older "legacy" shape and people results', () => {
   const result = mapSearch({
     query: 'hola',
     type: 'top',
-    bodies: [
-      {
-        data: {
-          search: {
-            timeline: {
-              instructions: [
-                {
-                  __typename: 'TimelineAddEntries',
-                  entries: [
-                    { entry_id: 'tweet-8', content: item(legacyTweet) },
-                    { entry_id: 'user-3', content: { itemContent: { __typename: 'TimelineUser', user_results: { result: person } } } },
-                  ],
-                },
-              ],
-            },
+    data: {
+      data: {
+        search: {
+          timeline: {
+            instructions: [
+              {
+                __typename: 'TimelineAddEntries',
+                entries: [
+                  { entry_id: 'tweet-8', content: item(legacyTweet) },
+                  { entry_id: 'user-3', content: { itemContent: { __typename: 'TimelineUser', user_results: { result: person } } } },
+                ],
+              },
+            ],
           },
         },
       },
-    ],
+    },
   })
   expect(result.posts[0]).toMatchObject({ id: '8', text: 'hola <3', likes: 7, created_at: '2018-10-10T20:19:24.000Z' })
   expect(result.posts[0].author).toMatchObject({ username: 'bob', avatar_url: 'https://pbs.twimg.com/b_400x400.png' })

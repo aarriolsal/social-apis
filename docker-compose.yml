@@ -110,13 +110,6 @@ services:
   tiktok:
     <<: *service
     command: ['bun', 'run', 'packages/tiktok/src/server.ts']
-    # TikTok answers the container's Chromium with captchas: what needs a browser goes to
-    # the instance on the host (see README, «TikTok a través del host»).
-    extra_hosts:
-      - 'host.docker.internal:host-gateway'
-    environment:
-      <<: *database
-      TIKTOK_DELEGATE_URL: http://host.docker.internal:3001
 
   telegram:
     <<: *service

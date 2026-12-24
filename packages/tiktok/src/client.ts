@@ -3,11 +3,11 @@
 // answer without the web's signatures. Both need the anonymous visitor cookie (ttwid)
 // TikTok sets on the first visit, nothing else.
 
+import { sessionHeader, updateSession } from '@social-apis/accounts'
 import { createCache, NetworkError, renewable, type NetworkErrorCode } from '@social-apis/core/server'
 import { REQUEST_TIMEOUT_MS, RESPONSE_CACHE_SIZE, RESPONSE_TTL_MS, TIKTOK_URL, USER_AGENT, VISITOR_TTL_MS, WEB_PARAMS } from './consts'
 
-// TikTok's errors. rate_limited: it answers empty to this server for a while. captcha: it
-// asks the server's browser to solve a captcha (never solved automatically).
+// TikTok's errors. rate_limited: it answers empty to this server for a while.
 export class TikTokApiError extends NetworkError {
   constructor(message: string, code: NetworkErrorCode = 'upstream', retryAfter: number | null = null) {
     super('TikTok', message, code, retryAfter)
@@ -108,9 +108,14 @@ export const media = async (url: string, range: string | null) => {
 
 type JsonAnswer = { statusCode?: number; status_code?: number; status_msg?: string }
 
-const loadJson = async <T>(url: string, renew: boolean): Promise<T> => {
-  const jar = await visitorJar(renew)
-  const response = await fetch(url, { headers: headers(cookieHeader(jar)), signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+// Whose cookies a JSON call goes with: the anonymous visitor's, or the connected account's.
+type Who = 'visitor' | 'account'
+
+const cookiesFor = async (who: Who, renew: boolean) => (who === 'account' ? sessionHeader('tiktok') : cookieHeader(await visitorJar(renew)))
+
+const loadJson = async <T>(url: string, who: Who, renew: boolean): Promise<T> => {
+  const response = await fetch(url, { headers: headers(await cookiesFor(who, renew)), signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+  if (who === 'account') updateSession('tiktok', response.headers.getSetCookie())
   const text = await response.text()
   let body: (T & JsonAnswer) | null = null
   try {
@@ -118,22 +123,32 @@ const loadJson = async <T>(url: string, renew: boolean): Promise<T> => {
   } catch {
     // Empty or not JSON: handled below.
   }
-  // An empty answer or statusCode 100001: the visitor cookie is not accepted any more.
+  // An empty answer or statusCode 100001: the visitor cookie is not accepted any more. With
+  // the account, an empty answer is TikTok asking for its web's signatures.
   if (!body || body.statusCode === 100001) {
-    if (!renew) return loadJson(url, true)
-    throw new TikTokApiError(`${new URL(url).pathname}: empty answer`, 'rate_limited')
+    if (who === 'visitor' && !renew) return loadJson(url, who, true)
+    throw new TikTokApiError(`${new URL(url).pathname}: empty answer`, who === 'account' ? 'upstream' : 'rate_limited')
   }
   if (!response.ok) throw new TikTokApiError(`${new URL(url).pathname}: HTTP ${response.status}`)
   return body
 }
 
-// GET of a JSON endpoint with the web's plain parameters plus `params`. `fresh`: not
-// cached, for lists that bring other items on every call (explore).
-export const getJson = <T>(base: string, path: string, params: Record<string, string | number>, { fresh = false } = {}) => {
+type JsonOptions = {
+  // Not cached, for lists that bring other items on every call (explore).
+  fresh?: boolean
+  // Only the app id, not the web's other parameters: some endpoints (comments) want their
+  // signatures as soon as those are sent, and answer without them otherwise.
+  bare?: boolean
+  who?: Who
+}
+
+// GET of a JSON endpoint with the web's plain parameters plus `params`.
+export const getJson = <T>(base: string, path: string, params: Record<string, string | number>, options: JsonOptions = {}) => {
+  const { fresh = false, bare = false, who = 'visitor' } = options
   const query = new URLSearchParams({
-    ...WEB_PARAMS,
+    ...(bare ? { aid: WEB_PARAMS.aid } : WEB_PARAMS),
     ...Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)])),
   })
   const url = `${base}${path}?${query}`
-  return fresh ? loadJson<T>(url, false) : cache.get(`json ${url}`, () => loadJson<T>(url, false))
+  return fresh ? loadJson<T>(url, who, false) : cache.get(`${who} json ${url}`, () => loadJson<T>(url, who, false))
 }

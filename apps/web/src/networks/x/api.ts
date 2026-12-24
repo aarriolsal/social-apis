@@ -39,5 +39,8 @@ export const xApi = {
   nflStandings: () => '/api/x/sports/nfl/standings',
   searchUsers: (query: string) => `/api/x/search/users?q=${enc(query)}`,
   // Needs an X account connected in Accounts.
-  search: (query: string, type: 'top' | 'latest' | 'people' | 'media' = 'top') => `/api/x/search?q=${enc(query)}&type=${type}`,
+  search: (query: string, type: 'top' | 'latest' | 'people' | 'media' = 'top', cursor?: string) =>
+    `/api/x/search?q=${enc(query)}&type=${type}${cursor ? `&cursor=${enc(cursor)}` : ''}`,
+  // What x.com's search box suggests (with the account).
+  searchSuggestions: (query: string) => `/api/x/search/suggestions?q=${enc(query)}`,
 }

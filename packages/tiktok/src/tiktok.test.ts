@@ -48,34 +48,44 @@ test('mapUser: null for a missing user', () => {
   })
 })
 
-test('pages, comments and search results', () => {
-  expect(mapUserVideos({ username: 'ana', page: 2, data: { itemList: [item('2'), item('3')], hasMore: false } })).toMatchObject({
-    page: 2,
-    has_more: false,
+test('pages, comments and search results, with the cursor of the next page', () => {
+  const videos = mapUserVideos({
+    username: 'ana',
+    data: {
+      itemList: [
+        { ...item('2'), createTime: 200 },
+        { ...item('3'), createTime: 100 },
+      ],
+      hasMorePrevious: true,
+    },
   })
+  expect(videos.videos.map((video) => video.id)).toEqual(['2', '3'])
+  // Older than its last video, in milliseconds.
+  expect(videos.next_cursor).toBe('100000')
+  expect(mapUserVideos({ username: 'ana', data: { itemList: [item('2')], hasMorePrevious: false } }).next_cursor).toBeNull()
+
   const comments = mapComments({
     id: '1',
-    pages: [
-      { total: 2, comments: [{ cid: 'a', text: 'hola', user: { unique_id: 'b' } }] },
-      { comments: [{ cid: 'a' }, { cid: 'c', text: 'adiós' }] },
-    ],
+    data: { total: 2, comments: [{ cid: 'a', text: 'hola', user: { unique_id: 'b' } }, { text: 'sin id' }], has_more: 1, cursor: 20 },
   })
-  expect(comments.comments.map((comment) => comment.id)).toEqual(['a', 'c'])
+  expect(comments.comments.map((comment) => comment.id)).toEqual(['a'])
   expect(comments.total).toBe(2)
+  expect(comments.next_cursor).toBe('20')
+  expect(mapComments({ id: '1', data: { comments: [], has_more: 0, cursor: 40 } }).next_cursor).toBeNull()
+
   const search = mapSearch({
     query: 'x',
     type: 'top',
-    pages: [
-      {
-        data: [
-          { type: 1, item: item('5') },
-          { type: 4, user_list: [{ user_info: { unique_id: 'u', follower_count: 3 } }] },
-        ],
-      },
-    ],
+    data: {
+      data: [
+        { type: 1, item: item('5') },
+        { type: 4, user_list: [{ user_info: { unique_id: 'u', follower_count: 3 } }] },
+      ],
+    },
   })
   expect(search.videos.map((video) => video.id)).toEqual(['5'])
   expect(search.users[0]).toMatchObject({ username: 'u', followers: 3 })
+  expect(search.next_cursor).toBeNull()
 })
 
 test('mapLive skips rooms without host', () => {
@@ -90,8 +100,8 @@ test('bad options are 400, impossible ids 404 (answered without asking TikTok)',
   const status = async (path: string) => (await tiktokApi.routes.request(path)).status
   expect(await status('/search?q=x&type=bad')).toBe(400)
   expect(await status('/explore?category=5')).toBe(400)
-  expect(await status('/users/nasa/videos?page=0')).toBe(400)
-  expect(await status('/users/nasa/videos?page=21')).toBe(400)
+  expect(await status('/users/nasa/videos?cursor=abc')).toBe(400)
+  expect(await status('/videos/7716174815970856210/comments?cursor=-1')).toBe(400)
   expect(await status('/videos/abc')).toBe(404)
   expect(await status('/users/a%20b')).toBe(404)
   expect(await status('/videos/x1/media')).toBe(404)

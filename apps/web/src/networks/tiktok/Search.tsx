@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { AccountTag } from '../../components/AccountTag'
 import { useAccountName } from '../../lib/accounts'
@@ -36,9 +35,8 @@ export const TikTokSearchResults = ({
   limit?: number
   show?: 'users' | 'videos'
 }) => {
-  const [attempt, setAttempt] = useState(0)
-  const results = useApi<TikTokSearch>(tiktokApi.search(query, type), attempt)
-  if (needsAccount(results)) return <AccountGate state={results} what="buscar" onRetry={() => setAttempt(attempt + 1)} />
+  const results = useApi<TikTokSearch>(tiktokApi.search(query, type))
+  if (needsAccount(results)) return <AccountGate state={results} what="buscar" />
   return (
     <Async state={results} rows={3}>
       {(data) => (

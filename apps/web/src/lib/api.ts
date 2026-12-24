@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 export class ApiError extends Error {
   readonly status: number
   code: string | null = null
-  // Seconds the server asks to wait before trying again (captcha), if any.
+  // Seconds the server asks to wait before trying again (rate limits), if any.
   retryAfter: number | null = null
 
   constructor(message: string, status: number) {

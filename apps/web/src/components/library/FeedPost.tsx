@@ -58,12 +58,7 @@ const Comments = ({ load, network }: { load: (signal: AbortSignal) => Promise<Fe
     return () => controller.abort()
   }, [load])
 
-  if (state.status === 'loading' || state.status === 'idle')
-    return (
-      <p className="muted feed-comments-note">
-        Cargando comentarios{networkById(network)?.commentsNote ? ` (${networkById(network)!.commentsNote})` : ''}…
-      </p>
-    )
+  if (state.status === 'loading' || state.status === 'idle') return <p className="muted feed-comments-note">Cargando comentarios…</p>
   if (state.status === 'error') return <p className="error-text feed-comments-note">No se pudieron cargar: {state.message}</p>
   if (!state.data.comments.length) return <p className="muted feed-comments-note">No hay comentarios visibles.</p>
 

@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router'
-import type { AccountStatus } from '@social-apis/browser/api-types'
+import type { AccountStatus } from '@social-apis/accounts/api-types'
 import { Following } from '../components/library/Following'
 import { History } from '../components/library/History'
 import { NetworkMark } from '../components/NetworkMark'
@@ -206,7 +206,7 @@ export const ProfilePage = () => {
         {tab === 'accounts' && (
           <>
             <p className="muted profile-tab-intro">
-              Solo para lo que pide sesión, como buscar en X o ver los vídeos de un perfil de TikTok.
+              Solo para lo que pide sesión, como buscar en X o TikTok. Inicia sesión en tu navegador y envíala con la extensión.
             </p>
             <NetworkAccounts />
           </>

@@ -3,7 +3,7 @@
 APIs no oficiales de Threads, Instagram, X y TikTok (sin las APIs oficiales) y una web para
 explorar sus datos. Monorepo de Bun: `apps/api` (servidor Hono), `apps/web` (React + Vite),
 `apps/extension` (extensión del navegador que envía a la app la sesión de una red),
-`packages/<red>` (un cliente por red), `packages/browser` (cuentas en Chrome),
+`packages/<red>` (un cliente por red), `packages/accounts` (sesiones de las cuentas),
 `packages/core` (tipos comunes).
 
 Documentación: `docs/ARCHITECTURE.md` (todo el sistema), `docs/FRONTEND.md` (la web),
@@ -41,14 +41,13 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   `/search?q=`…).
 - **Servicios**: cada red es un servicio independiente (`src/server.ts`, con `serveNetwork`);
   `apps/api` es la pasarela, que reenvía a `<RED>_SERVICE_URL` o monta la red dentro si no
-  está. Las cuentas de una red las gestiona su servicio (su Chrome solo puede abrirlo un
-  proceso).
+  está. Las cuentas de una red las gestiona su servicio (solo él lee su sesión).
 - **Base de datos** (`packages/db`, PostgreSQL + Drizzle): usuarios, seguidos e historial (la
   pasarela) y el archivo del contenido que pasa por la app (cada servicio lo guarda: endpoints
   con `store`, funciones en `store.ts` de cada red, `startRecorder()` en `server.ts`). Los
   trabajos en segundo plano (`apps/api/src/worker.ts`, `JOBS_WORKER=1`; página «Recolección»)
   usan el `refresh`, `collect` y `backfill` que cada red declara en `defineApi` (`collect`
-  solo con lo que se lee sin el Chrome de una cuenta); nunca piden más rápido que `JOBS_PACE_MS` ni
+  solo con lo que se lee sin cuenta); nunca piden más rápido que `JOBS_PACE_MS` ni
   rotan IPs o cuentas. Para cambiar el esquema: editar `src/schema.ts` y `bun run generate`
   en el paquete (escribe la migración en `drizzle/`, que se aplica sola al arrancar). Todo lo
   personal lleva `user_id`. Nunca guardar ahí cookies ni sesiones de las cuentas.
@@ -81,23 +80,31 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
 
 ## Límites que hay que respetar
 
+- **Nada de navegadores.** La app no abre Chrome, Chromium, Playwright, Puppeteer ni ningún
+  navegador automatizado o sin pantalla, ni delega en otro proceso que lo haga: no es una
+  solución válida para nada (leer datos, firmar peticiones, iniciar sesión, comprobar cuentas).
+  Todo se hace con peticiones HTTP directas a los endpoints de cada red, como las que hace su
+  web, con o sin la sesión de la cuenta. Si un dato solo se consigue con un navegador (firmas
+  que no se pueden reproducir, por ejemplo), se deja sin hacer y se documenta en el README de
+  la red.
 - La app **no tiene login** a propósito: no lo reintroduzcas. Lo único que se comprueba es que
   las peticiones que cambian algo vengan de la propia web (`Origin`), salvo la de la extensión
   (`/api/accounts/:red/session`).
-- Cuentas de las redes: el usuario inicia sesión él mismo en el Chrome de la cuenta. Nunca se
-  guardan contraseñas de las redes, nunca se registran en el log cookies, sesiones ni lo que
-  se escribe en el login remoto, y las sesiones nunca salen por la API.
-- Nada de resolver captchas automáticamente, saltarse verificaciones o 2FA, ocultar el
-  navegador automatizado (stealth) ni rotar perfiles o identidades.
-- Los datos de `DATA_DIR` (perfiles de Chrome) no se copian ni se suben.
+- Cuentas de las redes: el usuario inicia sesión él mismo en su navegador y envía la sesión
+  (sus cookies) con la extensión o pegándola. Se guarda en `DATA_DIR/session-<red>.json`
+  (permisos 600), que solo lee el servicio de esa red. Nunca se guardan contraseñas de las
+  redes, nunca se registran en el log cookies ni sesiones, nunca van a la base de datos y
+  nunca salen por la API.
+- Nada de resolver captchas automáticamente, saltarse verificaciones o 2FA, falsear la
+  identidad del cliente ni rotar cuentas, IPs o identidades.
+- Los datos de `DATA_DIR` (sesiones de las cuentas) no se copian ni se suben.
 
 ## Despliegue
 
 Cada red es un servicio (`packages/<red>/src/server.ts`) y `apps/api` es la pasarela (web +
 reenvío a `<RED>_SERVICE_URL`; sin esa variable monta la red dentro). Producción con
 `docker-compose.yml` (un contenedor por servicio, pasarela en el 3010). La instancia del host
-(servicio de usuario `social-apis`, puerto 3001) va todo en uno y es la que lleva el Chrome de
-TikTok, al que el servicio de TikTok de Docker delega con `TIKTOK_DELEGATE_URL`. Tras un cambio:
+(servicio de usuario `social-apis`, puerto 3001) va todo en uno, para desarrollo. Tras un cambio:
 
 ```sh
 systemctl --user restart social-apis

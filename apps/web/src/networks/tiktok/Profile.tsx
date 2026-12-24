@@ -1,24 +1,20 @@
-import { useCallback, useState } from 'react'
 import { useParams } from 'react-router'
-import type { TikTokProfile, TikTokUserVideos, TikTokVideo } from '@social-apis/tiktok/api-types'
+import type { TikTokProfile, TikTokUserVideos } from '@social-apis/tiktok/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
 import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
 import { RichText } from '../../components/RichText'
 import { Async } from '../../components/States'
-import { ApiError, apiGet, useApi } from '../../lib/api'
+import { useApi } from '../../lib/api'
+import { useMorePages } from '../../lib/morePages'
 import { tiktokApi } from './api'
 import { formatCount, formatFullCount } from '../../lib/format'
 import { useRecordVisit, type LibraryItem } from '../../lib/library'
 import { NotFound } from '../../components/NotFound'
-import { AccountGate, CaptchaNotice } from './AccountNeeded'
-import { NETWORK, needsAccount, TIKTOK_LINKS } from './shared'
+import { NETWORK, TIKTOK_LINKS } from './shared'
 import { VideoGrid } from './VideoGrid'
 import { LoadMore } from '../../components/LoadMore'
-
-// The API serves up to page 20 (about 500 videos).
-const MAX_PAGE = 20
 
 const libraryItem = (profile: TikTokProfile): Omit<LibraryItem, 'at'> => ({
   kind: 'profile',
@@ -79,62 +75,31 @@ const ProfileHeader = ({ profile }: { profile: TikTokProfile }) => (
 )
 
 // The profile's videos, a page at a time: the next one loads when scrolling reaches the end
-// of the grid. The server reads them in a headless Chrome and spaces
-// its requests out, so each page takes a few seconds.
+// of the grid.
 const ProfileVideos = ({ username }: { username: string }) => {
-  const [attempt, setAttempt] = useState(0)
-  const retry = useCallback(() => setAttempt((value) => value + 1), [])
-  const first = useApi<TikTokUserVideos>(tiktokApi.userVideos(username), attempt)
-  const [more, setMore] = useState<TikTokVideo[]>([])
-  const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState<boolean | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<ApiError | null>(null)
-
-  const loadMore = useCallback(async () => {
-    setLoading(true)
-    try {
-      const next = await apiGet<TikTokUserVideos>(tiktokApi.userVideos(username, page + 1))
-      setMore((current) => [...current, ...next.videos])
-      setPage(next.page)
-      setHasMore(next.has_more && next.videos.length > 0)
-    } catch (caught) {
-      setError(caught instanceof ApiError ? caught : new ApiError(String(caught), 0))
-    } finally {
-      setLoading(false)
-    }
-  }, [username, page])
-
-  if (needsAccount(first)) return <AccountGate state={first} what="ver los vídeos de un perfil" onRetry={retry} />
+  const first = useApi<TikTokUserVideos>(tiktokApi.userVideos(username))
+  const more = useMorePages(
+    first.status === 'success' ? first.data : null,
+    (cursor) => tiktokApi.userVideos(username, cursor),
+    (page) => page.videos,
+  )
 
   return (
     <Async state={first} rows={3}>
       {(data) => {
         const seen = new Set<string>()
-        const videos = [...data.videos, ...more].filter((video) => !seen.has(video.id) && seen.add(video.id))
-        const moreLeft = hasMore ?? data.has_more
+        const videos = [...data.videos, ...more.items].filter((video) => !seen.has(video.id) && seen.add(video.id))
         return (
           <>
             <VideoGrid videos={videos} empty="Este perfil no tiene vídeos públicos." />
-            {error?.code === 'captcha' ? (
-              <div className="load-more">
-                {/* After the wait, clearing the error loads the next page again. */}
-                <CaptchaNotice retryAfter={error.retryAfter} onRetry={() => setError(null)} />
-              </div>
-            ) : (
-              <LoadMore
-                hasMore={Boolean(moreLeft) && page < MAX_PAGE}
-                loading={loading}
-                error={error?.message ?? null}
-                onLoad={() => {
-                  setError(null)
-                  void loadMore()
-                }}
-                onlyAfterScroll
-                label="Cargando más vídeos… (TikTok tarda unos segundos)"
-              />
-            )}
-            {moreLeft && page >= MAX_PAGE && <p className="muted load-more">Para ver más, abre el perfil en TikTok.</p>}
+            <LoadMore
+              hasMore={more.hasMore}
+              loading={more.loading}
+              error={more.error}
+              onLoad={() => void more.loadMore()}
+              onlyAfterScroll
+              label="Cargando más vídeos…"
+            />
           </>
         )
       }}

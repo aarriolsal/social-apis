@@ -2,25 +2,28 @@
 // loads TikTok's data and how it maps it. Also the catalog of GET /api/tiktok.
 
 import { defineApi, endpoint, param } from '@social-apis/core/server'
-import { fetchUserVideos, fetchVideoExtras, MAX_VIDEO_PAGE, searchWithAccount, SEARCH_TYPES } from './account'
 import {
   fetchCategories,
+  fetchComments,
   fetchExplore,
   fetchLive,
   fetchUser,
   fetchVideo,
   fetchVideoMedia,
+  fetchUserVideos,
+  searchWithAccount,
+  SEARCH_TYPES,
   USERNAME_PATTERN,
   VIDEO_ID_PATTERN,
 } from './fetch'
-import { mapCategories, mapComments, mapExplore, mapLive, mapRelated, mapSearch, mapUser, mapUserVideos, mapVideoPage } from './map'
+import { mapCategories, mapComments, mapExplore, mapLive, mapSearch, mapUser, mapUserVideos, mapVideoPage } from './map'
 import { tiktokProfile, tiktokVideo } from './store'
 
 const username = param.path('Nombre de usuario, sin @', 'nasa', { pattern: USERNAME_PATTERN })
 const videoId = param.path('ID de /video/<id>', '7716174815970856210', { pattern: VIDEO_ID_PATTERN })
+const cursor = param.optional('next_cursor de la página anterior', '', { pattern: /^\d{1,20}$/, max: 20 })
 
 // Checked first, so an unknown user or video does not start a Chrome.
-const ifUser = async <T>(name: string, load: () => Promise<T>) => ((await fetchUser({ username: name })) ? load() : null)
 const ifVideo = async <T>(id: string, load: () => Promise<T>) => ((await fetchVideo({ id })) ? load() : null)
 
 // Headers of TikTok's video file passed on to the player.
@@ -85,16 +88,14 @@ export const tiktokApi = defineApi({
     endpoint({
       path: '/users/:username/videos',
       group: 'Perfiles',
-      summary:
-        'Vídeos del perfil, unos 25 por página (la 1ª tarda unos segundos: se leen con un Chrome sin pantalla; las siguientes siguen bajando en la misma pestaña)',
-      params: { username, page: param.int(1, MAX_VIDEO_PAGE, 1, 'Página') },
-      load: ({ username, page }) => ifUser(username, () => fetchUserVideos({ username, page })),
-      map: (data, { username, page }) => mapUserVideos({ username, page, data }),
+      summary: 'Vídeos del perfil, 15 por página, de los más nuevos a los más antiguos',
+      params: { username, cursor },
+      load: ({ username, cursor }) => fetchUserVideos({ username, cursor: cursor || undefined }),
+      map: (data, { username }) => mapUserVideos({ username, data }),
       notFound: 'User not found',
       store: (page) => ({ posts: page.videos.map(tiktokVideo) }),
     }),
 
-    // ---------------------------------------------------------------- videos
     endpoint({
       path: '/videos/:id',
       group: 'Vídeos',
@@ -128,24 +129,13 @@ export const tiktokApi = defineApi({
     endpoint({
       path: '/videos/:id/comments',
       group: 'Vídeos',
-      summary: 'Primeros comentarios del vídeo (Chrome sin pantalla)',
-      params: { id: videoId },
-      load: ({ id }) => ifVideo(id, async () => (await fetchVideoExtras({ id })).comments),
-      map: (pages, { id }) => mapComments({ id, pages }),
+      summary: 'Comentarios del vídeo, 20 por página, y el total',
+      params: { id: videoId, cursor },
+      load: ({ id, cursor }) => ifVideo(id, () => fetchComments({ id, cursor: cursor || undefined })),
+      map: (data, { id }) => mapComments({ id, data }),
       notFound: 'Video not found',
-    }),
-    endpoint({
-      path: '/videos/:id/related',
-      group: 'Vídeos',
-      summary: 'Vídeos relacionados (Chrome sin pantalla)',
-      params: { id: videoId },
-      load: ({ id }) => ifVideo(id, async () => (await fetchVideoExtras({ id })).related),
-      map: (pages, { id }) => mapRelated({ id, pages }),
-      notFound: 'Video not found',
-      store: (page) => ({ posts: page.videos.map(tiktokVideo) }),
     }),
 
-    // ---------------------------------------------------------------- explore and lives
     endpoint({
       path: '/explore/categories',
       group: 'Explorar',
@@ -181,10 +171,10 @@ export const tiktokApi = defineApi({
       params: {
         q: param.query('Texto o #hashtag', 'recetas', { max: 100 }),
         type: param.oneOf(SEARCH_TYPES, 'top', 'Qué buscar'),
-        pages: param.int(1, 3, 1, 'Páginas a cargar'),
+        cursor,
       },
-      load: ({ q, type, pages }) => searchWithAccount({ query: q, type, pages }),
-      map: (captured, { q, type }) => mapSearch({ query: q, type, pages: captured }),
+      load: ({ q, type, cursor }) => searchWithAccount({ query: q, type, cursor: cursor || undefined }),
+      map: (data, { q, type }) => mapSearch({ query: q, type, data }),
       notFound: 'No results',
       store: (found) => ({ posts: found.videos.map(tiktokVideo), profiles: found.users.map(tiktokProfile) }),
     }),

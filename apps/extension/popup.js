@@ -74,7 +74,7 @@ const statusText = (account) =>
       ? { text: 'Sesión caducada en la app', tone: 'bad' }
       : { text: 'Sin conectar en la app', tone: '' }
 
-const row = (app, account, elsewhere, session, reload) => {
+const row = (app, account, session, reload) => {
   const item = document.createElement('li')
   const logo = document.createElement('img')
   logo.src = `${app}/networks/${account.network}.png`
@@ -85,19 +85,15 @@ const row = (app, account, elsewhere, session, reload) => {
   title.textContent = account.name
   const note = document.createElement('small')
   const status = statusText(account)
-  note.textContent = elsewhere
-    ? 'Se conecta en otra instancia de la app'
-    : session.complete
-      ? status.text
-      : `Sin sesión de ${account.domain} aquí`
-  note.className = elsewhere || !session.complete ? '' : status.tone
+  note.textContent = session.complete ? status.text : `Sin sesión de ${account.domain} aquí`
+  note.className = session.complete ? status.tone : ''
   name.append(title, note)
 
   const send = document.createElement('button')
   send.type = 'button'
   send.className = 'send'
   send.textContent = account.status === 'ok' ? 'Reenviar' : 'Enviar'
-  send.disabled = elsewhere || !session.complete
+  send.disabled = !session.complete
   send.title = send.disabled ? '' : `Enviar tu sesión de ${account.name} a la app`
   send.addEventListener('click', async () => {
     send.disabled = true
@@ -138,10 +134,8 @@ const start = async () => {
     try {
       const response = await fetch(`${app}/api/accounts`)
       if (!response.ok) throw new Error(await errorText(response))
-      const { accounts, elsewhere = [] } = await response.json()
-      const rows = await Promise.all(
-        accounts.map(async (account) => row(app, account, elsewhere.includes(account.network), await sessionOf(account), reload)),
-      )
+      const { accounts } = await response.json()
+      const rows = await Promise.all(accounts.map(async (account) => row(app, account, await sessionOf(account), reload)))
       list.replaceChildren(...rows)
     } catch (error) {
       list.replaceChildren()

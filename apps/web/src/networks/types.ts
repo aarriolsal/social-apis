@@ -86,8 +86,6 @@ export type NetworkDefinition = {
   live?: { Rooms: ComponentType; path: string }
   // What connecting an account in «Cuentas» adds. Without it, no account card is offered.
   account?: { unlocks: string }
-  // Said while its comments load, if they are slow.
-  commentsNote?: string
 }
 
 // A group of options of a network's trend filters: a category, the topics trending now…

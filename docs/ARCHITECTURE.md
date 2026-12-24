@@ -10,7 +10,7 @@ apps/
 packages/
   core/           Tipos comunes (ApiCatalog, códigos de posts) y core/server: defineApi, errores, cachés y servidor de un servicio
   db/             PostgreSQL (Drizzle): usuarios, seguidos e historial; lo usa la pasarela
-  browser/        Cuentas: Chrome con perfil propio por red, login asistido, Chrome sin ventana (CDP)
+  accounts/       Cuentas: la sesión que envía la extensión, su comprobación y sus rutas
   threads/        Cliente de Threads   ┐
   instagram/      Cliente de Instagram │ cada uno: cliente, tipos crudos, mapeos,
   x/              Cliente de X         │ api-types, su API (api.ts) y su servicio (server.ts)
@@ -23,19 +23,18 @@ docs/             Esta documentación
 
 Cada red es un **servicio independiente**: un proceso con su puerto (`packages/<red>/src/server.ts`,
 con `serveNetwork`) que sirve `/api/<red>`, `/api/health` y, si la red tiene cuenta,
-`/api/accounts` de esa red (con su Chrome: el perfil de una cuenta solo lo puede abrir un
-proceso). Delante, la **pasarela** (`apps/api`) sirve la web y `/api`:
+`/api/accounts` de esa red (solo ese servicio lee su sesión). Delante, la **pasarela** (`apps/api`) sirve la web y `/api`:
 
 ```
                        ┌──▶ threads   :3101 (Docker: threads:3000)
 navegador ──▶ pasarela ┼──▶ instagram :3102
-   (web + /api)        ├──▶ x         :3103  + cuenta de X (Chrome)
-                       ├──▶ tiktok    :3104  + cuenta de TikTok (Chrome) ──▶ instancia del host
+   (web + /api)        ├──▶ x         :3103  + sesión de la cuenta de X
+                       ├──▶ tiktok    :3104  + sesión de la cuenta de TikTok
                        └──▶ telegram  :3105
 ```
 
 - **Red a red:** con `<RED>_SERVICE_URL` la pasarela reenvía a ese servicio (también en
-  streaming: vídeos con `Range` y el login remoto); sin ella, monta la red en su propio
+  streaming: vídeos con `Range`); sin ella, monta la red en su propio
   proceso. Sin ninguna, es la app entera en un proceso (`bun run start`): desarrollo y la
   instancia del host.
 - **Cuentas:** `GET /api/accounts` junta las de cada servicio; `/api/accounts/<red>/…` va al
@@ -87,37 +86,37 @@ navegador ──GET /api/x/users/NASA──▶ pasarela (apps/api) ──▶ ser
 
 ## Cómo obtiene los datos cada red
 
-| Red       | Sin cuenta                                                                                      | Con cuenta (en «Perfil», `/perfil`)                                  |
-| --------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Threads   | GraphQL de la web con el token LSD de una página pública                                        | —                                                                    |
-| Instagram | Páginas públicas y su GraphQL; perfiles a través de la búsqueda de Threads                      | —                                                                    |
-| X         | GraphQL con token de invitado (`api.x.com`), API REST 1.1 para directos                         | Búsqueda: se hace en su Chrome sin ventana, que firma las peticiones |
-| TikTok    | Páginas y JSON públicos; lo firmado, en Chrome sin ventana                                      | Búsqueda                                                             |
-| Telegram  | Páginas públicas de `t.me` (fichas, vista pública de canales, widgets de mensaje y comentarios) | —                                                                    |
+| Red       | Sin cuenta                                                                                      | Con cuenta (en «Perfil», `/perfil`)                                                                                           |
+| --------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Threads   | GraphQL de la web con el token LSD de una página pública                                        | —                                                                                                                             |
+| Instagram | Páginas públicas y su GraphQL; perfiles a través de la búsqueda de Threads                      | —                                                                                                                             |
+| X         | GraphQL con token de invitado (`api.x.com`), API REST 1.1 para directos                         | El mismo GraphQL con las cookies de la sesión: búsqueda y sus sugerencias, pestañas de perfil, respuestas, temas en tendencia |
+| TikTok    | Páginas y los JSON que responden sin las firmas de su web (lo que las pide, sin hacer)          | Búsqueda                                                                                                                      |
+| Telegram  | Páginas públicas de `t.me` (fichas, vista pública de canales, widgets de mensaje y comentarios) | —                                                                                                                             |
 
 Los detalles (endpoints, límites, de dónde sale cada campo) están en el README de cada paquete.
 
-## Cuentas (`packages/browser`)
+## Sin navegadores
 
-Una red puede necesitar una cuenta para algunas cosas (buscar en X o TikTok). La cuenta se
-conecta en un Chrome con un perfil propio por red, en el que el usuario inicia sesión él
-mismo: la app no ve ni guarda la contraseña de la red. Las cookies quedan cifradas en el perfil
-de Chrome dentro de `DATA_DIR`. Sin pantalla (Docker), la página de login se transmite a la web
-(`/api/accounts/:network/remote/*`). Ver `packages/browser/README.md`.
+La app no abre Chrome ni ningún navegador, ni delega en otro proceso que lo haga: todo son
+peticiones HTTP directas a los endpoints de cada red, como las que hace su web (ver
+`CLAUDE.md`). Lo que una red solo da con firmas que no se pueden reproducir sin su web (como
+los vídeos relacionados de TikTok) se queda sin hacer y se documenta en el README de la red.
 
-| Ruta                                                                                    | Qué hace                                 |
-| --------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `GET /api/accounts`                                                                     | Estado de cada cuenta (`ok`, `expired`…) |
-| `POST /api/accounts/:network/connect`                                                   | Abre el login de la red                  |
-| `GET /api/accounts/:network/remote/stream` · `POST …/remote/input`                      | Login dentro de la web                   |
-| `POST /api/accounts/:network/check` · `POST …/cancel` · `DELETE /api/accounts/:network` | Comprobar, cancelar, desconectar         |
+## Cuentas (`packages/accounts`)
 
-## TikTok a través del host
+Una red puede necesitar una cuenta para algunas cosas (buscar en X o TikTok, las pestañas de un
+perfil de X…). El usuario inicia sesión él mismo en la web de la red, en su navegador, y la
+extensión (`apps/extension`) o «Pegar sesión» envían sus cookies. La app nunca ve la
+contraseña. La red comprueba la sesión con una petición y se guarda en
+`DATA_DIR/session-<red>.json`, que solo lee el servicio de esa red. Ver
+`packages/accounts/README.md`.
 
-En Docker, TikTok contesta con captchas al Chromium del contenedor. Con
-`TIKTOK_DELEGATE_URL=http://host.docker.internal:3001`, lo que en TikTok necesita navegador se
-pide a otra instancia de la app que corre en el host (`packages/tiktok/src/delegate.ts`), que
-contesta con los datos crudos (`?raw=1`). La cuenta de TikTok se conecta en esa instancia.
+| Ruta                                                                  | Qué hace                                         |
+| --------------------------------------------------------------------- | ------------------------------------------------ |
+| `GET /api/accounts`                                                   | Estado de cada cuenta (`ok`, `expired`…)         |
+| `POST /api/accounts/:network/session`                                 | Conecta con las cookies enviadas (`{ cookies }`) |
+| `POST /api/accounts/:network/check` · `DELETE /api/accounts/:network` | Comprobar, desconectar                           |
 
 ## Datos
 
@@ -152,32 +151,29 @@ contesta con los datos crudos (`?raw=1`). La cuenta de TikTok se conecta en esa 
 - **Usuarios sin login:** todo lo personal lleva `user_id`. Cada petición es del usuario por
   defecto, o del de la cabecera `x-user-id`. Con login, solo cambiará cómo se decide el usuario
   de la petición, no las tablas.
-- **`DATA_DIR`** (por defecto `~/.local/share/social-apis`; `/data` en Docker): perfiles de
-  Chrome de las cuentas y los datos de cada cuenta (`account-<red>.json`). **No van a la base**:
-  describen un perfil de Chrome concreto de esa instancia (el host y Docker tienen los suyos), y
-  con usuarios de verdad harán falta perfiles por usuario.
+- **`DATA_DIR`** (por defecto `~/.local/share/social-apis`; `/data` en Docker): la sesión de
+  cada cuenta (`session-<red>.json`) y sus datos (`account-<red>.json`). **No van a la base**:
+  son secretos de esa instancia, y con usuarios de verdad harán falta sesiones por usuario.
 - **Copias:** `pg_dump` diario en el volumen `social-apis-backups` (14 últimas).
 
 ## Variables de entorno
 
-| Variable                                                                | Para qué                                                                                                                                                             |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                                                                  | Puerto de la pasarela (3001) o de un servicio (3101-3105); 3000 en Docker                                                                                            |
-| `<RED>_SERVICE_URL`                                                     | En la pasarela: dirección del servicio de esa red (`THREADS_SERVICE_URL`, `INSTAGRAM_…`, `X_…`, `TIKTOK_…`, `TELEGRAM_…`). Sin ella, la red va dentro de la pasarela |
-| `DATA_DIR`                                                              | Carpeta de datos                                                                                                                                                     |
-| `WEB_DIST`                                                              | Web compilada que sirve el servidor (por defecto `apps/web/dist`)                                                                                                    |
-| `DEBUG=1`                                                               | Escribe en el log las consultas a cada red                                                                                                                           |
-| `TIKTOK_DELEGATE_URL`                                                   | Instancia que hace lo de TikTok que necesita navegador                                                                                                               |
-| `CHROME_BIN`, `CHROME_FLAGS`, `CHROME_PASSWORD_STORE`, `ACCOUNTS_LOGIN` | Chrome de las cuentas (ver `packages/browser`)                                                                                                                       |
-| `API_URL`                                                               | Solo en desarrollo: adónde reenvía Vite `/api`                                                                                                                       |
-| `DATABASE_URL`, `DATABASE_PASSWORD_FILE`                                | En la pasarela: la base de datos (sin contraseña en la URL) y el fichero con la contraseña                                                                           |
-| `TEST_DATABASE_URL`                                                     | Tests de `packages/db` contra una base de pruebas (se vacía)                                                                                                         |
-| (ruta) `/api/download?url=&name=`                                       | En la pasarela: una foto o vídeo de un post como descarga, solo de los servidores de imágenes de las redes (twimg, cdninstagram, fbcdn, telesco.pe, TikTok)          |
-| `CONTENT_RETENTION_DAYS`                                                | En la pasarela: días sin verse tras los que se borra contenido guardado (365)                                                                                        |
-| `JOBS_WORKER`                                                           | `1`: esta pasarela hace los trabajos en segundo plano                                                                                                                |
-| `FOLLOW_REFRESH_MINUTES`, `INDEX_REFRESH_MINUTES`                       | Cada cuánto se refresca lo seguido (120) y los canales del índice (180)                                                                                              |
-| `TELEGRAM_INDEX_MAX`, `TELEGRAM_INDEX_MIN_SUBSCRIBERS`                  | Tamaño máximo del índice de Telegram (500) y suscriptores mínimos para entrar (1000)                                                                                 |
-| `JOBS_PACE_MS`                                                          | Espera entre dos peticiones del trabajador a la misma red (3000)                                                                                                     |
+| Variable                                               | Para qué                                                                                                                                                             |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                                                 | Puerto de la pasarela (3001) o de un servicio (3101-3105); 3000 en Docker                                                                                            |
+| `<RED>_SERVICE_URL`                                    | En la pasarela: dirección del servicio de esa red (`THREADS_SERVICE_URL`, `INSTAGRAM_…`, `X_…`, `TIKTOK_…`, `TELEGRAM_…`). Sin ella, la red va dentro de la pasarela |
+| `DATA_DIR`                                             | Carpeta de datos                                                                                                                                                     |
+| `WEB_DIST`                                             | Web compilada que sirve el servidor (por defecto `apps/web/dist`)                                                                                                    |
+| `DEBUG=1`                                              | Escribe en el log las consultas a cada red                                                                                                                           |
+| `API_URL`                                              | Solo en desarrollo: adónde reenvía Vite `/api`                                                                                                                       |
+| `DATABASE_URL`, `DATABASE_PASSWORD_FILE`               | En la pasarela: la base de datos (sin contraseña en la URL) y el fichero con la contraseña                                                                           |
+| `TEST_DATABASE_URL`                                    | Tests de `packages/db` contra una base de pruebas (se vacía)                                                                                                         |
+| (ruta) `/api/download?url=&name=`                      | En la pasarela: una foto o vídeo de un post como descarga, solo de los servidores de imágenes de las redes (twimg, cdninstagram, fbcdn, telesco.pe, TikTok)          |
+| `CONTENT_RETENTION_DAYS`                               | En la pasarela: días sin verse tras los que se borra contenido guardado (365)                                                                                        |
+| `JOBS_WORKER`                                          | `1`: esta pasarela hace los trabajos en segundo plano                                                                                                                |
+| `FOLLOW_REFRESH_MINUTES`, `INDEX_REFRESH_MINUTES`      | Cada cuánto se refresca lo seguido (120) y los canales del índice (180)                                                                                              |
+| `TELEGRAM_INDEX_MAX`, `TELEGRAM_INDEX_MIN_SUBSCRIBERS` | Tamaño máximo del índice de Telegram (500) y suscriptores mínimos para entrar (1000)                                                                                 |
+| `JOBS_PACE_MS`                                         | Espera entre dos peticiones del trabajador a la misma red (3000)                                                                                                     |
 
 ## Forma común de un paquete de red
 
@@ -197,5 +193,5 @@ packages/<red>/src/
 ```
 
 Algunas redes tienen además piezas propias: `queries.ts` (ids de consultas GraphQL de Threads
-y X), `search.ts`, `account.ts`/`account-search.ts` (lo que se hace con una cuenta en Chrome),
-`delegate.ts` (TikTok vía host), `graphql.ts` (Instagram), `places.ts` (países de X).
+y X), `search.ts`, `account-*.ts` (lo que se hace con la sesión de una cuenta), `graphql.ts`
+(Instagram), `places.ts` (países de X).

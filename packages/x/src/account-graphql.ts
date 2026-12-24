@@ -1,58 +1,54 @@
-// X's GraphQL queries with the connected account: run from its headless Chrome, on x.com,
-// as the web does (its session cookies, the ct0 cookie as CSRF token, the web's bearer).
-// Logged in, some queries the visitor also has answer more: Global Trending gives a cursor
-// for its next pages and combines a country with a topic, and GrokTags lists the topics
-// trending now in a country or category. Answers are cached for a couple of minutes.
+// X's GraphQL queries with the connected account: plain requests from the server, with
+// the headers x.com sends logged in (the session's cookies, ct0 as CSRF token, the web's
+// bearer). Logged in, some queries answer more than to a visitor: Global Trending gives a
+// cursor for its next pages and combines a country with a topic, GrokTags lists the topics
+// trending now, and profiles and replies have every tab and order. X renews ct0 in its
+// answers (`set-cookie`): it's kept, as the web does. Answers are cached for a couple of
+// minutes.
 
-import { AccountError, markExpired, withAccount } from '@social-apis/browser'
+import { AccountError, markExpired, sessionOf, updateSession, cookieHeader } from '@social-apis/accounts'
 import { createCache } from '@social-apis/core/server'
 import { XApiError, type GraphqlQuery } from './client'
-import { REQUEST_TIMEOUT_MS, WEB_BEARER, X_API_URL, X_BASE_URL } from './consts'
+import { REQUEST_TIMEOUT_MS, USER_AGENT, WEB_BEARER, X_API_URL, X_BASE_URL } from './consts'
 
 const cache = createCache({ ttlMs: 2 * 60 * 1000, size: 200 })
 
-// An x.com page for the requests to come from (any one: it only gives the origin and cookies).
-const HOME = `${X_BASE_URL}/i/jf/global-trending/home`
+const request = async <T>(query: GraphqlQuery, url: string, language: string): Promise<T> => {
+  const cookies = sessionOf('x')
+  const response = await fetch(url, {
+    headers: {
+      authorization: `Bearer ${WEB_BEARER}`,
+      'user-agent': USER_AGENT,
+      origin: X_BASE_URL,
+      referer: `${X_BASE_URL}/`,
+      cookie: cookieHeader(cookies),
+      'content-type': 'application/json',
+      'x-csrf-token': cookies.ct0 ?? '',
+      'x-twitter-active-user': 'yes',
+      'x-twitter-auth-type': 'OAuth2Session',
+      'x-twitter-client-language': language,
+    },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  })
+  updateSession('x', response.headers.getSetCookie())
+  if (response.status === 401) {
+    markExpired('x')
+    throw new AccountError('X logged this account out: connect it again', 'session_expired')
+  }
+  if (response.status === 429) throw new XApiError('X is rate limiting this account', 'rate_limited')
+  const text = await response.text()
+  let body: { data?: T; errors?: { message?: string }[] } | null = null
+  try {
+    body = JSON.parse(text)
+  } catch {
+    // Not JSON: handled below.
+  }
+  if (response.status !== 200 || !body?.data)
+    throw new XApiError(`${query.name}: ${body?.errors?.[0]?.message ?? `HTTP ${response.status}`}`)
+  return body.data
+}
 
 export const graphqlWithAccount = <T>(query: GraphqlQuery, variables: Record<string, unknown>, { language = 'en' } = {}): Promise<T> => {
   const url = `${X_API_URL}/graphql/${query.id}/${query.name}?${new URLSearchParams({ variables: JSON.stringify(variables) })}`
-  return cache.get(`${language} ${url}`, () =>
-    withAccount(
-      'x',
-      async (page) => {
-        if (!/^https:\/\/(x|twitter)\.com\//.test(await page.url())) await page.goto(HOME)
-        const answer = await page.evaluate<{ status: number; text: string }>(`(async () => {
-          const csrf = document.cookie.match(/(?:^|; )ct0=([^;]+)/)?.[1] ?? ''
-          const response = await fetch(${JSON.stringify(url)}, {
-            credentials: 'include',
-            signal: AbortSignal.timeout(${REQUEST_TIMEOUT_MS}),
-            headers: {
-              authorization: ${JSON.stringify(`Bearer ${WEB_BEARER}`)},
-              'content-type': 'application/json',
-              'x-csrf-token': csrf,
-              'x-twitter-active-user': 'yes',
-              'x-twitter-auth-type': 'OAuth2Session',
-              'x-twitter-client-language': ${JSON.stringify(language)},
-            },
-          })
-          return { status: response.status, text: await response.text() }
-        })()`)
-        if (answer.status === 401) {
-          markExpired('x')
-          throw new AccountError('X logged this account out: connect it again', 'session_expired')
-        }
-        if (answer.status === 429) throw new XApiError('X is rate limiting this account', 'rate_limited')
-        let body: { data?: T; errors?: { message?: string }[] } | null = null
-        try {
-          body = JSON.parse(answer.text)
-        } catch {
-          // Not JSON: handled below.
-        }
-        if (answer.status !== 200 || !body?.data)
-          throw new XApiError(`${query.name}: ${body?.errors?.[0]?.message ?? `HTTP ${answer.status}`}`)
-        return body.data
-      },
-      { tab: 'x:api' },
-    ),
-  )
+  return cache.get(`${language} ${url}`, () => request<T>(query, url, language))
 }

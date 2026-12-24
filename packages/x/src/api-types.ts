@@ -10,6 +10,7 @@ import type {
   mapNflGames,
   mapNflStandings,
   mapSearch,
+  mapSearchSuggestions,
   mapSearchUsers,
   mapSpace,
   mapTrending,
@@ -37,6 +38,7 @@ export type XCommunity = ReturnType<typeof mapCommunity>
 export type XCommunityPosts = ReturnType<typeof mapCommunityPosts>
 export type XSearchUsers = ReturnType<typeof mapSearchUsers>
 export type XSearch = ReturnType<typeof mapSearch>
+export type XSearchSuggestions = ReturnType<typeof mapSearchSuggestions>
 export type XUserHighlights = ReturnType<typeof mapUserHighlights>
 export type XTrending = ReturnType<typeof mapTrending>
 export type XUserSummary = XSearch['users'][number]

@@ -8,6 +8,9 @@ import { useApi, type ApiState } from '../../lib/api'
 import { xApi } from './api'
 import { useTab, type Tab } from '../../lib/useTab'
 import { PostList } from './PostCard'
+import { PagedPostList } from './PagedPostList'
+import { LoadMore } from '../../components/LoadMore'
+import { useMorePages } from '../../lib/morePages'
 import { useAccountName } from '../../lib/accounts'
 import { AccountTag } from '../../components/AccountTag'
 import { useRecordVisit } from '../../lib/library'
@@ -34,7 +37,35 @@ export const AccountNeeded = ({ state }: { state: ApiState<unknown> }) => {
   )
 }
 
-// Results of one X search, as posts or (people tab) profiles.
+const profilesOf = (users: XSearch['users']) =>
+  users.map((user) => ({
+    username: user.username,
+    full_name: user.name,
+    biography: user.bio,
+    is_verified: user.is_verified,
+    profile_pic_url: user.avatar_url,
+  }))
+
+// People found, with the next pages as the end comes near.
+const PagedPeople = ({ query, first }: { query: string; first: XSearch }) => {
+  const more = useMorePages(
+    first,
+    (cursor) => xApi.search(query, 'people', cursor),
+    (page) => page.users,
+  )
+  return (
+    <>
+      <ProfileList
+        profiles={profilesOf([...first.users, ...more.items.filter((user) => !first.users.some((known) => known.id === user.id))])}
+        pathFor={(username) => `/x/@${username}`}
+      />
+      <LoadMore hasMore={more.hasMore} loading={more.loading} error={more.error} onLoad={() => void more.loadMore()} />
+    </>
+  )
+}
+
+// Results of one X search, as posts or (people tab) profiles. With `limit`, only the first
+// ones; without it, the next pages load on scrolling.
 export const XSearchResults = ({ query, type, limit }: { query: string; type: SearchType; limit?: number }) => {
   const results = useApi<XSearch>(xApi.search(query, type))
   if (results.status === 'error' && ['account_required', 'session_expired'].includes(results.error.code ?? '')) {
@@ -44,18 +75,20 @@ export const XSearchResults = ({ query, type, limit }: { query: string; type: Se
     <Async state={results} rows={3}>
       {(data) =>
         type === 'people' ? (
-          <ProfileList
-            profiles={(limit ? data.users.slice(0, limit) : data.users).map((user) => ({
-              username: user.username,
-              full_name: user.name,
-              biography: user.bio,
-              is_verified: user.is_verified,
-              profile_pic_url: user.avatar_url,
-            }))}
-            pathFor={(username) => `/x/@${username}`}
-          />
+          limit ? (
+            <ProfileList profiles={profilesOf(data.users.slice(0, limit))} pathFor={(username) => `/x/@${username}`} />
+          ) : (
+            <PagedPeople query={query} first={data} />
+          )
+        ) : limit ? (
+          <PostList posts={data.posts.slice(0, limit)} empty="Sin resultados." />
         ) : (
-          <PostList posts={limit ? data.posts.slice(0, limit) : data.posts} empty="Sin resultados." />
+          <PagedPostList
+            initial={data.posts}
+            cursor={data.next_cursor}
+            pathFor={(cursor) => xApi.search(query, type, cursor)}
+            empty="Sin resultados."
+          />
         )
       }
     </Async>
