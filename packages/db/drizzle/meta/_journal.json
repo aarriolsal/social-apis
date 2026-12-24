@@ -43,6 +43,13 @@
       "when": 1798060984877,
       "tag": "0005_visit_account",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798123860046,
+      "tag": "0006_follow_seen",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { reloadUnread } from './unread'
 
 // What the user follows («Seguidos», stored as 'favorites') and visited («Historial»).
 //
@@ -196,8 +197,12 @@ const without = (items: NetworkLibraryItem[], network: string, item: Pick<Librar
 
 export const recordVisit = (network: string, item: Omit<LibraryItem, 'at'>) => {
   const visited = { ...item, network, at: Date.now() }
+  const followed = state.favorites.some((existing) => existing.network === network && sameItem(existing, item))
   change('history', network, [visited, ...without(state.history, network, item)].slice(0, HISTORY_LIMIT), () =>
-    send('POST', '/api/library/history', visited),
+    // Visiting a followed item marks what it published as seen (on the server).
+    send('POST', '/api/library/history', visited).then(() => {
+      if (followed) reloadUnread()
+    }),
   )
 }
 

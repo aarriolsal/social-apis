@@ -82,6 +82,29 @@ export const follow = (db: Database, userId: string, item: LibraryItem) =>
     ON CONFLICT ${ITEM_CONFLICT} DO UPDATE SET
       label = excluded.label, sublabel = excluded.sublabel, image = excluded.image, path = excluded.path`)
 
+// The user saw what an item published (its page), or what every followed item of some
+// networks did («Siguiendo»): what came before is no longer new. Only followed items have it.
+export const markSeen = (
+  db: Database,
+  userId: string,
+  which: { item: Pick<LibraryItem, 'network' | 'kind' | 'key'> } | { networks: string[] },
+) =>
+  db
+    .update(follows)
+    .set({ seenAt: new Date() })
+    .where(
+      'item' in which ? sameItem(follows, userId, which.item) : and(eq(follows.userId, userId), inArray(follows.network, which.networks)),
+    )
+
+// When the user last saw each followed item, by "network:kind:key" (key in lower case).
+export const seenTimes = async (db: Database, userId: string) => {
+  const rows = await db
+    .select({ network: follows.network, kind: follows.kind, key: follows.key, seenAt: follows.seenAt })
+    .from(follows)
+    .where(eq(follows.userId, userId))
+  return Object.fromEntries(rows.map((row) => [`${row.network}:${row.kind}:${row.key.toLowerCase()}`, row.seenAt.toISOString()]))
+}
+
 export const unfollow = (db: Database, userId: string, item: Pick<LibraryItem, 'network' | 'kind' | 'key'>) =>
   db.delete(follows).where(sameItem(follows, userId, item))
 

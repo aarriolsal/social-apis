@@ -17,10 +17,13 @@ import {
   importLibrary,
   listLibrary,
   listUsers,
+  markSeen,
   recordVisit,
   removeVisit,
   startRecorder,
+  seenTimes,
   unfollow,
+  unreadFollows,
   type Database,
   type LibraryItem,
 } from '@social-apis/db'
@@ -123,6 +126,27 @@ libraryRoutes.get('/library/feed', async (context) => {
   return context.json(await followedPosts(database, (await userOf(database, context)).id, { limit }))
 })
 
+// What the followed items published since the user last saw each one: the total, how many
+// each (only those with something new) and when the user last saw every followed item
+// (`seen`, by "network:kind:key" with the key in lower case).
+libraryRoutes.get('/library/unread', async (context) => {
+  if (!database) return unavailable(context)
+  const userId = (await userOf(database, context)).id
+  const [unread, seen] = await Promise.all([unreadFollows(database, userId), seenTimes(database, userId)])
+  return context.json({ ...unread, seen })
+})
+
+// The user saw what a followed item published (?network=&kind=&key=), or what all of them
+// of some networks did (?networks=a,b).
+libraryRoutes.post('/library/seen', async (context) => {
+  if (!database) return unavailable(context)
+  const item = itemRef(context)
+  const networks = context.req.query('networks')?.split(',').filter(Boolean)
+  if (!item && !networks?.length) return context.json({ error: 'Give network, kind and key, or networks' }, 400)
+  await markSeen(database, (await userOf(database, context)).id, item ? { item } : { networks: networks! })
+  return context.json({ ok: true })
+})
+
 libraryRoutes.put('/library/favorites', async (context) => {
   if (!database) return unavailable(context)
   const item = parseItem(await context.req.json().catch(() => null))
@@ -143,7 +167,9 @@ libraryRoutes.post('/library/history', async (context) => {
   if (!database) return unavailable(context)
   const item = parseItem(await context.req.json().catch(() => null))
   if (!item) return context.json({ error: 'Invalid item' }, 400)
-  await recordVisit(database, (await userOf(database, context)).id, item)
+  const userId = (await userOf(database, context)).id
+  // Opening a followed item's page is seeing what it published.
+  await Promise.all([recordVisit(database, userId, item), markSeen(database, userId, { item })])
   return context.json({ ok: true })
 })
 

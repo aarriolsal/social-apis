@@ -173,6 +173,7 @@ export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; as
                 {formatRelative(entry.created_at)}
               </time>
             )}
+            {entry.isNew && <small className="new-badge">Nuevo</small>}
           </span>
         </div>
         {network && (

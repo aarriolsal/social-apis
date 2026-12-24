@@ -16,7 +16,6 @@ import { formatCount, formatRelative } from '../lib/format'
 import { sourcePaths, usePagedSources } from '../lib/sources'
 import { useTab, type Tab } from '../lib/useTab'
 import { networkById } from '../networks'
-import { DayBars } from './CollectParts'
 import { TopicDialog } from './CollectTopics'
 
 const TABS: Tab<'recent' | 'popular'>[] = [
@@ -194,7 +193,6 @@ export const CollectTopicPage = () => {
         {(data) => (
           <>
             <Figures stats={data} />
-            <DayBars days={data.days} title="Publicadas por día" />
             <Authors authors={data.authors} />
           </>
         )}

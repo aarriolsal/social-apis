@@ -1,4 +1,6 @@
 import { Link, useSearchParams } from 'react-router'
+import { formatCount } from '../lib/format'
+import { useUnread } from '../lib/unread'
 import { homeTabs } from './homeTabs'
 
 // The home page's tabs in the top bar, like a network's (once something is followed).
@@ -6,6 +8,7 @@ export const HomeTabsBar = () => {
   const [params] = useSearchParams()
   const tabs = homeTabs(true)
   const current = tabs.find((tab) => tab.id === params.get('tab'))?.id ?? tabs[0].id
+  const unread = useUnread()
   return (
     <nav className="network-bar" aria-label="Inicio">
       {tabs.map((tab, index) => (
@@ -19,6 +22,11 @@ export const HomeTabsBar = () => {
           onClick={() => window.scrollTo({ top: 0, behavior: tab.id === current ? 'smooth' : 'instant' })}
         >
           {tab.label}
+          {tab.id === 'following' && unread?.total ? (
+            <small className="tab-badge" title="Publicaciones nuevas de lo que sigues">
+              {formatCount(unread.total)}
+            </small>
+          ) : null}
         </Link>
       ))}
     </nav>

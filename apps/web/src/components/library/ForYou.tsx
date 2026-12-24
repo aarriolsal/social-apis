@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { FollowedPosts } from '@social-apis/db/api-types'
 import { invalidate, useApi } from '../../lib/api'
 import { storedEntry } from '../../lib/archive'
@@ -11,6 +11,7 @@ import { LoadMore } from '../LoadMore'
 import { ShownAccounts } from './ShownAccounts'
 import { FeedFilters } from './FeedFilters'
 import { useFeedFilter } from '../../lib/filters'
+import { isUnseen, markSeen, useUnread, type Unread } from '../../lib/unread'
 
 const PAGE = 20
 
@@ -63,7 +64,20 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
   const chosen = filters.filter.networks.join(',')
   const loaded = useMemo(() => (chosen ? items.filter((item) => chosen.split(',').includes(item.network)) : items), [items, chosen])
   const feed = useFeed(loaded, loaderOf, reload, kept)
-  const entries = filters.apply(feed.entries)
+  // What was seen before opening it: what came after shows as new while here, though it is
+  // marked seen at once (the menu's count goes).
+  const unread = useUnread()
+  const [seenBefore, setSeenBefore] = useState<Unread['seen'] | null>(null)
+  if (unread && !seenBefore) setSeenBefore(unread.seen)
+  const networksKey = networks.join(',')
+  useEffect(() => {
+    if (seenBefore && networksKey) void markSeen(networksKey.split(','))
+  }, [seenBefore, networksKey])
+  const fresh = useMemo(
+    () => feed.entries.map((entry) => (isUnseen(seenBefore, entry) ? { ...entry, isNew: true } : entry)),
+    [feed.entries, seenBefore],
+  )
+  const entries = filters.apply(fresh)
   // What arrived is shown 20 at a time; then the next pages of the items.
   const showMore = () => (entries.length > shown ? setShown((value) => value + PAGE) : feed.loadMore())
   const more = <LoadMore hasMore={entries.length > shown || feed.hasMore} loading={feed.busy} error={feed.moreError} onLoad={showMore} />

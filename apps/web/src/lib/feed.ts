@@ -54,6 +54,8 @@ export type FeedEntry = {
   replyTo?: { handle: string | null; load: (signal: AbortSignal) => Promise<FeedEntry | null> } | null
   // Its comments, loaded only when asked for (a page with the way to the next, if there are more).
   loadComments?: (signal: AbortSignal) => Promise<FeedComment[] | CommentPage>
+  // Published after the user last saw its (followed) author.
+  isNew?: boolean
 }
 
 // Posts of several networks by date, newest first (in place; without a date, last).

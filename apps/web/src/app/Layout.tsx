@@ -1,6 +1,8 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAccounts } from '../lib/accounts'
+import { formatCount } from '../lib/format'
+import { useUnread } from '../lib/unread'
 import { globalSearchSource, networkSearch } from './globalSource'
 import { NETWORKS, networkOfPath, UPCOMING } from '../networks'
 import { Icon, type IconName } from '../components/Icons'
@@ -10,12 +12,36 @@ import { HomeTabsBar } from './HomeTabs'
 import { NetworkTabs } from './NetworkLayout'
 import { SmartSearch } from '../components/SmartSearch'
 
-const MainLink = ({ to, icon, label, end = false }: { to: string; icon: IconName; label: string; end?: boolean }) => (
+const MainLink = ({
+  to,
+  icon,
+  label,
+  end = false,
+  badge,
+}: {
+  to: string
+  icon: IconName
+  label: string
+  end?: boolean
+  badge?: ReactNode
+}) => (
   <NavLink to={to} end={end} className="nav-item" title={label}>
     <Icon name={icon} size={18} />
     <span>{label}</span>
+    {badge}
   </NavLink>
 )
+
+// What the followed items published since last seen, as a count next to «Inicio».
+const UnreadBadge = () => {
+  const unread = useUnread()
+  if (!unread?.total) return null
+  return (
+    <small className="nav-badge unread" title={`${unread.total} publicaciones nuevas de lo que sigues`}>
+      {formatCount(unread.total)}
+    </small>
+  )
+}
 
 // Collapsed (icons only) or not, remembered in this browser.
 const COLLAPSED_KEY = 'social-apis:sidebar-collapsed'
@@ -87,7 +113,7 @@ export const Layout = () => {
         </div>
 
         <nav className="nav-group" aria-label="General">
-          <MainLink to="/" end icon="home" label="Inicio" />
+          <MainLink to="/" end icon="home" label="Inicio" badge={<UnreadBadge />} />
           <MainLink to="/archivo" icon="clock" label="Archivo" />
           <MainLink to="/recoleccion" icon="refresh" label="Recolección" />
           <MainLink to="/explorer" icon="terminal" label="Explorador de API" />

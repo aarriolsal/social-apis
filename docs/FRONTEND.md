@@ -69,6 +69,7 @@ src/
     filters.ts          Filtros en la URL: las redes (?redes=, todos los diálogos) y los de una lista de publicaciones
                         (periodo, tipo; useFeedFilter)
     library.ts          Seguidos e historial en localStorage
+    unread.ts           Lo nuevo de los seguidos desde la última vez (/api/library/unread): insignias y «Nuevo»
     search.ts           Tipos de los buscadores (SearchAdapter, Suggestion)
     format.ts           Números, fechas y tiempos relativos en español
     useTab.ts           Pestañas guardadas en la URL (?tab=)

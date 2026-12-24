@@ -60,6 +60,8 @@ export const follows = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     ...item,
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    // When the user last saw what it published (its page, or «Siguiendo»): what came after is new.
+    seenAt: timestamp('seen_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     uniqueIndex('follows_item').on(table.userId, table.network, table.kind, sql`lower(${table.key})`),

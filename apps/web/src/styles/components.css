@@ -26,6 +26,28 @@
   color: var(--text);
 }
 
+/* New posts of what is followed: the accent's colour, its text the page's (4.5:1 in both themes). */
+.nav-badge.unread,
+.tab-badge,
+.new-badge {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.tab-badge,
+.new-badge {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 99px;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
 .nav-badge.warning {
   background: #f59e0b;
   border-color: #f59e0b;
