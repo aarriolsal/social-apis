@@ -208,6 +208,7 @@ Campos opcionales, según lo que la red permita:
   elegir nada. Cada grupo es una pestaña del diálogo (`multiple`: casillas; si no, una opción,
   con `none` como «nada elegido»; `pills`: sus elegidos también junto a «Filtrar»). Van en la URL como `?<red>_<grupo>=valor`.
 - `live`: `{ Rooms, path }`, un componente con los directos en emisión: aparece en «Directos» del inicio.
+- `homeFeed` (opcional): un componente que su inicio enseña debajo de lo que se sigue, con lo que la red da para descubrir (TikTok: sus vídeos uno tras otro, un vídeo por cada gesto de scroll).
 - `account`: `{ unlocks: '…', login: 'https://…' }` para su tarjeta en «Perfil» → «Cuentas»: qué añade conectarla y su página oficial de inicio de sesión, a la que lleva su nombre (necesita además su red en `packages/accounts/src/networks.ts`: sus cookies de sesión y cómo comprobarla).
 - `find.accountGroup`: redes que comparten cuentas (Threads e Instagram usan `'meta'`).
 

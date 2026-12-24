@@ -420,3 +420,164 @@ button.tiktok-grid-item {
   border: 0;
   cursor: pointer;
 }
+
+/* Below TikTok's home: the invitation to scroll and the feed, one video per screen. */
+.tt-discover {
+  margin-top: 32px;
+}
+
+.tt-discover-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 18px 0 28px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tt-discover-hint svg {
+  transform: rotate(90deg);
+  animation: tt-hint 1.4s ease-in-out infinite;
+  color: var(--network);
+}
+
+@keyframes tt-hint {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-discover-hint svg {
+    animation: none;
+  }
+}
+
+/* Its own scroll, snapping to each video and never skipping one. Under the top bar. */
+.tt-feed {
+  height: calc(100vh - 64px);
+  scroll-margin-top: 64px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.tt-feed::-webkit-scrollbar {
+  display: none;
+}
+
+.tt-feed-slot {
+  height: 100%;
+  padding: 12px 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.tt-feed-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
+  gap: 28px;
+  height: 100%;
+}
+
+.tt-feed-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+/* The video takes what the description leaves. */
+.tt-feed-media {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #000;
+}
+
+.tt-feed-media > * {
+  width: 100%;
+  height: 100%;
+}
+
+.tt-feed-media video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.tt-feed-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 34%;
+  overflow-y: auto;
+}
+
+.tt-feed-info p {
+  margin: 0;
+}
+
+.tt-feed-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+.tt-feed-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-weight: 600;
+}
+
+.tt-feed-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tt-feed-open {
+  margin-left: auto;
+}
+
+.tt-feed-comments {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.tt-feed-note {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  height: 100%;
+}
+
+@media (max-width: 900px) {
+  .tt-feed-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tt-feed-comments {
+    display: none;
+  }
+}

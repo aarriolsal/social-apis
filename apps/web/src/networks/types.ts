@@ -89,6 +89,9 @@ export type NetworkDefinition = {
     // Sources with `next` go on page after page.
     sources: (chosen: Record<string, string[]>, period: TrendPeriod) => Source<FeedEntry[]>[] | null
   }
+  // Below its home (under what you follow there): what the network itself shows to discover,
+  // e.g. TikTok's videos one after another.
+  homeFeed?: ComponentType
   // Lives on air, in the home page's «Directos».
   live?: { Rooms: ComponentType; path: string }
   // Its account in «Cuentas»: what connecting it adds, and its official login page (its name

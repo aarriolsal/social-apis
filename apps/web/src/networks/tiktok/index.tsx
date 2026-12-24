@@ -1,3 +1,4 @@
+import { TikTokDiscover } from './Discover'
 import type { TikTokProfile, TikTokSearch } from '@social-apis/tiktok/api-types'
 import { source } from '../../lib/sources'
 import type { FoundProfile, NetworkDefinition } from '../types'
@@ -69,5 +70,6 @@ export const tiktok: NetworkDefinition = {
   },
   trends: archiveTrends,
   live: { Rooms: LiveRooms, path: tiktokApi.live() },
+  homeFeed: TikTokDiscover,
   account: { unlocks: 'Búsqueda de vídeos y usuarios en TikTok (lo demás funciona sin cuenta).', login: 'https://www.tiktok.com/login' },
 }

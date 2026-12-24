@@ -125,7 +125,7 @@ const VideoDetails = ({ video }: { video: TikTokVideo }) => (
 )
 
 // Its comments, 20 a page: the next ones load when scrolling reaches the end.
-const Comments = ({ id }: { id: string }) => {
+export const Comments = ({ id }: { id: string }) => {
   const comments = useApi<TikTokComments>(tiktokApi.comments(id))
   const more = useMorePages(
     comments.status === 'success' ? comments.data : null,
