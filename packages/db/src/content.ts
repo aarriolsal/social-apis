@@ -219,6 +219,8 @@ export type PostSearch = {
   // Where they were kept from besides their author: trend, search, tag, place, community.
   origin?: string | null
   from?: string | null
+  // Seen (passed through the app) since this day: e.g. with origin «trend», trending then.
+  seenFrom?: string | null
   to?: string | null
   withMedia?: boolean
   // popular: most viewed first (then most liked), for «what was trending in these days».
@@ -301,6 +303,7 @@ export const searchPosts = async (db: Database, search: PostSearch): Promise<Con
         : sql`EXISTS (${hasTags})`,
     search.origin ? sql`EXISTS (SELECT 1 FROM post_sources ps WHERE ps.post_id = p.id AND ps.kind = ${search.origin})` : null,
     search.from ? sql`p.created_at >= ${date(search.from)}` : null,
+    search.seenFrom ? sql`p.last_seen >= ${date(search.seenFrom)}` : null,
     search.to ? sql`p.created_at < ${date(search.to)}::timestamptz + interval '1 day'` : null,
     search.withMedia ? sql`jsonb_array_length(p.media) > 0` : null,
   ])

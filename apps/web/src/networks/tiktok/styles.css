@@ -420,3 +420,30 @@ button.tiktok-grid-item {
   border: 0;
   cursor: pointer;
 }
+
+/* The profile's text in one column and its (big) picture beside, as on TikTok: the bio and
+   counts go on next to the picture instead of below it. */
+.tiktok-profile-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 24px;
+}
+
+.tiktok-profile-header > .story-ring,
+.tiktok-profile-header > .avatar {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.tiktok-profile-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tiktok-profile-main .profile-handle,
+.tiktok-profile-main h1 {
+  margin: 0;
+}

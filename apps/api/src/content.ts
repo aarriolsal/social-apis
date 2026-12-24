@@ -25,7 +25,7 @@ const ORIGINS = ['trend', 'search', 'tag', 'place', 'community', 'story']
 export const contentRoutes = new Hono()
 
 // Posts kept: ?q= (words, "phrase", or, -without, #tag), &network=, &author=,
-// &hashtag=a,b (with &hashtag_mode=any|all), &origin=trend|search|tag|place|community|story, &from=&to= (YYYY-MM-DD), &media=1,
+// &hashtag=a,b (with &hashtag_mode=any|all), &origin=trend|search|tag|place|community|story, &from=&to= (YYYY-MM-DD, published), &seen_from= (YYYY-MM-DD, last seen), &media=1,
 // &sort=date|relevance|popular (most viewed), &limit=, &offset=.
 contentRoutes.get('/search', async (context) => {
   const db = currentDatabase()
@@ -41,6 +41,7 @@ contentRoutes.get('/search', async (context) => {
       hashtagMode: query.hashtag_mode === 'all' ? 'all' : 'any',
       origin: ORIGINS.includes(query.origin) ? query.origin : null,
       from: dateParam(query.from),
+      seenFrom: dateParam(query.seen_from),
       to: dateParam(query.to),
       withMedia: query.media === '1',
       sort: query.sort === 'relevance' || query.sort === 'popular' ? query.sort : 'date',

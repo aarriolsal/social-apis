@@ -40,50 +40,52 @@ const Count = ({ value, label }: { value: number | null; label: string }) =>
 
 // `onStories`: it has stories today; the picture opens them (with TikTok's ring around it).
 const ProfileHeader = ({ profile, onStories }: { profile: TikTokProfile; onStories?: () => void }) => (
-  <section className="profile-header">
-    <div className="profile-top">
-      <div>
-        <h1>{profile.name}</h1>
-        <p className="profile-handle">
-          @{profile.username}
-          {profile.is_verified && <VerifiedBadge />}
-          {profile.is_private && <span className="muted"> · 🔒 Cuenta privada</span>}
-        </p>
+  <section className="profile-header tiktok-profile-header">
+    <div className="tiktok-profile-main">
+      <div className="profile-top">
+        <div>
+          <h1>{profile.name}</h1>
+          <p className="profile-handle">
+            @{profile.username}
+            {profile.is_verified && <VerifiedBadge />}
+            {profile.is_private && <span className="muted"> · 🔒 Cuenta privada</span>}
+          </p>
+        </div>
       </div>
-      {onStories ? (
-        <button type="button" className="story-ring" onClick={onStories} aria-label={`Ver las historias de hoy de @${profile.username}`}>
-          <Avatar src={profile.avatar_url} name={profile.username} size={112} />
-        </button>
-      ) : (
-        <Avatar src={profile.avatar_url} name={profile.username} size={112} />
-      )}
-    </div>
-    {profile.live_room_id && (
-      <a href={`${profile.url}/live`} target="_blank" rel="noreferrer noopener" className="live-badge">
-        ● En directo ahora
-      </a>
-    )}
-    {profile.bio && <RichText text={profile.bio} links={TIKTOK_LINKS} />}
-    <p className="profile-stats">
-      {profile.category && <span>{profile.category}</span>}
-      {profile.website && (
-        <a href={profile.website} target="_blank" rel="noreferrer noopener" className="profile-link">
-          <Icon name="link" size={14} /> {profile.website.replace(/^https?:\/\//, '')}
+      {profile.live_room_id && (
+        <a href={`${profile.url}/live`} target="_blank" rel="noreferrer noopener" className="live-badge">
+          ● En directo ahora
         </a>
       )}
-    </p>
-    <p className="profile-stats">
-      <Count value={profile.followers} label="seguidores" />
-      <Count value={profile.following} label="siguiendo" />
-      <Count value={profile.likes} label="me gusta" />
-      <Count value={profile.videos} label="vídeos" />
-    </p>
-    <div className="profile-actions">
-      <FollowButton network={NETWORK} item={libraryItem(profile)} />
-      <a href={profile.url} target="_blank" rel="noreferrer noopener" className="text-button">
-        <Icon name="external" size={14} /> Ver en TikTok
-      </a>
+      {profile.bio && <RichText text={profile.bio} links={TIKTOK_LINKS} />}
+      <p className="profile-stats">
+        {profile.category && <span>{profile.category}</span>}
+        {profile.website && (
+          <a href={profile.website} target="_blank" rel="noreferrer noopener" className="profile-link">
+            <Icon name="link" size={14} /> {profile.website.replace(/^https?:\/\//, '')}
+          </a>
+        )}
+      </p>
+      <p className="profile-stats">
+        <Count value={profile.followers} label="seguidores" />
+        <Count value={profile.following} label="siguiendo" />
+        <Count value={profile.likes} label="me gusta" />
+        <Count value={profile.videos} label="vídeos" />
+      </p>
+      <div className="profile-actions">
+        <FollowButton network={NETWORK} item={libraryItem(profile)} />
+        <a href={profile.url} target="_blank" rel="noreferrer noopener" className="text-button">
+          <Icon name="external" size={14} /> Ver en TikTok
+        </a>
+      </div>
     </div>
+    {onStories ? (
+      <button type="button" className="story-ring" onClick={onStories} aria-label={`Ver las historias de hoy de @${profile.username}`}>
+        <Avatar src={profile.avatar_url} name={profile.username} size={112} />
+      </button>
+    ) : (
+      <Avatar src={profile.avatar_url} name={profile.username} size={112} />
+    )}
   </section>
 )
 
