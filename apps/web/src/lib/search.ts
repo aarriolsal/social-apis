@@ -31,6 +31,10 @@ export type SearchAdapter = {
 // Props of a search box: what to suggest and where Enter goes.
 export type SearchSource = {
   placeholder: string
+  // Whose searches it lists when empty (the «networks» of the history: ids, or 'all'), and
+  // what to say under one of a network (its name, when several are listed).
+  history?: string[]
+  historyLabel?: (network: string) => string | undefined
   resolve: (input: string) => string | null
   suggest: (input: string, signal: AbortSignal, update: (groups: SuggestionGroup[]) => void) => Promise<SuggestionGroup[]>
 }

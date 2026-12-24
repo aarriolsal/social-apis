@@ -1,10 +1,15 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { useAllLibrary } from '../lib/library'
 import type { SearchSource, Suggestion, SuggestionGroup } from '../lib/search'
 import { Avatar, VerifiedBadge } from './Avatar'
 import { Icon } from './Icons'
 
 const DEBOUNCE_MS = 250
+// Searches listed when the box is empty.
+const RECENT = 5
+const HISTORY_PATH = '/perfil?tab=history'
+const NO_HISTORY: string[] = []
 
 const KIND_LABEL: Record<Suggestion['kind'], string> = {
   profile: 'Perfil',
@@ -47,8 +52,29 @@ export const SmartSearch = ({
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
 
+  // Empty, the box lists the last searches made in it (of its networks), newest first.
+  const history = useAllLibrary(source.history ?? NO_HISTORY, 'history')
+  const recent = useMemo(() => {
+    const seen = new Set<string>()
+    const items: Suggestion[] = []
+    for (const item of history) {
+      if (item.kind !== 'search' || seen.has(item.path) || items.length >= RECENT) continue
+      seen.add(item.path)
+      items.push({
+        id: `recent:${item.path}`,
+        kind: 'search',
+        label: item.key,
+        sublabel: item.sublabel ?? source.historyLabel?.(item.network),
+        path: item.path,
+      })
+    }
+    return items
+  }, [history, source])
+  const empty = !value.trim()
+  const listed = empty ? (recent.length ? [{ items: recent }] : []) : groups
+
   // Keyboard navigation goes through all groups as one list.
-  const flat = groups.flatMap((group) => group.items)
+  const flat = listed.flatMap((group) => group.items)
 
   useEffect(() => {
     const query = value.trim()
@@ -107,9 +133,9 @@ export const SmartSearch = ({
     }
   }
 
-  const showList = open && value.trim().length > 0 && (flat.length > 0 || loading)
+  const showList = open && (empty ? Boolean(source.history) : flat.length > 0 || loading)
   // Position of each group's first item in `flat`.
-  const offsets = groups.map((_, groupIndex) => groups.slice(0, groupIndex).reduce((count, group) => count + group.items.length, 0))
+  const offsets = listed.map((_, groupIndex) => listed.slice(0, groupIndex).reduce((count, group) => count + group.items.length, 0))
 
   return (
     <form className={`search-box ${size}`} onSubmit={submit} role="search">
@@ -139,7 +165,15 @@ export const SmartSearch = ({
       {loading && <span className="search-spinner" aria-hidden="true" />}
       {showList && (
         <div className="suggestions" id={listId} role="listbox">
-          {groups.map((group, groupIndex) => (
+          {empty && (
+            <div className="suggestions-head">
+              <p className="suggestion-group">Búsquedas recientes</p>
+              <Link to={HISTORY_PATH} onMouseDown={(event) => event.preventDefault()} onClick={() => go(HISTORY_PATH)}>
+                Ver historial
+              </Link>
+            </div>
+          )}
+          {listed.map((group, groupIndex) => (
             <div key={group.title ?? groupIndex} role="group" aria-label={group.title}>
               {group.title && <p className="suggestion-group">{group.title}</p>}
               {group.items.map((suggestion, position) => {
@@ -169,7 +203,8 @@ export const SmartSearch = ({
               })}
             </div>
           ))}
-          {loading && !flat.length && <p className="suggestion muted">Buscando…</p>}
+          {!empty && loading && !flat.length && <p className="suggestion muted">Buscando…</p>}
+          {empty && !recent.length && <p className="suggestion muted">Aún no has buscado nada.</p>}
         </div>
       )}
     </form>

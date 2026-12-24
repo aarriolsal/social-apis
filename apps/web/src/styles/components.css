@@ -654,6 +654,24 @@
   padding: 16px 0;
 }
 
+.suggestions-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-right: 10px;
+}
+
+.suggestions-head a {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.suggestions-head a:hover {
+  color: var(--text);
+}
+
 .suggestions {
   position: absolute;
   top: calc(100% + 6px);

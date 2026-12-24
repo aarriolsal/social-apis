@@ -15,7 +15,7 @@ src/
     HomeTabs.tsx        Pestañas del inicio en la barra superior (cuando se sigue algo)
     homeTabs.ts         Qué pestañas tiene el inicio (Tendencias/Directos solo si alguna red los da)
     globalSearch.ts     El buscador de todas las redes a la vez (sugerencias agrupadas por red)
-    globalSource.ts     Crea una vez cada buscador (general y de cada red)
+    globalSource.ts     Crea una vez cada buscador (general y de cada red) y de qué redes enseña las búsquedas recientes al abrirlo vacío
   pages/              Páginas que no son de una red
     Home.tsx            Inicio: Redes · Tendencias · Directos · Perfil (y «Para ti» si se sigue algo)
     HomeDiscover.tsx    Tendencias y Directos de todas las redes mezclados
