@@ -122,7 +122,12 @@ export const mapProfilePosts = ({ username, connection }: { username: string; co
 
 const mapComment = (comment: IgComment) => ({
   id: comment.pk,
-  text: comment.text,
+  text: comment.text ?? '',
+  // Instagram's own copy of the GIF first (the Giphy one is another site).
+  gif_url:
+    comment.giphy_media_info?.first_party_cdn_proxied_images?.fixed_height?.url ??
+    comment.giphy_media_info?.images?.fixed_height?.url ??
+    null,
   created_at: isoDate(comment.created_at),
   likes: comment.comment_like_count ?? 0,
   replies: comment.child_comment_count ?? 0,

@@ -2,12 +2,14 @@ import type {
   InstagramLocation,
   InstagramMediaSummary,
   InstagramPopular,
+  InstagramComment,
   InstagramPost,
+  InstagramPostComments,
   InstagramProfile,
 } from '@social-apis/instagram/api-types'
 import { apiGet } from '../../lib/api'
 import { instagramApi } from './api'
-import type { FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
+import type { CommentPage, FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
 
 // Instagram ids carry their creation time (ms since its 2011-08-24 epoch, shifted 23 bits),
 // which profile grids leave out.
@@ -22,6 +24,42 @@ const dateFromId = (id: string) => {
 }
 
 const detail = (code: string, signal: AbortSignal) => apiGet<InstagramPost>(instagramApi.post(code), signal)
+
+const commentOf = (comment: InstagramComment): FeedComment => ({
+  id: comment.id,
+  author: {
+    name: comment.author?.full_name || comment.author?.username || 'Instagram',
+    handle: comment.author?.username ?? null,
+    avatar: comment.author?.profile_pic_url ?? null,
+    verified: Boolean(comment.author?.is_verified),
+  },
+  text: comment.text,
+  image: comment.gif_url,
+  created_at: comment.created_at,
+  likes: comment.likes,
+})
+
+const commentsAfter =
+  (code: string, cursor: string) =>
+  async (signal: AbortSignal): Promise<CommentPage> => {
+    const page = await apiGet<InstagramPostComments>(instagramApi.comments(code, cursor), signal)
+    return {
+      comments: page.comments.map(commentOf),
+      next: page.next_cursor && page.comments.length ? commentsAfter(code, page.next_cursor) : undefined,
+    }
+  }
+
+// A post's comments: those its page brings, then the rest page by page. `code`: its URL
+// code or numeric id (archived posts keep the id).
+export const instagramComments =
+  (code: string) =>
+  async (signal: AbortSignal): Promise<CommentPage> => {
+    const post = await detail(code, signal)
+    return {
+      comments: post.comment_list.map(commentOf),
+      next: post.comments_cursor ? commentsAfter(post.code, post.comments_cursor) : undefined,
+    }
+  }
 
 export const instagramEntry = (post: InstagramMediaSummary, fallbackAuthor?: InstagramProfile): FeedEntry => ({
   id: post.id,
@@ -65,21 +103,7 @@ export const instagramEntry = (post: InstagramMediaSummary, fallbackAuthor?: Ins
   likes: post.likes,
   replies: post.comments,
   views: post.plays,
-  loadComments: async (signal) =>
-    (await detail(post.code, signal)).comment_list
-      .filter((comment) => comment.text)
-      .map((comment): FeedComment => ({
-        id: comment.id,
-        author: {
-          name: comment.author?.full_name || comment.author?.username || 'Instagram',
-          handle: comment.author?.username ?? null,
-          avatar: comment.author?.profile_pic_url ?? null,
-          verified: Boolean(comment.author?.is_verified),
-        },
-        text: comment.text,
-        created_at: comment.created_at,
-        likes: comment.likes,
-      })),
+  loadComments: instagramComments(post.code),
 })
 
 // A profile's latest posts, a topic's most viewed reels or a place's latest posts.

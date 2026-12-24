@@ -74,6 +74,7 @@ indica en `incomplete`.
 
 Límites de no tener sesión:
 
+- Los comentarios con GIF no tienen texto: van con `gif_url` (la copia del GIF en Instagram).
 - Los comentarios siguen página a página solo si el post trae cursor: en los que tienen pocos, Instagram dice `has_next_page: false` aunque su total sea mayor (cuenta también las respuestas).
 - Ubicaciones: solo las ~15 publicaciones de la página. `/api/graphql` responde siempre «Rate limit exceeded»
   a las consultas de ubicaciones sin sesión, así que no hay paginación.

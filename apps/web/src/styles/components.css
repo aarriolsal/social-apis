@@ -2531,3 +2531,12 @@ span.player-big-play {
   gap: 6px;
   font-size: 0.85rem;
 }
+
+/* A GIF comment (Instagram). */
+.comment-gif {
+  display: block;
+  max-width: 200px;
+  max-height: 160px;
+  margin-top: 4px;
+  border-radius: 8px;
+}

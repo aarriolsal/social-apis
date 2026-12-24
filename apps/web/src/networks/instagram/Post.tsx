@@ -73,7 +73,8 @@ const Comment = ({ comment }: { comment: InstagramComment }) => (
         {comment.author?.is_verified && <VerifiedBadge />}
         {comment.created_at && <span className="muted">{formatRelative(comment.created_at)}</span>}
       </p>
-      <RichText text={comment.text} links={INSTAGRAM_LINKS} />
+      {comment.text && <RichText text={comment.text} links={INSTAGRAM_LINKS} />}
+      {comment.gif_url && <img className="comment-gif" src={comment.gif_url} alt="GIF" loading="lazy" />}
       {(comment.likes > 0 || comment.replies > 0) && (
         <p className="muted comment-meta">
           {comment.likes > 0 && `${formatCount(comment.likes)} me gusta`}

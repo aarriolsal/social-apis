@@ -71,6 +71,11 @@ export type IgComment = {
   comment_like_count?: number | null
   child_comment_count?: number | null
   user?: IgUserRef | null
+  // A GIF comment (it has no text then).
+  giphy_media_info?: {
+    first_party_cdn_proxied_images?: { fixed_height?: { url?: string } | null } | null
+    images?: { fixed_height?: { url?: string } | null } | null
+  } | null
 }
 
 export type IgCommentsResult = { xig_polaris_media?: { comments_connection?: Connection<IgComment> } | null }

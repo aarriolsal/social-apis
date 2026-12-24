@@ -94,7 +94,8 @@ const Comments = ({ load, network }: { load: (signal: AbortSignal) => Promise<Fe
               {comment.author.verified && <VerifiedBadge />}
               {comment.created_at && <span className="muted">· {formatRelative(comment.created_at)}</span>}
             </p>
-            <RichText text={comment.text} links={textLinksOf(network)} />
+            {comment.text && <RichText text={comment.text} links={textLinksOf(network)} />}
+            {comment.image && <img className="comment-gif" src={comment.image} alt="GIF" loading="lazy" />}
             {comment.likes != null && comment.likes > 0 && (
               <small className="muted feed-comment-likes">
                 <Icon name="heart" size={12} /> {formatCount(comment.likes)}

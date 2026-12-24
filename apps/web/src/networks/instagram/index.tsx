@@ -3,7 +3,7 @@ import { source } from '../../lib/sources'
 import type { NetworkDefinition } from '../types'
 import './styles.css'
 import { instagramApi } from './api'
-import { instagramEntry, instagramFeed } from './feed'
+import { instagramComments, instagramEntry, instagramFeed } from './feed'
 import { popularSlug } from './links'
 import { InstagramLocationPage } from './Location'
 import { InstagramPopularPage } from './Popular'
@@ -33,6 +33,7 @@ export const instagram: NetworkDefinition = {
   search: instagramSearch,
   textLinks: INSTAGRAM_LINKS,
   feed: instagramFeed,
+  comments: instagramComments,
   find: {
     // Instagram finds profiles through Threads' search (the same accounts).
     profiles: (query) =>

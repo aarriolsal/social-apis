@@ -8,6 +8,8 @@ export type FeedComment = {
   id: string
   author: { name: string; handle: string | null; avatar: string | null; verified: boolean }
   text: string
+  // An image in place of (or besides) the text: a GIF comment.
+  image?: string | null
   created_at: string | null
   likes: number | null
 }
