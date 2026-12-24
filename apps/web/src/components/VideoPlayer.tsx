@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Icon } from './Icons'
+import { downloadHref, downloadName } from '../lib/download'
 
 const time = (seconds: number) => {
   if (!Number.isFinite(seconds)) return '0:00'
@@ -166,6 +167,10 @@ export const VideoPlayer = ({
 
   // A live stream has no end: no position to move to, only «en directo».
   const live = duration === Infinity
+  // «Descargar» always, but on a live on air (a stream, not a file): where it was given, or the
+  // video itself (through the gateway when it's another site's).
+  const fileName = src ? downloadName(src, 'video', 0, true) : ''
+  const file = live ? null : (download ?? (src ? { href: downloadHref(src, fileName), name: fileName } : null))
 
   const seek = (to: number) => {
     if (live) return
@@ -289,8 +294,8 @@ export const VideoPlayer = ({
           >
             <Icon name={muted ? 'mute' : 'volume'} size={18} />
           </button>
-          {download && (
-            <a href={download.href} download={download.name} aria-label="Descargar" title="Descargar">
+          {file && (
+            <a href={file.href} download={file.name} aria-label="Descargar" title="Descargar">
               <Icon name="download" size={18} />
             </a>
           )}

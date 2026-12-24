@@ -34,7 +34,13 @@ const FeedVideo = ({ video, near }: { video: TikTokVideo; near: boolean }) => (
             name={`tiktok-${video.id}`}
           />
         ) : (
-          <VideoPlayer src={tiktokApi.media(video.id)} poster={video.cover_url} playInView fit="contain" />
+          <VideoPlayer
+            src={tiktokApi.media(video.id)}
+            poster={video.cover_url}
+            playInView
+            fit="contain"
+            download={{ href: tiktokApi.media(video.id), name: `tiktok-${video.author?.username ?? 'video'}-${video.id}.mp4` }}
+          />
         )}
       </div>
       <div className="tt-feed-info">
