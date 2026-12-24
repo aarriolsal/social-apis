@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAccounts } from '../lib/accounts'
 import { formatCount } from '../lib/format'
 import { useUnread } from '../lib/unread'
+import { ROLE_LABEL, useCurrentUser } from '../lib/user'
 import { globalSearchSource, networkSearch } from './globalSource'
 import { NETWORKS, networkOfPath, UPCOMING } from '../networks'
 import { Icon, type IconName } from '../components/Icons'
@@ -67,6 +68,28 @@ const AccountsBadge = () => {
   )
 }
 
+// Who is using the app, at the foot of the menu: it opens their profile (accounts, what
+// they follow, history).
+const UserCard = () => {
+  const user = useCurrentUser()
+  return (
+    <NavLink
+      to="/perfil"
+      className="nav-item user-card"
+      title={`${user.name} (@${user.username}, ${ROLE_LABEL[user.role].toLowerCase()}): cuentas, seguidos e historial`}
+    >
+      <span className="user-avatar" aria-hidden="true">
+        {user.name.slice(0, 1).toUpperCase()}
+      </span>
+      <span className="user-text">
+        <strong>{user.name}</strong>
+        <small>@{user.username}</small>
+      </span>
+      <AccountsBadge />
+    </NavLink>
+  )
+}
+
 export const Layout = () => {
   const { pathname } = useLocation()
   // The menu stays open only on the page where it was opened: navigating closes it.
@@ -113,6 +136,7 @@ export const Layout = () => {
         </div>
 
         <nav className="nav-group" aria-label="General">
+          <p className="nav-title">General</p>
           <MainLink to="/" end icon="home" label="Inicio" badge={<UnreadBadge />} />
           <MainLink to="/estadisticas" icon="chart" label="Estadísticas" />
           <MainLink to="/archivo" icon="clock" label="Archivo" />
@@ -148,11 +172,7 @@ export const Layout = () => {
         </details>
 
         <nav className="nav-group sidebar-footer" aria-label="Aplicación">
-          <NavLink to="/perfil" className="nav-item" title="Tu perfil: cuentas de las redes, seguidos e historial">
-            <Icon name="user" size={18} />
-            <span>Perfil</span>
-            <AccountsBadge />
-          </NavLink>
+          <UserCard />
         </nav>
       </aside>
       {menuOpen && <button type="button" className="sidebar-backdrop" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />}

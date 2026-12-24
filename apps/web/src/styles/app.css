@@ -55,6 +55,7 @@
 }
 
 .nav-title {
+  margin: 0;
   padding: 0 10px 6px;
   font-size: 0.72rem;
   font-weight: 700;
@@ -64,22 +65,61 @@
 }
 
 .nav-item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 8px 10px;
   border-radius: 10px;
   font-weight: 500;
   color: var(--text);
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .nav-item > svg {
   color: var(--muted);
   flex: none;
+  transition: color 0.15s;
 }
 
 .nav-item:hover {
   background: var(--surface-2);
+}
+
+.nav-item:hover > svg {
+  color: var(--text);
+}
+
+.nav-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Where you are: a short bar on the left (the network's colour inside a network). */
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -12px;
+  width: 4px;
+  height: 20px;
+  border-radius: 0 4px 4px 0;
+  background: var(--text);
+  transform: translateY(-50%);
+}
+
+.nav-item.nav-network.active::before {
+  background: var(--network);
+}
+
+.nav-network .network-mark {
+  transition: transform 0.15s;
+}
+
+.nav-network:hover .network-mark {
+  transform: scale(1.08);
 }
 
 .nav-badge {
@@ -97,6 +137,53 @@
   margin-top: auto;
   padding-top: 12px;
   border-top: 1px solid var(--border);
+}
+
+/* The user, at the foot of the menu: initial, name, @username and role. */
+.user-card {
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.user-card.active::before {
+  display: none;
+}
+
+.user-card.active {
+  border-color: var(--text);
+}
+
+.user-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 800;
+}
+
+.user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.user-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-text small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
 }
 
 .topbar {
@@ -340,6 +427,21 @@
 @media (min-width: 861px) {
   .app.collapsed .sidebar-footer {
     width: 100%;
+  }
+
+  .app.collapsed .nav-item.active::before {
+    left: -10px;
+  }
+
+  /* Only the user's initial. */
+  .app.collapsed .user-card {
+    width: 44px;
+    height: 44px;
+    border: none;
+  }
+
+  .app.collapsed .nav-item > .user-avatar {
+    display: grid;
   }
 }
 

@@ -10,7 +10,7 @@ src/
   main.tsx            Entrada: estilos comunes y <App />
   app/                El armazón, construido a partir del registro de redes
     App.tsx             Rutas: las de la app (/perfil…) y, por cada red, /<id> y las suyas
-    Layout.tsx          Menú lateral, barra superior (pestañas de la red + buscador)
+    Layout.tsx          Menú lateral (General, Redes, Próximamente y abajo el usuario actual), barra superior (pestañas + buscador)
     NetworkLayout.tsx   Pestañas de una red; ancho completo en sus pestañas, columna de lectura en lo demás
     HomeTabs.tsx        Pestañas del inicio en la barra superior (cuando se sigue algo)
     homeTabs.ts         Qué pestañas tiene el inicio (Tendencias/Directos solo si alguna red los da)
@@ -24,7 +24,7 @@ src/
     Network.tsx         Inicio de cualquier red (el mismo componente para todas)
     Search.tsx          Las búsquedas: la general (/search, filtro Todas / cada red) y la de cada red (/<red>/search), con pestañas Destacados, Recientes, Perfiles, Multimedia
     SearchResults.tsx   Lo de la pestaña actual (perfiles o publicaciones), de una red o de todas mezcladas
-    Profile.tsx         «Perfil» (botón de abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red) y cuentas;
+    Profile.tsx         «Perfil» (la tarjeta del usuario, abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red) y cuentas;
                         el usuario (nombre, @usuario y rol) sale de `lib/user.ts`: «admin», administrador, hasta que haya login
     ProfileAccounts.tsx Sus cuentas de las redes: conectar, comprobar y desconectar (y el login remoto)
     PasteSession.tsx    Diálogo «Pegar sesión»: conectar con las cookies del propio navegador
