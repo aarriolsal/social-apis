@@ -124,15 +124,6 @@ export const Layout = () => {
             <span className="brand-mark">S</span>
             <span>Social APIs</span>
           </Link>
-          <button
-            type="button"
-            className="icon-button collapse-button"
-            onClick={toggleCollapsed}
-            aria-label={collapsed ? 'Desplegar menú' : 'Plegar menú'}
-            title={collapsed ? 'Desplegar menú' : 'Plegar menú'}
-          >
-            <Icon name="chevron" size={16} />
-          </button>
         </div>
 
         <nav className="nav-group" aria-label="General">
@@ -173,6 +164,16 @@ export const Layout = () => {
 
         <nav className="nav-group sidebar-footer" aria-label="Aplicación">
           <UserCard />
+          <button
+            type="button"
+            className="nav-item collapse-button"
+            onClick={toggleCollapsed}
+            aria-expanded={!collapsed}
+            title={collapsed ? 'Desplegar menú' : 'Plegar menú'}
+          >
+            <Icon name="sidebar" size={18} />
+            <span>{collapsed ? 'Desplegar menú' : 'Plegar menú'}</span>
+          </button>
         </nav>
       </aside>
       {menuOpen && <button type="button" className="sidebar-backdrop" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />}

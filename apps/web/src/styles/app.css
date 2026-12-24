@@ -8,8 +8,22 @@
 }
 
 .collapse-button {
-  transform: rotate(180deg);
+  width: 100%;
+  border: none;
+  background: none;
   color: var(--muted);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.collapse-button:hover {
+  color: var(--text);
+}
+
+.sidebar-footer {
+  gap: 6px;
 }
 
 .sidebar {
@@ -374,12 +388,6 @@
   .app.collapsed .sidebar-head {
     flex-direction: column;
     gap: 10px;
-  }
-}
-
-@media (min-width: 861px) {
-  .app.collapsed .collapse-button {
-    transform: none;
   }
 }
 
