@@ -8,6 +8,7 @@
   --border: #e6e6e6;
   --text: #101010;
   --muted: #6f6f6f;
+  --muted-base: #6f6f6f;
   --accent: #0a66ff;
   --verified: #0095f6;
   --line: #d9d9d9;
@@ -55,6 +56,7 @@
     --border: #2a2a2a;
     --text: #f3f3f3;
     --muted: #8f8f8f;
+    --muted-base: #8f8f8f;
     --accent: #5b9dff;
     --line: #333333;
     --highlight: #121a26;

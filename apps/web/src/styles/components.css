@@ -232,9 +232,13 @@
   flex-direction: column;
 }
 
+/* A post of the network being seen (X, Threads, Telegram): a card with a light touch of its colour. */
 .post-card {
-  padding: 14px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 14px;
+  margin-bottom: 10px;
+  border: 1px solid color-mix(in srgb, var(--network, var(--accent)) 18%, var(--border));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--network, var(--accent)) 5%, var(--surface));
 }
 
 .repost-note {
@@ -1467,9 +1471,10 @@ a.shown-account:hover {
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--post-network, var(--network, var(--accent))) 18%, var(--border));
   border-radius: var(--radius);
-  background: var(--surface);
+  /* A light touch of its network's colour, to tell them apart at a glance. */
+  background: color-mix(in srgb, var(--post-network, var(--network, var(--accent))) 5%, var(--surface));
 }
 
 .feed-post-head {
@@ -2669,7 +2674,8 @@ span.player-big-play {
 
 /* Replies of X and Threads are whole post cards: in the column, smaller and calmer. */
 .post-layout-scroll .post-card {
-  padding: 12px 0;
+  padding: 10px 12px;
+  margin-bottom: 8px;
 }
 
 .post-layout-scroll .post-row {
@@ -2746,4 +2752,10 @@ span.player-big-play {
 /* Among a post's replies, the one answered is just above: only «En respuesta a @…». */
 .post-layout-scroll .reply-parent > :not(.reply-parent-label) {
   display: none;
+}
+
+/* On a tinted post the secondary text goes a bit nearer the text colour, to keep its contrast. */
+.feed-post,
+.post-card {
+  --muted: color-mix(in srgb, var(--muted-base) 80%, var(--text));
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { CommentPage, FeedComment, FeedDetail, FeedEntry } from '../../lib/feed'
 import { LoadMore } from '../LoadMore'
@@ -144,7 +144,13 @@ export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; as
   const opens = useOpenOnClick(entry.path)
 
   return (
-    <article className={`feed-post ${opens.className}`} onClick={opens.onClick} onAuxClick={opens.onAuxClick}>
+    <article
+      className={`feed-post ${opens.className}`}
+      // Its network's colour, for the light tint that tells networks apart in a mixed list.
+      style={network ? ({ '--post-network': network.color } as CSSProperties) : undefined}
+      onClick={opens.onClick}
+      onAuxClick={opens.onAuxClick}
+    >
       {entry.repostedBy && (
         <p className="feed-post-repost repost-note">
           <Icon name="repost" size={15} />
