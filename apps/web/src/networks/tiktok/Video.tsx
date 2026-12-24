@@ -1,3 +1,5 @@
+import { PostLayout } from '../../components/PostLayout'
+import { PagedVideos } from './PagedVideos'
 import { Link, useParams } from 'react-router'
 import type { TikTokComments, TikTokVideo } from '@social-apis/tiktok/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
@@ -206,11 +208,21 @@ export const TikTokVideoPage = () => {
         }
       >
         {(data) => (
-          <>
-            <VideoDetails video={data} />
-            <h2 className="subsection-title">Comentarios</h2>
-            <Comments id={data.id} />
-          </>
+          <PostLayout
+            post={<VideoDetails video={data} />}
+            comments={<Comments id={data.id} />}
+            moreTitle={data.author ? `Más de @${data.author.username}` : undefined}
+            more={
+              data.author && (
+                <PagedVideos
+                  key={data.id}
+                  pathFor={(cursor) => tiktokApi.userVideos(data.author!.username, cursor)}
+                  empty="No tiene más vídeos públicos."
+                  hide={data.id}
+                />
+              )
+            }
+          />
         )}
       </Async>
       <JsonLinks paths={[tiktokApi.video(id), tiktokApi.comments(id)]} />

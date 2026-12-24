@@ -1,5 +1,7 @@
 import { Link, useParams } from 'react-router'
-import type { TelegramComments, TelegramPost } from '@social-apis/telegram/api-types'
+import type { TelegramComments, TelegramPost, TelegramPosts } from '@social-apis/telegram/api-types'
+import { PostLayout } from '../../components/PostLayout'
+import { ChannelPosts } from './Profile'
 import { Avatar } from '../../components/Avatar'
 import { JsonLinks } from '../../components/JsonLinks'
 import { MediaGallery } from '../../components/MediaGallery'
@@ -21,10 +23,10 @@ const Comments = ({ username, id }: { username: string; id: string }) => {
           <p className="hint-inline muted">Este canal no tiene comentarios (no tiene un grupo de discusión).</p>
         ) : (
           <section className="tg-comments">
-            <h2 className="subsection-title">
+            <p className="muted">
               {data.total} {data.total === 1 ? 'comentario' : 'comentarios'}
-              {data.total > data.comments.length && <span className="muted"> · los {data.comments.length} últimos</span>}
-            </h2>
+              {data.total > data.comments.length && ` · los ${data.comments.length} últimos`}
+            </p>
             {data.comments.length === 0 && <p className="empty">Nadie ha comentado todavía.</p>}
             {data.comments.map((comment) => (
               <article key={comment.id} className="tg-comment">
@@ -73,6 +75,18 @@ const Comments = ({ username, id }: { username: string; id: string }) => {
   )
 }
 
+// The channel's posts before this one, older ones as the end comes near.
+const EarlierPosts = ({ username, id }: { username: string; id: number }) => {
+  const first = useApi<TelegramPosts>(telegramApi.posts(username, { before: id }))
+  return (
+    <Async state={first} rows={2}>
+      {(data) => (
+        <ChannelPosts first={data} pathFor={(before) => telegramApi.posts(username, { before })} empty="No hay posts anteriores." />
+      )}
+    </Async>
+  )
+}
+
 // One post of a channel (/telegram/@<channel>/<id>) with its comments.
 export const TelegramPostPage = () => {
   const { handle = '', id = '' } = useParams()
@@ -84,10 +98,16 @@ export const TelegramPostPage = () => {
       <p className="muted">
         <Link to={`/telegram/@${username}`}>← @{username}</Link>
       </p>
-      <Async state={post} rows={2}>
-        {(data) => <PostCard post={data} comments={false} />}
-      </Async>
-      <Comments username={username} id={id} />
+      <PostLayout
+        post={
+          <Async state={post} rows={2}>
+            {(data) => <PostCard post={data} comments={false} />}
+          </Async>
+        }
+        comments={<Comments username={username} id={id} />}
+        moreTitle={`Más de @${username}`}
+        more={<EarlierPosts key={id} username={username} id={Number(id)} />}
+      />
       <JsonLinks paths={[telegramApi.post(username, id), telegramApi.comments(username, id, 100)]} />
     </>
   )

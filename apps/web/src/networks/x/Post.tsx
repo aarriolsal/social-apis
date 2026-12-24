@@ -1,6 +1,7 @@
 import { useTab, type Tab } from '../../lib/useTab'
 import { useParams } from 'react-router'
-import type { XPostPage as XPostPageData, XPostReplies } from '@social-apis/x/api-types'
+import type { XPostPage as XPostPageData, XPostReplies, XProfileTab, XUserPosts } from '@social-apis/x/api-types'
+import { PostLayout } from '../../components/PostLayout'
 import { useConnected } from '../../lib/accounts'
 import { PagedPostList } from './PagedPostList'
 import { JsonLinks } from '../../components/JsonLinks'
@@ -13,28 +14,59 @@ import { ArticleView } from './Article'
 import { PostBody, PostList } from './PostCard'
 import { NETWORK } from './shared'
 
+// More of its author: with the account, all their posts page by page; without, the 5 X shows.
+const AuthorPosts = ({ post, username }: { post: XPostPageData; username: string }) => {
+  const connected = useConnected('x')
+  const timeline = useApi<XProfileTab>(connected ? xApi.userTimeline(username, 'posts') : null)
+  const latest = useApi<XUserPosts>(connected === false ? xApi.userPosts(username) : null)
+  if (connected)
+    return (
+      <Async state={timeline} rows={2}>
+        {(data) => (
+          <PagedPostList
+            key={post.id}
+            initial={data.posts.filter((other) => other.id !== post.id)}
+            cursor={data.next_cursor}
+            pathFor={(cursor) => xApi.userTimeline(username, 'posts', cursor)}
+            empty="No tiene más posts."
+          />
+        )}
+      </Async>
+    )
+  return (
+    <Async state={latest} rows={2}>
+      {(data) => <PostList posts={data.posts.filter((other) => other.id !== post.id)} empty="X no enseña más posts sin sesión." />}
+    </Async>
+  )
+}
+
 const PostView = ({ post }: { post: XPostPageData }) => (
-  <>
-    {/* The posts it replies to, joined to it by the conversation line. */}
-    <article className="post-card">
-      {post.parents.map((parent) => (
-        <PostBody key={parent.id} post={parent} connected />
-      ))}
-      <div className="highlight">
-        <PostBody post={post} article={false} />
-      </div>
-      <p className="muted post-detail-meta">
-        {post.created_at && formatDate(post.created_at)}
-        {post.views != null && ` · ${formatFullCount(post.views)} visualizaciones`}
-        {post.bookmarks > 0 && ` · ${formatFullCount(post.bookmarks)} guardados`}
-      </p>
-    </article>
+  <PostLayout
+    post={
+      <>
+        {/* The posts it replies to, joined to it by the conversation line. */}
+        <article className="post-card">
+          {post.parents.map((parent) => (
+            <PostBody key={parent.id} post={parent} connected />
+          ))}
+          <div className="highlight">
+            <PostBody post={post} article={false} />
+          </div>
+          <p className="muted post-detail-meta">
+            {post.created_at && formatDate(post.created_at)}
+            {post.views != null && ` · ${formatFullCount(post.views)} visualizaciones`}
+            {post.bookmarks > 0 && ` · ${formatFullCount(post.bookmarks)} guardados`}
+          </p>
+        </article>
 
-    {post.article && <ArticleView postId={post.id} />}
-
-    <h2 className="section-title">Respuestas</h2>
-    <Replies post={post} />
-  </>
+        {post.article && <ArticleView postId={post.id} />}
+      </>
+    }
+    commentsTitle="Respuestas"
+    comments={<Replies post={post} />}
+    moreTitle={post.author ? `Más de @${post.author.username}` : undefined}
+    more={post.author && <AuthorPosts post={post} username={post.author.username} />}
+  />
 )
 
 type ReplySort = 'relevance' | 'recent' | 'likes'

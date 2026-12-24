@@ -13,10 +13,13 @@ export const PagedVideos = ({
   pathFor,
   empty,
   showAuthor = false,
+  hide,
 }: {
   pathFor: (cursor?: string) => string
   empty: string
   showAuthor?: boolean
+  // A video left out (the one being watched, under it).
+  hide?: string
 }) => {
   const first = useApi<VideoPage>(pathFor())
   const more = useMorePages(first.status === 'success' ? first.data : null, pathFor, (page) => page.videos)
@@ -25,7 +28,7 @@ export const PagedVideos = ({
     <Async state={first} rows={3}>
       {(data) => {
         const seen = new Set<string>()
-        const videos = [...data.videos, ...more.items].filter((video) => !seen.has(video.id) && seen.add(video.id))
+        const videos = [...data.videos, ...more.items].filter((video) => video.id !== hide && !seen.has(video.id) && seen.add(video.id))
         return (
           <>
             <VideoGrid videos={videos} empty={empty} showAuthor={showAuthor} />

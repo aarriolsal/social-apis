@@ -81,7 +81,7 @@ const ProfileHeader = ({ profile }: { profile: TelegramProfile }) => (
 type Page = { posts: TelegramPost[]; next_before: number | null }
 
 // A channel's posts (or those matching a search), newest first; older ones as the end comes near.
-const ChannelPosts = ({ first, pathFor, empty }: { first: Page; pathFor: (before: number) => string; empty: string }) => {
+export const ChannelPosts = ({ first, pathFor, empty }: { first: Page; pathFor: (before: number) => string; empty: string }) => {
   const [posts, setPosts] = useState(first.posts)
   const [before, setBefore] = useState(first.next_before)
   const [loading, setLoading] = useState(false)

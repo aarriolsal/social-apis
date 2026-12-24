@@ -30,12 +30,13 @@ export const LoadMore = ({
     const onKey = (event: KeyboardEvent) => {
       if (['ArrowDown', 'PageDown', 'End', ' '].includes(event.key)) arm()
     }
-    window.addEventListener('scroll', arm, { passive: true })
+    // In capture: a box with its own scroll (a post's comments) scrolls without the page.
+    window.addEventListener('scroll', arm, { passive: true, capture: true })
     window.addEventListener('wheel', arm, { passive: true })
     window.addEventListener('touchmove', arm, { passive: true })
     window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener('scroll', arm)
+      window.removeEventListener('scroll', arm, { capture: true })
       window.removeEventListener('wheel', arm)
       window.removeEventListener('touchmove', arm)
       window.removeEventListener('keydown', onKey)
@@ -54,7 +55,9 @@ export const LoadMore = ({
         if (onlyAfterScroll) setArmed(false)
         onLoad()
       },
-      { rootMargin: '600px' },
+      // Inside a box with its own scroll, measured against that box (the margin wouldn't
+      // reach past its edge otherwise).
+      { root: target.closest('[data-scroll-root]'), rootMargin: '600px' },
     )
     observer.observe(target)
     return () => observer.disconnect()

@@ -48,6 +48,8 @@ src/
     VideoPlayer.tsx     Reproductor propio: play en el centro, se reproduce en el post; posición, tiempo, sonido, pantalla completa; en los posts (playInView) se reproduce sin sonido al verse, el primer clic le da sonido
                         (también directos HLS, y vídeos cuya dirección se pide al pulsar play: `load` en GalleryItem)
     LoadMore.tsx        Final de una lista que sigue sola: al acercarse, carga la siguiente página; sin más, no enseña nada
+    PostLayout.tsx      Página de un post en todas las redes: post | comentarios (columna fija con scroll propio) y debajo más de la cuenta
+    ProfileLinks.tsx    Enlaces de un perfil: el primero y «+N», con todos en un diálogo
     library/            Seguidos, historial y la línea de tiempo «Para ti» (mezcla de redes); PostExtras: enlace con
                         su imagen y título, post citado y el post al que responde
   lib/                Lógica sin interfaz
@@ -152,3 +154,5 @@ está en `--network`.
 - Listas por páginas: siempre `LoadMore` (nada de botones «Cargar más»). Con `onlyAfterScroll`
   cada página espera a que el usuario baje (para no encadenar peticiones a la red).
 - Comprobar: `bun run typecheck`, `cd apps/web && bun run lint`, `bun run build`.
+- Páginas de un post: siempre `PostLayout` (post, `comments` con su orden o filtros arriba, `more` con más
+  de la cuenta). `LoadMore` dentro de una caja con scroll propio mide contra ella (`data-scroll-root`).

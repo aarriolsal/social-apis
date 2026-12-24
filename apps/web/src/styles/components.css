@@ -2611,3 +2611,63 @@ span.player-big-play {
   grid-column: 2;
   grid-row: 1;
 }
+
+/* A post's page (PostLayout): post and comments side by side, more of the account below. */
+.network-page.reading:has(> .post-layout),
+.network-page.reading:has(> * > .post-layout) {
+  max-width: 1180px;
+}
+
+.post-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
+  align-items: start;
+  gap: 20px 28px;
+}
+
+.post-layout-main {
+  min-width: 0;
+}
+
+/* Under the top bar while the post scrolls by, never taller than the screen. */
+.post-layout-comments {
+  position: sticky;
+  top: 76px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 96px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.post-layout-comments-title {
+  margin: 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 1rem;
+}
+
+.post-layout-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 16px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.post-layout-more {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .post-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .post-layout-comments {
+    position: static;
+    max-height: 70vh;
+  }
+}

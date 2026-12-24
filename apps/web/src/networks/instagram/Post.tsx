@@ -4,10 +4,12 @@ import type {
   InstagramComment,
   InstagramPost,
   InstagramPostComments,
+  InstagramProfile,
   InstagramRelatedReels,
   InstagramUserRef,
 } from '@social-apis/instagram/api-types'
 import { LoadMore } from '../../components/LoadMore'
+import { PostLayout } from '../../components/PostLayout'
 import { useMorePages } from '../../lib/morePages'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
 import { Icon } from '../../components/Icons'
@@ -126,79 +128,94 @@ const RelatedReels = ({ code }: { code: string }) => {
   )
 }
 
+// More of its author: their whole grid, page after page (but this post); until the profile
+// comes, the few the post brings.
+const AuthorPosts = ({ post, username }: { post: InstagramPost; username: string }) => {
+  const profile = useApi<InstagramProfile>(instagramApi.user(username))
+  if (profile.status !== 'success') return post.author_posts.length ? <MediaGrid items={post.author_posts.map(toGridItem)} /> : null
+  return (
+    <PagedMediaGrid
+      key={username}
+      initial={profile.data.posts}
+      cursor={profile.data.posts_cursor}
+      pathFor={(cursor) => instagramApi.userPosts(username, cursor)}
+      show={(item) => item.code !== post.code}
+      empty={`@${username} no tiene más publicaciones.`}
+    />
+  )
+}
+
 const PostView = ({ post }: { post: InstagramPost }) => (
-  <>
-    <article className="ig-post">
-      <header className="post-header">
-        {post.author && (
-          <Link to={`/instagram/@${post.author.username}`} className="post-author">
-            <Avatar src={post.author.profile_pic_url} name={post.author.username} size={40} />
-            <strong>{post.author.username}</strong>
-            {post.author.is_verified && <VerifiedBadge />}
-          </Link>
+  <PostLayout
+    post={
+      <article className="ig-post">
+        <header className="post-header">
+          {post.author && (
+            <Link to={`/instagram/@${post.author.username}`} className="post-author">
+              <Avatar src={post.author.profile_pic_url} name={post.author.username} size={40} />
+              <strong>{post.author.username}</strong>
+              {post.author.is_verified && <VerifiedBadge />}
+            </Link>
+          )}
+          {post.created_at && (
+            <time className="muted" dateTime={post.created_at} title={formatDate(post.created_at)}>
+              {formatRelative(post.created_at)}
+            </time>
+          )}
+          <a href={post.url} target="_blank" rel="noreferrer noopener" className="icon-button" aria-label="Ver en Instagram">
+            <Icon name="external" size={16} />
+          </a>
+        </header>
+        {post.location && (
+          <p className="muted">
+            📍 <Link to={`/instagram/locations/${post.location.id}`}>{post.location.name}</Link>
+          </p>
         )}
-        {post.created_at && (
-          <time className="muted" dateTime={post.created_at} title={formatDate(post.created_at)}>
-            {formatRelative(post.created_at)}
-          </time>
-        )}
-        <a href={post.url} target="_blank" rel="noreferrer noopener" className="icon-button" aria-label="Ver en Instagram">
-          <Icon name="external" size={16} />
-        </a>
-      </header>
-      {post.location && (
-        <p className="muted">
-          📍 <Link to={`/instagram/locations/${post.location.id}`}>{post.location.name}</Link>
+        <MediaGallery media={post.media} />
+        <p className="post-metrics">
+          {post.likes != null && (
+            <span title={formatFullCount(post.likes)}>
+              <Icon name="heart" size={16} /> {formatCount(post.likes)}
+            </span>
+          )}
+          {post.comments != null && (
+            <span title={formatFullCount(post.comments)}>
+              <Icon name="reply" size={16} /> {formatCount(post.comments)}
+            </span>
+          )}
+          {post.plays != null && <span>▶ {formatCount(post.plays)}</span>}
+          {post.audio && (
+            <span className="muted">
+              ♫ {post.audio.title}
+              {post.audio.artist && ` · ${post.audio.artist}`}
+            </span>
+          )}
         </p>
-      )}
-      <MediaGallery media={post.media} />
-      <p className="post-metrics">
-        {post.likes != null && (
-          <span title={formatFullCount(post.likes)}>
-            <Icon name="heart" size={16} /> {formatCount(post.likes)}
-          </span>
+        {post.caption && <RichText text={post.caption} links={INSTAGRAM_LINKS} />}
+        {post.topics.length > 0 && (
+          <ul className="chips" aria-label="Temas">
+            {post.topics.map((topic) => (
+              <li key={topic.id}>
+                <Link to={`/instagram/popular/${encodeURIComponent(topic.id)}`} className="chip">
+                  {topic.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
-        {post.comments != null && (
-          <span title={formatFullCount(post.comments)}>
-            <Icon name="reply" size={16} /> {formatCount(post.comments)}
-          </span>
-        )}
-        {post.plays != null && <span>▶ {formatCount(post.plays)}</span>}
-        {post.audio && (
-          <span className="muted">
-            ♫ {post.audio.title}
-            {post.audio.artist && ` · ${post.audio.artist}`}
-          </span>
-        )}
-      </p>
-      {post.caption && <RichText text={post.caption} links={INSTAGRAM_LINKS} />}
-      {post.topics.length > 0 && (
-        <ul className="chips" aria-label="Temas">
-          {post.topics.map((topic) => (
-            <li key={topic.id}>
-              <Link to={`/instagram/popular/${encodeURIComponent(topic.id)}`} className="chip">
-                {topic.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      <PeopleChips label="Con" people={post.coauthors} />
-      <PeopleChips label="Etiquetados" people={post.tagged} />
-    </article>
-
-    <h2 className="section-title">Comentarios</h2>
-    <PostComments post={post} />
-
-    {post.author && post.author_posts.length > 0 && (
+        <PeopleChips label="Con" people={post.coauthors} />
+        <PeopleChips label="Etiquetados" people={post.tagged} />
+      </article>
+    }
+    comments={<PostComments post={post} />}
+    moreTitle={post.author ? `Más de @${post.author.username}` : undefined}
+    more={
       <>
-        <h2 className="section-title">Más de @{post.author.username}</h2>
-        <MediaGrid items={post.author_posts.map(toGridItem)} />
+        {post.author && <AuthorPosts post={post} username={post.author.username} />}
+        {post.is_reel && <RelatedReels code={post.code} />}
       </>
-    )}
-
-    {post.is_reel && <RelatedReels code={post.code} />}
-  </>
+    }
+  />
 )
 
 export const InstagramPostPage = () => {
