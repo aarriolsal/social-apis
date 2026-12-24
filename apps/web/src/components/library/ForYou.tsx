@@ -9,6 +9,8 @@ import { FeedPost } from './FeedPost'
 import { Icon } from '../Icons'
 import { LoadMore } from '../LoadMore'
 import { ShownAccounts } from './ShownAccounts'
+import { FeedFilters } from './FeedFilters'
+import { useFeedFilter } from '../../lib/feedFilters'
 
 const PAGE = 20
 
@@ -55,6 +57,9 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
   const [shown, setShown] = useState(PAGE)
   const kept = useKept(reload)
   const feed = useFeed(items, loaderOf, reload, kept)
+  const networks = [...new Set(items.map((item) => item.network))]
+  const filters = useFeedFilter(networks)
+  const entries = filters.apply(feed.entries)
   const refresh = useCallback(() => {
     invalidate('/api/')
     setReload((value) => value + 1)
@@ -64,9 +69,7 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
     <section className="for-you">
       {items.length > 0 && (
         <div className="tab-toolbar">
-          <span className="muted">
-            {feed.entries.length} publicaciones de {feed.total} {feed.total === 1 ? 'seguido' : 'seguidos'}
-          </span>
+          <FeedFilters networks={networks} />
           <span className="section-actions">
             {feed.loading > 0 && (
               <span className="muted">
@@ -89,20 +92,22 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
             lo que sigues.
           </p>
         </div>
-      ) : feed.entries.length === 0 ? (
+      ) : entries.length === 0 ? (
         feed.loading > 0 ? (
           <div className="skeleton-card">
             <div className="skeleton skeleton-line" />
             <div className="skeleton skeleton-line short" />
           </div>
         ) : (
-          <p className="hint">Lo que sigues no ha publicado nada que se pueda ver.</p>
+          <p className="hint">
+            {filters.count ? 'Nada de lo que sigues cumple estos filtros.' : 'Lo que sigues no ha publicado nada que se pueda ver.'}
+          </p>
         )
       ) : (
         <>
           <FeedTimeline
-            entries={feed.entries.slice(0, shown)}
-            footer={<LoadMore hasMore={feed.entries.length > shown} onLoad={() => setShown((value) => value + PAGE)} />}
+            entries={entries.slice(0, shown)}
+            footer={<LoadMore hasMore={entries.length > shown} onLoad={() => setShown((value) => value + PAGE)} />}
           />
         </>
       )}

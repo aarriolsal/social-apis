@@ -1049,6 +1049,14 @@ button.chip {
 
 /* The controls row on top of a tab (filters, period, refresh…). */
 /* Period chips and «Filtrar», side by side (the trends pages). */
+/* «Filtrar» of a list of posts, with the filters in use next to it. */
+.feed-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
 .trending-controls {
   display: flex;
   flex-wrap: wrap;

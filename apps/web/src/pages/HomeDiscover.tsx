@@ -7,6 +7,8 @@ import { NetworkMark } from '../components/NetworkMark'
 import { PeriodChips } from '../components/PeriodChips'
 import { Loading } from '../components/States'
 import { LoadMore } from '../components/LoadMore'
+import { useFeedFilter } from '../lib/feedFilters'
+import { FeedFilters } from '../components/library/FeedFilters'
 import { interleave, isLoading, uniqueEntries, useGrowingInterleave, usePagedSources } from '../lib/sources'
 import { listNames, NETWORKS, type Network } from '../networks'
 import { TREND_PERIODS } from '../lib/periods'
@@ -279,21 +281,21 @@ export const HomeExplore = () => {
   const shown = EXPLORING.map((network, index) => ({ network, state: paged.states[index] }))
   const loading = shown.filter(({ state }) => isLoading(state))
   // As they come, one of each network in turn; each later page below (useGrowingInterleave).
-  const entries = useGrowingInterleave(paged.lists, !loading.length)
+  const filters = useFeedFilter(EXPLORING.map((network) => network.id))
+  const entries = filters.apply(useGrowingInterleave(paged.lists, !loading.length))
   const failed = shown.filter(({ state }) => state.status === 'error')
   const unavailable = shown.flatMap(({ network, state }) => (state.status === 'unavailable' ? [{ network, reason: state.reason }] : []))
 
   return (
     <section className="for-you">
-      {unavailable.length > 0 && (
-        <div className="tab-toolbar">
-          {unavailable.map(({ network, reason }) => (
-            <span key={network.id} className="muted">
-              Sin {network.name}: {reason}.
-            </span>
-          ))}
-        </div>
-      )}
+      <div className="tab-toolbar">
+        <FeedFilters networks={EXPLORING.map((network) => network.id)} />
+        {unavailable.map(({ network, reason }) => (
+          <span key={network.id} className="muted">
+            Sin {network.name}: {reason}.
+          </span>
+        ))}
+      </div>
       {entries.length > 0 && (
         <FeedTimeline
           entries={entries}
@@ -313,7 +315,12 @@ export const HomeExplore = () => {
           {state.status === 'error' ? `: ${state.error.message}` : ''}.
         </p>
       ))}
-      {!loading.length && !entries.length && !failed.length && <p className="hint">Nada que explorar ahora.</p>}
+      {!loading.length && !entries.length && !failed.length && (
+        <p className="hint">{filters.count ? 'Nada de lo cargado cumple estos filtros.' : 'Nada que explorar ahora.'}</p>
+      )}
+      {!loading.length && !entries.length && filters.count > 0 && paged.hasMore && (
+        <LoadMore hasMore={paged.hasMore} loading={paged.loading} error={paged.error} onLoad={() => void paged.loadMore()} />
+      )}
       <JsonLinks paths={sources.flatMap((item) => (item && 'path' in item ? [item.path] : []))} />
     </section>
   )

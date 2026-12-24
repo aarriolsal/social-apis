@@ -60,6 +60,7 @@ src/
     morePages.ts        useMorePages: las páginas siguientes de una lista con next_cursor
     accounts.ts         useAccounts, useConnected(red)
     feed.ts             FeedEntry (publicación de cualquier red) y useFeed («Siguiendo»)
+    feedFilters.ts      Filtros de una lista de publicaciones (redes, periodo, tipo) en la URL; FeedFilters los enseña
     library.ts          Seguidos e historial en localStorage
     search.ts           Tipos de los buscadores (SearchAdapter, Suggestion)
     format.ts           Números, fechas y tiempos relativos en español
