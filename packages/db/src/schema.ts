@@ -149,9 +149,16 @@ export const posts = pgTable(
     ),
     firstSeen: firstSeen(),
     lastSeen: lastSeen(),
+    // A followed profile's post that its list stopped showing: when its own page first
+    // answered «not found», and when a second check (an hour later at least) confirmed it.
+    missingAt: timestamp('missing_at', { withTimezone: true }),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (table) => [
     uniqueIndex('posts_item').on(table.network, table.externalId),
+    index('posts_deleted')
+      .on(table.deletedAt)
+      .where(sql`deleted_at IS NOT NULL`),
     index('posts_search').using('gin', table.search),
     index('posts_by_date').on(table.createdAt),
     index('posts_by_profile').on(table.profileId, table.createdAt),

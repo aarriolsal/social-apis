@@ -163,6 +163,10 @@ export type Refresh = {
 // the page before `cursor` and where the next one starts in its answer.
 export type Backfill = { path: (key: string, cursor: number | null) => string; next: (answer: unknown) => number | null; pages: number }
 
+// The path of this API that reads one kept post (from its id and link), to check it still
+// exists: 404 when the network says it doesn't. Null when it can't be read alone.
+export type PostPath = (post: { id: string; url: string | null }) => string | null
+
 // Something that can be collected on a schedule besides followed items (a country's trends,
 // a search…): what to ask for and how to name it. Only what reads without an account's
 // browser, so nothing runs unattended in it.
@@ -197,6 +201,7 @@ export type NetworkApi = {
   refresh: Refresh
   backfill: Record<string, Backfill>
   collect: Record<string, Collector>
+  postPath?: PostPath
 }
 
 // The router and catalog of a network's endpoints. GET / of the router is the catalog.
@@ -206,12 +211,14 @@ export const defineApi = ({
   refresh = {},
   backfill = {},
   collect = {},
+  postPath,
 }: {
   id: string
   endpoints: Endpoint[]
   refresh?: Refresh
   backfill?: Record<string, Backfill>
   collect?: Record<string, Collector>
+  postPath?: PostPath
 }): NetworkApi => {
   const catalog: ApiCatalog = { network: id, basePath: `/api/${id}`, endpoints: [] }
   const routes = new Hono()
@@ -249,5 +256,5 @@ export const defineApi = ({
       return json(answer)
     })
   }
-  return { id, routes, catalog, refresh, backfill, collect }
+  return { id, routes, catalog, refresh, backfill, collect, postPath }
 }

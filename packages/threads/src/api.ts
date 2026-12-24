@@ -68,6 +68,11 @@ export const threadsApi = defineApi({
     profile: (key) => [`/users/${encodeURIComponent(key)}`, `/users/${encodeURIComponent(key)}/threads`],
     tag: (key) => [`/tags/${encodeURIComponent(key)}`],
   }, // A search on a schedule.
+  // Read by its code, which is in its link.
+  postPath: ({ url }) => {
+    const code = url?.match(/\/post\/([\w-]+)/)?.[1]
+    return code ? `/posts/${encodeURIComponent(code)}` : null
+  },
   collect: {
     search: {
       group: 'search',

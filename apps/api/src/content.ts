@@ -35,7 +35,7 @@ export const contentRoutes = new Hono()
 
 // Posts kept: ?q= (words, "phrase", or, -without, #tag), &network=, &author=,
 // &hashtag=a,b (with &hashtag_mode=any|all), &origin=trend|search|tag|place|community|story, &from=&to= (YYYY-MM-DD, published), &seen_from= (YYYY-MM-DD, last seen), &media=1,
-// &sort=date|relevance|popular (most viewed), &limit=, &offset=.
+// &deleted=1 (only those found deleted), &sort=date|relevance|popular (most viewed), &limit=, &offset=
 const searchOf = (query: Record<string, string>): PostSearch => ({
   query: query.q,
   network: network(query.network),
@@ -47,6 +47,7 @@ const searchOf = (query: Record<string, string>): PostSearch => ({
   seenFrom: dateParam(query.seen_from),
   to: dateParam(query.to),
   withMedia: query.media === '1',
+  deleted: query.deleted === '1',
   sort: query.sort === 'relevance' || query.sort === 'popular' ? query.sort : 'date',
   limit: intParam(query.limit, 20),
   offset: intParam(query.offset, 0),

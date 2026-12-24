@@ -29,6 +29,11 @@ export const telegramApi = defineApi({
   refresh: {
     profile: (key) => [`/users/${encodeURIComponent(key)}`, `/channels/${encodeURIComponent(key)}/posts`],
   },
+  // Kept as «channel/number».
+  postPath: ({ id }) => {
+    const [channel, number] = id.split('/')
+    return channel && number ? `/channels/${encodeURIComponent(channel)}/posts/${encodeURIComponent(number)}` : null
+  },
   backfill: {
     profile: {
       path: (key, before) => `/channels/${encodeURIComponent(key)}/posts${before ? `?before=${before}` : ''}`,

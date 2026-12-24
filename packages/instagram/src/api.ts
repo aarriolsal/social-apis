@@ -53,6 +53,11 @@ export const instagramApi = defineApi({
     tag: (key) => [`/popular/${encodeURIComponent(key)}`],
     place: (key) => [`/locations/${encodeURIComponent(key)}`],
   },
+  // Read by its code, which is in its link.
+  postPath: ({ url }) => {
+    const code = url?.match(/\/(?:p|reel|tv)\/([\w-]+)/)?.[1]
+    return code ? `/posts/${encodeURIComponent(code)}` : null
+  },
   collect: {
     search: {
       group: 'search',

@@ -149,7 +149,11 @@ contraseña. La red comprueba la sesión con una petición y se guarda en
   (`FOR UPDATE SKIP LOCKED`: dos trabajadores nunca hacen lo mismo), pide esas rutas a la propia
   pasarela (así lo traído se guarda como cualquier respuesta) con 3 s entre peticiones a una red,
   dobla la espera tras cada fallo y, en el índice de Telegram, comprueba y añade los canales que
-  mencionan los mensajes guardados. «Siguiendo» (`/api/library/feed`) sale de lo guardado al
+  mencionan los mensajes guardados. Al final de cada vuelta mira unas pocas publicaciones de
+  perfiles seguidos que su último refresco dejó de traer, aunque caían dentro de lo que trajo:
+  pide su propia página (`postPath` de la red) y, si la red dice dos veces «no existe» con al
+  menos una hora entre medias, la marca eliminada (`posts.deleted_at`; el Archivo las filtra
+  con «Eliminadas» y llevan esa marca). Si vuelve a aparecer, se le quita. «Siguiendo» (`/api/library/feed`) sale de lo guardado al
   momento y se completa con lo que traen las redes. Cada seguido guarda cuándo se vio por
   última vez lo que publica (`follows.seen_at`: al abrir su página o «Siguiendo»); lo
   publicado después es nuevo (`/api/library/unread`: el número junto a «Inicio», en la

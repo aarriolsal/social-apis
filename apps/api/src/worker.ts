@@ -4,12 +4,15 @@
 //
 // For each due job it asks this same gateway for the paths the network gives in its
 // `refresh` or `collect` (see defineApi), so what comes back is kept like any other answer.
+// Then it checks a few posts that followed profiles' lists stopped showing (deleted?).
 
 import {
   addTarget,
   claimDue,
   finishTarget,
+  goneCandidates,
   indexSize,
+  markChecked,
   pruneRuns,
   readSettings,
   recordRun,
@@ -87,6 +90,8 @@ const TICK_MS = 30_000
 const BATCH = 8
 // Pages of an index's history read per run (then the next run comes soon).
 const BACKFILL_PER_RUN = 3
+// Posts checked each round to tell whether they were deleted (each one a request).
+const GONE_PER_ROUND = 4
 const DISCOVER_PER_RUN = 10
 // The activity page keeps this much.
 export const RUNS_KEPT_DAYS = 30
@@ -221,6 +226,27 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
 
   let busy = false
   let lastPrune = 0
+  // Posts that followed profiles' lists stopped showing: is their own page still there?
+  // One request each, paced like any other of that network.
+  const checkGone = async (db: Database) => {
+    const checkable = apis.filter((api) => api.postPath).map((api) => api.id)
+    const candidates = await goneCandidates(db, checkable, GONE_PER_ROUND)
+    await Promise.all(
+      [...Map.groupBy(candidates, (post) => post.network).values()].map(async (posts) => {
+        for (const post of posts) {
+          const path = byId.get(post.network)?.postPath?.({ id: post.externalId, url: post.url })
+          if (!path) continue
+          // After the round's jobs too: never faster than the pace with a network.
+          await sleep(settings.paceMs)
+          const answer = await get(`/api/${post.network}${path}`)
+          // Only a «not found» counts: an error says nothing about the post.
+          if (answer.status === 404) await markChecked(db, post.id, false)
+          else if (answer.status < 400) await markChecked(db, post.id, true)
+        }
+      }),
+    )
+  }
+
   const tick = async () => {
     const db = database()
     if (!db || busy) return
@@ -252,6 +278,7 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
           }
         }),
       )
+      await checkGone(db)
     } catch (error) {
       console.error('Background jobs:', error instanceof Error ? error.message : error)
     } finally {

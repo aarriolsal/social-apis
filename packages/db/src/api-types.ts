@@ -18,6 +18,8 @@ export type StoredPost = {
   views: number | null
   first_seen: string
   last_seen: string
+  // When it was found deleted (its network says it no longer exists), if it was.
+  deleted_at: string | null
 }
 
 export type StoredProfile = {

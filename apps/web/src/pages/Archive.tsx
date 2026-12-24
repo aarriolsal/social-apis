@@ -85,7 +85,7 @@ const SORTS = [
   ['relevance', 'Relevantes'],
 ] as const
 
-const FILTER_KEYS = ['network', 'origin', 'hashtag', 'hashtag_mode', 'media', 'from', 'to', 'sort', 'author'] as const
+const FILTER_KEYS = ['network', 'origin', 'hashtag', 'hashtag_mode', 'media', 'deleted', 'from', 'to', 'sort', 'author'] as const
 
 // Where posts were kept from besides their author (as /api/content/search's origin=).
 const ORIGINS = [
@@ -118,6 +118,7 @@ const FilterDialog = ({
 }) => {
   const sort = params.get('sort') ?? 'date'
   const media = params.get('media') === '1'
+  const deleted = params.get('deleted') === '1'
   return (
     <Dialog
       open={open}
@@ -167,6 +168,15 @@ const FilterDialog = ({
             >
               <Icon name="image" size={16} /> Con fotos o vídeos
             </button>
+            <button
+              type="button"
+              className={deleted ? 'filter-option active' : 'filter-option'}
+              aria-pressed={deleted}
+              title="Las de perfiles seguidos que su red ya no muestra"
+              onClick={() => update({ deleted: deleted ? null : '1' })}
+            >
+              <Icon name="close" size={16} /> Eliminadas
+            </button>
             <label className={params.get('from') ? 'filter-option active' : 'filter-option'}>
               <Icon name="calendar" size={16} /> Desde
               <input type="date" value={params.get('from') ?? ''} onChange={(event) => update({ from: event.target.value || null })} />
@@ -214,6 +224,7 @@ const ActiveFilters = ({ params, update }: { params: URLSearchParams; update: Up
   if (origin) pills.push({ key: 'origin', label: origin[1] })
   if (params.get('sort') === 'relevance') pills.push({ key: 'sort', label: 'Relevantes' })
   if (params.get('media') === '1') pills.push({ key: 'media', label: 'Con fotos o vídeos', icon: <Icon name="image" size={14} /> })
+  if (params.get('deleted') === '1') pills.push({ key: 'deleted', label: 'Eliminadas', icon: <Icon name="close" size={14} /> })
   if (params.get('from')) pills.push({ key: 'from', label: `Desde ${params.get('from')}`, icon: <Icon name="calendar" size={14} /> })
   if (params.get('to')) pills.push({ key: 'to', label: `Hasta ${params.get('to')}`, icon: <Icon name="calendar" size={14} /> })
   if (params.get('author')) pills.push({ key: 'author', label: `@${params.get('author')}` })

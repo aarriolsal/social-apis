@@ -56,6 +56,8 @@ export type FeedEntry = {
   loadComments?: (signal: AbortSignal) => Promise<FeedComment[] | CommentPage>
   // Published after the user last saw its (followed) author.
   isNew?: boolean
+  // When the app found that its network deleted it (kept posts of followed profiles).
+  deletedAt?: string | null
 }
 
 // Posts of several networks by date, newest first (in place; without a date, last).

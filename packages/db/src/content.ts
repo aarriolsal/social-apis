@@ -126,7 +126,10 @@ const upsertPost = async (db: Database, post: PostRecord, source?: ContentSource
       replies = coalesce(excluded.replies, posts.replies),
       reposts = coalesce(excluded.reposts, posts.reposts),
       views = coalesce(excluded.views, posts.views),
-      last_seen = now()
+      last_seen = now(),
+      -- Seen again: it wasn't deleted after all.
+      missing_at = NULL,
+      deleted_at = NULL
     RETURNING id, text`)
   const { id } = rows[0]
   const kept = (rows[0] as unknown as { text: string }).text
@@ -241,6 +244,8 @@ export type PostSearch = {
   seenFrom?: string | null
   to?: string | null
   withMedia?: boolean
+  // Only those found deleted.
+  deleted?: boolean
   // popular: most viewed first (then most liked), for «what was trending in these days».
   sort?: 'relevance' | 'date' | 'popular'
   limit?: number
@@ -266,6 +271,7 @@ type PostRow = {
   views: number | null
   first_seen: Date
   last_seen: Date
+  deleted_at: Date | null
   rank: number | null
 }
 
@@ -286,6 +292,7 @@ const toPost = (row: PostRow): StoredPost => ({
   views: num(row.views),
   first_seen: row.first_seen.toISOString(),
   last_seen: row.last_seen.toISOString(),
+  deleted_at: row.deleted_at?.toISOString() ?? null,
 })
 
 const and = (conditions: (SQL | null)[]) => {
@@ -321,6 +328,7 @@ const postFilter = (search: PostSearch) => {
     search.seenFrom ? sql`p.last_seen >= ${date(search.seenFrom)}` : null,
     search.to ? sql`p.created_at < ${date(search.to)}::timestamptz + interval '1 day'` : null,
     search.withMedia ? sql`jsonb_array_length(p.media) > 0` : null,
+    search.deleted ? sql`p.deleted_at IS NOT NULL` : null,
   ]
   return { raw, tags, query, conditions, where: and(conditions) }
 }

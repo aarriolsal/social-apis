@@ -86,6 +86,7 @@ export const tiktokApi = defineApi({
     profile: (key) => [`/users/${encodeURIComponent(key)}`, `/users/${encodeURIComponent(key)}/stories`],
   },
   // What's popular, by category, on a schedule (read without the browser).
+  postPath: ({ id }) => `/videos/${encodeURIComponent(id)}`,
   collect: {
     search: {
       group: 'search',

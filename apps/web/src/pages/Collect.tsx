@@ -50,6 +50,13 @@ const Found = ({ jobs, topics }: { jobs: Jobs; topics: Topic[] }) => {
           </li>
         )
       })}
+      {jobs.deleted_today > 0 && (
+        <li>
+          <Link to="/archivo?deleted=1">
+            <strong>{formatCount(jobs.deleted_today)}</strong> eliminadas
+          </Link>
+        </li>
+      )}
       {jobs.today.failed > 0 && (
         <li>
           <span className="account-badge warn">

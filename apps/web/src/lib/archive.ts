@@ -36,6 +36,7 @@ export const storedEntry = (post: StoredPost): FeedEntry => ({
   },
   text: post.text,
   created_at: post.created_at,
+  deletedAt: post.deleted_at,
   media: post.media
     .filter((item) => item.url || item.thumbnail_url)
     .map((item) => ({

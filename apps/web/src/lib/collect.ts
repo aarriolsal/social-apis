@@ -45,6 +45,8 @@ export type Jobs = {
   today: { runs: number; failed: number; posts: number }
   // Posts first seen today of followed profiles, by network.
   followed_today: { network: string; posts: number }[]
+  // Posts of followed profiles found deleted today.
+  deleted_today: number
   next: Target[]
 }
 

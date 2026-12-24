@@ -174,6 +174,11 @@ export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; as
               </time>
             )}
             {entry.isNew && <small className="new-badge">Nuevo</small>}
+            {entry.deletedAt && (
+              <small className="account-badge danger" title={`Su red ya no la muestra (visto ${formatDate(entry.deletedAt)})`}>
+                Eliminada
+              </small>
+            )}
           </span>
         </div>
         {network && (

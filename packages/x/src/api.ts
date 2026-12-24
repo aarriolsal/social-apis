@@ -93,7 +93,8 @@ export const xApi = defineApi({
     profile: (key) => [`/users/${encodeURIComponent(key)}`, `/users/${encodeURIComponent(key)}/posts`],
     community: (key) => [`/communities/${encodeURIComponent(key)}/posts`],
   },
-  // Trends on a schedule (the search needs the account's browser: not unattended).
+  postPath: ({ id }) => `/posts/${encodeURIComponent(id)}`,
+  // Trends on a schedule, and the search (with the account: only in the topics that choose it).
   collect: {
     search: {
       group: 'search',
