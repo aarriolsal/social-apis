@@ -175,9 +175,7 @@ export const SearchResults = ({ networks, query, view }: { networks: Network[]; 
               what="publicaciones"
               single={single}
             />
-            {posts.length > 0 && (
-              <LoadMore hasMore={paged.hasMore} loading={paged.loading} error={paged.error} onLoad={() => void paged.loadMore()} />
-            )}
+            {posts.length > 0 && <LoadMore {...paged.more} />}
           </>
         }
       />

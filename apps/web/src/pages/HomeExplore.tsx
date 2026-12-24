@@ -1,0 +1,42 @@
+import { FeedFilters } from '../components/library/FeedFilters'
+import { PagedFeed } from '../components/library/PagedFeed'
+import { useFeedFilter } from '../lib/filters'
+import { sourcePaths, summarizeStates, useGrowingInterleave, usePagedSources } from '../lib/sources'
+import { NETWORKS } from '../networks'
+
+// The networks that give something to discover (fixed: their hooks are always called, in order).
+const EXPLORING = NETWORKS.filter((network) => network.useExplore)
+const EXPLORING_IDS = EXPLORING.map((network) => network.id)
+
+// «Explorar» of the home page: what the networks give to discover (X's «Para ti» of the
+// account, TikTok's videos…), mixed, page after page.
+export const HomeExplore = () => {
+  const sources = EXPLORING.map((network) => network.useExplore!())
+  const paged = usePagedSources(sources)
+  const status = summarizeStates(EXPLORING.map((network, index) => ({ network, states: [paged.states[index]] })))
+  const filters = useFeedFilter(EXPLORING_IDS)
+  // As they come, one of each network in turn; each later page below.
+  const entries = filters.apply(useGrowingInterleave(paged.lists, !status.loading.length))
+
+  return (
+    <section className="for-you">
+      <div className="tab-toolbar">
+        <FeedFilters networks={EXPLORING_IDS} />
+        {status.unavailable.map(({ network, reason }) => (
+          <span key={network.id} className="muted">
+            Sin {network.name}: {reason}.
+          </span>
+        ))}
+      </div>
+      <PagedFeed
+        entries={entries}
+        more={paged.more}
+        loading={status.loading}
+        failed={status.failed}
+        what="lo"
+        empty={filters.count ? 'Nada de lo cargado cumple estos filtros.' : 'Nada que explorar ahora.'}
+        paths={sourcePaths(sources)}
+      />
+    </section>
+  )
+}

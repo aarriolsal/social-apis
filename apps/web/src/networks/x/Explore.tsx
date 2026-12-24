@@ -1,23 +1,25 @@
 import { Link } from 'react-router'
-import { JsonLinks } from '../../components/JsonLinks'
-import { FeedTimeline } from '../../components/library/ForYou'
-import { LoadMore } from '../../components/LoadMore'
-import { Loading } from '../../components/States'
-import { isLoading, uniqueEntries, usePagedSources } from '../../lib/sources'
-import { useXExplore } from './exploreFeed'
 import { FeedFilters } from '../../components/library/FeedFilters'
-import { useFeedFilter } from '../../lib/feedFilters'
+import { PagedFeed } from '../../components/library/PagedFeed'
+import { useFeedFilter } from '../../lib/filters'
+import { sourcePaths, summarizeStates, uniqueEntries, usePagedSources } from '../../lib/sources'
+import { useXExplore } from './exploreFeed'
+import { NETWORK } from './shared'
+
+const NETWORK_IDS = [NETWORK]
+// Who the messages name (a network doesn't import the list of networks).
+const X = { id: NETWORK, name: 'X' }
 
 // «Explorar» of X: the account's «Para ti», what X recommends to it (x.com/home), page after
 // page. Logged out X has no home: it asks to connect the account.
 export const XExplorePage = () => {
   const explore = useXExplore()
   const paged = usePagedSources([explore])
-  const state = paged.states[0]
-  const filters = useFeedFilter(['x'])
+  const status = summarizeStates([{ network: X, states: paged.states }])
+  const filters = useFeedFilter(NETWORK_IDS)
   const entries = filters.apply(uniqueEntries(paged.lists[0]))
 
-  if (explore && 'unavailable' in explore)
+  if (status.unavailable.length)
     return (
       <div className="error-state" role="status">
         <strong>Hace falta tu cuenta de X</strong>
@@ -31,25 +33,17 @@ export const XExplorePage = () => {
   return (
     <section className="for-you">
       <div className="tab-toolbar">
-        <FeedFilters networks={['x']} />
+        <FeedFilters networks={NETWORK_IDS} />
       </div>
-      {entries.length > 0 && (
-        <FeedTimeline
-          entries={entries}
-          footer={<LoadMore hasMore={paged.hasMore} loading={paged.loading} error={paged.error} onLoad={() => void paged.loadMore()} />}
-        />
-      )}
-      {isLoading(state) && <Loading rows={3} />}
-      {state.status === 'error' && <p className="muted feed-failed">No se pudo cargar el «Para ti» de X: {state.error.message}.</p>}
-      {state.status === 'success' && !entries.length && (
-        <>
-          <p className="hint">{filters.count ? 'Nada de lo cargado cumple estos filtros.' : 'X no recomienda nada ahora.'}</p>
-          {filters.count > 0 && (
-            <LoadMore hasMore={paged.hasMore} loading={paged.loading} error={paged.error} onLoad={() => void paged.loadMore()} />
-          )}
-        </>
-      )}
-      <JsonLinks paths={explore && 'path' in explore ? [explore.path] : []} />
+      <PagedFeed
+        entries={entries}
+        more={paged.more}
+        loading={status.loading}
+        failed={status.failed}
+        what="el «Para ti»"
+        empty={filters.count ? 'Nada de lo cargado cumple estos filtros.' : 'X no recomienda nada ahora.'}
+        paths={sourcePaths([explore])}
+      />
     </section>
   )
 }

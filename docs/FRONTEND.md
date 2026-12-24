@@ -17,8 +17,10 @@ src/
     globalSearch.ts     El buscador de todas las redes a la vez (sugerencias agrupadas por red)
     globalSource.ts     Crea una vez cada buscador (general y de cada red) y de qué redes enseña las búsquedas recientes al abrirlo vacío
   pages/              Páginas que no son de una red
-    Home.tsx            Inicio: Redes · Tendencias · Directos · Perfil (y «Siguiendo» si se sigue algo)
-    HomeDiscover.tsx    Tendencias (Hoy / Esta semana / Este mes) y Directos de todas las redes mezclados
+    Home.tsx            Inicio: Siguiendo (si se sigue algo) · Explorar · Tendencias · Directos · Redes
+    HomeExplore.tsx     Explorar: lo que cada red da para descubrir (useExplore), mezclado
+    HomeTrends.tsx      Tendencias (Hoy / Esta semana / Este mes) de todas las redes, con sus filtros
+    HomeLive.tsx        Directos en emisión de todas las redes
     Network.tsx         Inicio de cualquier red (el mismo componente para todas)
     Search.tsx          Las búsquedas: la general (/search, filtro Todas / cada red) y la de cada red (/<red>/search), con pestañas Destacados, Recientes, Perfiles, Multimedia
     SearchResults.tsx   Lo de la pestaña actual (perfiles o publicaciones), de una red o de todas mezcladas
@@ -41,7 +43,7 @@ src/
   components/         Componentes sin red concreta: listas, pestañas, estados, buscador…
     MediaGallery.tsx    Fotos y vídeos de cualquier post: mosaico (1, 2, o 3+ con «+N») y visor al pulsar
     Choice.tsx          Elegir opciones: SingleSelect (una, tipo radio) y MultiSelect (varias), con buscador
-    FilterTabs.tsx      Diálogo de filtros con pestañas (FilterTabsDialog), GroupChoice, FilterButton y FilterPill
+    FilterTabs.tsx      Diálogo de filtros con pestañas (FilterTabsDialog), GroupChoice, FilterButton, FilterPill y GroupPills
     Checkbox.tsx        Checkbox y Radio propios (el input real oculto bajo una caja dibujada)
     Dialog.tsx          Diálogos propios (Dialog y ConfirmDialog): nunca window.alert/confirm/prompt (size wide y flush para pestañas)
     Lightbox.tsx        Visor a pantalla completa: pasar (flechas, teclado, deslizar), contador, Descargar, ✕ y el post a la derecha
@@ -50,7 +52,9 @@ src/
     LoadMore.tsx        Final de una lista que sigue sola: al acercarse, carga la siguiente página; sin más, no enseña nada
     PostLayout.tsx      Página de un post en todas las redes: post | comentarios (columna fija con scroll propio) y debajo más de la cuenta
     ProfileLinks.tsx    Enlaces de un perfil: el primero y «+N», con todos en un diálogo
-    library/            Seguidos, historial y la línea de tiempo «Siguiendo» (mezcla de redes); PostExtras: enlace con
+    library/            Seguidos, historial y la línea de tiempo «Siguiendo» (mezcla de redes); PagedFeed: una lista de
+                        posts que llega por páginas (cargando, errores, vacío); FeedFilters y NetworkChoice: los
+                        filtros comunes; PostExtras: enlace con
                         su imagen y título, post citado y el post al que responde
   lib/                Lógica sin interfaz
     api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi
@@ -60,7 +64,8 @@ src/
     morePages.ts        useMorePages: las páginas siguientes de una lista con next_cursor
     accounts.ts         useAccounts, useConnected(red)
     feed.ts             FeedEntry (publicación de cualquier red) y useFeed («Siguiendo»)
-    feedFilters.ts      Filtros de una lista de publicaciones (redes, periodo, tipo) en la URL; FeedFilters los enseña
+    filters.ts          Filtros en la URL: las redes (?redes=, todos los diálogos) y los de una lista de publicaciones
+                        (periodo, tipo; useFeedFilter)
     library.ts          Seguidos e historial en localStorage
     search.ts           Tipos de los buscadores (SearchAdapter, Suggestion)
     format.ts           Números, fechas y tiempos relativos en español

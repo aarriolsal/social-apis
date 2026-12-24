@@ -82,6 +82,9 @@ export const interleave = <T>(lists: T[][]) => {
   return out
 }
 
+// What a «load more» needs (PagedFeed, LoadMore): whether there's more, and how to ask it.
+export type MoreControl = { hasMore: boolean; loading?: boolean; error?: string | null; onLoad: () => void }
+
 // Several sources page after page (those with `next`): the first pages as useSources, then
 // `loadMore` asks every source that goes on for its next page at once. `lists`: each
 // source's items so far, in order (for interleave); a list only grows, so what is on screen
@@ -90,10 +93,10 @@ export const usePagedSources = <T>(sources: Source<T[]>[]) => {
   const states = useSources(sources)
   const key = sources.map((item) => (item && 'path' in item ? item.path : '')).join('\n')
   // The pages after the first of each source (by index), and the path of the next one.
-  const [more, setMore] = useState<{ key: string; pages: Record<number, { items: T[]; next: string | null }> }>({ key: '', pages: {} })
+  const [later, setLater] = useState<{ key: string; pages: Record<number, { items: T[]; next: string | null }> }>({ key: '', pages: {} })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const pages = more.key === key ? more.pages : {}
+  const pages = later.key === key ? later.pages : {}
 
   const firstNext = (index: number) => {
     const state = states[index]
@@ -113,7 +116,7 @@ export const usePagedSources = <T>(sources: Source<T[]>[]) => {
           return { index, items: item.read(data), next: item.next?.(data) ?? null }
         }),
       )
-      setMore((previous) => {
+      setLater((previous) => {
         const known = previous.key === key ? { ...previous.pages } : {}
         for (const answer of answers) {
           if (!answer) continue
@@ -129,7 +132,9 @@ export const usePagedSources = <T>(sources: Source<T[]>[]) => {
   }
 
   const lists = states.map((state, index) => (state.status === 'success' ? [...state.data, ...(pages[index]?.items ?? [])] : []))
-  return { states, lists, hasMore: nexts.some(Boolean), loading, error, loadMore }
+  const hasMore = nexts.some(Boolean)
+  const more: MoreControl = { hasMore, loading, error, onLoad: () => void loadMore() }
+  return { states, lists, hasMore, loading, error, loadMore, more }
 }
 
 // Lists that grow page after page (usePagedSources), mixed one of each in turn without moving
@@ -155,6 +160,23 @@ export const useGrowingInterleave = <T extends { id: string; network: string }>(
     setShown({ order, fixed })
   return order.flatMap((key) => byKey.get(key) ?? [])
 }
+
+// What is going on with each network's sources (a network may have several): which are still
+// loading their first page, which failed (with the first error) and which can't give the list.
+export const summarizeStates = <N>(groups: { network: N; states: SourceState<unknown>[] }[]) => ({
+  loading: groups.filter(({ states }) => states.some(isLoading)).map(({ network }) => network),
+  failed: groups.flatMap(({ network, states }) => {
+    const error = states.find((state) => state.status === 'error')
+    return error && error.status === 'error' ? [{ network, message: error.error.message }] : []
+  }),
+  unavailable: groups.flatMap(({ network, states }) => {
+    const reason = states.find((state) => state.status === 'unavailable')
+    return reason && reason.status === 'unavailable' ? [{ network, reason: reason.reason }] : []
+  }),
+})
+
+// The paths a list asked (for JsonLinks).
+export const sourcePaths = (sources: Source<unknown>[]) => sources.flatMap((item) => (item && 'path' in item ? [item.path] : []))
 
 // The same post from two sources (two topics, two pages) only once: the first.
 export const uniqueEntries = <T extends { id: string; network: string }>(entries: T[]) => {

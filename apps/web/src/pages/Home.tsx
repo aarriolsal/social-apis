@@ -10,7 +10,9 @@ import { useAccounts } from '../lib/accounts'
 import { globalSearchSource } from '../app/globalSource'
 import { homeNetworks, homeTabs, useFollowsAnything, type HomeTab } from '../app/homeTabs'
 import { useTab } from '../lib/useTab'
-import { HomeExplore, HomeLive, HomeTrends } from './HomeDiscover'
+import { HomeExplore } from './HomeExplore'
+import { HomeLive } from './HomeLive'
+import { HomeTrends } from './HomeTrends'
 import { listNames, NETWORKS, UPCOMING, type Network, type UpcomingNetwork } from '../networks'
 
 const NetworkCard = ({ network, account }: { network: Network; account: AccountStatus | undefined }) => (

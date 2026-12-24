@@ -10,7 +10,7 @@ import { Icon } from '../Icons'
 import { LoadMore } from '../LoadMore'
 import { ShownAccounts } from './ShownAccounts'
 import { FeedFilters } from './FeedFilters'
-import { useFeedFilter } from '../../lib/feedFilters'
+import { useFeedFilter } from '../../lib/filters'
 
 const PAGE = 20
 

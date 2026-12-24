@@ -59,6 +59,41 @@ export const FilterPill = ({ children, onRemove }: { children: ReactNode; onRemo
   </li>
 )
 
+// The choices in use of the groups that ask for pills (the topics), each removable.
+// `valuesOf`: a group's chosen values; `mark`: shown before each (its network).
+export const GroupPills = ({
+  groups,
+  valuesOf,
+  onChange,
+  mark,
+}: {
+  groups: FilterGroup[]
+  valuesOf: (group: FilterGroup) => string[]
+  onChange: (group: FilterGroup, values: string[]) => void
+  mark?: ReactNode
+}) => (
+  <>
+    {groups
+      .filter((group) => group.pills)
+      .flatMap((group) =>
+        valuesOf(group).map((value) => (
+          <FilterPill
+            key={`${group.id}:${value}`}
+            onRemove={() =>
+              onChange(
+                group,
+                valuesOf(group).filter((item) => item !== value),
+              )
+            }
+          >
+            {mark}
+            {group.options.find((option) => option.value === value)?.label ?? value}
+          </FilterPill>
+        )),
+      )}
+  </>
+)
+
 // The filters' dialog: tabs on the left, the chosen tab's options on the right (on a phone,
 // the tabs on top). A fixed size, so changing tab doesn't make it jump.
 export const FilterTabsDialog = ({

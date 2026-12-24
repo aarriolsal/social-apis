@@ -1,16 +1,18 @@
 import { useState, type FormEvent } from 'react'
-import { FilterButton, FilterPill, FilterTabsDialog, GroupChoice } from '../../components/FilterTabs'
-import { JsonLinks } from '../../components/JsonLinks'
-import { FeedTimeline } from '../../components/library/ForYou'
-import { Loading } from '../../components/States'
-import { LoadMore } from '../../components/LoadMore'
-import { interleave, isLoading, uniqueEntries, usePagedSources } from '../../lib/sources'
+import { FilterButton, FilterTabsDialog, GroupChoice, GroupPills } from '../../components/FilterTabs'
+import { PagedFeed } from '../../components/library/PagedFeed'
+import { setParamValues } from '../../lib/filters'
+import { sourcePaths, summarizeStates, useGrowingInterleave, usePagedSources } from '../../lib/sources'
 import { useTab } from '../../lib/useTab'
 import { useUpdateParams } from '../../lib/useUpdateParams'
 import { useConnected } from '../../lib/accounts'
 import { TREND_PERIODS } from '../../lib/periods'
 import { PeriodChips } from '../../components/PeriodChips'
+import { NETWORK } from './shared'
 import { GLOBAL_LANGUAGE, trendingSource, useXTrendGroups, X_TREND_GROUPS, xTrendSources } from './trends'
+
+// Who the messages name (a network doesn't import the list of networks).
+const X = { id: NETWORK, name: 'X' }
 
 // X's trends: Global Trending of the period, filtered as in the home page's «Tendencias»
 // (country, language, category, topics) but with X's groups only, each one ?<group>=value.
@@ -25,18 +27,14 @@ export const XTrendingPage = () => {
   const [dialog, setDialog] = useState(false)
   const [draft, setDraft] = useState('')
 
-  const setValues = (key: string, values: string[]) =>
-    update((next) => {
-      next.delete(key)
-      for (const value of values) next.append(key, value)
-    })
+  const setValues = (key: string, values: string[]) => update((next) => setParamValues(next, key, values))
 
   const count = Object.values(chosen).reduce((sum, values) => sum + values.length, 0)
   const sources = xTrendSources(chosen, period) ?? [trendingSource(period, GLOBAL_LANGUAGE, {})]
   const paged = usePagedSources(sources)
-  const states = paged.states
-  const entries = uniqueEntries(interleave(paged.lists))
-  const failed = states.find((state) => state.status === 'error')
+  const status = summarizeStates([{ network: X, states: paged.states }])
+  // As they come, one of each topic in turn; each later page below.
+  const entries = useGrowingInterleave(paged.lists, !status.loading.length)
 
   // A topic typed in: one more of the topics (X finds the posts trending about any text).
   const addTopic = (event: FormEvent) => {
@@ -70,23 +68,11 @@ export const XTrendingPage = () => {
         </div>
         {count > 0 && (
           <ul className="trend-filter-pills">
-            {groups
-              .filter((group) => group.pills)
-              .flatMap((group) =>
-                params.getAll(group.id).map((value) => (
-                  <FilterPill
-                    key={`${group.id}:${value}`}
-                    onRemove={() =>
-                      setValues(
-                        group.id,
-                        params.getAll(group.id).filter((item) => item !== value),
-                      )
-                    }
-                  >
-                    {group.options.find((option) => option.value === value)?.label ?? value}
-                  </FilterPill>
-                )),
-              )}
+            <GroupPills
+              groups={groups}
+              valuesOf={(group) => params.getAll(group.id)}
+              onChange={(group, values) => setValues(group.id, values)}
+            />
           </ul>
         )}
       </div>
@@ -109,26 +95,15 @@ export const XTrendingPage = () => {
         }
       />
 
-      {entries.length > 0 && (
-        <FeedTimeline
-          entries={entries}
-          footer={
-            states.some(isLoading) ? (
-              <p className="muted load-more">Cargando…</p>
-            ) : (
-              <LoadMore hasMore={paged.hasMore} loading={paged.loading} error={paged.error} onLoad={() => void paged.loadMore()} />
-            )
-          }
-        />
-      )}
-      {states.some(isLoading) && !entries.length && <Loading rows={4} />}
-      {failed?.status === 'error' && <p className="muted feed-failed">No se pudieron cargar las tendencias: {failed.error.message}.</p>}
-      {!states.some(isLoading) && !entries.length && !failed && (
-        <p className="hint">
-          {count ? 'No hay posts en tendencia con estos filtros en este periodo.' : 'X no tiene tendencias para este periodo.'}
-        </p>
-      )}
-      <JsonLinks paths={sources.flatMap((item) => (item && 'path' in item ? [item.path] : []))} />
+      <PagedFeed
+        entries={entries}
+        more={paged.more}
+        loading={status.loading}
+        failed={status.failed}
+        what="las tendencias"
+        empty={count ? 'No hay posts en tendencia con estos filtros en este periodo.' : 'X no tiene tendencias para este periodo.'}
+        paths={sourcePaths(sources)}
+      />
     </>
   )
 }
