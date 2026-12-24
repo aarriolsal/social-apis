@@ -10,6 +10,10 @@ servicio de esa red, que la usa en sus peticiones (la app no abre ningún navega
   Firefox 128+.
 - Permisos: `cookies` y los dominios de las redes; el de la dirección de tu app se pide al
   guardarla. Solo guarda esa dirección (`storage`); las cookies van directas a tu app.
+- `content.js` avisa a la web de que está instalada: con `scripting` se registra solo para la
+  dirección de tu app (al abrir la ventana de la extensión, y se mueve si la cambias) y deja
+  en su página `data-social-apis-extension="<versión>"` en `<html>`. No lee nada de la página.
+  **Perfil → Cuentas** dice entonces «Instalada». Tras actualizarla, ábrela una vez.
 - El servidor acepta el origen `chrome-extension://`/`moz-extension://` solo en esa ruta
   (`packages/core/src/server/service.ts`).
 - `pack.ts` la empaqueta en `apps/web/dist/social-apis-extension.zip` al compilar la web; la

@@ -1,21 +1,44 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icons'
 
 const ZIP = '/social-apis-extension.zip'
 
-// The browser extension that sends the browser's session to this app in one click: where
-// to get it, and how to install it in Chromium browsers and in Firefox.
+// The extension's version, if it's installed in this browser: its content script marks the
+// page (`<html data-social-apis-extension>`) as soon as it loads, or later with an event.
+const installedVersion = () => document.documentElement.dataset.socialApisExtension ?? null
+
+const useInstalledExtension = () => {
+  const [version, setVersion] = useState(installedVersion)
+  useEffect(() => {
+    const update = () => setVersion(installedVersion())
+    document.addEventListener('social-apis-extension', update)
+    update()
+    return () => document.removeEventListener('social-apis-extension', update)
+  }, [])
+  return version
+}
+
+// The browser extension that sends the browser's session to this app in one click: whether
+// it's installed here, where to get it, and how to install it in Chromium browsers and in Firefox.
 export const BrowserExtension = () => {
   const [open, setOpen] = useState(false)
+  const installed = useInstalledExtension()
   return (
     <div className="extension-offer">
       <span>
-        <strong>Extensión del navegador</strong>
-        <small className="muted">Envía tu sesión de cada red a esta app con un clic, sin copiar cookies.</small>
+        <strong>
+          Extensión del navegador
+          {installed && <span className="account-badge ok">Instalada · v{installed}</span>}
+        </strong>
+        <small className="muted">
+          {installed
+            ? 'Inicia sesión en la web de la red y pulsa su icono en la barra del navegador para enviar la sesión aquí.'
+            : 'Envía tu sesión de cada red a esta app con un clic, sin copiar cookies.'}
+        </small>
       </span>
-      <button type="button" className="secondary-button" onClick={() => setOpen(true)}>
-        Instalar
+      <button type="button" className={installed ? 'text-button' : 'secondary-button'} onClick={() => setOpen(true)}>
+        {installed ? 'Reinstalar' : 'Instalar'}
       </button>
       <Dialog
         open={open}
@@ -61,6 +84,7 @@ export const BrowserExtension = () => {
               Pulsa su icono, escribe la dirección de esta app, <code>{window.location.origin}</code>, y dale permiso. Luego, con la sesión
               iniciada en la red, pulsa <strong>Enviar</strong>.
             </p>
+            <p className="muted">Desde que la abres por primera vez con esta dirección, aquí sale como instalada.</p>
           </section>
         </div>
       </Dialog>

@@ -1,6 +1,6 @@
 // Sends the session of this browser (its cookies for a network) to the user's Social APIs
-// app, which keeps it in that account's Chrome profile. The cookies only go to the app the
-// user typed in; nothing is kept here but its address.
+// app, which keeps it in a file of its server. The cookies only go to the app the user typed
+// in; nothing is kept here but its address.
 'use strict'
 
 const ext = globalThis.browser ?? globalThis.chrome
@@ -119,10 +119,26 @@ const row = (app, account, session, reload) => {
   return item
 }
 
+// The app's pages get content.js, which tells them the extension is installed. Registered
+// for the address saved (and moved with it when it changes); the browser keeps it.
+const ANNOUNCE = 'announce'
+const announce = async (app) => {
+  if (!ext.scripting?.registerContentScripts) return
+  const script = { id: ANNOUNCE, js: ['content.js'], matches: [`${app}/*`], runAt: 'document_start' }
+  try {
+    const registered = await ext.scripting.getRegisteredContentScripts({ ids: [ANNOUNCE] })
+    if (registered.length) await ext.scripting.updateContentScripts([script])
+    else await ext.scripting.registerContentScripts([script])
+  } catch {
+    // Only the notice in the app is lost: sending sessions works without it.
+  }
+}
+
 const start = async () => {
   const { app } = await ext.storage.local.get('app')
   if (!app) return setup()
   if (!(await ext.permissions.contains(permissionsFor(app)))) return setup(app, 'Falta el permiso: pulsa Guardar para darlo.')
+  void announce(app)
 
   show('setup', false)
   show('main', true)
