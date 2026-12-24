@@ -44,7 +44,10 @@ export const threads: NetworkDefinition = {
           avatar: profile.profile_pic_url,
         })),
       ),
-    posts: (query) => source(threadsApi.search(query), (data: ThreadsSearchPosts) => data.threads.map((post) => threadsEntry(post))),
+    posts: (query, { kind }) =>
+      source(threadsApi.search(query, kind === 'latest' ? 'recent' : undefined), (data: ThreadsSearchPosts) =>
+        data.threads.map((post) => threadsEntry(post)),
+      ),
     postsLabel: 'Hilos',
     more: (query) => ({
       to: `/threads/search?q=${encodeURIComponent(query)}`,

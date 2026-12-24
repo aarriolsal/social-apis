@@ -37,7 +37,7 @@ export const ThreadsSearchPage = () => {
         <p className="muted">Resultados de búsqueda</p>
         <h1>{query}</h1>
       </header>
-      <Tabs tabs={TABS} current={tab} onSelect={setTab} />
+      <Tabs tabs={TABS} current={tab} onSelect={setTab} sticky />
       {tab === 'threads' ? (
         <Async state={threads}>{(data) => <SearchResults threads={data.threads} empty="Sin resultados." />}</Async>
       ) : (

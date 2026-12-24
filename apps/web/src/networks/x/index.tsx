@@ -45,21 +45,33 @@ export const x: NetworkDefinition = {
   feed: xFeed,
   comments: xComments,
   find: {
-    // Without login X only says whether an @name exists.
-    profiles: (query) =>
-      source(xApi.searchUsers(query), (data: XSearchUsers) =>
-        data.profiles.map((profile) => ({
-          username: profile.username,
-          name: profile.name,
-          bio: profile.bio,
-          verified: profile.is_verified,
-          avatar: profile.avatar_url,
-        })),
-      ),
+    // With the account, X's people search; without login X only says whether an @name exists.
+    profiles: (query, { account }) =>
+      account === null
+        ? null
+        : account
+          ? source(xApi.search(query.replace(/^@/, ''), 'people'), (data: XSearch) =>
+              data.users.map((user) => ({
+                username: user.username,
+                name: user.name,
+                bio: user.bio,
+                verified: user.is_verified,
+                avatar: user.avatar_url,
+              })),
+            )
+          : source(xApi.searchUsers(query), (data: XSearchUsers) =>
+              data.profiles.map((profile) => ({
+                username: profile.username,
+                name: profile.name,
+                bio: profile.bio,
+                verified: profile.is_verified,
+                avatar: profile.avatar_url,
+              })),
+            ),
     // Searching needs an account; without one, its trends can be read by topic.
-    posts: (query, { account }) => {
+    posts: (query, { account, kind }) => {
       if (account === null) return null
-      if (account) return source(xApi.search(query, 'top'), (data: XSearch) => data.posts.map((post) => xEntry(post)))
+      if (account) return source(xApi.search(query, kind), (data: XSearch) => data.posts.map((post) => xEntry(post)))
       return source(xApi.trending('week', 'es', { topic: query }), trendingPosts, {
         note: `sin cuenta salen sus posts en tendencia esta semana sobre «${query}».`,
       })

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import type { SearchSource, Suggestion, SuggestionGroup } from '../lib/search'
 import { Avatar, VerifiedBadge } from './Avatar'
 import { Icon } from './Icons'
@@ -30,9 +30,18 @@ export const SmartSearch = ({
   autoFocus?: boolean
 }) => {
   const navigate = useNavigate()
+  const location = useLocation()
   const listId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [value, setValue] = useState('')
+  // On a results page, what was searched stays in the box (clicking it again brings its
+  // suggestions back); elsewhere it starts empty.
+  const searched = new URLSearchParams(location.search).get('q') ?? ''
+  const [value, setValue] = useState(searched)
+  const [shownFor, setShownFor] = useState(location.key)
+  if (shownFor !== location.key) {
+    setShownFor(location.key)
+    setValue(searched)
+  }
   const [groups, setGroups] = useState<SuggestionGroup[]>([])
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState(false)
@@ -74,8 +83,6 @@ export const SmartSearch = ({
 
   const go = (path: string) => {
     setOpen(false)
-    setValue('')
-    setGroups([])
     inputRef.current?.blur()
     navigate(path)
   }

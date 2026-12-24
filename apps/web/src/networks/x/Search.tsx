@@ -153,7 +153,7 @@ export const XSearchPage = () => {
         <h1>{query}</h1>
         <AccountTag username={account ?? ''} />
       </header>
-      <Tabs tabs={SEARCH_TABS} current={type} onSelect={setType} />
+      <Tabs tabs={SEARCH_TABS} current={type} onSelect={setType} sticky />
       <XSearchResults key={`${query}:${type}`} query={query} type={type} />
       <JsonLinks paths={[xApi.search(query, type)]} />
     </>

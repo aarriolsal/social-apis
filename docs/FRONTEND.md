@@ -20,8 +20,8 @@ src/
     Home.tsx            Inicio: Redes · Tendencias · Directos · Perfil (y «Para ti» si se sigue algo)
     HomeDiscover.tsx    Tendencias y Directos de todas las redes mezclados
     Network.tsx         Inicio de cualquier red (el mismo componente para todas)
-    Search.tsx          Búsqueda general: filtro Todas / cada red
-    SearchResults.tsx   Las dos columnas (perfiles y publicaciones) de una red o de todas mezcladas
+    Search.tsx          Búsqueda general: filtro Todas / cada red y pestañas Destacados, Recientes, Perfiles, Multimedia
+    SearchResults.tsx   Lo de la pestaña actual (perfiles o publicaciones), de una red o de todas mezcladas
     Profile.tsx         «Perfil» (botón de abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red) y cuentas;
                         el usuario (nombre, @usuario y rol) sale de `lib/user.ts`: «admin», administrador, hasta que haya login
     ProfileAccounts.tsx Sus cuentas de las redes: conectar, comprobar y desconectar (y el login remoto)
@@ -53,6 +53,7 @@ src/
   lib/                Lógica sin interfaz
     api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi
     sources.ts          Source / useSources / usePagedSources / interleave: listas de varias redes a la vez
+    morePages.ts        useMorePages: las páginas siguientes de una lista con next_cursor
     accounts.ts         useAccounts, useConnected(red)
     feed.ts             FeedEntry (publicación de cualquier red) y useFeed («Para ti»)
     library.ts          Seguidos e historial en localStorage

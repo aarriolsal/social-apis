@@ -108,7 +108,8 @@
   text-overflow: ellipsis;
 }
 
-.profile-page > .tabs {
+.profile-page > .tabs,
+.tabs.sticky-tabs {
   /* Stays under the top bar while the tab's content scrolls. */
   position: sticky;
   top: 67px;
@@ -674,11 +675,47 @@
   margin-bottom: 22px;
 }
 
+.search-header {
+  --network: var(--accent);
+}
+
+/* The query, big and in italics. */
+.search-hero {
+  margin-bottom: 14px;
+}
+
+.search-hero-text {
+  min-width: 0;
+}
+
+.search-hero-text p {
+  margin: 0;
+}
+
+.search-hero-eyebrow {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .search-header h1 {
-  font-size: 1.9rem;
-  letter-spacing: -0.03em;
-  margin: 2px 0 14px;
+  font-size: 2rem;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  margin: 4px 0 6px;
   overflow-wrap: anywhere;
+}
+
+.search-header h1 em {
+  font-style: italic;
+}
+
+@media (max-width: 640px) {
+  .search-header h1 {
+    font-size: 1.6rem;
+  }
 }
 
 .network-filter {
@@ -795,33 +832,19 @@
   margin: 0 0 4px;
 }
 
-/* General search, one network: its profiles and its posts side by side. */
-.search-columns {
+/* Beside posts under sticky tabs, the accounts column stays below them. */
+.sticky-tabs ~ * .shown-accounts {
+  top: 130px;
+}
+
+.search-section {
   --network: var(--text);
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: 24px;
-  align-items: start;
+  margin-top: 16px;
 }
 
-.search-column {
-  min-width: 0;
-  padding: 4px 18px 18px;
-  border: 1px solid var(--border);
-  border-top: 4px solid var(--network);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.search-column-title {
-  font-size: 1.05rem;
-  padding: 12px 0 8px;
-}
-
-@media (max-width: 900px) {
-  .search-columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.search-section > .profile-list {
+  max-width: 640px;
+  margin: 0 auto;
 }
 
 /* «Todas» in the general search: the networks a profile is on. */
@@ -1396,10 +1419,6 @@
 
 .archive-bio {
   white-space: pre-line;
-}
-
-.archive-hint {
-  margin: 0 0 12px;
 }
 
 .sparkline {

@@ -17,10 +17,16 @@ export type FoundProfile = {
   avatar: string | null
 }
 
+// Which posts the general search shows (its tabs): the most relevant, the latest, or
+// those with photos or videos. A network without its own search for one gives what it
+// has: the page sorts them by date (latest) or keeps those with media (media).
+export type PostsKind = 'top' | 'latest' | 'media'
+
 // What a network's search results may depend on.
 export type SearchContext = {
   // Whether an account of the network is connected in «Cuentas»; null while loading.
   account: boolean | null
+  kind: PostsKind
 }
 
 // Everything the app needs to know about a network. Each one lives in

@@ -1,34 +1,27 @@
 import type { CSSProperties } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router'
-import type { ContentSearch } from '@social-apis/db/api-types'
+import { Navigate, useSearchParams } from 'react-router'
 import { NetworkMark } from '../components/NetworkMark'
-import { useApi } from '../lib/api'
+import { Tabs } from '../components/Tabs'
+import { useTab, type Tab } from '../lib/useTab'
 import { useAccountNames } from '../lib/accounts'
 import { ALL_NETWORKS, useRecordVisit } from '../lib/library'
 import { NETWORKS } from '../networks'
-import { SearchResults } from './SearchResults'
+import { SearchResults, type SearchView } from './SearchResults'
 
-// How much of the query is in the archive (what was kept before), with a link to it.
-const ArchiveHint = ({ query, network }: { query: string; network: string | null }) => {
-  const params = new URLSearchParams({ q: query, limit: '1', ...(network ? { network } : {}) })
-  const found = useApi<ContentSearch>(`/api/content/search?${params}`)
-  if (found.status !== 'success' || !found.data.total) return null
-  params.delete('limit')
-  return (
-    <p className="hint-inline archive-hint">
-      <Link to={`/archivo?${params}`}>
-        {found.data.total} {found.data.total === 1 ? 'publicación guardada' : 'publicaciones guardadas'} con «{query}» → ver en el Archivo
-      </Link>
-    </p>
-  )
-}
+const VIEWS: Tab<SearchView>[] = [
+  { id: 'top', label: 'Destacados' },
+  { id: 'latest', label: 'Recientes' },
+  { id: 'people', label: 'Perfiles' },
+  { id: 'media', label: 'Multimedia' },
+]
 
-// Results of the general search: profiles and posts side by side, of one network or of
-// all of them mixed («Todas»).
+// Results of the general search, of one network or of all of them mixed («Todas»), in
+// tabs: the most relevant, the latest, profiles and media.
 export const GlobalSearchPage = () => {
   const [params, setParams] = useSearchParams()
   const query = params.get('q')?.trim() ?? ''
   const current = NETWORKS.find((network) => network.id === params.get('tab'))
+  const [view, setView] = useTab(VIEWS, 'ver')
   // The accounts its results use: those of the networks that search with one.
   const accounts = useAccountNames(NETWORKS.filter((network) => network.account).map((network) => network.id))
   useRecordVisit(
@@ -61,9 +54,22 @@ export const GlobalSearchPage = () => {
 
   return (
     <div className="search-results wide">
-      <header className="search-header">
-        <p className="muted">Resultados para</p>
-        <h1>«{query}»</h1>
+      <header className="search-header" style={current ? ({ '--network': current.color } as CSSProperties) : undefined}>
+        <div className="search-hero">
+          <div className="search-hero-text">
+            <p className="search-hero-eyebrow">Resultados de búsqueda</p>
+            <h1>
+              <em>{query}</em>
+            </h1>
+            <p className="muted">
+              {current
+                ? `En ${current.name}`
+                : `En ${NETWORKS.map((network) => network.name)
+                    .join(', ')
+                    .replace(/, ([^,]*)$/, ' y $1')}`}
+            </p>
+          </div>
+        </div>
         <div className="network-filter" role="tablist" aria-label="Redes">
           <button
             type="button"
@@ -90,9 +96,9 @@ export const GlobalSearchPage = () => {
         </div>
       </header>
 
-      {/* key: start fresh when switching networks or queries. */}
-      <ArchiveHint key={query} query={query} network={current?.id ?? null} />
-      <SearchResults key={`${current?.id ?? 'all'}:${query}`} networks={current ? [current] : NETWORKS} query={query} />
+      <Tabs tabs={VIEWS} current={view} onSelect={setView} sticky />
+      {/* key: start fresh when switching networks, tabs or queries. */}
+      <SearchResults key={`${current?.id ?? 'all'}:${view}:${query}`} networks={current ? [current] : NETWORKS} query={query} view={view} />
     </div>
   )
 }

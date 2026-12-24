@@ -84,7 +84,7 @@ export const TikTokSearchPage = () => {
         <h1>{query}</h1>
         {account != null && <AccountTag username={account} />}
       </header>
-      <Tabs tabs={SEARCH_TABS} current={type} onSelect={setType} />
+      <Tabs tabs={SEARCH_TABS} current={type} onSelect={setType} sticky />
       <TikTokSearchResults key={`${query}:${type}`} query={query} type={type} />
       <JsonLinks paths={[tiktokApi.search(query, type)]} />
     </>

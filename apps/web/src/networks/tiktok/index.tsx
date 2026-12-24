@@ -56,10 +56,12 @@ export const tiktok: NetworkDefinition = {
       if (!USERNAME.test(username)) return { unavailable: 'sin cuenta solo se encuentra un @nombre exacto.' }
       return source(tiktokApi.user(username), (data: TikTokProfile) => [found(data)], { emptyOn404: [] })
     },
-    posts: (query, { account }) => {
+    posts: (query, { account, kind }) => {
       if (account === null) return null
       if (!account) return { unavailable: 'sin cuenta no deja buscar vídeos.' }
-      return source(tiktokApi.search(query, 'top'), (data: TikTokSearch) => data.videos.map((video) => tiktokEntry(video)))
+      return source(tiktokApi.search(query, kind === 'top' ? 'top' : 'videos'), (data: TikTokSearch) =>
+        data.videos.map((video) => tiktokEntry(video)),
+      )
     },
     postsLabel: 'Vídeos',
     more: (query) => ({ to: `/tiktok/search?q=${encodeURIComponent(query)}`, label: 'Vídeos y usuarios en la búsqueda de TikTok' }),

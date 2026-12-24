@@ -210,10 +210,11 @@ Campos opcionales, según lo que la red permita:
 - `live`: `{ Rooms, path }`, un componente con los directos en emisión: aparece en «Directos» del inicio.
 - `account`: `{ unlocks: '…' }` si conectar una cuenta en «Perfil» añade algo (necesita además su red en `packages/accounts/src/networks.ts`: sus cookies de sesión y cómo comprobarla).
 - `find.more`: enlace a su propia página de búsqueda; `find.accountGroup`: redes que comparten cuentas (Threads e Instagram usan `'meta'`).
-- `commentsNote`: aviso mientras cargan sus comentarios, si tardan.
 
-`find.profiles`/`find.posts` reciben `{ account }` (si hay cuenta conectada, `null` mientras se
-sabe) y devuelven un `source(...)`, `{ unavailable: 'por qué no' }` o `null` (esperar).
+`find.profiles`/`find.posts` reciben `{ account, kind }`. `account` dice si hay cuenta
+conectada (`null` mientras se sabe). `kind` es la pestaña de la búsqueda general: `top`,
+`latest` o `media`. Si la red no tiene búsqueda propia para una, da lo que tenga: la página
+ordena por fecha en Recientes y se queda con lo que tiene fotos o vídeos en Multimedia. Devuelven un `source(...)`, `{ unavailable: 'por qué no' }` o `null` (esperar).
 
 ### Registrarla
 

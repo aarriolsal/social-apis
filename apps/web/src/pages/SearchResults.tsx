@@ -8,6 +8,7 @@ import { useAccounts } from '../lib/accounts'
 import type { FeedEntry } from '../lib/feed'
 import { interleave, isLoading, useSources, type Source, type SourceState } from '../lib/sources'
 import type { FoundProfile, Network } from '../networks'
+import type { PostsKind, SearchContext } from '../networks/types'
 
 // One account in the profiles column, with the networks it is on (Threads and Instagram
 // share accounts: the same @name there is one person; on others it may be someone else).
@@ -104,57 +105,82 @@ const Notes = <T,>({
 
 const noteOf = (item: Source<unknown>) => (item && 'note' in item ? item.note : undefined)
 
-// Results of the general search for some networks (one, or all mixed): their profiles
-// and their posts, side by side. What each network finds is in its definition (`find`).
-export const SearchResults = ({ networks, query }: { networks: Network[]; query: string }) => {
+export type SearchView = PostsKind | 'people'
+
+// Newest first, those without a date last.
+const byDate = (entries: FeedEntry[]) => [...entries].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
+
+const hasMedia = (entry: FeedEntry) => entry.media.length > 0 || Boolean(entry.cover)
+
+// The profiles found by some networks, merged.
+const useProfiles = (networks: Network[], query: string, context: (network: Network) => SearchContext, enabled: boolean) => {
+  const sources = networks.map((network) => (enabled ? network.find.profiles(query, context(network)) : null))
+  const states = useSources(sources)
+  const loaded = states.map((state) => (state.status === 'success' ? state.data : []))
+  return { rows: mergeProfiles(networks.map((network, index) => ({ network, profiles: loaded[index] }))), states }
+}
+
+// Results of the general search for some networks (one, or all mixed), in one of its
+// tabs: the most relevant posts, the latest, profiles or media. What each network finds is in its definition (`find`).
+export const SearchResults = ({ networks, query, view }: { networks: Network[]; query: string; view: SearchView }) => {
   const accounts = useAccounts()
-  const contextOf = (network: Network) => ({
+  const kind: PostsKind = view === 'people' ? 'top' : view
+  const contextOf = (network: Network): SearchContext => ({
     account: accounts && accounts.some((account) => account.network === network.id && account.status === 'ok'),
+    kind,
   })
-  const profileSources = networks.map((network) => network.find.profiles(query, contextOf(network)))
-  const postSources = networks.map((network) => network.find.posts(query, contextOf(network)))
-  const profileStates = useSources(profileSources)
+  const profiles = useProfiles(networks, query, contextOf, view === 'people')
+  const postSources = networks.map((network) => (view === 'people' ? null : network.find.posts(query, contextOf(network))))
   const postStates = useSources(postSources)
 
   const single = networks.length === 1
-  const loaded = <T,>(states: SourceState<T[]>[]) => states.map((state) => (state.status === 'success' ? state.data : []))
-  const rows = mergeProfiles(networks.map((network, index) => ({ network, profiles: loaded(profileStates)[index] })))
-  const posts: FeedEntry[] = interleave(loaded(postStates))
+  const found: FeedEntry[] = interleave(postStates.map((state) => (state.status === 'success' ? state.data : [])))
+  const posts = view === 'latest' ? byDate(found) : view === 'media' ? found.filter(hasMedia) : found
   const more = single ? networks[0].find.more?.(query) : undefined
+  const style = single ? ({ '--network': networks[0].color } as CSSProperties) : undefined
+  const profileNotes = (
+    <Notes items={networks.map((network, index) => ({ network, state: profiles.states[index] }))} what="perfiles" single={single} />
+  )
 
-  return (
-    <div className="search-columns" style={single ? ({ '--network': networks[0].color } as CSSProperties) : undefined}>
-      <section className="search-column">
-        <h2 className="search-column-title">Perfiles</h2>
-        {rows.length > 0 ? (
-          <ProfileRows rows={rows} marks={!single} />
-        ) : profileStates.some(isLoading) ? (
-          <Loading rows={2} />
+  if (view === 'people')
+    return (
+      <section className="search-section" style={style}>
+        {profiles.rows.length > 0 ? (
+          <ProfileRows rows={profiles.rows} marks={!single} />
+        ) : profiles.states.some(isLoading) ? (
+          <Loading rows={3} />
         ) : (
           <p className="empty">No hay perfiles.</p>
         )}
-        <Notes items={networks.map((network, index) => ({ network, state: profileStates[index] }))} what="perfiles" single={single} />
+        {profileNotes}
       </section>
-      <section className="search-column">
-        <h2 className="search-column-title">{single ? networks[0].find.postsLabel : 'Publicaciones'}</h2>
-        {posts.length > 0 ? (
-          <FeedTimeline entries={posts} />
-        ) : postStates.some(isLoading) ? (
-          <Loading rows={3} />
-        ) : (
-          <p className="empty">No hay publicaciones.</p>
-        )}
-        <Notes
-          items={networks.map((network, index) => ({ network, state: postStates[index], note: noteOf(postSources[index]) }))}
-          what="publicaciones"
-          single={single}
-        />
-        {more && (
-          <p className="see-more">
-            <Link to={more.to}>{more.label} →</Link>
-          </p>
-        )}
-      </section>
-    </div>
+    )
+
+  return (
+    <section className="search-section" style={style}>
+      <FeedTimeline
+        entries={posts}
+        footer={
+          <>
+            {posts.length === 0 &&
+              (postStates.some(isLoading) ? (
+                <Loading rows={3} />
+              ) : (
+                <p className="empty">{view === 'media' ? 'No hay publicaciones con fotos o vídeos.' : 'No hay publicaciones.'}</p>
+              ))}
+            <Notes
+              items={networks.map((network, index) => ({ network, state: postStates[index], note: noteOf(postSources[index]) }))}
+              what="publicaciones"
+              single={single}
+            />
+            {more && (
+              <p className="see-more">
+                <Link to={more.to}>{more.label} →</Link>
+              </p>
+            )}
+          </>
+        }
+      />
+    </section>
   )
 }
