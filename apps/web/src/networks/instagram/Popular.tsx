@@ -3,14 +3,15 @@ import type { InstagramPopular } from '@social-apis/instagram/api-types'
 import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
-import { MediaGrid } from './MediaGrid'
+import { EntryGrid } from '../../components/library/EntryGrid'
+import { instagramEntry } from './feed'
 import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
 import { instagramApi } from './api'
 import { formatCount } from '../../lib/format'
 import { popularSlug } from './links'
 import { useRecordVisit } from '../../lib/library'
-import { NETWORK, toGridItem } from './shared'
+import { NETWORK } from './shared'
 
 const title = (keyword: string) => keyword.replace(/-/g, ' ')
 
@@ -103,7 +104,12 @@ export const InstagramPopularPage = () => {
                 · {result.reels.length} reels · {formatCount(totalPlays)} reproducciones
               </span>
             </h2>
-            <MediaGrid items={result.reels.map(toGridItem)} empty="No hay reels para este tema." />
+            <EntryGrid
+              entries={result.reels.map((reel) => instagramEntry(reel))}
+              shape="square"
+              showAuthor
+              empty="No hay reels para este tema."
+            />
             {result.incomplete && (
               <p className="hint-inline muted">
                 Instagram no ha dado más reels ahora mismo (solo los {result.reels.length} primeros). Vuelve a probar en unos minutos.

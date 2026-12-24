@@ -3,13 +3,14 @@ import type { InstagramLocation } from '@social-apis/instagram/api-types'
 import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
-import { MediaGrid } from './MediaGrid'
+import { EntryGrid } from '../../components/library/EntryGrid'
+import { instagramEntry } from './feed'
 import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
 import { instagramApi } from './api'
 import { formatCount, formatFullCount } from '../../lib/format'
 import { useRecordVisit, type LibraryItem } from '../../lib/library'
-import { NETWORK, toGridItem } from './shared'
+import { NETWORK } from './shared'
 
 const libraryItem = (place: InstagramLocation): Omit<LibraryItem, 'at'> => ({
   kind: 'place',
@@ -86,7 +87,7 @@ export const InstagramLocationPage = () => {
           <>
             <LocationHeader place={data} />
             <h2 className="section-title">Publicaciones destacadas</h2>
-            <MediaGrid items={data.posts.map(toGridItem)} />
+            <EntryGrid entries={data.posts.map((post) => instagramEntry(post))} shape="square" showAuthor />
             {data.posts.length > 0 && (
               <p className="hint-inline muted">Sin sesión, Instagram solo muestra estas publicaciones de cada lugar.</p>
             )}

@@ -10,7 +10,8 @@ import { apiGet } from '../../lib/api'
 import { formatCount, formatFullCount, formatRelative } from '../../lib/format'
 import { tiktokApi } from './api'
 import { TIKTOK_LINKS } from './shared'
-import { Comments } from './Video'
+import { CommentList } from '../../components/library/CommentList'
+import { tiktokComments } from './feed'
 
 // Videos left ahead before asking for more.
 const AHEAD = 3
@@ -68,7 +69,7 @@ const FeedVideo = ({ video, near }: { video: TikTokVideo; near: boolean }) => (
     <aside className="tt-feed-comments" aria-label="Comentarios">
       <h2 className="post-layout-comments-title">Comentarios</h2>
       <div className="post-layout-scroll" data-scroll-root>
-        {near ? <Comments id={video.id} /> : null}
+        {near ? <CommentList key={video.id} load={tiktokComments(video.id)} network="tiktok" paced /> : null}
       </div>
     </aside>
   </article>

@@ -2,7 +2,7 @@ import type { XCommunityPosts, XPostBody, XPostPage, XPostReplies, XProfileTab, 
 import { ApiError, apiGet } from '../../lib/api'
 import { xApi } from './api'
 import { postMedia, sharedBroadcast } from './broadcast'
-import type { CommentPage, FeedComment, FeedEntry, FeedLoader, FeedPage } from '../../lib/feed'
+import type { CommentPage, FeedComment, FeedEntry, FeedLoader, FeedPage, FeedSource } from '../../lib/feed'
 
 const author = (post: XPostBody, fallback?: { label: string; image?: string | null }) =>
   post.author
@@ -59,9 +59,17 @@ export const xEntry = (post: XPostBody, fallback?: { label: string; image?: stri
     { icon: 'quote', label: 'citas', value: post.quotes },
     { icon: 'bookmark', label: 'guardados', value: post.bookmarks },
   ],
-  // A live it shares is played as a video (postMedia), not shown as a link.
-  link:
-    post.link && !post.media.length && !sharedBroadcast(post)
+  // An article it publishes is read here; a live it shares is played as a video (postMedia),
+  // not shown as a link.
+  link: post.article
+    ? {
+        url: `https://x.com/i/status/${post.id}`,
+        title: `Artículo: ${post.article.title}`,
+        domain: 'x.com',
+        image: post.article.cover_url,
+        to: `/x/status/${post.id}`,
+      }
+    : post.link && !post.media.length && !sharedBroadcast(post)
       ? { url: post.link.url, title: post.link.title, domain: post.link.domain, image: post.link.image_url }
       : null,
   quoted: 'quoted' in post && post.quoted ? xEntry(post.quoted as XPostBody) : null,
@@ -77,7 +85,26 @@ export const xEntry = (post: XPostBody, fallback?: { label: string; image?: stri
   loadComments: xComments(post.id),
 })
 
-// A profile's latest posts (the pinned one too, by its date), or a community's highlighted ones.
+type XPage = { posts: XPostBody[]; pinned?: XPostBody | null; next_cursor?: string | null }
+
+// Posts of an endpoint page after page (a profile's tab, its highlights, a post's replies):
+// `pathFor(cursor)` is where each page is; its pinned post, if any, first. `hide`: a post's id
+// whose replies these are (they don't show it above each one).
+export const xPages =
+  (pathFor: (cursor?: string) => string, options: { hide?: string; cursor?: string } = {}): FeedSource =>
+  async (signal) => {
+    const page = await apiGet<XPage>(pathFor(options.cursor), signal)
+    const entryOf = (post: XPostBody) => {
+      const entry = xEntry(post)
+      return post.reply_to?.id === options.hide ? { ...entry, replyTo: null } : entry
+    }
+    return {
+      extra: page.pinned ? [{ ...entryOf(page.pinned), pinned: true }] : [],
+      entries: page.posts.filter((post) => post.id !== page.pinned?.id).map(entryOf),
+      next: page.next_cursor ? xPages(pathFor, { ...options, cursor: page.next_cursor }) : undefined,
+    }
+  }
+
 // A profile's posts with the X account, page after page (its whole timeline).
 const timelinePosts =
   (item: { key: string; label: string; image?: string | null }, cursor: string) =>
@@ -103,11 +130,29 @@ export const xFeed: FeedLoader = async (item, signal) => {
   ])
   if (!timeline) {
     const posts = await apiGet<XUserPosts>(xApi.userPosts(item.key), signal)
-    return { entries: posts.posts.map((post) => xEntry(post, item)), extra: posts.pinned ? [xEntry(posts.pinned, item)] : [] }
+    return {
+      entries: posts.posts.map((post) => xEntry(post, item)),
+      extra: posts.pinned ? [{ ...xEntry(posts.pinned, item), pinned: true }] : [],
+    }
   }
   return {
     entries: timeline.posts.map((post) => xEntry(post, item)),
-    extra: [...(timeline.pinned ? [timeline.pinned] : []), ...(reposts?.posts ?? [])].map((post) => xEntry(post, item)),
+    extra: [
+      ...(timeline.pinned ? [{ ...xEntry(timeline.pinned, item), pinned: true }] : []),
+      ...(reposts?.posts ?? []).map((post) => xEntry(post, item)),
+    ],
     next: timeline.next_cursor ? timelinePosts(item, timeline.next_cursor) : undefined,
   }
 }
+
+// More of an author: with the account, all their posts page by page; without (412), the 5 X shows.
+export const authorPosts =
+  (username: string): FeedSource =>
+  async (signal) => {
+    try {
+      return await xPages((cursor) => xApi.userTimeline(username, 'posts', cursor))(signal)
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 412)) throw error
+    }
+    return xPages(() => xApi.userPosts(username))(signal)
+  }

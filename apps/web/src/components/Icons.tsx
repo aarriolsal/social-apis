@@ -40,6 +40,8 @@ const paths = {
   mute: 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6',
   fullscreen: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   expand: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
+  // Lucide's pin.
+  pin: 'M12 17v5M9 10.8V5h6v5.8l2.4 2.6a1 1 0 0 1 .6.9V16H6v-1.7a1 1 0 0 1 .6-.9zM8 3h8',
 } as const
 
 export type IconName = keyof typeof paths

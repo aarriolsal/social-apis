@@ -12,8 +12,17 @@ espacios: es parte de las URL `/mastodon/...` y `/api/mastodon/...`).
 ## 1. Generarla
 
 ```sh
-bun run new-network mastodon --url https://mastodon.social --example Gargron
+bun run new-network mastodon --type text --url https://mastodon.social --example Gargron
 ```
+
+`--type` es el **tipo de red**, que da forma a sus páginas de perfil y de post:
+
+- `media`: redes de fotos y vídeos (Instagram, TikTok). El perfil es una rejilla de
+  miniaturas (`grid: 'square'`, tres por fila, o `'portrait'`, altas) y el post enseña su foto
+  o vídeo grande, con los comentarios al lado.
+- `text`: redes de posts para leer (X, Threads, Telegram), la opción por defecto. El perfil es
+  una lista de posts enteros y el post sale debajo de los que responde (la conversación, unida
+  por una línea), con sus respuestas al lado.
 
 Opciones: `--name`, `--color` (`#rrggbb`), `--tagline`, `--url` (su web: de ahí salen su dominio y
 el servidor de sus fotos), `--example` (un @usuario para los atajos) y `--account <dominio>` si
@@ -24,8 +33,8 @@ Crea, a partir de `scripts/network-template`:
 
 - `packages/mastodon`: el paquete completo (cliente, endpoints de perfil, posts, un post y
   búsqueda de perfiles, lo que se guarda en el Archivo, su servicio, tests y README).
-- `apps/web/src/networks/mastodon`: su definición, rutas de la API, enlaces, buscador, «Siguiendo»,
-  página de perfil y página de post.
+- `apps/web/src/networks/mastodon`: su definición (con su tipo), rutas de la API, enlaces,
+  buscador, «Siguiendo» y lo que enseñan su perfil y sus posts (`pages.ts`).
 
 Y la registra donde se listan las redes, cada una en un único sitio:
 
@@ -104,18 +113,45 @@ existan: `/users/:username` (y `/users/:username/<pestaña>`), `/posts/:id`, `/s
 
 ## 3. La web (`apps/web/src/networks/mastodon`)
 
-| Fichero                    | Qué contiene                                                                                                                                                                                                                                                                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api.ts`                   | `mastodonApi`: las rutas de sus endpoints (`user: (name) => \`/api/mastodon/users/${enc(name)}\``)                                                                                                                                                                                                                                           |
-| `links.ts`                 | Qué página de la app abre un enlace suyo (`resolveMastodonLink`) o lo que se escribe en su buscador (`resolveMastodonInput`), y `MASTODON_LINKS` (adónde van las @menciones y #tags de sus textos)                                                                                                                                           |
-| `searchAdapter.ts`         | Sugerencias de su buscador (`SearchAdapter`, ver `lib/search.ts`)                                                                                                                                                                                                                                                                            |
-| `feed.ts`                  | `mastodonEntry(post)`: un post suyo como `FeedEntry` (el formato común de «Siguiendo», búsqueda y tendencias), y `mastodonFeed`: lo último de algo seguido, como `FeedPage` (`{ entries, extra?, next? }`: `next` pide la página siguiente, más antigua, y «Siguiendo» la usa al bajar; `extra`, lo que no va en orden, como un post fijado) |
-| `Profile.tsx`, `Post.tsx`… | Sus páginas. Para seguir algo usan `FollowButton` y `useRecordVisit` (historial)                                                                                                                                                                                                                                                             |
-| `styles.css`               | Las clases que solo usan sus páginas (opcional)                                                                                                                                                                                                                                                                                              |
-| `index.tsx`                | **Su definición**: lo único que lee el resto de la app                                                                                                                                                                                                                                                                                       |
+| Fichero            | Qué contiene                                                                                                                                                                                                                                                                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api.ts`           | `mastodonApi`: las rutas de sus endpoints (`user: (name) => \`/api/mastodon/users/${enc(name)}\``)                                                                                                                                                                                                                                           |
+| `links.ts`         | Qué página de la app abre un enlace suyo (`resolveMastodonLink`) o lo que se escribe en su buscador (`resolveMastodonInput`), y `MASTODON_LINKS` (adónde van las @menciones y #tags de sus textos)                                                                                                                                           |
+| `searchAdapter.ts` | Sugerencias de su buscador (`SearchAdapter`, ver `lib/search.ts`)                                                                                                                                                                                                                                                                            |
+| `feed.ts`          | `mastodonEntry(post)`: un post suyo como `FeedEntry` (el formato común de «Siguiendo», búsqueda y tendencias), y `mastodonFeed`: lo último de algo seguido, como `FeedPage` (`{ entries, extra?, next? }`: `next` pide la página siguiente, más antigua, y «Siguiendo» la usa al bajar; `extra`, lo que no va en orden, como un post fijado) |
+| `pages.ts`         | `mastodonProfile` y `mastodonPost`: qué enseñan su perfil y sus posts (las páginas son las comunes de su tipo, ver abajo)                                                                                                                                                                                                                    |
+| `styles.css`       | Las clases que solo usan sus páginas (opcional)                                                                                                                                                                                                                                                                                              |
+| `index.tsx`        | **Su definición**: lo único que lee el resto de la app                                                                                                                                                                                                                                                                                       |
 
 La definición (`index.tsx`) es lo único que lee el resto de la app; el tipo completo, con
 cada campo explicado, está en `src/networks/types.ts`. Lo generado rellena los obligatorios.
+
+### Perfil y post: las páginas de su tipo
+
+Una red no escribe sus páginas de perfil (`/mastodon/@nombre`) ni de post: son las comunes
+(`pages/NetworkProfile.tsx` y `pages/NetworkPost.tsx`), con la forma de su `type`, y la red
+solo dice qué enseñan (`pages.ts`, con `defineProfile` y `definePost`):
+
+- **Perfil** (`profile`): `path` (su endpoint por el @nombre), `view` (lo que responde, como
+  `ProfileView`: nombre, foto, bio, cifras, enlaces, datos sueltos, `closed` si no deja ver sus
+  posts…) y `useTabs`, sus pestañas (un hook: pueden depender de la cuenta, como en X). Cada
+  pestaña es una lista de posts por páginas (`load`, una `FeedSource` que da `FeedPage` con su
+  `next`) o una vista propia (`View`, p. ej. las listas de TikTok). Una pestaña puede llevar
+  `note` (lo que la red no enseña), `unavailable` (por qué no se ve), `search` (buscar dentro,
+  como en un canal de Telegram, con `?q=`) y `kept` (debajo, lo que el Archivo guardó del perfil
+  mientras se sigue, para redes que solo dan los últimos posts). Huecos para lo propio: `Avatar`
+  (las historias de TikTok), `Extra` (al final de la cabecera: destacadas, intereses) y `Below`
+  (entre la cabecera y las pestañas: cuentas similares).
+- **Post** (`post`): `route` (`'post/:id'`), `path` (su endpoint por los parámetros, o `null`
+  si no valen), `view` (el post como `FeedEntry` y `details`: lugar, audio, temas, personas,
+  subtítulos, su página en la red; en `text`, `parents`, los posts que responde), `useReplies`
+  (sus respuestas como posts o sus comentarios, con orden a elegir; por defecto, el
+  `loadComments` de su `FeedEntry`), `loadParents` (si la conversación viene aparte), `more`
+  (secciones debajo: más de la cuenta, relacionados) y `Extra` (debajo del post: el artículo de X).
+
+Todo lo que una red sabe de un post va en su `FeedEntry` (encuesta, reacciones, adjuntos,
+botones, reenviado, fijado, duración, continuación del hilo…), así que sale igual en su página,
+en «Siguiendo», en la búsqueda y en el Archivo.
 
 Campos opcionales, según lo que la red permita:
 

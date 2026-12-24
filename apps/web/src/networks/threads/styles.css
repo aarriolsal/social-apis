@@ -1,10 +1,6 @@
 /* Threads's own pages and components (classes used only in src/networks/threads). Imported by
    its index.tsx, after the shared styles. */
 
-.profile-bio {
-  white-space: pre-line;
-}
-
 .results-bar {
   display: flex;
   flex-wrap: wrap;

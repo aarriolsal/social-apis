@@ -10,7 +10,7 @@ import type {
 } from '@social-apis/instagram/api-types'
 import { apiGet } from '../../lib/api'
 import { instagramApi } from './api'
-import type { CommentPage, FeedComment, FeedEntry, FeedLoader, FeedPage } from '../../lib/feed'
+import type { CommentPage, FeedComment, FeedEntry, FeedLoader, FeedPage, FeedSource } from '../../lib/feed'
 
 // Instagram ids carry their creation time (ms since its 2011-08-24 epoch, shifted 23 bits),
 // which profile grids leave out.
@@ -38,6 +38,7 @@ const commentOf = (comment: InstagramComment): FeedComment => ({
   image: comment.gif_url,
   created_at: comment.created_at,
   likes: comment.likes,
+  replies: comment.replies,
 })
 
 const commentsAfter =
@@ -50,17 +51,18 @@ const commentsAfter =
     }
   }
 
-// A post's comments: those its page brings, then the rest page by page. `code`: its URL
-// code or numeric id (archived posts keep the id).
+// The comments its page brings, then the rest page by page. Instagram's total also counts
+// replies, which it doesn't list here.
+const postComments = (post: InstagramPost): CommentPage => ({
+  comments: post.comment_list.map(commentOf),
+  next: post.comments_cursor ? commentsAfter(post.code, post.comments_cursor) : undefined,
+})
+
+// A post's comments. `code`: its URL code or numeric id (archived posts keep the id).
 export const instagramComments =
   (code: string) =>
-  async (signal: AbortSignal): Promise<CommentPage> => {
-    const post = await detail(code, signal)
-    return {
-      comments: post.comment_list.map(commentOf),
-      next: post.comments_cursor ? commentsAfter(post.code, post.comments_cursor) : undefined,
-    }
-  }
+  async (signal: AbortSignal): Promise<CommentPage> =>
+    postComments(await detail(code, signal))
 
 export const instagramEntry = (post: InstagramMediaSummary, fallbackAuthor?: InstagramProfile): FeedEntry => ({
   id: post.id,
@@ -104,18 +106,52 @@ export const instagramEntry = (post: InstagramMediaSummary, fallbackAuthor?: Ins
   likes: post.likes,
   replies: post.comments,
   views: post.plays,
+  format: post.kind === 'carousel' ? 'carousel' : post.kind === 'video' ? 'video' : null,
   loadComments: instagramComments(post.code),
 })
 
-// A profile's latest posts, a topic's most viewed reels or a place's latest posts.
-// A profile's posts after `cursor`, 12 at a time, as its grid pages.
+// A post from its own page: its comments are already there.
+export const instagramPostEntry = (post: InstagramPost): FeedEntry => ({
+  ...instagramEntry(post),
+  loadComments: async () => postComments(post),
+})
+
+// A profile's posts after `cursor`, 12 at a time, as its grid pages. `show`: which go in
+// (its «Publicaciones» leave out the reels, which have their own tab).
 const profilePosts =
-  (profile: InstagramProfile, cursor: string) =>
+  (profile: InstagramProfile, cursor: string, show: (post: InstagramMediaSummary) => boolean = () => true) =>
   async (signal: AbortSignal): Promise<FeedPage> => {
     const page = await apiGet<InstagramProfilePosts>(instagramApi.userPosts(profile.username, cursor), signal)
     return {
-      entries: page.posts.map((post) => instagramEntry(post, profile)),
-      next: page.next_cursor ? profilePosts(profile, page.next_cursor) : undefined,
+      entries: page.posts.filter(show).map((post) => instagramEntry(post, profile)),
+      next: page.next_cursor ? profilePosts(profile, page.next_cursor, show) : undefined,
+    }
+  }
+
+// A profile's grid: the posts its page brings, then the rest.
+export const profileGrid =
+  (profile: InstagramProfile, show: (post: InstagramMediaSummary) => boolean = () => true): FeedSource =>
+  async () => ({
+    entries: profile.posts.filter(show).map((post) => instagramEntry(post, profile)),
+    next: profile.posts_cursor ? profilePosts(profile, profile.posts_cursor, show) : undefined,
+  })
+
+// A profile's whole grid by its @name (more of an author under their post).
+export const userGrid =
+  (username: string): FeedSource =>
+  async (signal) =>
+    profileGrid(await apiGet<InstagramProfile>(instagramApi.user(username), signal))(signal)
+
+type ReelsPage = { reels: InstagramMediaSummary[]; next_cursor: string | null }
+
+// Reels of an endpoint page after page (a profile's, those related to a reel).
+export const reelPages =
+  (pathFor: (cursor?: string) => string, cursor?: string): FeedSource =>
+  async (signal) => {
+    const page = await apiGet<ReelsPage>(pathFor(cursor), signal)
+    return {
+      entries: page.reels.map((reel) => instagramEntry(reel)),
+      next: page.next_cursor ? reelPages(pathFor, page.next_cursor) : undefined,
     }
   }
 
@@ -130,8 +166,5 @@ export const instagramFeed: FeedLoader = async (item, signal) => {
   }
   if (item.kind !== 'profile') return { entries: [] }
   const profile = await apiGet<InstagramProfile>(instagramApi.user(item.key), signal)
-  return {
-    entries: profile.posts.map((post) => instagramEntry(post, profile)),
-    next: profile.posts_cursor ? profilePosts(profile, profile.posts_cursor) : undefined,
-  }
+  return profileGrid(profile)(signal)
 }

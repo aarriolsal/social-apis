@@ -4,7 +4,8 @@ import { JsonLinks } from '../../components/JsonLinks'
 import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
 import { tiktokApi } from './api'
-import { PagedVideos } from './PagedVideos'
+import { PagedEntries } from '../../components/library/PagedEntries'
+import { videoPages } from './feed'
 
 const videoCount = (count: number | null) => (count == null ? null : `${count} ${count === 1 ? 'vídeo' : 'vídeos'}`)
 
@@ -15,18 +16,18 @@ export const PlaylistGrid = ({ username }: { username: string }) => {
     <Async state={playlists} rows={2}>
       {(data) =>
         data.playlists.length ? (
-          <ul className="tiktok-grid">
+          <ul className="entry-grid">
             {data.playlists.map((playlist) => (
               <li key={playlist.id}>
-                <Link to={`/tiktok/playlist/${playlist.id}`} className="tiktok-grid-item" title={playlist.name}>
+                <Link to={`/tiktok/playlist/${playlist.id}`} className="entry-grid-item" title={playlist.name}>
                   {playlist.cover_url ? (
                     <img src={playlist.cover_url} alt={playlist.name} loading="lazy" referrerPolicy="no-referrer" />
                   ) : (
                     <span className="media-grid-placeholder">{playlist.name}</span>
                   )}
-                  <span className="tiktok-grid-badge">Lista</span>
-                  <span className="tiktok-grid-info">
-                    <span className="tiktok-grid-author">{playlist.name}</span>
+                  <span className="entry-grid-badge">Lista</span>
+                  <span className="entry-grid-info">
+                    <span className="entry-grid-author">{playlist.name}</span>
                     {playlist.video_count != null && <span>{videoCount(playlist.video_count)}</span>}
                   </span>
                 </Link>
@@ -60,7 +61,14 @@ export const TikTokPlaylistPage = () => {
           </header>
         )}
       </Async>
-      <PagedVideos pathFor={(cursor) => tiktokApi.playlist(id, cursor)} empty="Esta lista no tiene vídeos." />
+      <PagedEntries
+        id={id}
+        load={videoPages((cursor) => tiktokApi.playlist(id, cursor))}
+        layout="grid"
+        showAuthor
+        paced
+        empty="Esta lista no tiene vídeos."
+      />
       <JsonLinks paths={[tiktokApi.playlist(id)]} />
     </>
   )

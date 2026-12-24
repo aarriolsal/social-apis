@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import type { XArticle, XArticleBlock, XPostBody } from '@social-apis/x/api-types'
+import type { XArticle, XArticleBlock, XPostPage } from '@social-apis/x/api-types'
 import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
 import { xApi } from './api'
@@ -141,15 +141,5 @@ export const ArticleView = ({ postId }: { postId: string }) => {
   )
 }
 
-// In a post that publishes an article: its cover and title, opening the post with the article.
-export const ArticleCard = ({ post }: { post: XPostBody }) =>
-  post.article ? (
-    <Link to={`/x/status/${post.id}`} className="link-card x-article-card">
-      {post.article.cover_url && <img src={post.article.cover_url} alt="" loading="lazy" />}
-      <span>
-        <small>Artículo de X</small>
-        <strong>{post.article.title}</strong>
-        {post.article.preview && <span className="muted">{post.article.preview.slice(0, 160)}…</span>}
-      </span>
-    </Link>
-  ) : null
+// Under a post that publishes an article: the article itself.
+export const PostArticle = ({ post }: { post: XPostPage }) => (post.article ? <ArticleView postId={post.id} /> : null)

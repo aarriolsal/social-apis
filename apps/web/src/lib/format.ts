@@ -30,3 +30,6 @@ export const formatRelative = (iso: string) => {
 
 // An address without its scheme, «www.» and the last slash: what a link without a title shows.
 export const linkLabel = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+
+// A video's length as a player shows it (1:05).
+export const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds) % 60).padStart(2, '0')}`

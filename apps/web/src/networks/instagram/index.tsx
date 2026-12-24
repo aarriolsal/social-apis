@@ -7,8 +7,7 @@ import { instagramComments, instagramEntry, instagramFeed } from './feed'
 import { popularSlug } from './links'
 import { InstagramLocationPage } from './Location'
 import { InstagramPopularPage } from './Popular'
-import { InstagramPostPage } from './Post'
-import { InstagramProfilePage } from './Profile'
+import { instagramPost, instagramProfile } from './pages'
 import { instagramSearch } from './searchAdapter'
 import { INSTAGRAM_LINKS } from './shared'
 
@@ -17,11 +16,13 @@ export const instagram: NetworkDefinition = {
   name: 'Instagram',
   color: '#d62976',
   tagline: 'Perfiles, posts y reels, temas populares y lugares, sin sesión.',
+  type: 'media',
+  grid: 'square',
+  profile: instagramProfile,
+  post: instagramPost,
   routes: [
-    { path: 'p/:code', element: <InstagramPostPage /> },
     { path: 'popular/:keyword', element: <InstagramPopularPage /> },
     { path: 'locations/:id', element: <InstagramLocationPage /> },
-    { path: ':handle', element: <InstagramProfilePage /> },
   ],
   examples: [
     { to: '/instagram/@midu.dev', label: '@midu.dev' },

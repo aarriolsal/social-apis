@@ -1,8 +1,8 @@
-import type { TikTokComments, TikTokUserVideos, TikTokVideo } from '@social-apis/tiktok/api-types'
+import type { TikTokComments, TikTokVideo } from '@social-apis/tiktok/api-types'
 import type { GalleryItem } from '../../components/MediaGallery'
 import { apiGet } from '../../lib/api'
 import { tiktokApi } from './api'
-import type { FeedComment, FeedEntry, FeedLoader, FeedPage } from '../../lib/feed'
+import type { CommentPage, FeedComment, FeedEntry, FeedLoader, FeedSource } from '../../lib/feed'
 
 // A video plays through the app (TikTok serves it only with its cookies); photo posts are photos.
 const media = (video: TikTokVideo): GalleryItem[] =>
@@ -40,32 +40,51 @@ export const tiktokEntry = (video: TikTokVideo, fallback?: { key: string; image?
     { icon: 'share', label: 'compartidos', value: video.stats.shares },
     { icon: 'bookmark', label: 'guardados', value: video.stats.saves },
   ],
-  loadComments: async (signal) =>
-    (await apiGet<TikTokComments>(tiktokApi.comments(video.id), signal)).comments.map((comment): FeedComment => ({
-      id: comment.id,
-      author: {
-        name: comment.author?.name ?? 'TikTok',
-        handle: comment.author?.username ?? null,
-        avatar: comment.author?.avatar_url ?? null,
-        verified: false,
-      },
-      text: comment.text,
-      created_at: comment.created_at,
-      likes: comment.likes,
-    })),
+  pinned: video.is_pinned,
+  format: video.kind === 'photos' ? 'photos' : 'video',
+  duration: video.kind === 'video' ? video.duration : null,
+  loadComments: tiktokComments(video.id),
 })
 
-// A profile's latest videos (its first page).
-// A profile's videos, page after page (older ones with the cursor).
-const userVideos =
-  (item: { key: string; image?: string | null }, cursor?: string) =>
-  async (signal: AbortSignal): Promise<FeedPage> => {
-    const page = await apiGet<TikTokUserVideos>(tiktokApi.userVideos(item.key, cursor), signal)
+const commentOf = (comment: TikTokComments['comments'][number]): FeedComment => ({
+  id: comment.id,
+  author: {
+    name: comment.author?.name ?? 'Anónimo',
+    handle: comment.author?.username ?? null,
+    avatar: comment.author?.avatar_url ?? null,
+    verified: false,
+  },
+  text: comment.text,
+  created_at: comment.created_at,
+  likes: comment.likes,
+  replies: comment.replies,
+  likedByAuthor: comment.liked_by_author,
+})
+
+// A video's comments, 20 a page.
+export const tiktokComments =
+  (id: string, cursor?: string) =>
+  async (signal: AbortSignal): Promise<CommentPage> => {
+    const page = await apiGet<TikTokComments>(tiktokApi.comments(id, cursor), signal)
     return {
-      entries: page.videos.map((video) => tiktokEntry(video, item)),
-      next: page.next_cursor ? userVideos(item, page.next_cursor) : undefined,
+      comments: page.comments.map(commentOf),
+      next: page.next_cursor && page.comments.length ? tiktokComments(id, page.next_cursor) : undefined,
+    }
+  }
+
+type VideoPage = { videos: TikTokVideo[]; next_cursor: string | null }
+
+// Videos of an endpoint page after page (a profile's, its reposts, a playlist): `pathFor(cursor)`
+// is where each page is. `fallback`: who to show when TikTok leaves out the author.
+export const videoPages =
+  (pathFor: (cursor?: string) => string, fallback?: { key: string; image?: string | null }, cursor?: string): FeedSource =>
+  async (signal) => {
+    const page = await apiGet<VideoPage>(pathFor(cursor), signal)
+    return {
+      entries: page.videos.map((video) => tiktokEntry(video, fallback)),
+      next: page.next_cursor ? videoPages(pathFor, fallback, page.next_cursor) : undefined,
     }
   }
 
 export const tiktokFeed: FeedLoader = (item, signal) =>
-  item.kind === 'profile' ? userVideos(item)(signal) : Promise.resolve({ entries: [] })
+  item.kind === 'profile' ? videoPages((cursor) => tiktokApi.userVideos(item.key, cursor), item)(signal) : Promise.resolve({ entries: [] })

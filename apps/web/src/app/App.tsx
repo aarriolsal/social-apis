@@ -8,6 +8,8 @@ import { ArchiveProfilePage } from '../pages/ArchiveProfile'
 import { ExplorerPage } from '../pages/Explorer'
 import { HomePage } from '../pages/Home'
 import { NetworkHomePage } from '../pages/Network'
+import { NetworkPostPage } from '../pages/NetworkPost'
+import { NetworkProfilePage } from '../pages/NetworkProfile'
 import { ProfilePage } from '../pages/Profile'
 import { NotFound } from '../components/NotFound'
 import { SearchPage } from '../pages/Search'
@@ -19,7 +21,8 @@ import { NetworkLayout } from './NetworkLayout'
 const StatsPage = lazy(() => import('../pages/Stats').then((module) => ({ default: module.StatsPage })))
 
 // Every page of the app. A network's pages come from its definition (src/networks/<id>):
-// /<id> is its home and the rest its own routes. /perfil: the accounts, what you follow and
+// /<id> is its home, /<id>/@username its profile, its post page at `post.route`, and the rest
+// its own routes. /perfil: the accounts, what you follow and
 // your history (the old /accounts and /<id>/perfil lead there).
 export const App = () => (
   <BrowserRouter>
@@ -51,6 +54,8 @@ export const App = () => (
             {network.routes.map((route) => (
               <Route key={route.path} path={route.path} element={route.element} />
             ))}
+            <Route path={network.post.route} element={<NetworkPostPage network={network} />} />
+            <Route path=":handle" element={<NetworkProfilePage network={network} />} />
           </Route>
         ))}
         <Route path="*" element={<NotFound />} />

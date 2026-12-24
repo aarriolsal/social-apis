@@ -4,8 +4,7 @@ import type { NetworkDefinition } from '../types'
 import { __CAMEL__Api } from './api'
 import { __CAMEL__Feed } from './feed'
 import { __UPPER___LINKS } from './links'
-import { __PASCAL__PostPage } from './Post'
-import { __PASCAL__ProfilePage } from './Profile'
+import { __CAMEL__Post, __CAMEL__Profile } from './pages'
 import { __CAMEL__Search } from './searchAdapter'
 
 // __NAME__ in the app: what the rest reads of it (see networks/types.ts for every field).
@@ -14,11 +13,13 @@ export const __CAMEL__: NetworkDefinition = {
   name: '__NAME__',
   color: '__COLOR__',
   tagline: '__TAGLINE__',
-  routes: [
-    { path: 'post/:id', element: <__PASCAL__PostPage /> },
-    // The profile, the last: /__ID__/@name
-    { path: ':handle', element: <__PASCAL__ProfilePage /> },
-  ],
+  // `media`: photos and videos first (a grid of pictures, the post's media big); `text`: posts
+  // to read (a list of posts, the conversation around a post).
+  type: '__TYPE__',__GRID__
+  profile: __CAMEL__Profile,
+  post: __CAMEL__Post,
+  // Its other pages (its home, profile and post pages are added by the app).
+  routes: [],
   examples: [{ to: '/__ID__/@__EXAMPLE__', label: '@__EXAMPLE__' }],
   search: __CAMEL__Search,
   textLinks: __UPPER___LINKS,

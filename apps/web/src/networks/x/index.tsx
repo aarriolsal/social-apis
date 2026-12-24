@@ -8,8 +8,7 @@ import { XExplorePage } from './Explore'
 import { useXExplore } from './exploreFeed'
 import { xEntry, xComments, xFeed } from './feed'
 import { XBroadcastPage, XSpacePage } from './Live'
-import { XPostPage } from './Post'
-import { XProfilePage } from './Profile'
+import { xPost, xProfile } from './pages'
 import { xSearch } from './searchAdapter'
 import { X_LINKS } from './shared'
 import { XSportsPage } from './Sports'
@@ -21,6 +20,9 @@ export const x: NetworkDefinition = {
   name: 'X / Twitter',
   color: '#1d9bf0',
   tagline: 'Perfiles, posts, artículos, comunidades, tendencias por país, directos y deportes sin sesión; búsqueda con cuenta.',
+  type: 'text',
+  profile: xProfile,
+  post: xPost,
   sections: [
     { to: '/x/explore', label: 'Explorar' },
     { to: '/x/trending', label: 'Tendencias' },
@@ -30,11 +32,9 @@ export const x: NetworkDefinition = {
     { path: 'explore', element: <XExplorePage /> },
     { path: 'trending', element: <XTrendingPage /> },
     { path: 'sports', element: <XSportsPage /> },
-    { path: 'status/:id', element: <XPostPage /> },
     { path: 'communities/:id', element: <XCommunityPage /> },
     { path: 'broadcasts/:id', element: <XBroadcastPage /> },
     { path: 'spaces/:id', element: <XSpacePage /> },
-    { path: ':handle', element: <XProfilePage /> },
   ],
   examples: [
     { to: '/x/@midudev', label: '@midudev' },

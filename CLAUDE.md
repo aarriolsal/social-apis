@@ -24,7 +24,7 @@ bun run format                  # Prettier (sin ;, comillas simples, 140 columna
 bun run build                   # web en apps/web/dist
 bun run start                   # todo en un proceso: pasarela + todas las redes (PORT, por defecto 3001)
 bun run start:services          # un proceso por red (el puerto de su defineApi) + la pasarela
-bun run new-network <id>        # una red nueva, ya registrada en todos los sitios
+bun run new-network <id> --type media|text   # una red nueva, ya registrada en todos los sitios
 ```
 
 Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado: typecheck, tests,
@@ -59,7 +59,11 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   desde `index.tsx` (contrato en `networks/types.ts`); `networks/index.ts` las registra. Menú,
   rutas, inicio, buscadores, búsqueda general, «Para ti», tendencias, directos y cuentas se
   construyen a partir de ellas: no añadas `if (network === 'x')` fuera de la carpeta de la red;
-  añade un campo a la definición.
+  añade un campo a la definición. Cada red tiene un **tipo** (`media`: Instagram, TikTok;
+  `text`: X, Threads, Telegram) y sus páginas de perfil y de post son las comunes de su tipo
+  (`pages/NetworkProfile.tsx`, `pages/NetworkPost.tsx`): la red solo dice qué enseñan en
+  `networks/<red>/pages.ts` (`defineProfile`, `definePost`, con huecos para lo propio). Lo que
+  una red tenga de más en sus posts va a `FeedEntry`/`FeedPost`, para que lo tengan todas.
 - Dependencias de la web: `app → pages → networks → components, lib`. `components/` y `lib/`
   no conocen las redes (salvo `components/library`, vía `networkById`). Una red no importa
   de otra.

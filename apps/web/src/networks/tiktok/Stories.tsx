@@ -199,19 +199,19 @@ export const StoryGrid = ({ stories, onOpen }: { stories: Story[]; onOpen: (inde
   const [dayAgo] = useState(() => Date.now() - 86_400_000)
   if (!stories.length) return <p className="empty">No hay historias guardadas de este perfil.</p>
   return (
-    <ul className="tiktok-grid">
+    <ul className="entry-grid">
       {stories.map((story, index) => (
         <li key={story.id}>
-          <button type="button" className="tiktok-grid-item" onClick={() => onOpen(index)} title={story.text.slice(0, 200)}>
+          <button type="button" className="entry-grid-item" onClick={() => onOpen(index)} title={story.text.slice(0, 200)}>
             {story.image ? (
               <img src={story.image} alt={story.text.slice(0, 120)} loading="lazy" referrerPolicy="no-referrer" />
             ) : (
               <span className="media-grid-placeholder">{story.text.slice(0, 80)}</span>
             )}
             {story.created_at && (
-              <span className="tiktok-grid-badge">{Date.parse(story.created_at) > dayAgo ? 'Hoy' : formatDay(story.created_at)}</span>
+              <span className="entry-grid-badge">{Date.parse(story.created_at) > dayAgo ? 'Hoy' : formatDay(story.created_at)}</span>
             )}
-            <span className="tiktok-grid-info">{story.plays != null && <span>▶ {formatCount(story.plays)}</span>}</span>
+            <span className="entry-grid-info">{story.plays != null && <span>▶ {formatCount(story.plays)}</span>}</span>
           </button>
         </li>
       ))}

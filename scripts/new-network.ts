@@ -4,6 +4,10 @@
 //
 //   bun run new-network <id> [--name "Mastodon"] [--color "#6364ff"] [--url https://mastodon.social]
 //                            [--tagline "…"] [--example Gargron] [--account <domain of its cookies>]
+//                            [--type media|text]
+//
+// `--type`: `media` for networks of photos and videos (its profile, a grid; Instagram, TikTok),
+// `text` for networks of posts to read (its profile, a list; X, Threads, Telegram). Default: text.
 //
 // The name, colour and line of a network in «Próximamente» are taken from there.
 
@@ -34,6 +38,7 @@ const { values, positionals } = parseArgs({
     tagline: { type: 'string' },
     example: { type: 'string' },
     account: { type: 'string' },
+    type: { type: 'string' },
   },
 })
 
@@ -56,6 +61,8 @@ const tagline = values.tagline ?? upcoming('tagline') ?? `Perfiles y posts de ${
 const example = values.example ?? id
 const account = values.account?.replace(/^\./, '')
 if (!/^#[0-9a-f]{6}$/i.test(color)) fail(`El color va como #rrggbb («${color}»)`)
+const type = values.type ?? 'text'
+if (type !== 'media' && type !== 'text') fail(`--type es media o text («${type}»)`)
 
 // The next free port after the other services'.
 const ports = readdirSync(at('packages')).flatMap((dir) => {
@@ -79,6 +86,8 @@ const tokens: Record<string, string> = {
   __PORT__: String(port),
   __TAGLINE__: tagline.replace(/'/g, "\\'"),
   __EXAMPLE__: example,
+  __TYPE__: type,
+  __GRID__: type === 'media' ? "\n  grid: 'square'," : '',
   __SERVER_IMPORTS__: account ? "import { accountRoutesFor } from '@social-apis/accounts'\n" : '',
   __SERVER_OPTIONS__: account ? `, accounts: accountRoutesFor(['${id}'])` : '',
   __WEB_ACCOUNT__: account
@@ -182,10 +191,11 @@ run([
 
 const icon = `apps/web/public/networks/${id}.png`
 console.log(`
-✓ ${name} añadida (servicio en el puerto ${port}).
+✓ ${name} añadida (red de tipo ${type}, servicio en el puerto ${port}).
 
 Falta:
 ${existsSync(at(icon)) ? '' : `  - Su icono en ${icon} (128×128, de su propia web): sin él falla el test del registro.\n`}  - Sus peticiones reales en packages/${id}/src/fetch.ts y sus respuestas en types.ts y map.ts.
+  - Sus pestañas del perfil y lo que enseñan sus posts en apps/web/src/networks/${id}/pages.ts.
   - Su README (packages/${id}/README.md): endpoints, límites y de dónde sale cada dato.${
     account ? `\n  - Su sesión en packages/accounts/src/networks.ts: sessionCookies, userIdCookie y check.` : ''
   }

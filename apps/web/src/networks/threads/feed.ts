@@ -1,7 +1,7 @@
 import type { ThreadsPost, ThreadsPostReplies, ThreadsTag, ThreadsUserThreads } from '@social-apis/threads/api-types'
 import { apiGet } from '../../lib/api'
 import { threadsApi } from './api'
-import type { FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
+import type { FeedComment, FeedEntry, FeedLoader, FeedSource } from '../../lib/feed'
 
 const author = (post: ThreadsPost) => ({
   name: post.author.username,
@@ -10,8 +10,18 @@ const author = (post: ThreadsPost) => ({
   verified: post.author.is_verified,
 })
 
-// A Threads post in «Siguiendo»: its replies are its comments.
-export const threadsEntry = (post: ThreadsPost): FeedEntry => ({
+const replyOf = (reply: ThreadsPost): FeedComment => ({
+  id: reply.id,
+  author: author(reply),
+  text: reply.text,
+  created_at: reply.created_at,
+  likes: reply.likes,
+  replies: reply.replies,
+})
+
+// A Threads post, wherever it's shown: its replies are its comments. In a profile's lists it
+// may bring the post it answers and the rest of its author's thread under it.
+export const threadsEntry = (post: ThreadsPost & { in_reply_to?: ThreadsPost | null; continuation?: ThreadsPost[] }): FeedEntry => ({
   id: post.id,
   network: 'threads',
   path: `/threads/post/${post.code}`,
@@ -28,17 +38,16 @@ export const threadsEntry = (post: ThreadsPost): FeedEntry => ({
     { icon: 'quote', label: 'citas', value: post.quotes },
     { icon: 'share', label: 'compartidos', value: post.shares },
   ],
-  loadComments: async (signal) => {
-    const replies = await apiGet<ThreadsPostReplies>(threadsApi.postReplies(post.code), signal)
-    return replies.replies.map((reply): FeedComment => ({
-      id: reply.id,
-      author: author(reply),
-      text: reply.text,
-      created_at: reply.created_at,
-      likes: reply.likes,
-    }))
-  },
+  link: post.link && !post.media.length ? { url: post.link.url, title: post.link.title, domain: null, image: post.link.image_url } : null,
+  replyTo: post.in_reply_to ? { handle: post.in_reply_to.author.username, load: async () => threadsEntry(post.in_reply_to!) } : null,
+  thread: post.continuation?.map((part) => threadsEntry(part)),
+  loadComments: async (signal) => (await apiGet<ThreadsPostReplies>(threadsApi.postReplies(post.code), signal)).replies.map(replyOf),
 })
+
+// Posts of an endpoint that gives them all at once (Threads doesn't page them logged out).
+export const threadsPosts =
+  <T>(path: string, entriesOf: (data: T) => FeedEntry[]): FeedSource =>
+  async (signal) => ({ entries: entriesOf(await apiGet<T>(path, signal)) })
 
 // A profile's latest threads, or a tag's highlighted ones.
 export const threadsFeed: FeedLoader = async (item, signal) => {

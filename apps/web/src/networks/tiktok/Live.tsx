@@ -20,7 +20,7 @@ export const LiveRooms = ({ limit }: { limit?: number }) => {
                 <a href={room.url} target="_blank" rel="noreferrer noopener" className="live-cover">
                   {room.cover_url && <img src={room.cover_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
                   <span className="live-badge">● DIRECTO</span>
-                  {room.viewers != null && <span className="tiktok-grid-duration">👁 {formatCount(room.viewers)}</span>}
+                  {room.viewers != null && <span className="entry-grid-duration">👁 {formatCount(room.viewers)}</span>}
                 </a>
                 <Link to={`/tiktok/@${room.host.username}`} className="live-host">
                   <Avatar src={room.host.avatar_url} name={room.host.username} size={28} />

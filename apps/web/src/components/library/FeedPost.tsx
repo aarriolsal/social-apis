@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import type { CommentPage, FeedComment, FeedDetail, FeedEntry } from '../../lib/feed'
-import { LoadMore } from '../LoadMore'
+import type { FeedDetail, FeedEntry } from '../../lib/feed'
 import { formatCount, formatDate, formatFullCount, formatRelative } from '../../lib/format'
 import { networkById } from '../../networks'
 import { Avatar, VerifiedBadge } from '../Avatar'
@@ -10,7 +9,8 @@ import { MediaGallery, type GalleryItem } from '../MediaGallery'
 import { NetworkMark } from '../NetworkMark'
 import { RichText } from '../RichText'
 import { profilePath, textLinksOf } from './accounts'
-import { EmbeddedPost, LinkPreview, ReplyParent } from './PostExtras'
+import { CommentList, Reactions } from './CommentList'
+import { Attachments, EmbeddedPost, LinkPreview, Poll, ReplyParent } from './PostExtras'
 import { useOpenOnClick } from '../../lib/openOnClick'
 
 type Load<T> = { status: 'idle' } | { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; data: T }
@@ -45,74 +45,6 @@ const useWhenVisible = (load: ((signal: AbortSignal) => Promise<FeedDetail>) | u
   return [ref, state] as const
 }
 
-const Comments = ({ load, network }: { load: (signal: AbortSignal) => Promise<FeedComment[] | CommentPage>; network: string }) => {
-  const [state, setState] = useState<Load<CommentPage>>({ status: 'loading' })
-  const [more, setMore] = useState<{ loading: boolean; error: string | null }>({ loading: false, error: null })
-  useEffect(() => {
-    const controller = new AbortController()
-    load(controller.signal)
-      .then((data) => setState({ status: 'done', data: Array.isArray(data) ? { comments: data } : data }))
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setState({ status: 'error', message: error instanceof Error ? error.message : String(error) })
-      })
-    return () => controller.abort()
-  }, [load])
-
-  if (state.status === 'loading' || state.status === 'idle') return <p className="muted feed-comments-note">Cargando comentarios…</p>
-  if (state.status === 'error') return <p className="error-text feed-comments-note">No se pudieron cargar: {state.message}</p>
-  if (!state.data.comments.length) return <p className="muted feed-comments-note">No hay comentarios visibles.</p>
-
-  const { comments, next } = state.data
-  const loadMore = async () => {
-    if (!next) return
-    setMore({ loading: true, error: null })
-    try {
-      const page = await next(new AbortController().signal)
-      const known = new Set(comments.map((comment) => comment.id))
-      setState({
-        status: 'done',
-        data: { comments: [...comments, ...page.comments.filter((comment) => !known.has(comment.id))], next: page.next },
-      })
-      setMore({ loading: false, error: null })
-    } catch (error) {
-      setMore({ loading: false, error: error instanceof Error ? error.message : String(error) })
-    }
-  }
-
-  return (
-    <ul className="feed-comments">
-      {comments.map((comment) => (
-        <li key={comment.id} className="feed-comment">
-          <AccountLink path={profilePath(network, comment.author.handle)}>
-            <Avatar src={comment.author.avatar} name={comment.author.name} size={30} />
-          </AccountLink>
-          <div>
-            <p className="feed-comment-head">
-              <AccountLink path={profilePath(network, comment.author.handle)}>
-                <strong>{comment.author.name}</strong>
-              </AccountLink>
-              {comment.author.verified && <VerifiedBadge />}
-              {comment.created_at && <span className="muted">· {formatRelative(comment.created_at)}</span>}
-            </p>
-            {comment.text && <RichText text={comment.text} links={textLinksOf(network)} />}
-            {comment.image && <img className="comment-gif" src={comment.image} alt="GIF" loading="lazy" />}
-            {comment.likes != null && comment.likes > 0 && (
-              <small className="muted feed-comment-likes">
-                <Icon name="heart" size={12} /> {formatCount(comment.likes)}
-              </small>
-            )}
-          </div>
-        </li>
-      ))}
-      {next && (
-        <li className="feed-comments-more">
-          <LoadMore hasMore loading={more.loading} error={more.error} onLoad={() => void loadMore()} />
-        </li>
-      )}
-    </ul>
-  )
-}
-
 // The avatar or name of an account, opening its profile when there is one.
 const AccountLink = ({ path, children, className }: { path: string | null; children: ReactNode; className?: string }) =>
   path ? (
@@ -125,8 +57,19 @@ const AccountLink = ({ path, children, className }: { path: string | null; child
 
 // A post of any network, as a social network shows it: whole text and media; its comments
 // only when asked for. `aside`: beside its photo or video in the viewer (no media, and its
-// comments open).
-export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; aside?: boolean }) => {
+// comments open). `comments`: false on its own page (they are beside it there).
+// `highlight`: the post of the page, under the ones it answers.
+export const FeedPost = ({
+  entry: given,
+  aside = false,
+  comments = true,
+  highlight = false,
+}: {
+  entry: FeedEntry
+  aside?: boolean
+  comments?: boolean
+  highlight?: boolean
+}) => {
   const network = networkById(given.network)
   const [open, setOpen] = useState(aside)
   const [mediaRef, loaded] = useWhenVisible(given.loadDetail)
@@ -145,12 +88,23 @@ export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; as
 
   return (
     <article
-      className={`feed-post ${opens.className}`}
+      className={`feed-post ${highlight ? 'highlight' : ''} ${opens.className}`}
       // Its network's colour, for the light tint that tells networks apart in a mixed list.
       style={network ? ({ '--post-network': network.color } as CSSProperties) : undefined}
       onClick={opens.onClick}
       onAuxClick={opens.onAuxClick}
     >
+      {entry.pinned && (
+        <p className="feed-post-repost repost-note">
+          <Icon name="pin" size={15} /> Fijado
+        </p>
+      )}
+      {entry.forwardedFrom && (
+        <p className="feed-post-repost repost-note">
+          <Icon name="repost" size={15} /> Reenviado de{' '}
+          <AccountLink path={entry.forwardedFrom.path}>{entry.forwardedFrom.name}</AccountLink>
+        </p>
+      )}
       {entry.repostedBy && (
         <p className="feed-post-repost repost-note">
           <Icon name="repost" size={15} />
@@ -173,6 +127,7 @@ export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; as
                 {formatRelative(entry.created_at)}
               </time>
             )}
+            {entry.edited && ' · editado'}
             {entry.isNew && <small className="new-badge">Nuevo</small>}
             {entry.deletedAt && (
               <small className="account-badge danger" title={`Su red ya no la muestra (visto ${formatDate(entry.deletedAt)})`}>
@@ -206,15 +161,31 @@ export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; as
           entry.link && <LinkPreview link={entry.link} />
         )}
       </div>
+      {entry.link && media && !aside && <LinkPreview link={entry.link} />}
+      {entry.poll && <Poll poll={entry.poll} />}
+      {!aside && <Attachments entry={entry} />}
       {entry.quoted && !aside && <EmbeddedPost entry={entry.quoted} />}
+      {entry.thread && entry.thread.length > 0 && !aside && (
+        <div className="feed-post-thread">
+          <span className="muted">Sigue el hilo</span>
+          {entry.thread.map((part) => (
+            <EmbeddedPost key={part.id} entry={part} />
+          ))}
+        </div>
+      )}
+      {entry.notice && <p className="hint-inline muted">{entry.notice}</p>}
 
       <footer className="feed-post-actions">
-        {entry.likes != null && (
-          <span title="Me gusta">
-            <Icon name="heart" size={18} /> {formatCount(entry.likes)}
-          </span>
+        {entry.reactions?.length ? (
+          <Reactions reactions={entry.reactions} />
+        ) : (
+          entry.likes != null && (
+            <span title="Me gusta">
+              <Icon name="heart" size={18} /> {formatCount(entry.likes)}
+            </span>
+          )
         )}
-        {entry.loadComments ? (
+        {entry.loadComments && comments ? (
           <button
             type="button"
             className={open ? 'feed-action active' : 'feed-action'}
@@ -241,7 +212,7 @@ export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; as
         {entry.views != null && <span className="muted">{formatCount(entry.views)} vistas</span>}
       </footer>
 
-      {open && entry.loadComments && <Comments load={entry.loadComments} network={entry.network} />}
+      {open && comments && entry.loadComments && <CommentList load={entry.loadComments} network={entry.network} />}
     </article>
   )
 }

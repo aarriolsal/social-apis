@@ -22,6 +22,8 @@ src/
     HomeTrends.tsx      Tendencias (Hoy / Esta semana / Este mes) de todas las redes, con sus filtros
     HomeLive.tsx        Directos en emisión de todas las redes
     Network.tsx         Inicio de cualquier red (el mismo componente para todas)
+    NetworkProfile.tsx  Perfil de cualquier red (/<red>/@nombre): cabecera y pestañas, en rejilla (tipo media) o lista (tipo text)
+    NetworkPost.tsx     Post de cualquier red: su foto o vídeo grande (media) o la conversación (text), comentarios o respuestas al lado y más debajo
     Search.tsx          Las búsquedas: la general (/search, filtro Todas / cada red) y la de cada red (/<red>/search), con pestañas Destacados, Recientes, Perfiles, Multimedia
     SearchResults.tsx   Lo de la pestaña actual (perfiles o publicaciones), de una red o de todas mezcladas
     Profile.tsx         «Perfil» (la tarjeta del usuario, abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red) y cuentas;
@@ -39,10 +41,11 @@ src/
     Stats.tsx           «Estadísticas» (/estadisticas, se carga aparte): todas las gráficas, con periodo y red arriba
   networks/           Una carpeta por red y el registro
     index.ts            Registro: la lista de redes y funciones para consultarla
-    types.ts            El contrato: NetworkDefinition (qué describe una red)
+    types.ts            El contrato: NetworkDefinition (qué describe una red, su tipo media/text, su perfil y su post)
     upcoming.ts         Redes «Próximamente»: nombre, color y qué ofrecerán (menú e inicio, sin enlace)
     <red>/index.tsx     La definición de la red
-    <red>/…             Sus páginas, su api.ts, links.ts, feed.ts, searchAdapter.ts, styles.css
+    <red>/pages.ts      Qué enseñan su perfil y sus posts (defineProfile, definePost)
+    <red>/…             Sus otras páginas, su api.ts, links.ts, feed.ts, searchAdapter.ts, styles.css
   components/         Componentes sin red concreta: listas, pestañas, estados, buscador…
     charts/Charts.tsx   Gráficas (Recharts): tarjeta con «Ver tabla», columnas, líneas, barras, mapa de calor, minigráficas
     MediaGallery.tsx    Fotos y vídeos de cualquier post: mosaico (1, 2, o 3+ con «+N») y visor al pulsar
@@ -59,13 +62,17 @@ src/
     library/            Seguidos, historial y la línea de tiempo «Siguiendo» (mezcla de redes); PagedFeed: una lista de
                         posts que llega por páginas (cargando, errores, vacío); FeedFilters y NetworkChoice: los
                         filtros comunes; PostExtras: enlace con
-                        su imagen y título, post citado y el post al que responde
+                        su imagen y título, post citado, el post al que responde, encuestas y adjuntos;
+                        FeedPost: un post de cualquier red; EntryGrid: posts por sus miniaturas;
+                        PagedEntries: posts por páginas en rejilla o lista (EntryList); CommentList:
+                        comentarios de cualquier red, por páginas
   lib/                Lógica sin interfaz
     api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi
     sources.ts          Source / useSources / usePagedSources / interleave: listas de varias redes a la vez
     useUpdateParams.ts  Cambiar parámetros de la URL sin perder los demás (filtros, pestañas)
     periods.ts          Los periodos de las tendencias (Hoy, Esta semana, Este mes) y desde qué día cuenta cada uno
     morePages.ts        useMorePages: las páginas siguientes de una lista con next_cursor
+    pagedFeed.ts        usePagedFeed: los posts de una FeedSource, página a página
     accounts.ts         useAccounts, useConnected(red)
     feed.ts             FeedEntry (publicación de cualquier red) y useFeed («Siguiendo»)
     filters.ts          Filtros en la URL: las redes (?redes=, todos los diálogos) y los de una lista de publicaciones
@@ -102,7 +109,8 @@ ahí:
 | Parte de la app                  | Campo de la definición                                                   |
 | -------------------------------- | ------------------------------------------------------------------------ |
 | Menú, pestañas, colores          | `name`, `color`, `sections`                                              |
-| Rutas                            | `routes` (más su inicio, que pone `App.tsx`)                             |
+| Rutas                            | `routes` (más su inicio, su perfil y `post.route`, que pone `App.tsx`)   |
+| Perfil y página de un post       | `type` (`media`/`text`), `grid`, `profile`, `post`                       |
 | Inicio de la red                 | `examples`                                                               |
 | Buscadores                       | `search`                                                                 |
 | «Siguiendo»                      | `feed`                                                                   |
@@ -166,6 +174,9 @@ está en `--network`.
 - Listas por páginas: siempre `LoadMore` (nada de botones «Cargar más»). Con `onlyAfterScroll`
   cada página espera a que el usuario baje (para no encadenar peticiones a la red).
 - Comprobar: `bun run typecheck`, `cd apps/web && bun run lint`, `bun run build`.
+- Perfiles y posts de las redes: las páginas comunes de su tipo (`NetworkProfile`, `NetworkPost`); una
+  red no escribe las suyas, rellena `profile` y `post` (ver ADDING_A_NETWORK.md). Lo nuevo que una red
+  sepa de un post va a `FeedEntry` (y su dibujo a `FeedPost`), así lo tienen todas las listas.
 - Páginas de un post: siempre `PostLayout` (post, `comments` con su orden o filtros arriba, `more` con más
   de la cuenta). `LoadMore` dentro de una caja con scroll propio mide contra ella (`data-scroll-root`).
 

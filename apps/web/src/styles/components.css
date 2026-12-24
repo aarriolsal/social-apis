@@ -249,20 +249,6 @@
   border-bottom-color: var(--text);
 }
 
-.post-list {
-  display: flex;
-  flex-direction: column;
-}
-
-/* A post of the network being seen (X, Threads, Telegram): a card with a light touch of its colour. */
-.post-card {
-  padding: 14px;
-  margin-bottom: 10px;
-  border: 1px solid color-mix(in srgb, var(--network, var(--accent)) 18%, var(--border));
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--network, var(--accent)) 5%, var(--surface));
-}
-
 .repost-note {
   display: flex;
   align-items: center;
@@ -285,55 +271,11 @@
   margin: 0 0 8px;
 }
 
-.post-note {
-  color: var(--muted);
-  font-size: 0.84rem;
-  margin: 0 0 8px 50px;
-}
-
-.post-row {
-  display: grid;
-  grid-template-columns: 38px 1fr;
-  gap: 12px;
-}
-
-.post-row.connected {
-  padding-bottom: 14px;
-}
-
-.post-rail {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  /* Only the picture opens the profile: the blank below it is the post's (a click opens it). */
-  align-items: flex-start;
-}
-
-/* Thread line from this avatar down to the next post of the chain. */
-.post-row.connected .post-rail::after {
-  content: '';
-  position: absolute;
-  top: 46px;
-  bottom: -10px;
-  left: 50%;
-  width: 2px;
-  transform: translateX(-50%);
-  background: var(--line);
-  border-radius: 2px;
-}
-
 .highlight {
   background: var(--highlight);
   margin: 0 -12px;
   padding: 10px 12px;
   border-radius: var(--radius);
-}
-
-.post-main {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
 }
 
 .post-header {
@@ -355,24 +297,8 @@
   white-space: nowrap;
 }
 
-.post-author:hover strong,
-.post-time:hover {
+.post-author:hover strong {
   text-decoration: underline;
-}
-
-.post-time {
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.post-external {
-  margin-left: auto;
-  color: var(--muted);
-  display: inline-flex;
-}
-
-.post-external:hover {
-  color: var(--text);
 }
 
 .rich-text {
@@ -395,49 +321,11 @@
   margin-top: 4px;
 }
 
-.metric {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.88rem;
-  font-variant-numeric: tabular-nums;
-}
-
 .verified {
   width: 15px;
   height: 15px;
   color: var(--verified);
   flex: none;
-}
-
-.link-card {
-  display: flex;
-  align-items: stretch;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.link-card:hover {
-  background: var(--surface-2);
-}
-
-.link-card img {
-  width: 96px;
-  object-fit: cover;
-  flex: none;
-}
-
-.link-card span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  min-width: 0;
-}
-
-.link-card small {
-  color: var(--muted);
 }
 
 .avatar {
@@ -934,16 +822,6 @@
   white-space: nowrap;
 }
 
-.ig-post .post-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.ig-post .post-header .icon-button {
-  margin-left: auto;
-}
-
 .post-author {
   display: inline-flex;
   align-items: center;
@@ -961,30 +839,6 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-}
-
-.comments {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.comment {
-  display: flex;
-  gap: 10px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.comment > div {
-  min-width: 0;
-  flex: 1;
-}
-
-.comment-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .load-more {
@@ -2523,10 +2377,6 @@ span.player-big-play {
   gap: 6px;
 }
 
-.post-card > .reply-parent {
-  margin-bottom: 12px;
-}
-
 .reply-parent-label {
   display: inline-flex;
   align-items: center;
@@ -2669,51 +2519,15 @@ span.player-big-play {
   min-width: 0;
 }
 
-/* Replies of X and Threads are whole post cards: in the column, smaller and calmer. */
-.post-layout-scroll .post-card {
-  padding: 10px 12px;
-  margin-bottom: 8px;
-}
-
-.post-layout-scroll .post-row {
-  grid-template-columns: 32px minmax(0, 1fr);
-  gap: 10px;
-}
-
-.post-layout-scroll .post-rail .avatar {
-  width: 32px !important;
-  height: 32px !important;
-}
-
-.post-layout-scroll .post-main {
-  font-size: 0.93rem;
-}
-
-.post-layout-scroll .post-author > .muted,
-.post-layout-scroll .post-external {
+.post-layout-scroll .post-author > .muted {
   display: none;
-}
-
-.post-layout-scroll .post-time {
-  margin-left: auto;
-  font-size: 0.82rem;
-  white-space: nowrap;
 }
 
 .post-layout-scroll .post-metrics {
   gap: 14px;
 }
 
-.post-layout-scroll .metric {
-  font-size: 0.8rem;
-}
-
-.post-layout-scroll .metric:not(:has(span)) {
-  display: none;
-}
-
 .post-layout-scroll .mosaic,
-.post-layout-scroll .quoted-post,
 .post-layout-scroll .reply-parent {
   max-width: 100%;
   font-size: 0.88rem;
@@ -2722,11 +2536,6 @@ span.player-big-play {
 .post-layout-scroll .mosaic {
   max-height: 260px;
   overflow: hidden;
-}
-
-/* A TikTok video in the left column: the player above its details, not squeezed beside them. */
-.post-layout-main .tiktok-video {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 @media (max-width: 900px) {
@@ -2752,34 +2561,332 @@ span.player-big-play {
 }
 
 /* On a tinted post the secondary text goes a bit nearer the text colour, to keep its contrast. */
-.feed-post,
-.post-card {
+.feed-post {
   --muted: color-mix(in srgb, var(--muted-base) 80%, var(--text));
-}
-
-/* The post of a chain being seen (its page): a stronger touch of the network's colour, from edge
-   to edge of its card (no frame of the lighter one around it). */
-.post-card .highlight {
-  margin: 0 -14px;
-  padding: 12px 14px;
-  border-radius: 0;
-  background: color-mix(in srgb, var(--network, var(--accent)) 10%, var(--surface));
-}
-
-.post-card > .highlight:first-child {
-  margin-top: -14px;
-  border-radius: var(--radius) var(--radius) 0 0;
-}
-
-.post-card > .highlight:last-child {
-  margin-bottom: -14px;
-  border-radius: 0 0 var(--radius) var(--radius);
-}
-
-.post-card > .highlight:only-child {
-  border-radius: var(--radius);
 }
 
 .feed-post-who .account-badge {
   margin-left: 6px;
+}
+
+/* A grid of posts by their pictures (media networks: a profile's videos, a place's posts…);
+   each tile opens its post. */
+.entry-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+}
+
+.entry-grid-item {
+  position: relative;
+  display: block;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.entry-grid-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s;
+}
+
+.entry-grid-item:hover img {
+  transform: scale(1.03);
+}
+
+.entry-grid-badge,
+.entry-grid-duration,
+.entry-grid-info {
+  position: absolute;
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.entry-grid-badge {
+  top: 6px;
+  left: 6px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.55);
+  text-shadow: none;
+}
+
+.entry-grid-duration {
+  top: 6px;
+  right: 8px;
+}
+
+.entry-grid-info {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 18px 8px 6px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.55));
+}
+
+.entry-grid-author {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+/* The stories grid: buttons that look like the video tiles. */
+button.entry-grid-item {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Square-ish tiles, three in a row (Instagram's profile grid). */
+.entry-grid.square {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.entry-grid.square .entry-grid-item {
+  aspect-ratio: 3 / 4;
+  border-radius: 6px;
+}
+
+.entry-grid-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* What a post may carry besides text and media (any network): reactions, buttons, files,
+   voice notes, polls; and the search inside a profile. */
+.profile-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface-2);
+}
+
+.profile-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.post-reactions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.post-reaction {
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.post-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.post-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.post-file > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.post-file-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--post-network, var(--network, var(--accent))) 18%, var(--surface));
+}
+
+.post-voice {
+  width: 100%;
+  margin: 8px 0;
+}
+
+.post-poll {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.post-poll-option {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.post-poll-option > span {
+  position: relative;
+}
+
+.post-poll-bar {
+  position: absolute !important;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--post-network, var(--network, var(--accent))) 18%, var(--surface));
+}
+
+/* A profile's (or community's) wide picture above its header. */
+.profile-banner {
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+/* TikTok's own pages and components (classes used only in src/networks/tiktok). Imported by
+   its index.tsx, after the shared styles. */
+
+.live-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #fe2c55;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* Coauthors and tagged people of a post */
+.people-chips {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.chip-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 4px;
+}
+
+/* X's own pages and components (classes used only in src/networks/x). Imported by
+   its index.tsx, after the shared styles. */
+
+.post-detail-meta {
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+}
+
+.replies-sort {
+  margin-bottom: 12px;
+}
+
+/* A post's page (pages/NetworkPost.tsx): a media network's post, its photos or video big; a
+   text network's, under the posts it answers, joined by a line. */
+.media-post {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.media-post .post-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.media-post .post-header .icon-button {
+  margin-left: auto;
+}
+
+/* Tall videos (TikTok) don't take the whole column. */
+.media-post.portrait .media-post-media {
+  width: 100%;
+  max-width: 380px;
+}
+
+.post-audio {
+  margin: 0;
+}
+
+.post-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* The conversation line between a post and the one under it. */
+.post-thread > .feed-post:not(:last-of-type) {
+  position: relative;
+  margin-bottom: 18px;
+}
+
+.post-thread > .feed-post:not(:last-of-type)::after {
+  content: '';
+  position: absolute;
+  left: 36px;
+  bottom: -19px;
+  width: 2px;
+  height: 18px;
+  background: var(--line);
+}
+
+.feed-post.highlight {
+  margin: 0;
+  padding: 16px;
+  background: color-mix(in srgb, var(--post-network, var(--network, var(--accent))) 12%, var(--surface));
+}
+
+/* The rest of a thread its author wrote under a post (Threads). */
+.feed-post-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Under a text post, more posts read in a column, not across the whole page. */
+.post-layout-more .entry-list {
+  max-width: 760px;
 }

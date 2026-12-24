@@ -7,13 +7,12 @@ import { tiktokApi } from './api'
 import { TikTokExplorePage } from './Explore'
 import { useTikTokExplore } from './exploreFeed'
 import { tiktokEntry, tiktokFeed } from './feed'
+import { tiktokPost, tiktokProfile } from './pages'
 import { LiveRooms, TikTokLivePage } from './Live'
 import { TikTokPlaylistPage } from './Playlist'
-import { TikTokProfilePage } from './Profile'
 import { tiktokSearch } from './searchAdapter'
 import { archiveTrends } from './trends'
 import { TIKTOK_LINKS } from './shared'
-import { TikTokVideoPage } from './Video'
 
 const USERNAME = /^[A-Za-z0-9_.]{2,40}$/
 
@@ -30,6 +29,10 @@ export const tiktok: NetworkDefinition = {
   name: 'TikTok',
   color: '#fe2c55',
   tagline: 'Perfiles con sus vídeos, comentarios, explorar y directos; búsqueda con cuenta.',
+  type: 'media',
+  grid: 'portrait',
+  profile: tiktokProfile,
+  post: tiktokPost,
   sections: [
     { to: '/tiktok/discover', label: 'Explorar' },
     { to: '/tiktok/explore', label: 'Tendencias' },
@@ -39,9 +42,7 @@ export const tiktok: NetworkDefinition = {
     { path: 'discover', element: <TikTokDiscoverPage /> },
     { path: 'explore', element: <TikTokExplorePage /> },
     { path: 'live', element: <TikTokLivePage /> },
-    { path: 'video/:id', element: <TikTokVideoPage /> },
     { path: 'playlist/:id', element: <TikTokPlaylistPage /> },
-    { path: ':handle', element: <TikTokProfilePage /> },
   ],
   examples: [
     { to: '/tiktok/@nasa', label: '@nasa' },

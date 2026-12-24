@@ -5,7 +5,8 @@ import { JsonLinks } from '../../components/JsonLinks'
 import { Async } from '../../components/States'
 import { apiGet, useApi } from '../../lib/api'
 import { tiktokApi } from './api'
-import { VideoGrid } from './VideoGrid'
+import { EntryGrid } from '../../components/library/EntryGrid'
+import { tiktokEntry } from './feed'
 import { LoadMore } from '../../components/LoadMore'
 
 const ALL = 120
@@ -39,11 +40,13 @@ export const ExploreVideos = ({ category, limit }: { category: number; limit?: n
     <Async state={first} rows={2}>
       {(data) => {
         const seen = new Set<string>()
-        const videos = [...data.videos, ...more].filter((video) => !seen.has(video.id) && seen.add(video.id))
-        if (limit) return <VideoGrid videos={videos.slice(0, limit)} showAuthor />
+        const videos = [...data.videos, ...more]
+          .filter((video) => !seen.has(video.id) && seen.add(video.id))
+          .map((video) => tiktokEntry(video))
+        if (limit) return <EntryGrid entries={videos.slice(0, limit)} showAuthor />
         return (
           <>
-            <VideoGrid videos={videos} showAuthor empty="TikTok no ha devuelto vídeos para esta categoría." />
+            <EntryGrid entries={videos} showAuthor empty="TikTok no ha devuelto vídeos para esta categoría." />
             <LoadMore hasMore={batch < MAX_BATCHES} loading={loading} error={error} onLoad={() => void loadMore()} onlyAfterScroll />
           </>
         )

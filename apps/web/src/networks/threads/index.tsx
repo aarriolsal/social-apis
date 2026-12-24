@@ -5,8 +5,7 @@ import './styles.css'
 import { threadsApi } from './api'
 import { threadsEntry, threadsFeed } from './feed'
 import { THREADS_LINKS } from './links'
-import { ThreadsPostPage } from './Post'
-import { ThreadsProfilePage } from './Profile'
+import { threadsPost, threadsProfile } from './pages'
 import { threadsSearch } from './searchAdapter'
 import { ThreadsTagPage } from './Tag'
 
@@ -15,11 +14,10 @@ export const threads: NetworkDefinition = {
   name: 'Threads',
   color: '#7c7c7c',
   tagline: 'Perfiles, hilos con respuestas, tags y búsqueda de posts, sin sesión.',
-  routes: [
-    { path: 'tag/:tag', element: <ThreadsTagPage /> },
-    { path: 'post/:code', element: <ThreadsPostPage /> },
-    { path: ':handle', element: <ThreadsProfilePage /> },
-  ],
+  type: 'text',
+  profile: threadsProfile,
+  post: threadsPost,
+  routes: [{ path: 'tag/:tag', element: <ThreadsTagPage /> }],
   examples: [
     { to: '/threads/@zuck', label: '@zuck' },
     { to: '/threads/@mosseri', label: '@mosseri' },

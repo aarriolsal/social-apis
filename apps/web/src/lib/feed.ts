@@ -12,7 +12,20 @@ export type FeedComment = {
   image?: string | null
   created_at: string | null
   likes: number | null
+  // Its replies (only counted: the networks list them elsewhere).
+  replies?: number | null
+  // The post's author liked it (TikTok shows it).
+  likedByAuthor?: boolean
+  // Whom it answers, by name (Telegram's discussion groups).
+  replyTo?: string | null
+  // Emoji reactions instead of likes (Telegram).
+  reactions?: FeedReaction[]
+  media?: GalleryItem[]
+  // Its author's page outside the app, when it has none here (people on Telegram).
+  url?: string | null
 }
+
+export type FeedReaction = { emoji: string; count: number | null }
 
 export type FeedCount = { icon: IconName; label: string; value: number | null }
 
@@ -21,7 +34,14 @@ export type FeedDetail = Partial<Pick<FeedEntry, 'media' | 'likes' | 'replies' |
 
 // One post, video or reel in «Siguiendo», whatever network it comes from.
 // Some comments, and the next ones when the network has more to give.
-export type CommentPage = { comments: FeedComment[]; next?: (signal: AbortSignal) => Promise<CommentPage> }
+// `note`: why there are none, when the network says (a channel without comments).
+export type CommentPage = {
+  comments: FeedComment[]
+  next?: (signal: AbortSignal) => Promise<CommentPage>
+  note?: string
+  total?: number | null
+}
+export type CommentLoader = (signal: AbortSignal) => Promise<FeedComment[] | CommentPage>
 
 export type FeedEntry = {
   // Unique within its network.
@@ -45,7 +65,8 @@ export type FeedEntry = {
   // Other counts the network gives (reposts, quotes, shares, saves…), after the likes and comments.
   extra?: FeedCount[]
   // A page it shares (when it has no photos or videos of its own): its picture and title.
-  link?: { url: string; title: string | null; domain: string | null; image: string | null } | null
+  // `to`: where it opens inside the app (a Telegram channel, an X article…).
+  link?: { url: string; title: string | null; domain: string | null; image: string | null; to?: string | null } | null
   // The post it quotes, shown inside it.
   quoted?: FeedEntry | null
   // Who reposted it (its @name), when it is shown because they shared it.
@@ -53,7 +74,30 @@ export type FeedEntry = {
   // The post it answers: who, and how to load it (shown above, as the networks do).
   replyTo?: { handle: string | null; load: (signal: AbortSignal) => Promise<FeedEntry | null> } | null
   // Its comments, loaded only when asked for (a page with the way to the next, if there are more).
-  loadComments?: (signal: AbortSignal) => Promise<FeedComment[] | CommentPage>
+  loadComments?: CommentLoader
+  // Pinned by its author on top of their profile.
+  pinned?: boolean
+  // Forwarded from another channel or account (Telegram): its name and where it opens.
+  forwardedFrom?: { name: string; path: string | null } | null
+  // Edited after it was published.
+  edited?: boolean
+  // Emoji reactions, shown instead of the likes (Telegram).
+  reactions?: FeedReaction[]
+  // A poll, with how much each option got.
+  poll?: { question: string; kind: string | null; options: { text: string; percent: number | null }[]; voters: number | null } | null
+  // Files, voice notes, places… it carries (each opens on its network).
+  attachments?: { icon: string; title: string; detail?: string | null; href: string; audio?: string | null }[]
+  // Buttons with links under it (Telegram's).
+  buttons?: { text: string; url: string }[]
+  // What it is, when its media isn't loaded yet (grids bring only the cover): a video, several
+  // photos and videos (carousel) or a photo slideshow (TikTok's photo posts).
+  format?: 'video' | 'carousel' | 'photos' | null
+  // How long its video lasts, in seconds.
+  duration?: number | null
+  // The rest of the thread its author wrote under it (Threads' chains).
+  thread?: FeedEntry[]
+  // Something to know about it (only seen in the network's app…).
+  notice?: string | null
   // Published after the user last saw its (followed) author.
   isNew?: boolean
   // When the app found that its network deleted it (kept posts of followed profiles).
@@ -69,6 +113,8 @@ export const newestFirst = <T extends { created_at: string | null }>(entries: T[
 // pinned post, reposts of older posts), so they don't count for where the page ends. A
 // network's adapter for «Siguiendo».
 export type FeedPage = { entries: FeedEntry[]; extra?: FeedEntry[]; next?: (signal: AbortSignal) => Promise<FeedPage> }
+// A list of posts page after page (a profile's tab, more of an author…).
+export type FeedSource = (signal: AbortSignal) => Promise<FeedPage>
 export type FeedLoader = (item: NetworkLibraryItem, signal: AbortSignal) => Promise<FeedPage>
 
 type ItemState =

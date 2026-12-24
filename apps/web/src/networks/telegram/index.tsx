@@ -5,8 +5,7 @@ import type { NetworkDefinition } from '../types'
 import './styles.css'
 import { telegramFeed } from './feed'
 import { TELEGRAM_LINKS } from './links'
-import { TelegramPostPage } from './Post'
-import { TelegramProfilePage } from './Profile'
+import { telegramPost, telegramProfile } from './pages'
 import { telegramSearch } from './searchAdapter'
 
 export const telegram: NetworkDefinition = {
@@ -14,10 +13,10 @@ export const telegram: NetworkDefinition = {
   name: 'Telegram',
   color: '#2aabee',
   tagline: 'Canales públicos con sus mensajes, fotos, vídeos, búsqueda y comentarios; fichas de grupos, personas y bots. Sin cuenta.',
-  routes: [
-    { path: ':handle/:id', element: <TelegramPostPage /> },
-    { path: ':handle', element: <TelegramProfilePage /> },
-  ],
+  type: 'text',
+  profile: telegramProfile,
+  post: telegramPost,
+  routes: [],
   examples: [
     { to: '/telegram/@durov', label: '@durov' },
     { to: '/telegram/@telegram', label: '@telegram' },

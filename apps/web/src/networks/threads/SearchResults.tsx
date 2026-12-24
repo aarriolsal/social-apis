@@ -1,6 +1,7 @@
 import { useUpdateParams } from '../../lib/useUpdateParams'
 import type { ThreadsSearchPosts } from '@social-apis/threads/api-types'
-import { PostList } from './PostCard'
+import { EntryList } from '../../components/library/PagedEntries'
+import { threadsEntry } from './feed'
 
 type Result = ThreadsSearchPosts['threads'][number]
 type Filter = 'all' | 'top' | 'recent'
@@ -63,7 +64,7 @@ export const SearchResults = ({ threads, empty }: { threads: Result[]; empty: st
           </label>
         </div>
       )}
-      <PostList posts={shown} empty={empty} />
+      <EntryList entries={shown.map((post) => threadsEntry(post))} empty={empty} />
     </>
   )
 }

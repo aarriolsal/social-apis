@@ -11,7 +11,8 @@ import { useApi } from '../../lib/api'
 import { xApi } from './api'
 import { formatCount, formatFullCount } from '../../lib/format'
 import { useRecordVisit, type LibraryItem } from '../../lib/library'
-import { PostList } from './PostCard'
+import { EntryList } from '../../components/library/PagedEntries'
+import { xEntry } from './feed'
 import { formatJoined, NETWORK } from './shared'
 
 const communityItem = (community: XCommunity): Omit<LibraryItem, 'at'> => ({
@@ -25,7 +26,7 @@ const communityItem = (community: XCommunity): Omit<LibraryItem, 'at'> => ({
 
 const CommunityHeader = ({ community }: { community: XCommunity }) => (
   <section className="profile-header">
-    {community.banner_url && <img className="x-banner" src={community.banner_url} alt="" referrerPolicy="no-referrer" />}
+    {community.banner_url && <img className="profile-banner" src={community.banner_url} alt="" referrerPolicy="no-referrer" />}
     <p className="muted">Comunidad de X{community.topic && ` · ${community.topic}`}</p>
     <h1>{community.name}</h1>
     {community.description && <p className="pre-line">{community.description}</p>}
@@ -78,7 +79,7 @@ const CommunityPosts = ({ id }: { id: string }) => {
     <Async state={posts} rows={3}>
       {(data) => (
         <>
-          <PostList posts={data.posts} empty="Sin publicaciones visibles." />
+          <EntryList entries={data.posts.map((post) => xEntry(post))} empty="Sin publicaciones visibles." />
           <p className="hint-inline muted">Sin sesión, X solo enseña los 20 posts destacados de cada comunidad.</p>
         </>
       )}
@@ -92,7 +93,7 @@ const CommunityMedia = ({ id }: { id: string }) => {
     <Async state={media} rows={3}>
       {(data) => (
         <>
-          <PostList posts={data.posts} empty="Sin fotos ni vídeos visibles." />
+          <EntryList entries={data.posts.map((post) => xEntry(post))} empty="Sin fotos ni vídeos visibles." />
           <p className="hint-inline muted">Sin sesión, X enseña hasta 30 de las últimas publicaciones con fotos o vídeos.</p>
         </>
       )}
