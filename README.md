@@ -96,7 +96,7 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
 - **Archivo:** cada servicio guarda lo que devuelve (perfiles y publicaciones de las cinco
   redes). Se busca con `/api/content/search` (palabras, `"frase"`, `or`, `-sin`, `#hashtag`,
   varios hashtags con `hashtag=a,b` y `hashtag_mode=any|all`, filtros de red, autor, fechas y
-  multimedia), `/api/content/profiles`, `/api/content/hashtags` y
+  multimedia; `sort=date|relevance|popular`, este último con lo más visto primero), `/api/content/profiles`, `/api/content/hashtags` y
   `/api/content/profiles/<red>/<usuario>` (evolución). Lo que nadie ve en
   `CONTENT_RETENTION_DAYS` días (365) se borra cada día, salvo lo de perfiles seguidos.
 - **Trabajos en segundo plano** (la pasarela con `JOBS_WORKER=1`, la de Docker): refrescan

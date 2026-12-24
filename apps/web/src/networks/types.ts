@@ -1,3 +1,4 @@
+import type { TrendPeriod } from '../lib/periods'
 import type { FilterGroup } from '../components/FilterTabs'
 import type { ComponentType, ReactNode } from 'react'
 import type { TextLinks } from '../components/RichText'
@@ -75,8 +76,10 @@ export type NetworkDefinition = {
     accountGroup?: string
   }
 
-  // What's trending now, in the home page's «Tendencias» (mixed with other networks').
-  trends?: Source<FeedEntry[]>
+  // What was trending in a period (today, this week, this month), in the home page's
+  // «Tendencias» (mixed with other networks'). A network whose API only says «now» can
+  // answer from the archive (what it kept of the period, most viewed first).
+  trends?: (period: TrendPeriod) => Source<FeedEntry[]>
   // Its filters in «Tendencias» (in its dialog): groups of options (a hook: some may load,
   // or need its account), and what the chosen ones show instead of `trends`.
   trendFilters?: {
@@ -86,7 +89,7 @@ export type NetworkDefinition = {
     useGroups: (chosen: Record<string, string[]>) => TrendFilterGroup[]
     // `chosen`: the values chosen in each group, by its id. Null: nothing chosen, `trends`.
     // Sources with `next` go on page after page.
-    sources: (chosen: Record<string, string[]>) => Source<FeedEntry[]>[] | null
+    sources: (chosen: Record<string, string[]>, period: TrendPeriod) => Source<FeedEntry[]>[] | null
   }
   // Lives on air, in the home page's «Directos».
   live?: { Rooms: ComponentType; path: string }

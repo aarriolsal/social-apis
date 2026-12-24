@@ -1,4 +1,4 @@
-import type { TikTokExplore, TikTokProfile, TikTokSearch } from '@social-apis/tiktok/api-types'
+import type { TikTokProfile, TikTokSearch } from '@social-apis/tiktok/api-types'
 import { source } from '../../lib/sources'
 import type { FoundProfile, NetworkDefinition } from '../types'
 import './styles.css'
@@ -9,6 +9,7 @@ import { LiveRooms, TikTokLivePage } from './Live'
 import { TikTokProfilePage } from './Profile'
 import { TikTokSearchPage } from './Search'
 import { tiktokSearch } from './searchAdapter'
+import { archiveTrends } from './trends'
 import { TIKTOK_LINKS } from './shared'
 import { TikTokVideoPage } from './Video'
 
@@ -66,7 +67,7 @@ export const tiktok: NetworkDefinition = {
     postsLabel: 'Vídeos',
     more: (query) => ({ to: `/tiktok/search?q=${encodeURIComponent(query)}`, label: 'Vídeos y usuarios en la búsqueda de TikTok' }),
   },
-  trends: source(tiktokApi.explore(), (data: TikTokExplore) => data.videos.map((video) => tiktokEntry(video))),
+  trends: archiveTrends,
   live: { Rooms: LiveRooms, path: tiktokApi.live() },
   account: { unlocks: 'Búsqueda de vídeos y usuarios en TikTok (lo demás funciona sin cuenta).' },
 }

@@ -47,6 +47,14 @@ Todos admiten `?raw=1` para la respuesta original de TikTok.
 - Los vídeos se reproducen desde `/media`: el reproductor oficial (`/player/v1`, `/embed/v2`) solo
   muestra «Mira este vídeo en TikTok».
 
+## Tendencias por periodo
+
+TikTok no deja filtrar sus tendencias por fecha: «Explorar» da lo popular ahora, con vídeos de
+días o semanas atrás. Las tendencias de hoy, de esta semana y de este mes de la web salen del
+Archivo: los vídeos que guardó la app (sobre todo los que recogen los trabajos de «Explorar»)
+publicados en ese periodo, los más vistos primero (`/api/content/search?network=tiktok&from=…&sort=popular`).
+Dependen, por tanto, de lo que se haya ido recogiendo.
+
 ## Sin hacer
 
 - Vídeos relacionados (`/api/related/item_list/`), el vídeo fijado de un perfil y sus reposts: solo

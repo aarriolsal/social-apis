@@ -6,21 +6,18 @@ import { FeedTimeline } from '../../components/library/ForYou'
 import { Loading } from '../../components/States'
 import { LoadMore } from '../../components/LoadMore'
 import { interleave, isLoading, uniqueEntries, usePagedSources } from '../../lib/sources'
-import { useTab, type Tab } from '../../lib/useTab'
+import { useTab } from '../../lib/useTab'
+import { useConnected } from '../../lib/accounts'
+import { TREND_PERIODS } from '../../lib/periods'
+import { PeriodChips } from '../../components/PeriodChips'
 import { GLOBAL_LANGUAGE, trendingSource, useXTrendGroups, X_TREND_GROUPS, xTrendSources } from './trends'
-
-type Period = 'day' | 'week' | 'month'
-
-const PERIODS: Tab<Period>[] = [
-  { id: 'day', label: 'Hoy' },
-  { id: 'week', label: 'Esta semana' },
-  { id: 'month', label: 'Este mes' },
-]
 
 // X's trends: Global Trending of the period, filtered as in the home page's «Tendencias»
 // (country, language, category, topics) but with X's groups only, each one ?<group>=value.
 export const XTrendingPage = () => {
-  const [period, setPeriod] = useTab(PERIODS)
+  const [period, setPeriod] = useTab(TREND_PERIODS)
+  // With the account, the topics are chosen in «Filtrar»; without it, typed in.
+  const connected = useConnected('x')
   const [params, setParams] = useSearchParams()
   const chosen: Record<string, string[]> = {}
   for (const id of X_TREND_GROUPS) if (params.getAll(id).length) chosen[id] = params.getAll(id)
@@ -63,33 +60,22 @@ export const XTrendingPage = () => {
     <>
       <div className="tab-toolbar">
         <div className="trending-controls">
-          <div className="chips" role="tablist" aria-label="Periodo">
-            {PERIODS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={period === item.id}
-                className={period === item.id ? 'chip active' : 'chip'}
-                onClick={() => setPeriod(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+          <PeriodChips period={period} onSelect={setPeriod} />
           <FilterButton count={count} onClick={() => setDialog(true)} />
-          <form className="trending-topic" onSubmit={addTopic} role="search">
-            <input
-              type="search"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder="Tema: fútbol, #Navidad…"
-              aria-label="Tema"
-            />
-            <button type="submit" className="text-button" disabled={!draft.trim()}>
-              Ver
-            </button>
-          </form>
+          {connected === false && (
+            <form className="trending-topic" onSubmit={addTopic} role="search">
+              <input
+                type="search"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder="Tema: fútbol, #Navidad…"
+                aria-label="Tema"
+              />
+              <button type="submit" className="text-button" disabled={!draft.trim()}>
+                Ver
+              </button>
+            </form>
+          )}
         </div>
         {count > 0 && (
           <ul className="trend-filter-pills">

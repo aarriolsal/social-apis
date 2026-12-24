@@ -79,7 +79,7 @@ export const x: NetworkDefinition = {
     postsLabel: 'Posts',
     more: (query) => ({ to: `/x/search?q=${encodeURIComponent(query)}`, label: 'Abrir en la búsqueda de X' }),
   },
-  trends: trendingSource('day', GLOBAL_LANGUAGE, {}),
+  trends: (period) => trendingSource(period, GLOBAL_LANGUAGE, {}),
   trendFilters: { unfiltered: 'Global Trending: lo más popular hoy en X', useGroups: useXTrendGroups, sources: xTrendSources },
   account: {
     unlocks:

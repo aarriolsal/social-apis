@@ -5,11 +5,13 @@ import { FilterButton, FilterPill, FilterTabsDialog, GroupChoice, type FilterTab
 import { JsonLinks } from '../components/JsonLinks'
 import { FeedTimeline } from '../components/library/ForYou'
 import { NetworkMark } from '../components/NetworkMark'
+import { PeriodChips } from '../components/PeriodChips'
 import { Loading } from '../components/States'
-import type { FeedEntry } from '../lib/feed'
 import { LoadMore } from '../components/LoadMore'
-import { interleave, isLoading, uniqueEntries, usePagedSources, type Source } from '../lib/sources'
+import { interleave, isLoading, uniqueEntries, usePagedSources } from '../lib/sources'
 import { listNames, NETWORKS, type Network } from '../networks'
+import { TREND_PERIODS } from '../lib/periods'
+import { useTab } from '../lib/useTab'
 import type { TrendFilterGroup } from '../networks/types'
 
 // The filters live in the URL: ?redes=x,tiktok (none: all) and, for each network, its
@@ -150,6 +152,7 @@ export const HomeTrends = () => {
   const [params, setParams] = useSearchParams()
   const [dialog, setDialog] = useState(false)
   const groups = useFilterGroups(params)
+  const [period, setPeriod] = useTab(TREND_PERIODS, 'periodo')
   const update: Update = (change) =>
     setParams(
       (previous) => {
@@ -169,7 +172,7 @@ export const HomeTrends = () => {
     .filter((network) => !filtered.length || filtered.includes(network))
     .map((network) => ({
       network,
-      sources: network.trendFilters?.sources(chosenOf(params, network.id)) ?? [network.trends as Source<FeedEntry[]>],
+      sources: network.trendFilters?.sources(chosenOf(params, network.id), period) ?? [network.trends!(period)],
     }))
   const paged = usePagedSources(plan.flatMap(({ sources }) => sources))
   const states = paged.states
@@ -191,7 +194,10 @@ export const HomeTrends = () => {
   return (
     <section className="for-you">
       <div className="tab-toolbar">
-        <FilterButton count={filters} onClick={() => setDialog(true)} />
+        <div className="trending-controls">
+          <PeriodChips period={period} onSelect={setPeriod} />
+          <FilterButton count={filters} onClick={() => setDialog(true)} />
+        </div>
         {filters > 0 && (
           // Only the groups that ask for it (the topics): the rest is seen in the dialog.
           <ul className="trend-filter-pills">
@@ -237,7 +243,7 @@ export const HomeTrends = () => {
         </p>
       ))}
       {!loading.length && !entries.length && !failed.length && (
-        <p className="hint">{filters ? 'No hay tendencias con estos filtros ahora mismo.' : 'Ahora mismo no hay tendencias.'}</p>
+        <p className="hint">{filters ? 'No hay tendencias con estos filtros en este periodo.' : 'No hay tendencias en este periodo.'}</p>
       )}
       <JsonLinks paths={shown.flatMap(({ sources }) => sources.flatMap((item) => (item && 'path' in item ? [item.path] : [])))} />
     </section>

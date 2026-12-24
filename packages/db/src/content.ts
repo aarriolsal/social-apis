@@ -221,7 +221,8 @@ export type PostSearch = {
   from?: string | null
   to?: string | null
   withMedia?: boolean
-  sort?: 'relevance' | 'date'
+  // popular: most viewed first (then most liked), for «what was trending in these days».
+  sort?: 'relevance' | 'date' | 'popular'
   limit?: number
   offset?: number
 }
@@ -307,7 +308,9 @@ export const searchPosts = async (db: Database, search: PostSearch): Promise<Con
   const order =
     search.sort === 'relevance' && query
       ? sql`ORDER BY rank DESC, p.created_at DESC NULLS LAST`
-      : sql`ORDER BY p.created_at DESC NULLS LAST, p.id DESC`
+      : search.sort === 'popular'
+        ? sql`ORDER BY p.views DESC NULLS LAST, p.likes DESC NULLS LAST, p.id DESC`
+        : sql`ORDER BY p.created_at DESC NULLS LAST, p.id DESC`
 
   const [rows, total] = await Promise.all([
     db.execute<PostRow>(sql`

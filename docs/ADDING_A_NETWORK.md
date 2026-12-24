@@ -201,10 +201,10 @@ export const mastodon: NetworkDefinition = {
 Campos opcionales, según lo que la red permita:
 
 - `sections`: pestañas propias tras su inicio (p. ej. `{ to: '/mastodon/trending', label: 'Tendencias' }`; su página va en `routes`).
-- `trends`: un `source(...)` con lo que es tendencia: aparece mezclado en «Tendencias» del inicio.
+- `trends(periodo)`: un `source(...)` con lo que fue tendencia hoy, esta semana o este mes (`day`, `week`, `month`): aparece mezclado en «Tendencias» del inicio. Si su API solo dice «ahora», puede sacarlo del Archivo, como TikTok (`networks/tiktok/trends.ts`: lo más visto que se guardó de ese periodo).
 - `trendFilters` (opcional): sus filtros en el diálogo «Filtrar» de «Tendencias»: `useGroups(elegidos)` (sus opciones pueden depender de lo elegido, como los temas de un país)
   (un hook con los grupos de opciones, p. ej. categorías o los temas del momento si hay cuenta),
-  `sources(elegidos)` con lo que enseñar en lugar de `trends`, y `unfiltered`, qué sale sin
+  `sources(elegidos, periodo)` con lo que enseñar en lugar de `trends`, y `unfiltered`, qué sale sin
   elegir nada. Cada grupo es una pestaña del diálogo (`multiple`: casillas; si no, una opción,
   con `none` como «nada elegido»; `pills`: sus elegidos también junto a «Filtrar»). Van en la URL como `?<red>_<grupo>=valor`.
 - `live`: `{ Rooms, path }`, un componente con los directos en emisión: aparece en «Directos» del inicio.

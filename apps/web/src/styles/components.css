@@ -243,6 +243,16 @@
   gap: 6px;
 }
 
+/* Who reposted it: their profile, like the author's name. */
+.repost-note a {
+  color: inherit;
+  font-weight: 600;
+}
+
+.repost-note a:hover {
+  text-decoration: underline;
+}
+
 .feed-post-repost {
   color: var(--muted);
   font-size: 0.84rem;
@@ -1027,6 +1037,14 @@ button.chip {
 }
 
 /* The controls row on top of a tab (filters, period, refresh…). */
+/* Period chips and «Filtrar», side by side (the trends pages). */
+.trending-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
 .tab-toolbar {
   display: flex;
   align-items: center;

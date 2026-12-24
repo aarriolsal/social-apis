@@ -18,7 +18,7 @@ src/
     globalSource.ts     Crea una vez cada buscador (general y de cada red) y de qué redes enseña las búsquedas recientes al abrirlo vacío
   pages/              Páginas que no son de una red
     Home.tsx            Inicio: Redes · Tendencias · Directos · Perfil (y «Para ti» si se sigue algo)
-    HomeDiscover.tsx    Tendencias y Directos de todas las redes mezclados
+    HomeDiscover.tsx    Tendencias (Hoy / Esta semana / Este mes) y Directos de todas las redes mezclados
     Network.tsx         Inicio de cualquier red (el mismo componente para todas)
     Search.tsx          Búsqueda general: filtro Todas / cada red y pestañas Destacados, Recientes, Perfiles, Multimedia
     SearchResults.tsx   Lo de la pestaña actual (perfiles o publicaciones), de una red o de todas mezcladas
@@ -53,6 +53,7 @@ src/
   lib/                Lógica sin interfaz
     api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi
     sources.ts          Source / useSources / usePagedSources / interleave: listas de varias redes a la vez
+    periods.ts          Los periodos de las tendencias (Hoy, Esta semana, Este mes) y desde qué día cuenta cada uno
     morePages.ts        useMorePages: las páginas siguientes de una lista con next_cursor
     accounts.ts         useAccounts, useConnected(red)
     feed.ts             FeedEntry (publicación de cualquier red) y useFeed («Para ti»)

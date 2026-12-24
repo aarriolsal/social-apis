@@ -146,7 +146,8 @@ export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; as
     <article className={`feed-post ${opens.className}`} onClick={opens.onClick} onAuxClick={opens.onAuxClick}>
       {entry.repostedBy && (
         <p className="feed-post-repost repost-note">
-          <Icon name="repost" size={15} /> @{entry.repostedBy} lo ha reposteado
+          <Icon name="repost" size={15} />
+          <AccountLink path={profilePath(entry.network, entry.repostedBy)}>@{entry.repostedBy}</AccountLink> lo ha reposteado
         </p>
       )}
       <header className="feed-post-head">

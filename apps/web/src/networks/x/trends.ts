@@ -1,6 +1,7 @@
 import type { XTrending, XTrendingCategories, XTrendingPlaces, XTrends } from '@social-apis/x/api-types'
 import { useConnected } from '../../lib/accounts'
 import { useApi } from '../../lib/api'
+import type { TrendPeriod } from '../../lib/periods'
 import { source } from '../../lib/sources'
 import type { TrendFilterGroup } from '../types'
 import { xApi } from './api'
@@ -85,7 +86,7 @@ export const useXTrendGroups = (chosen: Record<string, string[]> = {}): TrendFil
 // What was chosen, together: the trending posts of each category and of each topic, in
 // the country (if one) and language chosen. Only a country or a language: Global Trending
 // there. Nothing chosen: the definition's `trends`. Each source goes on with its cursor.
-export const xTrendSources = (chosen: Record<string, string[]>, period: 'day' | 'week' | 'month' = 'day') => {
+export const xTrendSources = (chosen: Record<string, string[]>, period: TrendPeriod) => {
   if (!Object.values(chosen).some((values) => values.length)) return null
   const lang = chosen.lang?.[0] ?? GLOBAL_LANGUAGE
   const place = chosen.place?.[0] ?? null
@@ -101,7 +102,7 @@ export const xTrendSources = (chosen: Record<string, string[]>, period: 'day' | 
 
 // Trending posts, page after page (with the account: X gives no further pages without it).
 export const trendingSource = (
-  period: 'day' | 'week' | 'month',
+  period: TrendPeriod,
   lang: string,
   where: { place?: string | null; topic?: string | null; category?: string | null },
 ) =>

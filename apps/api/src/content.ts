@@ -26,7 +26,7 @@ export const contentRoutes = new Hono()
 
 // Posts kept: ?q= (words, "phrase", or, -without, #tag), &network=, &author=,
 // &hashtag=a,b (with &hashtag_mode=any|all), &origin=trend|search|tag|place|community, &from=&to= (YYYY-MM-DD), &media=1,
-// &sort=date|relevance, &limit=, &offset=.
+// &sort=date|relevance|popular (most viewed), &limit=, &offset=.
 contentRoutes.get('/search', async (context) => {
   const db = currentDatabase()
   if (!db) return unavailable(context)
@@ -43,7 +43,7 @@ contentRoutes.get('/search', async (context) => {
       from: dateParam(query.from),
       to: dateParam(query.to),
       withMedia: query.media === '1',
-      sort: query.sort === 'relevance' ? 'relevance' : 'date',
+      sort: query.sort === 'relevance' || query.sort === 'popular' ? query.sort : 'date',
       limit: intParam(query.limit, 20),
       offset: intParam(query.offset, 0),
     }),

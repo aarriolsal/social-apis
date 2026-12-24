@@ -56,13 +56,6 @@
 }
 
 /* X trending page */
-.trending-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-}
-
 .trending-topic {
   display: flex;
   align-items: center;
