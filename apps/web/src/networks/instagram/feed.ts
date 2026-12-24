@@ -6,10 +6,11 @@ import type {
   InstagramPost,
   InstagramPostComments,
   InstagramProfile,
+  InstagramProfilePosts,
 } from '@social-apis/instagram/api-types'
 import { apiGet } from '../../lib/api'
 import { instagramApi } from './api'
-import type { CommentPage, FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
+import type { CommentPage, FeedComment, FeedEntry, FeedLoader, FeedPage } from '../../lib/feed'
 
 // Instagram ids carry their creation time (ms since its 2011-08-24 epoch, shifted 23 bits),
 // which profile grids leave out.
@@ -107,16 +108,30 @@ export const instagramEntry = (post: InstagramMediaSummary, fallbackAuthor?: Ins
 })
 
 // A profile's latest posts, a topic's most viewed reels or a place's latest posts.
+// A profile's posts after `cursor`, 12 at a time, as its grid pages.
+const profilePosts =
+  (profile: InstagramProfile, cursor: string) =>
+  async (signal: AbortSignal): Promise<FeedPage> => {
+    const page = await apiGet<InstagramProfilePosts>(instagramApi.userPosts(profile.username, cursor), signal)
+    return {
+      entries: page.posts.map((post) => instagramEntry(post, profile)),
+      next: page.next_cursor ? profilePosts(profile, page.next_cursor) : undefined,
+    }
+  }
+
 export const instagramFeed: FeedLoader = async (item, signal) => {
   if (item.kind === 'tag') {
     const popular = await apiGet<InstagramPopular>(instagramApi.popular(item.key), signal)
-    return popular.reels.map((reel) => instagramEntry(reel))
+    return { entries: popular.reels.map((reel) => instagramEntry(reel)) }
   }
   if (item.kind === 'place') {
     const place = await apiGet<InstagramLocation>(instagramApi.location(item.key), signal)
-    return place.posts.map((post) => instagramEntry(post))
+    return { entries: place.posts.map((post) => instagramEntry(post)) }
   }
-  if (item.kind !== 'profile') return []
+  if (item.kind !== 'profile') return { entries: [] }
   const profile = await apiGet<InstagramProfile>(instagramApi.user(item.key), signal)
-  return profile.posts.map((post) => instagramEntry(post, profile))
+  return {
+    entries: profile.posts.map((post) => instagramEntry(post, profile)),
+    next: profile.posts_cursor ? profilePosts(profile, profile.posts_cursor) : undefined,
+  }
 }

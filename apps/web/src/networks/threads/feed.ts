@@ -44,9 +44,10 @@ export const threadsEntry = (post: ThreadsPost): FeedEntry => ({
 export const threadsFeed: FeedLoader = async (item, signal) => {
   if (item.kind === 'tag') {
     const tag = await apiGet<ThreadsTag>(threadsApi.tag(item.key), signal)
-    return tag.threads.map(threadsEntry)
+    return { entries: tag.threads.map(threadsEntry) }
   }
-  if (item.kind !== 'profile') return []
+  if (item.kind !== 'profile') return { entries: [] }
+  // Threads gives a profile's latest threads only (no further pages logged out).
   const threads = await apiGet<ThreadsUserThreads>(threadsApi.userThreads(item.key), signal)
-  return threads.threads.map(threadsEntry)
+  return { entries: threads.threads.map(threadsEntry) }
 }

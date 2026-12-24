@@ -60,16 +60,34 @@ export type FeedEntry = {
 export const newestFirst = <T extends { created_at: string | null }>(entries: T[]) =>
   entries.sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
 
-// What a followed item has published lately: a network's adapter for «Siguiendo».
-export type FeedLoader = (item: NetworkLibraryItem, signal: AbortSignal) => Promise<FeedEntry[]>
+// What a followed item has published: a page of it, newest first, and how to ask the next
+// one (older posts) when the network pages. `extra`: shown with it but out of its order (a
+// pinned post, reposts of older posts), so they don't count for where the page ends. A
+// network's adapter for «Siguiendo».
+export type FeedPage = { entries: FeedEntry[]; extra?: FeedEntry[]; next?: (signal: AbortSignal) => Promise<FeedPage> }
+export type FeedLoader = (item: NetworkLibraryItem, signal: AbortSignal) => Promise<FeedPage>
 
-type ItemState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; entries: FeedEntry[] }
+type ItemState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'done'; entries: FeedEntry[]; extra: FeedEntry[]; next?: FeedPage['next']; loadingMore?: boolean; moreError?: string }
 
 export const itemKey = (item: Pick<NetworkLibraryItem, 'network' | 'kind' | 'key'>) => `${item.network}:${item.kind}:${item.key}`
 
-// «Siguiendo»: what the followed items have published, newest first. Loads every item at
-// once (the API caches; TikTok paces itself) and shows each as soon as it arrives. `kept`:
-// what the database already had of each item ("network:kind:key"), shown with it.
+const oldestDate = (entries: FeedEntry[]) =>
+  entries.reduce<string | null>(
+    (oldest, entry) => (entry.created_at && (!oldest || entry.created_at < oldest) ? entry.created_at : oldest),
+    null,
+  )
+
+// «Siguiendo»: what the followed items have published, newest first, page after page. Loads
+// the first page of every item at once (the API caches; TikTok paces itself) and shows each
+// as soon as it arrives. `kept`: what the database already had of each item
+// ("network:kind:key"), shown with it.
+//
+// Shown only down to the `frontier`: the oldest post loaded of the item with more pages whose
+// oldest is the newest. Below it, that item's next page may still bring posts, which would
+// land above what is on screen. `loadMore` asks that item's next page and moves it down.
 export const useFeed = (
   items: NetworkLibraryItem[],
   loaderOf: (network: string) => FeedLoader | undefined,
@@ -77,6 +95,7 @@ export const useFeed = (
   kept: Record<string, FeedEntry[]> = {},
 ) => {
   const [states, setStates] = useState<Record<string, ItemState>>({})
+  const stateKey = (item: NetworkLibraryItem) => `${reload}|${itemKey(item)}`
 
   useEffect(() => {
     const controller = new AbortController()
@@ -87,7 +106,12 @@ export const useFeed = (
       const key = `${reload}|${itemKey(item)}`
       if (states[key]?.status === 'done') continue
       loader(item, controller.signal)
-        .then((entries) => setStates((current) => ({ ...current, [key]: { status: 'done', entries } })))
+        .then((page) =>
+          setStates((current) => ({
+            ...current,
+            [key]: { status: 'done', entries: page.entries, extra: page.extra ?? [], next: page.next },
+          })),
+        )
         .catch((error: unknown) => {
           if (controller.signal.aborted) return
           setStates((current) => ({
@@ -101,28 +125,86 @@ export const useFeed = (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, loaderOf, reload])
 
-  return useMemo(() => {
-    const keys = new Set(items.map(itemKey))
+  const feed = useMemo(() => {
     const seen = new Set<string>()
-    const entries: FeedEntry[] = []
+    const all: FeedEntry[] = []
     let loading = 0
     const failed: NetworkLibraryItem[] = []
+    // The items with more pages, with the oldest post loaded of each.
+    const paging: { key: string; oldest: string | null }[] = []
     for (const item of items) {
-      const state = states[`${reload}|${itemKey(item)}`]
+      const state = states[stateKey(item)]
       if (!state || state.status === 'loading') loading++
       else if (state.status === 'error') failed.push(item)
+      else if (state.next) paging.push({ key: stateKey(item), oldest: oldestDate(state.entries) })
       // What arrived live (a network may give only a few: X logged out, 5 a profile), and
       // everything kept of it before, which adds up over time. Live first: it wins a repeat.
-      const shown = [...(state?.status === 'done' ? state.entries : []), ...(kept[itemKey(item)] ?? [])]
+      const shown = [...(state?.status === 'done' ? [...state.entries, ...state.extra] : []), ...(kept[itemKey(item)] ?? [])]
       for (const entry of shown) {
         const id = `${entry.network}:${entry.id}`
         if (!seen.has(id)) {
           seen.add(id)
-          entries.push(entry)
+          all.push(entry)
         }
       }
     }
-    newestFirst(entries)
-    return { entries, loading, failed, total: keys.size }
+    newestFirst(all)
+    const next = paging.reduce<(typeof paging)[number] | null>(
+      (newest, item) => (!newest || (item.oldest ?? '') > (newest.oldest ?? '') ? item : newest),
+      null,
+    )
+    const frontier = next?.oldest ?? null
+    const entries = next ? all.filter((entry) => frontier !== null && entry.created_at !== null && entry.created_at >= frontier) : all
+    const busy = items.some((item) => {
+      const state = states[stateKey(item)]
+      return state?.status === 'done' && state.loadingMore
+    })
+    const moreError = items.map((item) => states[stateKey(item)]).find((state) => state?.status === 'done' && state.moreError)
+    return {
+      entries,
+      loading,
+      failed,
+      total: items.length,
+      next: next?.key ?? null,
+      busy,
+      moreError: moreError?.status === 'done' ? (moreError.moreError ?? null) : null,
+    }
+    // stateKey depends only on `reload`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, states, reload, kept])
+
+  // The next page of the item that holds the list back (the frontier's).
+  const loadMore = () => {
+    const key = feed.next
+    const state = key ? states[key] : undefined
+    if (!key || state?.status !== 'done' || !state.next || state.loadingMore) return
+    const controller = new AbortController()
+    setStates((current) => ({ ...current, [key]: { ...state, loadingMore: true, moreError: undefined } }))
+    state
+      .next(controller.signal)
+      .then((page) =>
+        setStates((current) => {
+          const now = current[key]
+          if (now?.status !== 'done') return current
+          return {
+            ...current,
+            [key]: {
+              status: 'done',
+              entries: [...now.entries, ...page.entries],
+              extra: [...now.extra, ...(page.extra ?? [])],
+              next: page.next,
+            },
+          }
+        }),
+      )
+      .catch((error: unknown) =>
+        setStates((current) => {
+          const now = current[key]
+          if (now?.status !== 'done') return current
+          return { ...current, [key]: { ...now, loadingMore: false, moreError: error instanceof Error ? error.message : String(error) } }
+        }),
+      )
+  }
+
+  return { ...feed, hasMore: feed.next !== null, loadMore }
 }

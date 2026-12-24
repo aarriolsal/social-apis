@@ -1,7 +1,7 @@
 import type { TelegramComments, TelegramPost, TelegramPosts } from '@social-apis/telegram/api-types'
 import type { GalleryItem } from '../../components/MediaGallery'
 import { apiGet } from '../../lib/api'
-import type { FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
+import type { FeedComment, FeedEntry, FeedLoader, FeedPage } from '../../lib/feed'
 import { telegramApi } from './api'
 
 // Photos and videos of a post (videos Telegram only plays in its app show their cover).
@@ -51,8 +51,16 @@ export const telegramEntry = (post: TelegramPost): FeedEntry => ({
 })
 
 // A followed channel's latest posts.
-export const telegramFeed: FeedLoader = async (item, signal) => {
-  if (item.kind !== 'profile') return []
-  const page = await apiGet<TelegramPosts>(telegramApi.posts(item.key), signal)
-  return page.posts.filter((post) => !post.is_service).map(telegramEntry)
-}
+// A channel's posts, page after page (older ones before the first of the page).
+const channelPosts =
+  (username: string, before?: number) =>
+  async (signal: AbortSignal): Promise<FeedPage> => {
+    const page = await apiGet<TelegramPosts>(telegramApi.posts(username, { before }), signal)
+    return {
+      entries: page.posts.filter((post) => !post.is_service).map(telegramEntry),
+      next: page.next_before ? channelPosts(username, page.next_before) : undefined,
+    }
+  }
+
+export const telegramFeed: FeedLoader = (item, signal) =>
+  item.kind === 'profile' ? channelPosts(item.key)(signal) : Promise.resolve({ entries: [] })

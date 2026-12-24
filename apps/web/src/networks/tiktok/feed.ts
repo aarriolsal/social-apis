@@ -2,7 +2,7 @@ import type { TikTokComments, TikTokUserVideos, TikTokVideo } from '@social-apis
 import type { GalleryItem } from '../../components/MediaGallery'
 import { apiGet } from '../../lib/api'
 import { tiktokApi } from './api'
-import type { FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
+import type { FeedComment, FeedEntry, FeedLoader, FeedPage } from '../../lib/feed'
 
 // A video plays through the app (TikTok serves it only with its cookies); photo posts are photos.
 const media = (video: TikTokVideo): GalleryItem[] =>
@@ -56,8 +56,16 @@ export const tiktokEntry = (video: TikTokVideo, fallback?: { key: string; image?
 })
 
 // A profile's latest videos (its first page).
-export const tiktokFeed: FeedLoader = async (item, signal) => {
-  if (item.kind !== 'profile') return []
-  const page = await apiGet<TikTokUserVideos>(tiktokApi.userVideos(item.key), signal)
-  return page.videos.map((video) => tiktokEntry(video, item))
-}
+// A profile's videos, page after page (older ones with the cursor).
+const userVideos =
+  (item: { key: string; image?: string | null }, cursor?: string) =>
+  async (signal: AbortSignal): Promise<FeedPage> => {
+    const page = await apiGet<TikTokUserVideos>(tiktokApi.userVideos(item.key, cursor), signal)
+    return {
+      entries: page.videos.map((video) => tiktokEntry(video, item)),
+      next: page.next_cursor ? userVideos(item, page.next_cursor) : undefined,
+    }
+  }
+
+export const tiktokFeed: FeedLoader = (item, signal) =>
+  item.kind === 'profile' ? userVideos(item)(signal) : Promise.resolve({ entries: [] })

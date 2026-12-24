@@ -56,10 +56,17 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
   const [reload, setReload] = useState(0)
   const [shown, setShown] = useState(PAGE)
   const kept = useKept(reload)
-  const feed = useFeed(items, loaderOf, reload, kept)
   const networks = [...new Set(items.map((item) => item.network))]
   const filters = useFeedFilter(networks)
+  // The networks chosen decide what is loaded: the same items (and pages) as each network's own
+  // «Siguiendo».
+  const chosen = filters.filter.networks.join(',')
+  const loaded = useMemo(() => (chosen ? items.filter((item) => chosen.split(',').includes(item.network)) : items), [items, chosen])
+  const feed = useFeed(loaded, loaderOf, reload, kept)
   const entries = filters.apply(feed.entries)
+  // What arrived is shown 20 at a time; then the next pages of the items.
+  const showMore = () => (entries.length > shown ? setShown((value) => value + PAGE) : feed.loadMore())
+  const more = <LoadMore hasMore={entries.length > shown || feed.hasMore} loading={feed.busy} error={feed.moreError} onLoad={showMore} />
   const refresh = useCallback(() => {
     invalidate('/api/')
     setReload((value) => value + 1)
@@ -92,7 +99,7 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
             lo que sigues.
           </p>
         </div>
-      ) : entries.length === 0 ? (
+      ) : entries.length === 0 && !feed.hasMore ? (
         feed.loading > 0 ? (
           <div className="skeleton-card">
             <div className="skeleton skeleton-line" />
@@ -105,10 +112,7 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
         )
       ) : (
         <>
-          <FeedTimeline
-            entries={entries.slice(0, shown)}
-            footer={<LoadMore hasMore={entries.length > shown} onLoad={() => setShown((value) => value + PAGE)} />}
-          />
+          <FeedTimeline entries={entries.slice(0, shown)} footer={more} />
         </>
       )}
 

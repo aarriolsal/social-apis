@@ -2,7 +2,7 @@ import type { XCommunityPosts, XPostBody, XPostPage, XPostReplies, XProfileTab, 
 import { ApiError, apiGet } from '../../lib/api'
 import { xApi } from './api'
 import { postMedia, sharedBroadcast } from './broadcast'
-import type { CommentPage, FeedComment, FeedEntry, FeedLoader } from '../../lib/feed'
+import type { CommentPage, FeedComment, FeedEntry, FeedLoader, FeedPage } from '../../lib/feed'
 
 const author = (post: XPostBody, fallback?: { label: string; image?: string | null }) =>
   post.author
@@ -78,16 +78,36 @@ export const xEntry = (post: XPostBody, fallback?: { label: string; image?: stri
 })
 
 // A profile's latest posts (the pinned one too, by its date), or a community's highlighted ones.
+// A profile's posts with the X account, page after page (its whole timeline).
+const timelinePosts =
+  (item: { key: string; label: string; image?: string | null }, cursor: string) =>
+  async (signal: AbortSignal): Promise<FeedPage> => {
+    const page = await apiGet<XProfileTab>(xApi.userTimeline(item.key, 'posts', cursor), signal)
+    return {
+      entries: page.posts.map((post) => xEntry(post, item)),
+      next: page.next_cursor ? timelinePosts(item, page.next_cursor) : undefined,
+    }
+  }
+
 export const xFeed: FeedLoader = async (item, signal) => {
   if (item.kind === 'community') {
     const community = await apiGet<XCommunityPosts>(xApi.communityPosts(item.key), signal)
-    return community.posts.map((post) => xEntry(post, item))
+    return { entries: community.posts.map((post) => xEntry(post, item)) }
   }
-  if (item.kind !== 'profile') return []
-  // Its reposts only come with the X account: without one, just its own posts.
-  const [posts, reposts] = await Promise.all([
-    apiGet<XUserPosts>(xApi.userPosts(item.key), signal),
+  if (item.kind !== 'profile') return { entries: [] }
+  // With the X account, its whole timeline page after page and its reposts; without one, the
+  // 5 posts X shows to a visitor.
+  const [timeline, reposts] = await Promise.all([
+    apiGet<XProfileTab>(xApi.userTimeline(item.key, 'posts'), signal).catch(() => null),
     apiGet<XProfileTab>(xApi.userTimeline(item.key, 'reposts'), signal).catch(() => null),
   ])
-  return [...(posts.pinned ? [posts.pinned] : []), ...posts.posts, ...(reposts?.posts ?? [])].map((post) => xEntry(post, item))
+  if (!timeline) {
+    const posts = await apiGet<XUserPosts>(xApi.userPosts(item.key), signal)
+    return { entries: posts.posts.map((post) => xEntry(post, item)), extra: posts.pinned ? [xEntry(posts.pinned, item)] : [] }
+  }
+  return {
+    entries: timeline.posts.map((post) => xEntry(post, item)),
+    extra: [...(timeline.pinned ? [timeline.pinned] : []), ...(reposts?.posts ?? [])].map((post) => xEntry(post, item)),
+    next: timeline.next_cursor ? timelinePosts(item, timeline.next_cursor) : undefined,
+  }
 }
