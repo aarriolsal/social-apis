@@ -301,7 +301,7 @@ const and = (conditions: (SQL | null)[]) => {
 }
 
 // The WHERE of a search of kept posts (on `posts p`), its full-text query and its hashtags.
-const postFilter = (search: PostSearch) => {
+export const postFilter = (search: PostSearch) => {
   const raw = search.query?.trim() ?? ''
   // A lone #tag is a hashtag search (exact), not words.
   const tagOnly = /^#[\p{L}][\p{L}\p{N}_]*$/u.test(raw) ? normalizeTag(raw) : null

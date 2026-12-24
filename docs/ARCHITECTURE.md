@@ -140,7 +140,8 @@ contraseña. La red comprueba la sesión con una petición y se guarda en
   **Recolección** (`schedule`, con su nombre y valores). Cada ejecución queda en `crawl_runs`
   (30 días) y los ajustes cambiados desde la web en `job_settings` (por encima de las variables
   de entorno; el ritmo nunca baja de `JOBS_PACE_MS`). El trabajador deja en cada vuelta su
-  señal (`workerSeen`): cualquier instancia sabe así si hay alguno en marcha, aunque no sea ella. Todo eso sale por `/api/jobs` (resumen,
+  señal (`workerSeen`): cualquier instancia sabe así si hay alguno en marcha, aunque no sea ella. Las cifras de la página «Estadísticas» salen de
+  `/api/stats` (`?days=7|30|90&network=&tz=`, una sola respuesta). Todo eso sale por `/api/jobs` (resumen,
   `/collectors`, `/targets`, `/schedules`, `/topics`, `/runs`, `/settings`). Un **tema** es la
   misma búsqueda recogida en varias redes: una recolección `search` por red, con la clave
   `q=<búsqueda>`; su página lee lo guardado con `/api/content/search?q=` y sus cifras con

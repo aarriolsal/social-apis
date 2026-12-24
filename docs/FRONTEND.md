@@ -36,6 +36,7 @@ src/
     CollectTopic.tsx    Un tema (/recoleccion/temas/:q): cifras, publicadas por día, quién más publica y sus posts
     Collect*.tsx        Cada parte (lo que se puede recoger sale de /api/jobs/collectors y /api/jobs/topics: sin redes a mano)
     Explorer.tsx        Explorador de la API (lee el catálogo de cada red)
+    Stats.tsx           «Estadísticas» (/estadisticas, se carga aparte): todas las gráficas, con periodo y red arriba
   networks/           Una carpeta por red y el registro
     index.ts            Registro: la lista de redes y funciones para consultarla
     types.ts            El contrato: NetworkDefinition (qué describe una red)
@@ -43,6 +44,7 @@ src/
     <red>/index.tsx     La definición de la red
     <red>/…             Sus páginas, su api.ts, links.ts, feed.ts, searchAdapter.ts, styles.css
   components/         Componentes sin red concreta: listas, pestañas, estados, buscador…
+    charts/Charts.tsx   Gráficas (Recharts): tarjeta con «Ver tabla», columnas, líneas, barras, mapa de calor, minigráficas
     MediaGallery.tsx    Fotos y vídeos de cualquier post: mosaico (1, 2, o 3+ con «+N») y visor al pulsar
     Choice.tsx          Elegir opciones: SingleSelect (una, tipo radio) y MultiSelect (varias), con buscador
     FilterTabs.tsx      Diálogo de filtros con pestañas (FilterTabsDialog), GroupChoice, FilterButton, FilterPill y GroupPills
@@ -69,6 +71,7 @@ src/
     filters.ts          Filtros en la URL: las redes (?redes=, todos los diálogos) y los de una lista de publicaciones
                         (periodo, tipo; useFeedFilter)
     library.ts          Seguidos e historial en localStorage
+    charts.ts           Colores de las series (--series-N, orden fijo), formato de días y números
     unread.ts           Lo nuevo de los seguidos desde la última vez (/api/library/unread): insignias y «Nuevo»
     search.ts           Tipos de los buscadores (SearchAdapter, Suggestion)
     format.ts           Números, fechas y tiempos relativos en español
@@ -165,3 +168,18 @@ está en `--network`.
 - Comprobar: `bun run typecheck`, `cd apps/web && bun run lint`, `bun run build`.
 - Páginas de un post: siempre `PostLayout` (post, `comments` con su orden o filtros arriba, `more` con más
   de la cuenta). `LoadMore` dentro de una caja con scroll propio mide contra ella (`data-scroll-root`).
+
+## Gráficas
+
+Solo en «Estadísticas» (el resto de páginas da cifras, no gráficas). Con Recharts, en
+`components/charts/Charts.tsx`, que no conoce las redes. Reglas:
+
+- Colores de las series: `--series-1…8` de `base.css` (validados para daltonismo en los dos
+  temas), en orden fijo y nunca repetidos. Cada red tiene siempre el mismo (su posición en
+  `NETWORKS`): si un filtro quita redes, las demás no cambian de color.
+- Un solo eje por gráfica. Si las magnitudes son muy distintas (p. ej. los seguidores de cada
+  perfil), una gráfica pequeña para cada uno.
+- Marcas finas: columnas de 24 px como mucho, redondeadas solo en la punta; líneas de 2 px;
+  rejilla y ejes en líneas finas continuas (`--chart-grid`, `--chart-axis`).
+- Los textos van en los colores de texto, nunca en el de la serie. Cada gráfica tiene leyenda
+  si hay más de una serie, un tooltip con el valor y «Ver tabla» con los mismos datos.

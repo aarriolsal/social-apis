@@ -48,7 +48,7 @@ const unavailable = (context: Context) =>
   )
 
 // The request's user: the one in x-user-id if it exists, else the default one.
-const userOf = async (db: Database, context: Context) => {
+export const userOf = async (db: Database, context: Context) => {
   const asked = context.req.header('x-user-id')
   const found = asked && /^[0-9a-f-]{36}$/i.test(asked) ? await findUser(db, asked) : null
   return found ?? defaultUser(db)

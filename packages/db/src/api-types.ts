@@ -78,3 +78,32 @@ export type ContentStats = {
 // «Para ti» from the database: the posts of what the user follows, each with the followed
 // items it comes from ("network:kind:key").
 export type FollowedPosts = { posts: (StoredPost & { items: string[] })[] }
+
+// The «Estadísticas» page (/api/stats), over the last days (and a network).
+export type Stats = {
+  days: string[]
+  totals: { posts: number; new_posts: number; profiles: number; hashtags: number; deleted: number }
+  // Posts first kept each day, by network.
+  daily: { day: string; network: string; posts: number }[]
+  // Where the posts kept in the period came from (a trend, a search, a tag page…).
+  origins: { kind: string; posts: number }[]
+  hashtags: { tag: string; posts: number }[]
+  // When the posts of the period were published: day of the week (1 Monday … 7) and hour.
+  hours: { dow: number; hour: number; posts: number }[]
+  // Average likes and views per post published in the period, by network.
+  engagement: { network: string; posts: number; likes: number | null; views: number | null }[]
+  // Each topic of the collection page: its posts published each day.
+  topics: { query: string; days: { day: string; posts: number }[] }[]
+  // The followed profiles' followers, the last count of each day.
+  followers: {
+    network: string
+    username: string
+    name: string | null
+    avatar_url: string | null
+    points: { day: string; followers: number }[]
+  }[]
+  // Posts whose views grew most in the period (between their first and last count in it).
+  growing: { network: string; id: string; path: string; author: string | null; text: string; gained: number; views: number }[]
+  // The background jobs' runs each day.
+  runs: { day: string; ok: number; failed: number; posts: number }[]
+}

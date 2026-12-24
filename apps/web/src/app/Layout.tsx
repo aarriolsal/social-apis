@@ -114,6 +114,7 @@ export const Layout = () => {
 
         <nav className="nav-group" aria-label="General">
           <MainLink to="/" end icon="home" label="Inicio" badge={<UnreadBadge />} />
+          <MainLink to="/estadisticas" icon="chart" label="Estadísticas" />
           <MainLink to="/archivo" icon="clock" label="Archivo" />
           <MainLink to="/recoleccion" icon="refresh" label="Recolección" />
           <MainLink to="/explorer" icon="terminal" label="Explorador de API" />

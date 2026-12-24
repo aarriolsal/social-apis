@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { NETWORKS } from '../networks'
 import { ArchivePage } from '../pages/Archive'
@@ -10,8 +11,12 @@ import { NetworkHomePage } from '../pages/Network'
 import { ProfilePage } from '../pages/Profile'
 import { NotFound } from '../components/NotFound'
 import { SearchPage } from '../pages/Search'
+import { Loading } from '../components/States'
 import { Layout } from './Layout'
 import { NetworkLayout } from './NetworkLayout'
+
+// Its charts' library is loaded only when the page is opened.
+const StatsPage = lazy(() => import('../pages/Stats').then((module) => ({ default: module.StatsPage })))
 
 // Every page of the app. A network's pages come from its definition (src/networks/<id>):
 // /<id> is its home and the rest its own routes. /perfil: the accounts, what you follow and
@@ -22,6 +27,14 @@ export const App = () => (
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="explorer" element={<ExplorerPage />} />
+        <Route
+          path="estadisticas"
+          element={
+            <Suspense fallback={<Loading />}>
+              <StatsPage />
+            </Suspense>
+          }
+        />
         <Route path="search" element={<SearchPage />} />
         <Route path="archivo" element={<ArchivePage />} />
         <Route path="archivo/indice" element={<Navigate to="/recoleccion" replace />} />

@@ -2283,3 +2283,352 @@ a.net-account-name:hover {
   gap: 4px;
   font-size: 0.8rem;
 }
+
+/* Estadísticas: a filter row above everything it scopes, figures, then the charts. */
+.stats-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.stat-tiles > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.stat-tiles dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.stat-tiles dd {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.stat-tiles dd a {
+  color: inherit;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.chart-card.wide {
+  grid-column: 1 / -1;
+}
+
+.chart-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chart-card-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.chart-card-head p {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--key);
+}
+
+.chart-plot {
+  width: 100%;
+  min-width: 0;
+}
+
+.chart-tooltip {
+  min-width: 140px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+  font-size: 0.85rem;
+}
+
+.chart-tooltip p {
+  margin: 0;
+}
+
+.chart-tooltip-title {
+  margin-bottom: 4px !important;
+  color: var(--muted);
+}
+
+.chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chart-tooltip-row span:last-child {
+  color: var(--muted);
+}
+
+.chart-key-line {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--key);
+}
+
+.chart-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-table th,
+.chart-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.chart-table td:not(:first-child),
+.chart-table th:not(:first-child) {
+  text-align: right;
+}
+
+/* Ranked bars: the name, then a thin bar rounded at its end with its number at the tip. */
+.bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bar-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+.bar-list-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-list-label a {
+  color: inherit;
+}
+
+.bar-list-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bar-list-bar {
+  flex: none;
+  width: calc(var(--share) * (100% - 56px));
+  min-width: 2px;
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+  background: var(--key);
+}
+
+.bar-list-value {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-list-network,
+.bar-list-post {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bar-list-post .muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Day of the week × hour: one hue, from the surface (none) to the full colour (the most). */
+.heat-grid {
+  display: grid;
+  grid-template-columns: 36px repeat(var(--columns), minmax(0, 1fr));
+  gap: 3px;
+  font-size: 0.75rem;
+}
+
+.heat-grid-row {
+  display: contents;
+}
+
+.heat-grid-column,
+.heat-grid-label {
+  color: var(--muted);
+}
+
+.heat-grid-label {
+  align-self: center;
+}
+
+.heat-grid-cell {
+  aspect-ratio: 1.4;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--series-1) var(--share), var(--surface-2));
+}
+
+.heat-grid-cell:hover,
+.heat-grid-cell:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+/* Followers: one small chart per followed profile. */
+.follower-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.follower-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.follower-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.follower-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.follower-name > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.follower-name .muted {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+.follower-figures {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.follower-figures strong {
+  font-size: 1.3rem;
+}
+
+.delta {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.delta.up {
+  color: var(--ok-text);
+}
+
+.delta.down {
+  color: var(--danger-text);
+}
+
+.chart-spark {
+  height: 56px;
+}
+
+.follower-empty {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .heat-grid-column {
+    visibility: hidden;
+  }
+}
