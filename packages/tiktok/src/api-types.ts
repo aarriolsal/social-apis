@@ -2,6 +2,7 @@
 // Only depends on ./map, so a frontend can import it with `import type`.
 import type {
   mapCategories,
+  mapCommentReplies,
   mapComments,
   mapExplore,
   mapLive,
@@ -25,6 +26,7 @@ export type TikTokPlaylistSummary = TikTokUserPlaylists['playlists'][number]
 export type TikTokPlaylistPage = ReturnType<typeof mapPlaylistPage>
 export type TikTokComments = ReturnType<typeof mapComments>
 export type TikTokComment = TikTokComments['comments'][number]
+export type TikTokCommentReplies = ReturnType<typeof mapCommentReplies>
 export type TikTokCategories = ReturnType<typeof mapCategories>
 export type TikTokExplore = ReturnType<typeof mapExplore>
 export type TikTokLive = ReturnType<typeof mapLive>

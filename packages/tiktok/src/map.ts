@@ -280,6 +280,23 @@ const mapComment = (comment: TikTokComment) => ({
     : null,
 })
 
+// A comment's replies, 20 a page, oldest first. Each says the reply it answers (`reply_to`,
+// with its author when it's in the same page), or none when it answers the comment.
+export const mapCommentReplies = ({ id, comment, data }: { id: string; comment: string; data: TikTokCommentList }) => {
+  const found = (data.comments ?? []).filter((reply) => reply.cid)
+  const authorOf = new Map(found.map((reply) => [reply.cid, reply.user?.unique_id ?? null]))
+  return {
+    id,
+    comment,
+    total: count(data.total),
+    comments: found.map((reply) => {
+      const answers = reply.reply_to_reply_id && reply.reply_to_reply_id !== '0' ? reply.reply_to_reply_id : null
+      return { ...mapComment(reply), reply_to: answers ? { id: answers, username: authorOf.get(answers) ?? null } : null }
+    }),
+    next_cursor: data.has_more && data.cursor ? String(data.cursor) : null,
+  }
+}
+
 export const mapComments = ({ id, data }: { id: string; data: TikTokCommentList }) => ({
   id,
   total: count(data.total),

@@ -23,6 +23,8 @@ export type FeedComment = {
   media?: GalleryItem[]
   // Its author's page outside the app, when it has none here (people on Telegram).
   url?: string | null
+  // Its replies, page by page, when the network gives them (each with whom it answers).
+  loadReplies?: (signal: AbortSignal) => Promise<CommentPage>
 }
 
 export type FeedReaction = { emoji: string; count: number | null }
@@ -71,8 +73,10 @@ export type FeedEntry = {
   quoted?: FeedEntry | null
   // Who reposted it (its @name), when it is shown because they shared it.
   repostedBy?: string | null
-  // The post it answers: who, and how to load it (shown above, as the networks do).
-  replyTo?: { handle: string | null; load: (signal: AbortSignal) => Promise<FeedEntry | null> } | null
+  // The post it answers: its id, who, and how to load it (shown above, as the networks do).
+  // `load` gives that post (whose own `replyTo` leads further up) or, when the network says it
+  // at once, the whole conversation above, from the post that started it.
+  replyTo?: { id?: string | null; handle: string | null; load: (signal: AbortSignal) => Promise<FeedEntry | FeedEntry[] | null> } | null
   // Its comments, loaded only when asked for (a page with the way to the next, if there are more).
   loadComments?: CommentLoader
   // Pinned by its author on top of their profile.
@@ -94,7 +98,8 @@ export type FeedEntry = {
   format?: 'video' | 'carousel' | 'photos' | null
   // How long its video lasts, in seconds.
   duration?: number | null
-  // The rest of the thread its author wrote under it (Threads' chains).
+  // The conversation that goes on under it: the rest of its author's thread, or replies to it and
+  // to each other (each with the `replyTo` it answers), shown in one level.
   thread?: FeedEntry[]
   // Something to know about it (only seen in the network's app…).
   notice?: string | null
@@ -102,6 +107,25 @@ export type FeedEntry = {
   isNew?: boolean
   // When the app found that its network deleted it (kept posts of followed profiles).
   deletedAt?: string | null
+}
+
+// A post's replies with the conversations among them: a reply to another reply goes in the
+// thread of the reply that began it (one level, not a staircase), and says whom it answers.
+export const nestReplies = (entries: FeedEntry[]) => {
+  const roots: FeedEntry[] = []
+  const rootOf = new Map<string, FeedEntry>()
+  for (const entry of entries) {
+    const root = entry.replyTo?.id ? rootOf.get(entry.replyTo.id) : undefined
+    if (root) {
+      root.thread!.push(entry)
+      rootOf.set(entry.id, root)
+      continue
+    }
+    const copy = { ...entry, thread: [...(entry.thread ?? [])] }
+    roots.push(copy)
+    for (const known of [copy, ...copy.thread]) rootOf.set(known.id, copy)
+  }
+  return roots
 }
 
 // Posts of several networks by date, newest first (in place; without a date, last).

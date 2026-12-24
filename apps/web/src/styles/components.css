@@ -2879,14 +2879,141 @@ button.entry-grid-item {
   background: color-mix(in srgb, var(--post-network, var(--network, var(--accent))) 12%, var(--surface));
 }
 
-/* The rest of a thread its author wrote under a post (Threads). */
-.feed-post-thread {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 /* Under a text post, more posts read in a column, not across the whole page. */
 .post-layout-more .entry-list {
   max-width: 760px;
+}
+
+/* The conversation a post answers, from its start: its posts joined by a line. */
+.reply-chain {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reply-chain > .embedded-post:not(:last-child) {
+  position: relative;
+}
+
+.reply-chain > .embedded-post:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 21px;
+  bottom: -11px;
+  width: 2px;
+  height: 10px;
+  background: var(--line);
+}
+
+.reply-chain-more,
+.comment-replies-toggle {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reply-chain-more:hover,
+.comment-replies-toggle:hover {
+  text-decoration: underline;
+}
+
+/* The conversation that goes on under a post, in one level: a line down its left side and each
+   reply saying whom it answers. */
+.reply-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+}
+
+.reply-thread-label {
+  font-size: 0.85rem;
+}
+
+.thread-reply {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 0.93rem;
+}
+
+.thread-reply + .thread-reply {
+  border-top: 1px solid var(--border);
+}
+
+.thread-reply-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.thread-reply-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.thread-reply-head .muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.thread-reply-to,
+.comment-reply-to {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.thread-reply-metrics {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.thread-reply-metrics > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.thread-reply .mosaic {
+  max-height: 220px;
+  overflow: hidden;
+}
+
+/* A comment's replies, opened under it in one level. */
+.comment-replies {
+  margin-top: 6px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
+
+.comment-replies .feed-comment:last-child {
+  border-bottom: 0;
+}
+
+.comment-replies-actions {
+  display: flex;
+  gap: 14px;
+}
+
+.comment-replies-note {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
 }

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { tiktokApi } from './api'
 import {
+  mapCommentReplies,
   mapComments,
   mapLive,
   mapPlaylistPage,
@@ -83,6 +84,21 @@ test('pages, comments and search results, with the cursor of the next page', () 
   expect(comments.total).toBe(2)
   expect(comments.next_cursor).toBe('20')
   expect(mapComments({ id: '1', data: { comments: [], has_more: 0, cursor: 40 } }).next_cursor).toBeNull()
+
+  // A reply to another reply says which one, and its author when it's in the page.
+  const replies = mapCommentReplies({
+    id: '1',
+    comment: 'a',
+    data: {
+      comments: [
+        { cid: 'r1', text: 'primera', reply_to_reply_id: '0', user: { unique_id: 'ana' } },
+        { cid: 'r2', text: 'a ana', reply_to_reply_id: 'r1', user: { unique_id: 'luis' } },
+        { cid: 'r3', text: 'a otra', reply_to_reply_id: 'r9', user: { unique_id: 'eva' } },
+      ],
+      has_more: 0,
+    },
+  })
+  expect(replies.comments.map((reply) => reply.reply_to)).toEqual([null, { id: 'r1', username: 'ana' }, { id: 'r9', username: null }])
 
   const search = mapSearch({
     query: 'x',

@@ -31,6 +31,7 @@ export const PagedEntries = ({
   hide,
   paced = false,
   after,
+  arrange,
 }: {
   id: string | null
   load: FeedSource | null
@@ -42,11 +43,14 @@ export const PagedEntries = ({
   // Only after the user scrolls (networks that limit bursts of requests).
   paced?: boolean
   after?: (entries: FeedEntry[]) => ReactNode
+  // What is shown of what has arrived (replies grouped in their conversations…).
+  arrange?: (entries: FeedEntry[]) => FeedEntry[]
 }) => {
   const { state, more } = usePagedFeed(id, load)
   if (state.status === 'loading') return <Loading rows={3} />
   if (state.status === 'error') return <p className="error-text">No se pudieron cargar: {state.message}</p>
-  const entries = hide ? state.entries.filter((entry) => entry.id !== hide) : state.entries
+  const kept = hide ? state.entries.filter((entry) => entry.id !== hide) : state.entries
+  const entries = arrange ? arrange(kept) : kept
   // Nothing to show yet but more to come (a page of only what's left out): no «empty» yet.
   const waiting = !entries.length && more.hasMore
   return (

@@ -73,12 +73,14 @@ export const xEntry = (post: XPostBody, fallback?: { label: string; image?: stri
       ? { url: post.link.url, title: post.link.title, domain: post.link.domain, image: post.link.image_url }
       : null,
   quoted: 'quoted' in post && post.quoted ? xEntry(post.quoted as XPostBody) : null,
+  // X gives the whole conversation above a post with it: one request for all of it.
   replyTo: post.reply_to
     ? {
+        id: post.reply_to.id,
         handle: post.reply_to.username,
         load: async (signal) => {
           const parent = await apiGet<XPostPage>(xApi.post(post.reply_to!.id), signal)
-          return xEntry(parent)
+          return [...parent.parents.map((item) => xEntry(item)), xEntry(parent)]
         },
       }
     : null,

@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { FeedEntry } from '../../lib/feed'
-import { formatFullCount, formatRelative } from '../../lib/format'
+import { formatCount, formatDate, formatFullCount, formatRelative } from '../../lib/format'
+import { useOpenOnClick } from '../../lib/openOnClick'
+import { MediaGallery } from '../MediaGallery'
+import { RichText } from '../RichText'
+import { profilePath, textLinksOf } from './accounts'
 import { Avatar, VerifiedBadge } from '../Avatar'
 import { Icon } from '../Icons'
 
@@ -95,10 +99,33 @@ export const EmbeddedPost = ({ entry }: { entry: FeedEntry }) => {
   )
 }
 
-// The post this one answers, loaded once it comes near the screen.
+// How far up a conversation is followed, one post at a time (when the network doesn't give it
+// whole).
+const MAX_STEPS = 12
+
+// The posts above one, from the one that started the conversation to the one it answers.
+const loadChain = async (replyTo: NonNullable<FeedEntry['replyTo']>, signal: AbortSignal) => {
+  const chain: FeedEntry[] = []
+  let next: FeedEntry['replyTo'] = replyTo
+  for (let step = 0; next && step < MAX_STEPS; step++) {
+    const found: FeedEntry | FeedEntry[] | null = await next.load(signal)
+    if (!found) break
+    if (Array.isArray(found)) {
+      chain.unshift(...found)
+      break
+    }
+    chain.unshift(found)
+    next = found.replyTo
+  }
+  return chain
+}
+
+// The conversation a post answers, from its start, loaded once it comes near the screen. A long
+// one shows its first and last posts and how many there are between.
 export const ReplyParent = ({ replyTo }: { replyTo: NonNullable<FeedEntry['replyTo']> }) => {
   const ref = useRef<HTMLDivElement>(null)
-  const [parent, setParent] = useState<FeedEntry | null | 'failed'>(null)
+  const [chain, setChain] = useState<FeedEntry[] | null>(null)
+  const [expanded, setExpanded] = useState(false)
   useEffect(() => {
     const node = ref.current
     if (!node) return
@@ -107,10 +134,9 @@ export const ReplyParent = ({ replyTo }: { replyTo: NonNullable<FeedEntry['reply
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return
         observer.disconnect()
-        replyTo
-          .load(controller.signal)
-          .then((found) => setParent(found ?? 'failed'))
-          .catch(() => !controller.signal.aborted && setParent('failed'))
+        loadChain(replyTo, controller.signal)
+          .then(setChain)
+          .catch(() => !controller.signal.aborted && setChain([]))
       },
       { rootMargin: '400px' },
     )
@@ -121,12 +147,119 @@ export const ReplyParent = ({ replyTo }: { replyTo: NonNullable<FeedEntry['reply
     }
   }, [replyTo])
 
+  const hidden = chain && chain.length > 3 && !expanded ? chain.length - 2 : 0
+  const shown = chain ? (hidden ? [chain[0], chain[chain.length - 1]] : chain) : []
   return (
     <div ref={ref} className="reply-parent">
       <span className="muted reply-parent-label">
         <Icon name="reply" size={14} /> En respuesta a {replyTo.handle ? `@${replyTo.handle}` : 'otro post'}
+        {chain && chain.length > 1 && ` · conversación de ${chain.length} posts`}
       </span>
-      {parent && parent !== 'failed' && <EmbeddedPost entry={parent} />}
+      {shown.length > 0 && (
+        <div className="reply-chain">
+          {shown.map((entry, index) => (
+            <Fragment key={entry.id}>
+              {hidden > 0 && index === 1 && (
+                <button type="button" className="reply-chain-more" onClick={() => setExpanded(true)}>
+                  Ver {hidden} {hidden === 1 ? 'post' : 'posts'} más de la conversación
+                </button>
+              )}
+              <EmbeddedPost entry={entry} />
+            </Fragment>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// One post of the conversation under another: compact, saying whom it answers when it isn't
+// its own author; a click opens it.
+const ThreadReply = ({ entry }: { entry: FeedEntry }) => {
+  const opens = useOpenOnClick(entry.path)
+  const authorPath = profilePath(entry.network, entry.author.handle)
+  const answers = entry.replyTo?.handle && entry.replyTo.handle !== entry.author.handle ? entry.replyTo.handle : null
+  const answersPath = answers ? profilePath(entry.network, answers) : null
+  const name = (
+    <>
+      <strong>{entry.author.name}</strong>
+      {entry.author.verified && <VerifiedBadge />}
+    </>
+  )
+  return (
+    <article className={`thread-reply ${opens.className}`} onClick={opens.onClick} onAuxClick={opens.onAuxClick}>
+      {authorPath ? (
+        <Link to={authorPath} className="thread-reply-avatar" aria-label={entry.author.name}>
+          <Avatar src={entry.author.avatar} name={entry.author.name} size={28} />
+        </Link>
+      ) : (
+        <span className="thread-reply-avatar">
+          <Avatar src={entry.author.avatar} name={entry.author.name} size={28} />
+        </span>
+      )}
+      <div className="thread-reply-body">
+        <p className="thread-reply-head">
+          {authorPath ? (
+            <Link to={authorPath} className="account-link">
+              {name}
+            </Link>
+          ) : (
+            name
+          )}
+          <span className="muted">
+            {entry.author.handle && entry.author.handle !== entry.author.name ? `@${entry.author.handle}` : ''}
+            {entry.created_at && (
+              <>
+                {' · '}
+                <time dateTime={entry.created_at} title={formatDate(entry.created_at)}>
+                  {formatRelative(entry.created_at)}
+                </time>
+              </>
+            )}
+          </span>
+        </p>
+        {answers && (
+          <p className="thread-reply-to muted">
+            <Icon name="reply" size={12} /> Respondiendo a {answersPath ? <Link to={answersPath}>@{answers}</Link> : `@${answers}`}
+          </p>
+        )}
+        {entry.text && <RichText text={entry.text} links={textLinksOf(entry.network)} />}
+        {entry.media.length > 0 && (
+          <MediaGallery media={entry.media} name={`${entry.network}-${entry.author.handle ?? 'post'}-${entry.id}`} />
+        )}
+        {(Boolean(entry.likes) || Boolean(entry.replies)) && (
+          <p className="thread-reply-metrics muted">
+            {Boolean(entry.likes) && (
+              <span title={`${formatFullCount(entry.likes!)} me gusta`}>
+                <Icon name="heart" size={13} /> {formatCount(entry.likes!)}
+              </span>
+            )}
+            {Boolean(entry.replies) && (
+              <span title={`${formatFullCount(entry.replies!)} respuestas`}>
+                <Icon name="reply" size={13} /> {formatCount(entry.replies!)}
+              </span>
+            )}
+          </p>
+        )}
+      </div>
+    </article>
+  )
+}
+
+// The conversation that goes on under a post, in one level joined by a line: the rest of its
+// author's thread, or the replies to it and to each other.
+export const ThreadReplies = ({ entry }: { entry: FeedEntry }) => {
+  const parts = entry.thread ?? []
+  if (!parts.length) return null
+  const own = parts.every((part) => part.author.handle === entry.author.handle)
+  return (
+    <div className="reply-thread">
+      <span className="muted reply-thread-label">
+        {own ? 'Sigue el hilo' : `${parts.length} ${parts.length === 1 ? 'respuesta' : 'respuestas'} en la conversación`}
+      </span>
+      {parts.map((part) => (
+        <ThreadReply key={part.id} entry={part} />
+      ))}
     </div>
   )
 }

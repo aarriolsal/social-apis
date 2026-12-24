@@ -1,4 +1,4 @@
-import type { TikTokComments, TikTokVideo } from '@social-apis/tiktok/api-types'
+import type { TikTokCommentReplies, TikTokComments, TikTokVideo } from '@social-apis/tiktok/api-types'
 import type { GalleryItem } from '../../components/MediaGallery'
 import { apiGet } from '../../lib/api'
 import { tiktokApi } from './api'
@@ -46,7 +46,7 @@ export const tiktokEntry = (video: TikTokVideo, fallback?: { key: string; image?
   loadComments: tiktokComments(video.id),
 })
 
-const commentOf = (comment: TikTokComments['comments'][number]): FeedComment => ({
+const commentOf = (video: string, comment: TikTokComments['comments'][number]): FeedComment => ({
   id: comment.id,
   author: {
     name: comment.author?.name ?? 'Anónimo',
@@ -59,7 +59,23 @@ const commentOf = (comment: TikTokComments['comments'][number]): FeedComment => 
   likes: comment.likes,
   replies: comment.replies,
   likedByAuthor: comment.liked_by_author,
+  loadReplies: comment.replies ? commentReplies(video, comment.id) : undefined,
 })
+
+// A comment's replies, 20 a page: one that answers another reply says to whom.
+const commentReplies =
+  (video: string, comment: string, cursor?: string) =>
+  async (signal: AbortSignal): Promise<CommentPage> => {
+    const page = await apiGet<TikTokCommentReplies>(tiktokApi.commentReplies(video, comment, cursor), signal)
+    return {
+      comments: page.comments.map((reply) => ({
+        ...commentOf(video, reply),
+        loadReplies: undefined,
+        replyTo: reply.reply_to?.username ? `@${reply.reply_to.username}` : null,
+      })),
+      next: page.next_cursor && page.comments.length ? commentReplies(video, comment, page.next_cursor) : undefined,
+    }
+  }
 
 // A video's comments, 20 a page.
 export const tiktokComments =
@@ -67,7 +83,7 @@ export const tiktokComments =
   async (signal: AbortSignal): Promise<CommentPage> => {
     const page = await apiGet<TikTokComments>(tiktokApi.comments(id, cursor), signal)
     return {
-      comments: page.comments.map(commentOf),
+      comments: page.comments.map((comment) => commentOf(id, comment)),
       next: page.next_cursor && page.comments.length ? tiktokComments(id, page.next_cursor) : undefined,
     }
   }

@@ -10,7 +10,7 @@ import { NetworkMark } from '../NetworkMark'
 import { RichText } from '../RichText'
 import { profilePath, textLinksOf } from './accounts'
 import { CommentList, Reactions } from './CommentList'
-import { Attachments, EmbeddedPost, LinkPreview, Poll, ReplyParent } from './PostExtras'
+import { Attachments, EmbeddedPost, LinkPreview, Poll, ReplyParent, ThreadReplies } from './PostExtras'
 import { useOpenOnClick } from '../../lib/openOnClick'
 
 type Load<T> = { status: 'idle' } | { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; data: T }
@@ -165,14 +165,7 @@ export const FeedPost = ({
       {entry.poll && <Poll poll={entry.poll} />}
       {!aside && <Attachments entry={entry} />}
       {entry.quoted && !aside && <EmbeddedPost entry={entry.quoted} />}
-      {entry.thread && entry.thread.length > 0 && !aside && (
-        <div className="feed-post-thread">
-          <span className="muted">Sigue el hilo</span>
-          {entry.thread.map((part) => (
-            <EmbeddedPost key={part.id} entry={part} />
-          ))}
-        </div>
-      )}
+      {!aside && <ThreadReplies entry={entry} />}
       {entry.notice && <p className="hint-inline muted">{entry.notice}</p>}
 
       <footer className="feed-post-actions">

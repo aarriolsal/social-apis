@@ -146,6 +146,15 @@ export const fetchPlaylist = async ({ id, cursor }: { id: string; cursor?: strin
 export const fetchComments = ({ id, cursor }: { id: string; cursor?: string }) =>
   getJson<TikTokCommentList>(TIKTOK_URL, '/api/comment/list/', { aweme_id: id, count: 20, cursor: cursor ?? 0 }, { bare: true })
 
+// The replies to a comment, 20 a page (the same bare request as the comments).
+export const fetchCommentReplies = ({ id, comment, cursor }: { id: string; comment: string; cursor?: string }) =>
+  getJson<TikTokCommentList>(
+    TIKTOK_URL,
+    '/api/comment/list/reply/',
+    { item_id: id, comment_id: comment, count: 20, cursor: cursor ?? 0 },
+    { bare: true },
+  )
+
 export const SEARCH_TYPES = ['top', 'videos', 'users'] as const
 export type SearchType = (typeof SEARCH_TYPES)[number]
 

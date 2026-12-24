@@ -98,6 +98,8 @@ export type TikTokComment = {
   digg_count?: number
   reply_comment_total?: number
   is_author_digged?: boolean
+  // In a comment's replies: the reply it answers ('0': the comment itself).
+  reply_to_reply_id?: string
   user?: { unique_id?: string; nickname?: string; avatar_thumb?: { url_list?: string[] } }
 }
 

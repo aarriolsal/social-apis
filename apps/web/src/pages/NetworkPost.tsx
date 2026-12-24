@@ -13,7 +13,7 @@ import { PostLayout } from '../components/PostLayout'
 import { RichText } from '../components/RichText'
 import { Async } from '../components/States'
 import { useApi } from '../lib/api'
-import type { FeedEntry } from '../lib/feed'
+import { nestReplies, type FeedEntry } from '../lib/feed'
 import { formatCount, formatDate, formatFullCount, formatRelative } from '../lib/format'
 import { useRecordVisit, type LibraryItem } from '../lib/library'
 import type { Network } from '../networks'
@@ -205,7 +205,8 @@ const TextPost = ({ network, view, data }: { network: Network; view: PostView; d
       {parents.map((parent) => (
         <FeedPost key={parent.id} entry={parent} comments={false} />
       ))}
-      <FeedPost entry={entry} comments={false} highlight={parents.length > 0} />
+      {/* The conversation is above it: not again inside it. */}
+      <FeedPost entry={parents.length ? { ...entry, replyTo: null } : entry} comments={false} highlight={parents.length > 0} />
       <p className="muted post-detail-meta">
         {entry.created_at && formatDate(entry.created_at)}
         {entry.views != null && ` · ${formatFullCount(entry.views)} visualizaciones`}
@@ -245,7 +246,13 @@ const Replies = ({ network, replies }: { network: Network; replies: PostReplies 
     {!replies.load ? (
       replies.empty && <p className="empty">{replies.empty}</p>
     ) : 'posts' in replies.load ? (
-      <PagedEntries id={replies.key} load={replies.load.posts} layout="list" empty={replies.empty ?? 'Sin respuestas.'} />
+      <PagedEntries
+        id={replies.key}
+        load={replies.load.posts}
+        layout="list"
+        empty={replies.empty ?? 'Sin respuestas.'}
+        arrange={nestReplies}
+      />
     ) : (
       <CommentList key={replies.key} load={replies.load.comments} network={network.id} paced />
     )}

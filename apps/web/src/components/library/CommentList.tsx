@@ -38,10 +38,64 @@ const AuthorLink = ({ comment, path, children }: { comment: FeedComment; path: s
     <span>{children}</span>
   )
 
+// A comment's replies, opened under it in one level (not a staircase): those that answer another
+// reply say to whom.
+const Replies = ({ comment, network }: { comment: FeedComment; network: string }) => {
+  const [state, setState] = useState<
+    { status: 'closed' } | { status: 'loading' } | { status: 'error'; message: string } | { status: 'open'; page: CommentPage }
+  >({
+    status: 'closed',
+  })
+  const load = async (next?: CommentPage['next']) => {
+    const loader = next ?? comment.loadReplies
+    if (!loader) return
+    const before = state.status === 'open' ? state.page.comments : []
+    setState({ status: 'loading' })
+    try {
+      const page = await loader(new AbortController().signal)
+      const known = new Set(before.map((reply) => reply.id))
+      setState({ status: 'open', page: { ...page, comments: [...before, ...page.comments.filter((reply) => !known.has(reply.id))] } })
+    } catch (error) {
+      setState({ status: 'error', message: message(error) })
+    }
+  }
+  const count = comment.replies ?? 0
+  if (state.status === 'closed')
+    return (
+      <button type="button" className="comment-replies-toggle" onClick={() => void load()}>
+        Ver {formatCount(count)} {count === 1 ? 'respuesta' : 'respuestas'}
+      </button>
+    )
+  if (state.status === 'loading') return <p className="muted comment-replies-note">Cargando respuestas…</p>
+  if (state.status === 'error') return <p className="error-text comment-replies-note">No se pudieron cargar: {state.message}</p>
+  const { comments, next } = state.page
+  return (
+    <div className="comment-replies">
+      <ul className="feed-comments">
+        {comments.map((reply) => (
+          <Comment key={reply.id} comment={reply} network={network} />
+        ))}
+      </ul>
+      <div className="comment-replies-actions">
+        {next && (
+          <button type="button" className="comment-replies-toggle" onClick={() => void load(next)}>
+            Ver más respuestas
+          </button>
+        )}
+        <button type="button" className="comment-replies-toggle" onClick={() => setState({ status: 'closed' })}>
+          Ocultar respuestas
+        </button>
+      </div>
+    </div>
+  )
+}
+
 const Comment = ({ comment, network }: { comment: FeedComment; network: string }) => {
   const path = profilePath(network, comment.author.handle)
   const meta = [
-    comment.replies ? `${formatCount(comment.replies)} ${comment.replies === 1 ? 'respuesta' : 'respuestas'}` : null,
+    comment.replies && !comment.loadReplies
+      ? `${formatCount(comment.replies)} ${comment.replies === 1 ? 'respuesta' : 'respuestas'}`
+      : null,
     comment.likedByAuthor ? '❤ del autor' : null,
   ].filter(Boolean)
   return (
@@ -55,9 +109,13 @@ const Comment = ({ comment, network }: { comment: FeedComment; network: string }
             <strong>{comment.author.name}</strong>
           </AuthorLink>
           {comment.author.verified && <VerifiedBadge />}
-          {comment.replyTo && <span className="muted">→ {comment.replyTo}</span>}
           {comment.created_at && <span className="muted">· {formatRelative(comment.created_at)}</span>}
         </p>
+        {comment.replyTo && (
+          <p className="muted comment-reply-to">
+            <Icon name="reply" size={12} /> Respondiendo a {comment.replyTo}
+          </p>
+        )}
         {comment.text && <RichText text={comment.text} links={textLinksOf(network)} />}
         {comment.image && <img className="comment-gif" src={comment.image} alt="GIF" loading="lazy" />}
         {comment.media && comment.media.length > 0 && <MediaGallery media={comment.media} />}
@@ -76,6 +134,7 @@ const Comment = ({ comment, network }: { comment: FeedComment; network: string }
             {meta.length > 0 && ` ${comment.likes || comment.reactions?.length ? '· ' : ''}${meta.join(' · ')}`}
           </small>
         )}
+        {comment.loadReplies && Boolean(comment.replies) && <Replies comment={comment} network={network} />}
       </div>
     </li>
   )

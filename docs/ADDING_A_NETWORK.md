@@ -149,6 +149,13 @@ solo dice qué enseñan (`pages.ts`, con `defineProfile` y `definePost`):
   `loadComments` de su `FeedEntry`), `loadParents` (si la conversación viene aparte), `more`
   (secciones debajo: más de la cuenta, relacionados) y `Extra` (debajo del post: el artículo de X).
 
+Conversaciones: `replyTo` (lo que responde un post, con su `id`) se carga al verse y la app
+sube por la cadena hasta el post que la empezó; si la red da la conversación entera de una vez,
+`load` puede devolverla como lista (X, Threads). Las respuestas de una respuesta van en su
+`thread`, en un solo nivel y cada una con su `replyTo` (en la página de un post, la app las
+agrupa sola por `replyTo.id`). En los comentarios, `loadReplies` abre las respuestas de uno, y
+`replyTo` dice a quién contesta cada una.
+
 Todo lo que una red sabe de un post va en su `FeedEntry` (encuesta, reacciones, adjuntos,
 botones, reenviado, fijado, duración, continuación del hilo…), así que sale igual en su página,
 en «Siguiendo», en la búsqueda y en el Archivo.

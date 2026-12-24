@@ -1,4 +1,4 @@
-import type { ThreadsPost, ThreadsPostReplies, ThreadsTag, ThreadsUserThreads } from '@social-apis/threads/api-types'
+import type { ThreadsPost, ThreadsPostParents, ThreadsPostReplies, ThreadsTag, ThreadsUserThreads } from '@social-apis/threads/api-types'
 import { apiGet } from '../../lib/api'
 import { threadsApi } from './api'
 import type { FeedComment, FeedEntry, FeedLoader, FeedSource } from '../../lib/feed'
@@ -39,8 +39,26 @@ export const threadsEntry = (post: ThreadsPost & { in_reply_to?: ThreadsPost | n
     { icon: 'share', label: 'compartidos', value: post.shares },
   ],
   link: post.link && !post.media.length ? { url: post.link.url, title: post.link.title, domain: null, image: post.link.image_url } : null,
-  replyTo: post.in_reply_to ? { handle: post.in_reply_to.author.username, load: async () => threadsEntry(post.in_reply_to!) } : null,
-  thread: post.continuation?.map((part) => threadsEntry(part)),
+  // What it answers, and above it the rest of the conversation up to the post that started it.
+  replyTo: post.in_reply_to
+    ? {
+        id: post.in_reply_to.id,
+        handle: post.in_reply_to.author.username,
+        load: async (signal) => {
+          const parent = threadsEntry(post.in_reply_to!)
+          const above = await apiGet<ThreadsPostParents>(threadsApi.postParents(post.in_reply_to!.code), signal).catch(() => null)
+          return [...(above?.parents.map((item) => threadsEntry(item)) ?? []), parent]
+        },
+      }
+    : null,
+  // The chain under it: each one answers the one before.
+  thread: post.continuation?.map((part, index, parts) => {
+    const before = index ? parts[index - 1] : post
+    return {
+      ...threadsEntry(part),
+      replyTo: { id: before.id, handle: before.author.username, load: async () => threadsEntry(before) },
+    }
+  }),
   loadComments: async (signal) => (await apiGet<ThreadsPostReplies>(threadsApi.postReplies(post.code), signal)).replies.map(replyOf),
 })
 

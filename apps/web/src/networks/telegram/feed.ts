@@ -116,6 +116,7 @@ export const telegramEntry = (post: TelegramPost): FeedEntry => ({
     : null,
   replyTo: post.reply_to?.id
     ? {
+        id: String(post.reply_to.id),
         handle: post.channel,
         load: async (signal) => telegramEntry(await apiGet<TelegramPost>(telegramApi.post(post.channel, post.reply_to!.id!), signal)),
       }

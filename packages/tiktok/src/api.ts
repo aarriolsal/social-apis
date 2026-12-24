@@ -4,6 +4,7 @@
 import { defineApi, endpoint, param } from '@social-apis/core/server'
 import {
   fetchCategories,
+  fetchCommentReplies,
   fetchComments,
   fetchExplore,
   fetchLive,
@@ -23,6 +24,7 @@ import {
 } from './fetch'
 import {
   mapCategories,
+  mapCommentReplies,
   mapComments,
   mapExplore,
   mapLive,
@@ -42,6 +44,7 @@ const videoId = param.path('ID de /video/<id>', '7716174815970856210', { pattern
 const playlistId = param.path('ID de una lista de reproducción (de /users/:username/playlists)', '7665503877638966030', {
   pattern: PLAYLIST_ID_PATTERN,
 })
+const commentId = param.path('ID del comentario (su id en /videos/<id>/comments)', '7722610857909486358', { pattern: /^\d{8,25}$/ })
 const cursor = param.optional('next_cursor de la página anterior', '', { pattern: /^\d{1,20}$/, max: 20 })
 
 // Checked first, so an unknown user or video does not start a Chrome.
@@ -207,6 +210,15 @@ export const tiktokApi = defineApi({
       load: ({ id, cursor }) => ifVideo(id, () => fetchComments({ id, cursor: cursor || undefined })),
       map: (data, { id }) => mapComments({ id, data }),
       notFound: 'Video not found',
+    }),
+    endpoint({
+      path: '/videos/:id/comments/:comment/replies',
+      group: 'Vídeos',
+      summary: 'Respuestas a un comentario, 20 por página, y a qué respuesta contesta cada una',
+      params: { id: videoId, comment: commentId, cursor },
+      load: ({ id, comment, cursor }) => fetchCommentReplies({ id, comment, cursor: cursor || undefined }),
+      map: (data, { id, comment }) => mapCommentReplies({ id, comment, data }),
+      notFound: 'Comment not found',
     }),
 
     endpoint({
