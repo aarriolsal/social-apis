@@ -7,6 +7,7 @@ import {
   fetchLocation,
   fetchPopular,
   fetchPost,
+  fetchPostComments,
   fetchProfile,
   fetchProfilePosts,
   fetchRelatedReels,
@@ -15,7 +16,17 @@ import {
   popularSlug,
   USERNAME_PATTERN,
 } from './fetch'
-import { mapLocation, mapPopular, mapPost, mapProfile, mapProfilePosts, mapRelatedReels, mapSearchUsers, mapSimilarAccounts } from './map'
+import {
+  mapLocation,
+  mapPopular,
+  mapPost,
+  mapPostComments,
+  mapProfile,
+  mapProfilePosts,
+  mapRelatedReels,
+  mapSearchUsers,
+  mapSimilarAccounts,
+} from './map'
 import { searchUserProfiles, searchUsers } from './search'
 import { instagramPost, instagramProfile, instagramProfileSummary } from './store'
 
@@ -95,6 +106,18 @@ export const instagramApi = defineApi({
       map: mapPost,
       notFound: 'Post not found',
       store: (post) => ({ posts: [instagramPost(post), ...post.author_posts.map((other) => instagramPost(other, post.author))] }),
+    }),
+    endpoint({
+      path: '/posts/:code/comments',
+      group: 'Posts',
+      summary: 'Más comentarios de un post, de 10 en 10, tras los que trae /posts/:code',
+      params: {
+        code: postCode,
+        after: param.query('Cursor: comments_cursor del post o next_cursor de la página anterior', '', { max: 500 }),
+      },
+      load: fetchPostComments,
+      map: mapPostComments,
+      notFound: 'Post not found or invalid cursor',
     }),
     endpoint({
       path: '/posts/:code/related',

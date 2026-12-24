@@ -23,6 +23,7 @@ Cliente de la web pública de Instagram (sin sesión) y sus rutas Hono, montadas
 | `GET /api/instagram/users/:username/similar`      | Cuentas similares («Sugerencias para ti»), unas 15                                                                                                                                          |
 | `GET /api/instagram/search/users?q=`              | Búsqueda de perfiles por nombre o palabra clave, a través de Threads (ver abajo)                                                                                                            |
 | `GET /api/instagram/posts/:code`                  | Post o reel por código de URL (`/p/<código>/`, `/reel/<código>/`) o ID numérico: medios, likes, comentarios, audio, temas, ubicación, personas etiquetadas, coautores y más posts del autor |
+| `GET /api/instagram/posts/:code/comments?after=`  | Más comentarios, de 10 en 10, tras los que trae el post (`after`: su `comments_cursor`, luego `next_cursor`)                                                                                |
 | `GET /api/instagram/posts/:code/related?after=`   | Los reels que siguen a uno en el visor de reels (primero del mismo autor, luego de otros), de 8 en 8 con `next_cursor`                                                                      |
 | `GET /api/instagram/locations/:id`                | Página `instagram.com/explore/locations/<id>/`: nombre, categoría, nº de publicaciones, coordenadas, dirección y unas 15 publicaciones destacadas                                           |
 | `GET /api/instagram/popular/:keyword`             | Página `instagram.com/popular/<tema>/`: unos 25 reels más vistos (con reproducciones, likes y fecha), descripción del tema y búsquedas relacionadas                                         |
@@ -62,6 +63,7 @@ una visita a cualquier página: el token LSD del HTML y la cookie `csrftoken`
 | -------------------------------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------- |
 | `PolarisLoggedOutPopularSearchPagePaginationQuery`                         | 30443181118616883                     | Más reels de un tema (rejilla, con reproducciones)                     |
 | `PolarisLoggedOutPopularSearchChainingReelModalQuery` y `…PaginationQuery` | 29067414689606158 / 29140834122225138 | La cadena de reels al abrir uno (trae likes, comentarios y fecha)      |
+| `PolarisLoggedOutDesktopWWWPostCommentsPaginationQuery`                    | 29066632289630283                     | Más comentarios de un post (por su id numérico), de 10 en 10           |
 | `PolarisLoggedOutDesktopWWWProfilePostsTabContentQuery`                    | 29483846714553007                     | Más posts de un perfil, de 12 en 12                                    |
 | `PolarisAYMLFollowChainingListLoggedOutQuery`                              | 26772329349085526                     | Cuentas similares de un perfil (`owner_id`: su ID numérico)            |
 | `PolarisLoggedOutDesktopWWWClipsContainerQuery`                            | 40730050106638418                     | Reels relacionados (`chaining_mode: SAME_AUTHOR_UNCONNECTED_FALLBACK`) |
@@ -72,7 +74,7 @@ indica en `incomplete`.
 
 Límites de no tener sesión:
 
-- Unos 10 comentarios por post (sin «cargar más»: la consulta de paginación responde `has_next_page: false`).
+- Los comentarios siguen página a página solo si el post trae cursor: en los que tienen pocos, Instagram dice `has_next_page: false` aunque su total sea mayor (cuenta también las respuestas).
 - Ubicaciones: solo las ~15 publicaciones de la página. `/api/graphql` responde siempre «Rate limit exceeded»
   a las consultas de ubicaciones sin sesión, así que no hay paginación.
 - Sin sesión no hay respuestas a comentarios, páginas de audio con datos ni contenido de las historias destacadas.

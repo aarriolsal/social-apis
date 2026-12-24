@@ -10,7 +10,7 @@ export const useMorePages = <P extends { next_cursor: string | null }, T extends
   itemsOf: (page: P) => T[],
 ) => {
   const [items, setItems] = useState<T[]>([])
-  const [cursor, setCursor] = useState<string | null>(null)
+  const [cursor, setCursor] = useState<string | null>(first?.next_cursor ?? null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // A new first page: start over (during render, as React recommends for derived resets).

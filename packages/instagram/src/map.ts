@@ -129,6 +129,11 @@ const mapComment = (comment: IgComment) => ({
   author: mapUserRef(comment.user),
 })
 
+export const mapPostComments = (connection: Connection<IgComment>) => ({
+  comments: nodes(connection).map(mapComment),
+  next_cursor: nextCursor(connection),
+})
+
 const locationUrl = (id: string, slug?: string | null) => `${INSTAGRAM_BASE_URL}/explore/locations/${id}/${slug ? `${slug}/` : ''}`
 
 // People tagged in a post, on it or on any photo of a carousel, each once.
@@ -174,6 +179,8 @@ export const mapPost = (data: IgPostResult) => {
     topics: (media.related_topic_pills ?? []).map((topic) => ({ id: topic.topic_id, name: topic.topic_name })),
     // About the first 10; logged out there is no "load more".
     comment_list: nodes(data.xig_polaris_media!.comments_connection).map(mapComment),
+    // The rest: /posts/:code/comments?after=<comments_cursor>.
+    comments_cursor: nextCursor(data.xig_polaris_media!.comments_connection),
     author_posts: nodes(media.user?.polaris_ordered_timeline_connection)
       .filter((post) => post.code !== media.code)
       .map(mapMedia),

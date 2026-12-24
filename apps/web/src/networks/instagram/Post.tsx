@@ -1,5 +1,14 @@
 import { Link, useParams } from 'react-router'
-import type { InstagramComment, InstagramPost, InstagramRelatedReels, InstagramUserRef } from '@social-apis/instagram/api-types'
+import { useMemo } from 'react'
+import type {
+  InstagramComment,
+  InstagramPost,
+  InstagramPostComments,
+  InstagramRelatedReels,
+  InstagramUserRef,
+} from '@social-apis/instagram/api-types'
+import { LoadMore } from '../../components/LoadMore'
+import { useMorePages } from '../../lib/morePages'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'
@@ -13,6 +22,37 @@ import { formatCount, formatDate, formatFullCount, formatRelative } from '../../
 import { useRecordVisit } from '../../lib/library'
 import { PagedMediaGrid } from './PagedMediaGrid'
 import { INSTAGRAM_LINKS, NETWORK, toGridItem } from './shared'
+
+// The comments the post page brings, then the rest page by page as scrolling reaches the end.
+// Instagram's total also counts replies, which it doesn't list here.
+const PostComments = ({ post }: { post: InstagramPost }) => {
+  const first = useMemo(() => ({ comments: [] as InstagramComment[], next_cursor: post.comments_cursor }), [post])
+  const more = useMorePages(
+    first,
+    (cursor) => instagramApi.comments(post.code, cursor),
+    (page: InstagramPostComments) => page.comments,
+  )
+  const seen = new Set<string>()
+  const comments = [...post.comment_list, ...more.items].filter((comment) => !seen.has(comment.id) && seen.add(comment.id))
+  if (!comments.length) return <p className="empty">Sin comentarios.</p>
+  return (
+    <>
+      <ul className="comments">
+        {comments.map((comment) => (
+          <Comment key={comment.id} comment={comment} />
+        ))}
+      </ul>
+      <LoadMore
+        hasMore={more.hasMore}
+        loading={more.loading}
+        error={more.error}
+        onLoad={() => void more.loadMore()}
+        onlyAfterScroll
+        label="Cargando más comentarios…"
+      />
+    </>
+  )
+}
 
 const Comment = ({ comment }: { comment: InstagramComment }) => (
   <li className="comment">
@@ -147,22 +187,7 @@ const PostView = ({ post }: { post: InstagramPost }) => (
     </article>
 
     <h2 className="section-title">Comentarios</h2>
-    {post.comment_list.length ? (
-      <>
-        <ul className="comments">
-          {post.comment_list.map((comment) => (
-            <Comment key={comment.id} comment={comment} />
-          ))}
-        </ul>
-        {post.comments != null && post.comments > post.comment_list.length && (
-          <p className="hint-inline muted">
-            Sin sesión, Instagram muestra {post.comment_list.length} de {formatFullCount(post.comments)} comentarios.
-          </p>
-        )}
-      </>
-    ) : (
-      <p className="empty">Sin comentarios.</p>
-    )}
+    <PostComments post={post} />
 
     {post.author && post.author_posts.length > 0 && (
       <>

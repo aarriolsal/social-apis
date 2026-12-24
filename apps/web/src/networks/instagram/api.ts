@@ -8,6 +8,7 @@ export const instagramApi = {
   popular: (keyword: string) => `/api/instagram/popular/${enc(keyword)}`,
   searchUsers: (query: string) => `/api/instagram/search/users?q=${enc(query)}`,
   similar: (username: string) => `/api/instagram/users/${enc(username)}/similar`,
+  comments: (code: string, after: string) => `/api/instagram/posts/${enc(code)}/comments?after=${enc(after)}`,
   related: (code: string, after?: string) => `/api/instagram/posts/${enc(code)}/related${after ? `?after=${enc(after)}` : ''}`,
   location: (id: string) => `/api/instagram/locations/${enc(id)}`,
 }

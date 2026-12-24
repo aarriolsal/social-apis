@@ -73,6 +73,8 @@ export type IgComment = {
   user?: IgUserRef | null
 }
 
+export type IgCommentsResult = { xig_polaris_media?: { comments_connection?: Connection<IgComment> } | null }
+
 export type IgProfileResult = { xig_user_by_username?: IgUser | null }
 
 export type IgPostResult = {

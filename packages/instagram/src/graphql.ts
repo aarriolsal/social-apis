@@ -23,6 +23,8 @@ export const GRAPHQL_QUERIES = {
   // The queries each page embeds, to ask directly when a page comes without its data.
   PROFILE: { name: 'PolarisLoggedOutDesktopWWWProfileRootContentQuery', docId: '27981003384861049' },
   POST: { name: 'PolarisLoggedOutDesktopWWWPostRootContentQuery', docId: '29422440010712451' },
+  // More comments of a post, after those its page brings (logged out, by the post's id).
+  POST_COMMENTS: { name: 'PolarisLoggedOutDesktopWWWPostCommentsPaginationQuery', docId: '29066632289630283' },
   POPULAR: { name: 'PolarisLoggedOutPopularSearchPageQuery', docId: '29596710216655517' },
   // Logged out it always answers "Rate limit exceeded" (see fetchLocation).
   LOCATION: { name: 'PolarisExploreLocationsContainerQuery', docId: '28572807415659320' },

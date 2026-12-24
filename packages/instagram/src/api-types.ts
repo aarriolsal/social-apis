@@ -4,6 +4,7 @@ import type {
   mapLocation,
   mapMedia,
   mapPopular,
+  mapPostComments,
   mapPost,
   mapProfile,
   mapProfilePosts,
@@ -18,6 +19,7 @@ export type InstagramProfile = ReturnType<typeof mapProfile>
 export type InstagramPost = ReturnType<typeof mapPost>
 export type InstagramProfilePosts = ReturnType<typeof mapProfilePosts>
 export type InstagramComment = InstagramPost['comment_list'][number]
+export type InstagramPostComments = ReturnType<typeof mapPostComments>
 export type InstagramPopular = ReturnType<typeof mapPopular>
 export type InstagramSearchUsers = ReturnType<typeof mapSearchUsers>
 export type InstagramProfileSummary = InstagramSearchUsers['profiles'][number]

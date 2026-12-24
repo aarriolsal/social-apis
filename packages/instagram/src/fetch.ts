@@ -13,6 +13,7 @@ import type {
   IgProfileResult,
   IgReelsFeedResult,
   IgSimilarAccountsResult,
+  IgCommentsResult,
 } from './types'
 
 export const USERNAME_PATTERN = /^[A-Za-z0-9._]{1,30}$/
@@ -85,6 +86,19 @@ export const fetchPost = async ({ code }: { code: string }) => {
     (result) => Boolean(result?.xig_polaris_media?.if_not_gated_logged_out),
   )
   return data
+}
+
+// More comments of a post, 10 a page, after `after` (the post page's comments_cursor or a
+// previous page's next_cursor).
+export const fetchPostComments = async ({ code, after }: { code: string; after: string }) => {
+  const shortcode = toShortcode(code)
+  if (!shortcode) return null
+  const data = await graphql<IgCommentsResult>(
+    GRAPHQL_QUERIES.POST_COMMENTS,
+    { after, first: 10, media_id: shortcodeToId(shortcode) },
+    `/p/${shortcode}/`,
+  )
+  return data.xig_polaris_media?.comments_connection ?? null
 }
 
 // Keyword as it goes in the /popular/ URL: lowercase, words joined by hyphens.
