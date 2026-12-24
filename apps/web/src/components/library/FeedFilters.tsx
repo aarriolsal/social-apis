@@ -3,10 +3,10 @@ import { useFeedFilter, FEED_KINDS } from '../../lib/feedFilters'
 import { TREND_PERIODS } from '../../lib/periods'
 import { networkById } from '../../networks'
 import { MultiSelect, SingleSelect } from '../Choice'
-import { FilterButton, FilterPill, FilterTabsDialog, type FilterTab } from '../FilterTabs'
+import { FilterButton, FilterTabsDialog, type FilterTab } from '../FilterTabs'
 
-// «Filtrar» of a list of posts (useFeedFilter), with the dialog and the filters in use next to
-// it. `networks`: those the list can have; the «Redes» tab only when there are several.
+// «Filtrar» of a list of posts (useFeedFilter) and its dialog (how many are in use, on the
+// button). `networks`: those the list can have; the «Redes» tab only when there are several.
 export const FeedFilters = ({ networks, done = 'Ver publicaciones' }: { networks: string[]; done?: string }) => {
   const { filter, count, update } = useFeedFilter(networks)
   const [open, setOpen] = useState(false)
@@ -69,32 +69,6 @@ export const FeedFilters = ({ networks, done = 'Ver publicaciones' }: { networks
   return (
     <div className="feed-filters">
       <FilterButton count={count} onClick={() => setOpen(true)} />
-      {count > 0 && (
-        <ul className="trend-filter-pills">
-          {filter.networks.map((id) => (
-            <FilterPill
-              key={id}
-              onRemove={() =>
-                update((next) => {
-                  const rest = filter.networks.filter((other) => other !== id)
-                  if (rest.length) next.set('redes', rest.join(','))
-                  else next.delete('redes')
-                })
-              }
-            >
-              {name(id)}
-            </FilterPill>
-          ))}
-          {filter.period && (
-            <FilterPill onRemove={() => update({ periodo: null })}>
-              {TREND_PERIODS.find((item) => item.id === filter.period)?.label}
-            </FilterPill>
-          )}
-          {filter.kind && (
-            <FilterPill onRemove={() => update({ tipo: null })}>{FEED_KINDS.find((item) => item.value === filter.kind)?.label}</FilterPill>
-          )}
-        </ul>
-      )}
       <FilterTabsDialog
         open={open}
         onClose={() => setOpen(false)}
