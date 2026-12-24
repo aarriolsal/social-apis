@@ -144,7 +144,11 @@ export const FeedPost = ({ entry: given, aside = false }: { entry: FeedEntry; as
 
   return (
     <article className={`feed-post ${opens.className}`} onClick={opens.onClick} onAuxClick={opens.onAuxClick}>
-      {entry.repostedBy && <p className="feed-post-repost">🔁 @{entry.repostedBy} lo ha reposteado</p>}
+      {entry.repostedBy && (
+        <p className="feed-post-repost repost-note">
+          <Icon name="repost" size={15} /> @{entry.repostedBy} lo ha reposteado
+        </p>
+      )}
       <header className="feed-post-head">
         <AccountLink path={authorPath}>
           <Avatar src={entry.author.avatar} name={entry.author.name} size={42} />

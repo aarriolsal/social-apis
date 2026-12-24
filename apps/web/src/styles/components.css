@@ -237,6 +237,12 @@
   border-bottom: 1px solid var(--border);
 }
 
+.repost-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .feed-post-repost {
   color: var(--muted);
   font-size: 0.84rem;

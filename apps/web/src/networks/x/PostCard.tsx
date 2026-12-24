@@ -113,7 +113,11 @@ export const PostCard = ({ post, note, context }: { post: XPost; note?: string; 
   return (
     <article className={`post-card ${opens.className}`} onClick={opens.onClick} onAuxClick={opens.onAuxClick}>
       {note && <p className="post-note">{note}</p>}
-      {!note && post.reposted_by && <p className="post-note">🔁 @{post.reposted_by} lo ha reposteado</p>}
+      {!note && post.reposted_by && (
+        <p className="post-note repost-note">
+          <Icon name="repost" size={15} /> @{post.reposted_by} lo ha reposteado
+        </p>
+      )}
       {post.reply_to && post.reply_to.id !== context && <XReplyParent post={post} />}
       <PostBody post={post} />
     </article>
