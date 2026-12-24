@@ -1182,35 +1182,6 @@ button.chip {
   }
 }
 
-.page:has(.console) {
-  max-width: none;
-  padding: 0;
-}
-
-.console-network.active {
-  border-color: var(--network);
-  background: color-mix(in srgb, var(--network) 10%, transparent);
-  color: var(--text);
-  font-weight: 700;
-}
-
-.console-item.active {
-  background: var(--highlight);
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.method.small {
-  font-size: 0.65rem;
-  padding: 1px 5px;
-  margin-top: 1px;
-}
-
-.snippet-tab.active {
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 600;
-}
-
 .snippet {
   margin: 0;
   padding: 14px;
@@ -1221,12 +1192,6 @@ button.chip {
     Consolas,
     monospace;
   background: var(--surface);
-}
-
-.console-actions .primary-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .filter-pill.active {

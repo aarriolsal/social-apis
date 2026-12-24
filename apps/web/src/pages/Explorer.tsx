@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react'
-import { useUpdateParams } from '../lib/useUpdateParams'
 import type { ApiCatalog, ApiEndpoint } from '@social-apis/core'
 import { Icon } from '../components/Icons'
 import { JsonView } from '../components/JsonView'
 import { NetworkMark } from '../components/NetworkMark'
 import { ErrorState, Loading } from '../components/States'
 import { apiGet } from '../lib/api'
+import { useUpdateParams } from '../lib/useUpdateParams'
 import { NETWORKS, networkById } from '../networks'
-
-const WITH_API = NETWORKS
 
 type Entry = { network: string; basePath: string; endpoint: ApiEndpoint }
 type Result = { url: string; status: number; ms: number; bytes: number; type: string; text: string | null }
@@ -44,6 +42,19 @@ const SNIPPETS: { id: Snippet; label: string }[] = [
   { id: 'python', label: 'Python' },
 ]
 
+const STATUS_TEXT: Record<number, string> = {
+  0: 'Sin conexión',
+  200: 'Correcto',
+  400: 'Parámetros no válidos',
+  401: 'Necesita cuenta',
+  403: 'Sin permiso',
+  404: 'No existe',
+  429: 'Demasiadas peticiones',
+  500: 'Error del servidor',
+  502: 'La red no respondió bien',
+  503: 'No disponible',
+}
+
 const CopyButton = ({ text, label = 'Copiar' }: { text: string; label?: string }) => {
   const [copied, setCopied] = useState(false)
   return (
@@ -57,19 +68,19 @@ const CopyButton = ({ text, label = 'Copiar' }: { text: string; label?: string }
         })
       }
     >
-      <Icon name="copy" size={14} /> {copied ? 'Copiado' : label}
+      <Icon name={copied ? 'check' : 'copy'} size={14} /> {copied ? 'Copiado' : label}
     </button>
   )
 }
 
-// The path with its :params highlighted.
-const PathLine = ({ entry }: { entry: Entry }) => (
-  <code className="console-path">
+// The path with its :params highlighted (or, once given, their values).
+const PathLine = ({ entry, values }: { entry: Entry; values?: Record<string, string> }) => (
+  <code className="explorer-path">
     <span className="muted">{entry.basePath}</span>
     {entry.endpoint.path.split(/(:\w+)/).map((part, index) =>
       part.startsWith(':') ? (
         <span key={index} className="path-param">
-          {part}
+          {values?.[part.slice(1)] || part}
         </span>
       ) : (
         part
@@ -78,25 +89,66 @@ const PathLine = ({ entry }: { entry: Entry }) => (
   </code>
 )
 
-const Response = ({ result }: { result: Result }) => {
-  const ok = result.status >= 200 && result.status < 300
+// What came back: the status in words, time and size; the JSON, or how to use it in code.
+const Response = ({ result, url }: { result: Result | null; url: string }) => {
+  const [view, setView] = useState<'body' | Snippet>('body')
+  const ok = result ? result.status >= 200 && result.status < 300 : false
   return (
-    <section className="console-card">
-      <div className="console-card-head">
-        <h3>Respuesta</h3>
-        <span className={ok ? 'status ok' : 'status error'}>{result.status || 'Sin conexión'}</span>
-        <span className="muted">
-          {result.ms} ms · {formatBytes(result.bytes)}
-          {result.type ? ` · ${result.type}` : ''}
-        </span>
-        <span className="console-card-actions">
-          {result.text != null && <CopyButton text={result.text} />}
-          <a href={result.url} target="_blank" rel="noreferrer" className="text-button">
-            <Icon name="external" size={14} /> Abrir
-          </a>
+    <section className="explorer-card explorer-response">
+      <div className="explorer-card-head">
+        <div className="explorer-tabs" role="tablist" aria-label="Ver">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'body'}
+            className={view === 'body' ? 'active' : undefined}
+            onClick={() => setView('body')}
+          >
+            Respuesta
+          </button>
+          {SNIPPETS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={view === item.id}
+              className={view === item.id ? 'active' : undefined}
+              onClick={() => setView(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        {view === 'body' && result && (
+          <span className="explorer-result-meta">
+            <span className={ok ? 'status ok' : 'status error'}>
+              {result.status || ''} {STATUS_TEXT[result.status] ?? (ok ? 'Correcto' : 'Error')}
+            </span>
+            <span className="muted">
+              {result.ms} ms · {formatBytes(result.bytes)}
+            </span>
+          </span>
+        )}
+        <span className="explorer-card-actions">
+          {view === 'body' && result?.text != null && <CopyButton text={result.text} />}
+          {view === 'body' && result && (
+            <a href={result.url} target="_blank" rel="noreferrer" className="text-button">
+              <Icon name="external" size={14} /> Abrir
+            </a>
+          )}
+          {view !== 'body' && <CopyButton text={snippet(view, url)} />}
         </span>
       </div>
-      {result.text != null ? (
+      {view !== 'body' ? (
+        <pre className="snippet">{snippet(view, url)}</pre>
+      ) : !result ? (
+        <div className="explorer-empty">
+          <Icon name="play" size={22} />
+          <p>
+            Rellena los datos y pulsa <strong>Enviar</strong>: aquí verás lo que devuelve.
+          </p>
+        </div>
+      ) : result.text != null ? (
         <JsonView text={result.text} />
       ) : (
         <p className="hint">La respuesta no es JSON ({result.type || 'binaria'}): ábrela para verla.</p>
@@ -110,12 +162,13 @@ const EndpointConsole = ({ entry }: { entry: Entry }) => {
   const network = networkById(entry.network)!
   const [values, setValues] = useState(() => examples(endpoint))
   const [raw, setRaw] = useState(false)
-  const [kind, setKind] = useState<Snippet>('curl')
   const [result, setResult] = useState<Result | null>(null)
   const [pending, setPending] = useState(false)
   const path = buildPath(entry, values, raw)
   const url = `${window.location.origin}${path}`
   const missing = endpoint.params.some((param) => param.in === 'path' && !values[param.name])
+  const required = endpoint.params.filter((param) => param.in === 'path')
+  const optional = endpoint.params.filter((param) => param.in !== 'path')
 
   const send = async (event?: FormEvent) => {
     event?.preventDefault()
@@ -143,99 +196,81 @@ const EndpointConsole = ({ entry }: { entry: Entry }) => {
     }
   }
 
+  const field = (param: ApiEndpoint['params'][number]) => (
+    <label key={param.name} className="explorer-field">
+      <span className="explorer-field-label">
+        {param.description || param.name}
+        {param.in === 'path' && <span className="explorer-required">obligatorio</span>}
+      </span>
+      <input
+        value={values[param.name] ?? ''}
+        onChange={(event) => setValues((current) => ({ ...current, [param.name]: event.target.value }))}
+        placeholder={param.example || '—'}
+        required={param.in === 'path'}
+      />
+      <code className="explorer-field-name">{param.name}</code>
+    </label>
+  )
+
   return (
-    <div className="console-main">
-      <header className="console-header">
-        <p className="console-crumbs">
-          <NetworkMark network={network} size={18} /> {network.name} <Icon name="chevron" size={12} /> {endpoint.group}
+    <div className="explorer-main" style={{ '--network': network.color } as CSSProperties}>
+      <header className="explorer-head">
+        <p className="explorer-crumbs">
+          <NetworkMark network={network} size={16} /> {network.name} <Icon name="chevron" size={12} /> {endpoint.group}
         </p>
         <h1>{endpoint.summary}</h1>
-        <p className="console-endpoint">
+        <p className="explorer-endpoint">
           <span className="method">{endpoint.method}</span>
           <PathLine entry={entry} />
         </p>
       </header>
 
       <form
-        className="console-card"
+        className="explorer-card"
         onSubmit={send}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void send()
         }}
       >
-        <div className="console-card-head">
-          <h3>Parámetros</h3>
+        <div className="explorer-card-head">
+          <h2>Pruébalo</h2>
+          {endpoint.raw && (
+            <label className="explorer-switch" title="La respuesta tal como la da la red, sin transformar (raw=1)">
+              <input type="checkbox" checked={raw} onChange={(event) => setRaw(event.target.checked)} />
+              <span aria-hidden="true" />
+              Respuesta original de la red
+            </label>
+          )}
         </div>
         {endpoint.params.length ? (
-          <div className="param-table">
-            {endpoint.params.map((param) => (
-              <label key={param.name} className="param-row">
-                <span className="param-name">
-                  <code>{param.name}</code>
-                  <small className={param.in === 'path' ? 'param-tag required' : 'param-tag'}>
-                    {param.in === 'path' ? 'obligatorio' : 'opcional'}
-                  </small>
-                </span>
-                <span className="param-input">
-                  <input
-                    value={values[param.name] ?? ''}
-                    onChange={(event) => setValues((current) => ({ ...current, [param.name]: event.target.value }))}
-                    placeholder={param.example || '—'}
-                  />
-                  <small className="muted">{param.description}</small>
-                </span>
-              </label>
-            ))}
+          <div className="explorer-fields">
+            {required.map(field)}
+            {optional.length > 0 && required.length > 0 && <p className="explorer-fields-title">Opcionales</p>}
+            {optional.map(field)}
           </div>
         ) : (
-          <p className="hint">Sin parámetros.</p>
+          <p className="muted explorer-noparams">No necesita datos: envíalo tal cual.</p>
         )}
-        {endpoint.raw && (
-          <label className="checkbox">
-            <input type="checkbox" checked={raw} onChange={(event) => setRaw(event.target.checked)} />
-            Respuesta original de la red, sin transformar (<code>raw=1</code>)
-          </label>
-        )}
-
-        <div className="console-request">
-          <div className="snippet-tabs" role="tablist">
-            {SNIPPETS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={kind === item.id}
-                className={kind === item.id ? 'snippet-tab active' : 'snippet-tab'}
-                onClick={() => setKind(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-            <span className="snippet-copy">
-              <CopyButton text={snippet(kind, url)} />
-            </span>
+        <div className="explorer-send">
+          <div className="explorer-url">
+            <span className="method">{endpoint.method}</span>
+            <code title={url}>{path}</code>
+            <CopyButton text={url} label="Copiar URL" />
           </div>
-          <pre className="snippet">{snippet(kind, url)}</pre>
-        </div>
-
-        <div className="console-actions">
           <button type="submit" className="primary-button" disabled={pending || missing}>
             <Icon name="play" size={14} filled /> {pending ? 'Enviando…' : 'Enviar'}
           </button>
-          <small className="muted">o Ctrl + Enter</small>
-          <span className="console-actions-end">
-            <CopyButton text={url} label="Copiar URL" />
-          </span>
         </div>
+        <small className="muted explorer-shortcut">{missing ? 'Falta algún dato obligatorio.' : 'También con Ctrl + Enter.'}</small>
       </form>
 
-      {pending && !result && <Loading rows={2} />}
-      {result && <Response result={result} />}
+      {pending && !result ? <Loading rows={2} /> : <Response result={result} url={url} />}
     </div>
   )
 }
 
-// Every endpoint of every network, to read about and try.
+// Every endpoint of every network, to read about and try: pick a network (or search them
+// all), pick what you want and send it.
 export const ExplorerPage = () => {
   const [params, update] = useUpdateParams()
   const [catalogs, setCatalogs] = useState<Record<string, ApiCatalog> | null>(null)
@@ -243,80 +278,127 @@ export const ExplorerPage = () => {
   const [filter, setFilter] = useState('')
 
   useEffect(() => {
-    Promise.all(WITH_API.map(async (network) => [network.id, await apiGet<ApiCatalog>(network.apiBase)] as const))
+    Promise.all(NETWORKS.map(async (network) => [network.id, await apiGet<ApiCatalog>(network.apiBase)] as const))
       .then((loaded) => setCatalogs(Object.fromEntries(loaded)))
       .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)))
   }, [])
 
-  const networkId = WITH_API.some((network) => network.id === params.get('network')) ? params.get('network')! : WITH_API[0].id
-  const entries = useMemo<Entry[]>(() => {
-    const catalog = catalogs?.[networkId]
-    return catalog ? catalog.endpoints.map((endpoint) => ({ network: networkId, basePath: catalog.basePath, endpoint })) : []
-  }, [catalogs, networkId])
-
+  const networkId = NETWORKS.some((network) => network.id === params.get('network')) ? params.get('network')! : NETWORKS[0].id
+  const all = useMemo<Entry[]>(
+    () =>
+      catalogs
+        ? NETWORKS.flatMap((network) =>
+            (catalogs[network.id]?.endpoints ?? []).map((endpoint) => ({
+              network: network.id,
+              basePath: catalogs[network.id].basePath,
+              endpoint,
+            })),
+          )
+        : [],
+    [catalogs],
+  )
   const words = filter.trim().toLowerCase()
+  // Searching looks in every network; otherwise, the chosen one.
   const visible = words
-    ? entries.filter((entry) => `${entry.endpoint.path} ${entry.endpoint.summary} ${entry.endpoint.group}`.toLowerCase().includes(words))
-    : entries
-  const groups = [...new Set(visible.map((entry) => entry.endpoint.group))]
-  const selected = entries.find((entry) => entryId(entry) === params.get('endpoint')) ?? entries[0]
+    ? all.filter((entry) =>
+        `${entry.network} ${entry.endpoint.path} ${entry.endpoint.summary} ${entry.endpoint.group}`.toLowerCase().includes(words),
+      )
+    : all.filter((entry) => entry.network === networkId)
+  const groups = [...new Set(visible.map((entry) => (words ? `${entry.network}\u0000${entry.endpoint.group}` : entry.endpoint.group)))]
+  const selected =
+    all.find((entry) => entryId(entry) === params.get('endpoint')) ?? all.find((entry) => entry.network === networkId) ?? undefined
+  const count = (id: string) => catalogs?.[id]?.endpoints.length ?? 0
+  const selectedId = selected && entryId(selected)
+
+  useEffect(() => {
+    document.querySelector('.explorer-item.active')?.scrollIntoView({ block: 'nearest' })
+  }, [selectedId, words])
 
   if (error) return <ErrorState status={0} message={error} />
 
   return (
-    <div className="console wide">
-      <aside className="console-nav">
-        <div className="console-networks" role="tablist" aria-label="Red">
-          {WITH_API.map((network) => (
+    <div className="explorer wide">
+      <header className="explorer-top">
+        <div>
+          <h1>Explorador de API</h1>
+          <p className="muted">
+            {all.length ? `${all.length} endpoints de ${NETWORKS.length} redes.` : ''} Elige uno, rellena sus datos y mira lo que devuelve.
+          </p>
+        </div>
+        <label className="explorer-search">
+          <Icon name="search" size={16} />
+          <input
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            placeholder="Buscar en todas las redes: perfil, comentarios, tendencias…"
+          />
+          {filter && (
+            <button type="button" className="icon-button" aria-label="Borrar búsqueda" onClick={() => setFilter('')}>
+              <Icon name="close" size={14} />
+            </button>
+          )}
+        </label>
+        <div className="explorer-networks" role="tablist" aria-label="Red">
+          {NETWORKS.map((network) => (
             <button
               key={network.id}
               type="button"
               role="tab"
-              aria-selected={network.id === networkId}
-              className={network.id === networkId ? 'console-network active' : 'console-network'}
+              aria-selected={!words && network.id === networkId}
+              className={!words && network.id === networkId ? 'explorer-network active' : 'explorer-network'}
               style={{ '--network': network.color } as CSSProperties}
-              onClick={() => update({ network: network.id, endpoint: null })}
-              title={network.name}
+              onClick={() => {
+                setFilter('')
+                update({ network: network.id, endpoint: null })
+              }}
             >
-              <NetworkMark network={network} size={20} />
-              <span>{network.name.split(' ')[0]}</span>
+              <NetworkMark network={network} size={18} />
+              {network.name}
+              {catalogs && <small>{count(network.id)}</small>}
             </button>
           ))}
         </div>
-        <label className="console-filter">
-          <Icon name="search" size={15} />
-          <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Filtrar endpoints…" />
-        </label>
-        {!catalogs ? (
-          <Loading rows={3} />
-        ) : (
-          <nav className="console-list" aria-label="Endpoints">
-            {groups.map((group) => (
-              <div key={group}>
-                <p className="console-group">{group}</p>
-                {visible
-                  .filter((entry) => entry.endpoint.group === group)
-                  .map((entry) => (
-                    <button
-                      key={entryId(entry)}
-                      type="button"
-                      className={selected && entryId(selected) === entryId(entry) ? 'console-item active' : 'console-item'}
-                      onClick={() => update({ endpoint: entryId(entry) })}
-                    >
-                      <span className="method small">{entry.endpoint.method}</span>
-                      <span className="console-item-text">
+      </header>
+
+      <div className="explorer-body">
+        <aside className="explorer-nav">
+          {!catalogs ? (
+            <Loading rows={4} />
+          ) : (
+            <nav className="explorer-list" aria-label="Endpoints">
+              {groups.map((group) => {
+                const [groupNetwork, groupName] = words ? group.split('\u0000') : [networkId, group]
+                const items = visible.filter((entry) => entry.network === groupNetwork && entry.endpoint.group === groupName)
+                const network = networkById(groupNetwork)
+                return (
+                  <section key={group}>
+                    <p className="explorer-group">
+                      {words && network && <NetworkMark network={network} size={14} />}
+                      {groupName}
+                      <span>{items.length}</span>
+                    </p>
+                    {items.map((entry) => (
+                      <button
+                        key={entryId(entry)}
+                        type="button"
+                        className={selected && entryId(selected) === entryId(entry) ? 'explorer-item active' : 'explorer-item'}
+                        aria-current={selected && entryId(selected) === entryId(entry) ? 'true' : undefined}
+                        style={{ '--network': networkById(entry.network)?.color } as CSSProperties}
+                        onClick={() => update({ network: entry.network, endpoint: entryId(entry) })}
+                      >
+                        <strong>{entry.endpoint.summary}</strong>
                         <code>{entry.endpoint.path}</code>
-                        <small>{entry.endpoint.summary}</small>
-                      </span>
-                    </button>
-                  ))}
-              </div>
-            ))}
-            {!visible.length && <p className="hint">Ningún endpoint coincide.</p>}
-          </nav>
-        )}
-      </aside>
-      {selected ? <EndpointConsole key={entryId(selected)} entry={selected} /> : catalogs && <p className="empty">Elige un endpoint.</p>}
+                      </button>
+                    ))}
+                  </section>
+                )
+              })}
+              {!visible.length && <p className="hint">Nada coincide con «{filter}».</p>}
+            </nav>
+          )}
+        </aside>
+        {selected ? <EndpointConsole key={entryId(selected)} entry={selected} /> : catalogs && <p className="empty">Elige un endpoint.</p>}
+      </div>
     </div>
   )
 }
