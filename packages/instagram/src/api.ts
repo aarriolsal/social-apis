@@ -47,6 +47,8 @@ const firstPosts = async (username: string) => {
 
 export const instagramApi = defineApi({
   id: 'instagram',
+  port: 3102,
+  mediaHosts: ['cdninstagram.com', 'fbcdn.net'],
   // What the background jobs ask to keep a followed profile, topic or place up to date.
   refresh: {
     profile: (key) => [`/users/${encodeURIComponent(key)}`],

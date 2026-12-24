@@ -1,4 +1,4 @@
-// The background worker: brings followed items, the Telegram index and the collections set
+// The background worker: brings followed items, the indexes and the collections set
 // up by hand up to date, without anyone opening them. Runs where JOBS_WORKER=1 (one gateway
 // is enough; two would share the work: a job is never taken twice).
 //
@@ -18,7 +18,7 @@ import {
   recordRun,
   saveSettings,
   syncFollowTargets,
-  telegramCandidates,
+  indexCandidates,
   type Database,
   type Target,
 } from '@social-apis/db'
@@ -39,8 +39,9 @@ export type JobSettings = {
   paused: boolean
   followMinutes: number
   indexMinutes: number
-  telegramIndexMax: number
-  telegramMinSubscribers: number
+  // Items an index keeps at most, and the size (subscribers, followers…) one needs to enter.
+  indexMax: number
+  indexMinSize: number
   // Between two requests to the same network.
   paceMs: number
 }
@@ -52,8 +53,8 @@ export const DEFAULT_SETTINGS: JobSettings = {
   paused: false,
   followMinutes: number('FOLLOW_REFRESH_MINUTES', 120),
   indexMinutes: number('INDEX_REFRESH_MINUTES', 180),
-  telegramIndexMax: number('TELEGRAM_INDEX_MAX', 500),
-  telegramMinSubscribers: number('TELEGRAM_INDEX_MIN_SUBSCRIBERS', 1000),
+  indexMax: number('INDEX_MAX', 500),
+  indexMinSize: number('INDEX_MIN_SIZE', 1000),
   paceMs: MIN_PACE_MS,
 }
 
@@ -61,8 +62,8 @@ export const DEFAULT_SETTINGS: JobSettings = {
 export const SETTING_LIMITS = {
   followMinutes: [30, 24 * 60],
   indexMinutes: [30, 7 * 24 * 60],
-  telegramIndexMax: [0, 5000],
-  telegramMinSubscribers: [0, 10_000_000],
+  indexMax: [0, 5000],
+  indexMinSize: [0, 10_000_000],
   paceMs: [MIN_PACE_MS, 60_000],
 } as const satisfies Partial<Record<keyof JobSettings, readonly [number, number]>>
 
@@ -131,44 +132,46 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
     return { status: response.status, body: await response.json().catch(() => null) }
   }
 
-  // A found Telegram channel enters the index only if it's a public channel with a web
-  // preview and enough subscribers.
-  const check = async (db: Database, target: Target): Promise<Outcome> => {
-    const card = await get(`/api/telegram/users/${encodeURIComponent(target.key)}`)
-    const data = card.body as { type?: string; has_preview?: boolean; subscribers?: number | null } | null
+  // A found item enters its network's index only if the network accepts it (its `index.accept`).
+  const check = async (db: Database, api: NetworkApi, target: Target, path: string): Promise<Outcome> => {
+    const card = await get(`/api/${target.network}${path}`)
     if (card.status === 404) {
       await finishTarget(db, target.id, { ok: true, state: 'rejected', note: 'No existe' })
       return { ok: true, posts: 0 }
     }
-    if (card.status !== 200 || !data) {
+    if (card.status !== 200 || !card.body || !api.index) {
       await finishTarget(db, target.id, { ok: false, error: `HTTP ${card.status}` })
       return { ok: false, error: `HTTP ${card.status}`, posts: 0 }
     }
-    const reason =
-      data.type !== 'channel'
-        ? `Es ${data.type === 'group' ? 'un grupo' : data.type === 'bot' ? 'un bot' : 'una persona'}`
-        : !data.has_preview
-          ? 'Sin vista pública'
-          : (data.subscribers ?? 0) < settings.telegramMinSubscribers
-            ? `Menos de ${settings.telegramMinSubscribers} suscriptores`
-            : null
+    const { size, reason } = api.index.accept(card.body, settings.indexMinSize)
     await finishTarget(db, target.id, {
       ok: true,
       state: reason ? 'rejected' : 'active',
       note: reason,
-      size: data.subscribers ?? null,
+      size,
       delayMinutes: reason ? undefined : 0,
     })
     return { ok: true, posts: 0 }
   }
 
-  const discover = async (db: Database, target: Target) => {
-    const room = settings.telegramIndexMax - (await indexSize(db, 'telegram'))
+  // The items of the same index its posts mention or link to, while there's room.
+  const discover = async (db: Database, api: NetworkApi, target: Target) => {
+    const index = api.index
+    if (!index || target.kind !== index.kind) return
+    const room = settings.indexMax - (await indexSize(db, api.id))
     if (room <= 0) return
-    for (const candidate of await telegramCandidates(db, target.key, Math.min(room, DISCOVER_PER_RUN))) {
+    const found = await indexCandidates(db, {
+      network: api.id,
+      kind: index.kind,
+      author: target.key,
+      key: index.key,
+      links: index.links,
+      limit: Math.min(room, DISCOVER_PER_RUN),
+    })
+    for (const candidate of found) {
       await addTarget(db, {
-        network: 'telegram',
-        kind: 'profile',
+        network: api.id,
+        kind: index.kind,
         key: candidate.username,
         source: 'discovered',
         state: 'pending',
@@ -185,7 +188,7 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
       await finishTarget(db, target.id, { ok: true, state: 'paused', note: 'La red ya no lo refresca' })
       return { ok: true, posts: 0 }
     }
-    if (target.state === 'pending') return check(db, target)
+    if (target.state === 'pending') return check(db, api, target, paths[0])
 
     const fail = async (error: string, posts: number): Promise<Outcome> => {
       await finishTarget(db, target.id, { ok: false, error })
@@ -218,7 +221,7 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
         cursor = { before: next, pages: next ? (cursor.pages ?? 0) + 1 : backfill.pages }
       }
     }
-    if (target.network === 'telegram' && indexed) await discover(db, target)
+    if (indexed) await discover(db, api, target)
     const reading = backfill ? (cursor.pages ?? 0) < backfill.pages : false
     await finishTarget(db, target.id, { ok: true, size, cursor, delayMinutes: reading ? 5 : undefined })
     return { ok: true, posts }

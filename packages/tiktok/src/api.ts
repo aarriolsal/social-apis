@@ -79,6 +79,8 @@ const EXPLORE_CATEGORIES = (
 
 export const tiktokApi = defineApi({
   id: 'tiktok',
+  port: 3104,
+  mediaHosts: ['tiktokcdn.com', 'tiktokcdn-eu.com', 'tiktokcdn-us.com', 'ibyteimg.com', 'byteimg.com'],
   // What the background jobs ask to keep a followed profile up to date: only its card and
   // figures (its videos are read with Chrome: asking for them unattended brings captchas).
   refresh: {

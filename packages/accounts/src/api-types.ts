@@ -1,6 +1,9 @@
 // Shapes of the /api/accounts JSON. Standalone (no server code), so the web can import it.
 
-export type AccountNetworkId = 'x' | 'instagram' | 'threads' | 'tiktok'
+// The networks with an account: the keys of ACCOUNT_NETWORKS (a type only: no server code here).
+import type { AccountNetwork } from './networks'
+
+export type AccountNetworkId = AccountNetwork
 
 export type AccountStatus = {
   network: AccountNetworkId

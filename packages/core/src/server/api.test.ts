@@ -5,6 +5,7 @@ import { errorResponse, NetworkError } from './errors'
 
 const api = defineApi({
   id: 'demo',
+  port: 0,
   endpoints: [
     endpoint({
       path: '/users/:username',
@@ -70,7 +71,7 @@ describe('defineApi', () => {
 
   test('refuses endpoints whose path params are not declared', () => {
     expect(() =>
-      defineApi({ id: 'bad', endpoints: [endpoint({ path: '/users/:id', group: 'x', summary: 'x', load: async () => 1 })] }),
+      defineApi({ id: 'bad', port: 0, endpoints: [endpoint({ path: '/users/:id', group: 'x', summary: 'x', load: async () => 1 })] }),
     ).toThrow()
   })
 })

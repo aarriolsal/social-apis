@@ -1,6 +1,6 @@
 // The gateway: serves the web app and /api. Each network runs as its own service
 // (packages/<network>/src/server.ts) when its address is given in <NETWORK>_SERVICE_URL
-// (e.g. X_SERVICE_URL=http://x:3103): then its API and its account are forwarded there.
+// (e.g. X_SERVICE_URL=http://x:3103, or NETWORK_SERVICE_URL=http://{id}:3000 for all): then its API and its account are forwarded there.
 // A network without an address runs inside this process, so with none set this is the
 // whole app in one process (development, the host instance).
 
@@ -10,12 +10,8 @@ import { Hono } from 'hono'
 import { serveStatic } from 'hono/bun'
 import { accountRoutesFor, ACCOUNT_NETWORKS, isAccountNetwork, type AccountNetwork } from '@social-apis/accounts'
 import type { AccountStatus } from '@social-apis/accounts/api-types'
-import { createServer, forward, type NetworkApi } from '@social-apis/core/server'
-import { instagramApi } from '@social-apis/instagram'
-import { telegramApi } from '@social-apis/telegram'
-import { threadsApi } from '@social-apis/threads'
-import { tiktokApi } from '@social-apis/tiktok'
-import { xApi } from '@social-apis/x'
+import { createServer, forward } from '@social-apis/core/server'
+import { NETWORK_APIS } from '@social-apis/networks'
 import { contentRoutes, startRetention } from './content'
 import { downloadRoutes } from './download'
 import { jobRoutes } from './jobs'
@@ -27,12 +23,10 @@ const port = +(process.env.PORT ?? 3001)
 // Built frontend (apps/web/dist), served by this same server in production.
 const webDist = resolve(process.env.WEB_DIST ?? resolve(import.meta.dir, '../../web/dist'))
 
-// Every network's API (packages/<network>/src/api.ts). To add a network, add it here (see
-// docs/ADDING_A_NETWORK.md).
-const NETWORK_APIS: NetworkApi[] = [threadsApi, instagramApi, xApi, tiktokApi, telegramApi]
-
-// Where a network's own service is, if it runs apart.
-const serviceUrl = (id: string) => process.env[`${id.toUpperCase()}_SERVICE_URL`]?.replace(/\/$/, '') || null
+// Where a network's own service is, if it runs apart: <NETWORK>_SERVICE_URL, or for all of
+// them NETWORK_SERVICE_URL with {id} in it (http://{id}:3000 in docker-compose.yml).
+const serviceUrl = (id: string) =>
+  (process.env[`${id.toUpperCase()}_SERVICE_URL`] || process.env.NETWORK_SERVICE_URL?.replaceAll('{id}', id))?.replace(/\/$/, '') || null
 
 const local = NETWORK_APIS.filter((api) => !serviceUrl(api.id))
 const remote = NETWORK_APIS.filter((api) => serviceUrl(api.id))
@@ -89,12 +83,12 @@ app.route('/api', libraryRoutes)
 // Search over what was kept from every network.
 app.route('/api/content', contentRoutes)
 startRetention()
-// Background jobs: followed items and the Telegram index kept up to date (JOBS_WORKER=1).
+// Background jobs: followed items and the networks' indexes kept up to date (JOBS_WORKER=1).
 app.route('/api/jobs', jobRoutes(NETWORK_APIS))
 // The «Estadísticas» page: what was kept, how the followed profiles grow, how the jobs go.
 app.route('/api/stats', statsRoutes)
 // Photos and videos of posts as downloads (only from the networks' media servers).
-app.route('/api/download', downloadRoutes)
+app.route('/api/download', downloadRoutes(NETWORK_APIS))
 startWorker({ apis: NETWORK_APIS, port, database: currentDatabase })
 
 // Networks running apart: everything under /api/<network> goes to their service.

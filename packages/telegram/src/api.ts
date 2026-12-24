@@ -24,10 +24,41 @@ const usernameOf = (query: string) => {
 
 export const telegramApi = defineApi({
   id: 'telegram',
+  port: 3105,
+  mediaHosts: ['telesco.pe'],
   // What the background jobs ask to keep a channel up to date, and how they read its older
   // posts when it's in the index (10 pages, about 200 posts).
   refresh: {
     profile: (key) => [`/users/${encodeURIComponent(key)}`, `/channels/${encodeURIComponent(key)}/posts`],
+  },
+  // Public channels the app reads on its own («Índice de Telegram» in Recolección), so the
+  // Archive can search them: added by hand or found in the posts of those already in it.
+  index: {
+    kind: 'profile',
+    title: 'Índice de Telegram',
+    item: ['canal', 'canales'],
+    placeholder: '@canal o enlace t.me',
+    sizeLabel: 'Suscriptores',
+    key: USERNAME_PATTERN.source,
+    parse: usernameOf,
+    // Only public channels with a web preview and enough subscribers.
+    accept: (card, minSize) => {
+      const data = card as { type?: string; has_preview?: boolean; subscribers?: number | null }
+      const size = data.subscribers ?? null
+      const reason =
+        data.type !== 'channel'
+          ? `Es ${data.type === 'group' ? 'un grupo' : data.type === 'bot' ? 'un bot' : 'una persona'}`
+          : !data.has_preview
+            ? 'Sin vista pública'
+            : (size ?? 0) < minSize
+              ? `Menos de ${minSize} suscriptores`
+              : null
+      return { size, reason }
+    },
+    links: {
+      domains: ['t.me', 'telegram.me'],
+      pattern: '^https?://(?:t|telegram)\\.me/(?:s/)?([A-Za-z][A-Za-z0-9_]{3,31})(?:[/?#]|$)',
+    },
   },
   // Kept as «channel/number».
   postPath: ({ id }) => {

@@ -1,5 +1,3 @@
-import type { AccountNetworkId } from './api-types'
-
 // What a check of the session says: still logged in (and as whom, if the network says it),
 // logged out, or no answer (the network failed: nothing is concluded).
 export type SessionCheck = { ok: true; username: string | null } | { ok: false } | null
@@ -109,7 +107,7 @@ export const ACCOUNT_NETWORKS = {
       return body.data?.user_id_str ? { ok: true, username: body.data.username ?? null } : { ok: false }
     },
   },
-} satisfies Record<AccountNetworkId, AccountNetworkConfig>
+} satisfies Record<string, AccountNetworkConfig>
 
 export type AccountNetwork = keyof typeof ACCOUNT_NETWORKS
 

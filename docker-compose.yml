@@ -89,11 +89,8 @@ services:
       <<: *database
       # The background jobs run here (one worker is enough).
       JOBS_WORKER: '1'
-      THREADS_SERVICE_URL: http://threads:3000
-      INSTAGRAM_SERVICE_URL: http://instagram:3000
-      X_SERVICE_URL: http://x:3000
-      TIKTOK_SERVICE_URL: http://tiktok:3000
-      TELEGRAM_SERVICE_URL: http://telegram:3000
+      # Each network's service: the one below with its id as name.
+      NETWORK_SERVICE_URL: http://{id}:3000
 
   threads:
     <<: *service

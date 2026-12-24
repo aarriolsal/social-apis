@@ -183,26 +183,40 @@ export const jobStats = async (db: Database) => {
   }
 }
 
-// Telegram channels mentioned or linked in a channel's kept posts that aren't targets yet:
-// what an index can grow with.
-export const telegramCandidates = async (db: Database, channel: string, limit: number) => {
+// Items of an index mentioned or linked in the kept posts of one of them (`author`) that
+// aren't targets yet: what the index can grow with. `links`: the domains of the links that
+// name one and the pattern whose first group is its key; `key`: what a valid key looks like.
+export const indexCandidates = async (
+  db: Database,
+  {
+    network,
+    kind,
+    author,
+    key,
+    links,
+    limit,
+  }: { network: string; kind: string; author: string; key: string; links: { domains: string[]; pattern: string }; limit: number },
+) => {
   const rows = await db.execute<{ username: string; times: number }>(sql`
     WITH found AS (
       SELECT pm.username FROM post_mentions pm JOIN posts p ON p.id = pm.post_id
-      WHERE p.network = 'telegram' AND lower(p.author_username) = lower(${channel})
+      WHERE p.network = ${network} AND lower(p.author_username) = lower(${author})
       UNION ALL
-      SELECT substring(pl.url FROM '^https?://(?:t|telegram)\\.me/(?:s/)?([A-Za-z][A-Za-z0-9_]{3,31})(?:[/?#]|$)')
+      SELECT substring(pl.url FROM ${links.pattern})
       FROM post_links pl JOIN posts p ON p.id = pl.post_id
-      WHERE p.network = 'telegram' AND lower(p.author_username) = lower(${channel}) AND pl.domain IN ('t.me', 'telegram.me')
+      WHERE p.network = ${network} AND lower(p.author_username) = lower(${author}) AND pl.domain IN (${sql.join(
+        links.domains.map((domain) => sql`${domain}`),
+        sql`, `,
+      )})
     )
     SELECT username, count(*)::int AS times FROM found
-    WHERE username IS NOT NULL AND username ~ '^[A-Za-z][A-Za-z0-9_]{3,31}$' AND lower(username) <> lower(${channel})
-      AND NOT EXISTS (SELECT 1 FROM crawl_targets t WHERE t.network = 'telegram' AND t.kind = 'profile' AND lower(t.key) = lower(found.username))
+    WHERE username IS NOT NULL AND username ~ ${key} AND lower(username) <> lower(${author})
+      AND NOT EXISTS (SELECT 1 FROM crawl_targets t WHERE t.network = ${network} AND t.kind = ${kind} AND lower(t.key) = lower(found.username))
     GROUP BY username ORDER BY times DESC LIMIT ${limit}`)
   return [...rows]
 }
 
-// How many channels an index has (not counting rejected ones).
+// How many items an index has (not counting rejected ones).
 export const indexSize = async (db: Database, network: string) => {
   const rows = await db.execute<{ total: number }>(sql`
     SELECT count(*)::int AS total FROM crawl_targets WHERE network = ${network} AND source IN ('seed', 'discovered') AND state <> 'rejected'`)

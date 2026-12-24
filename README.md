@@ -20,11 +20,13 @@ packages/
   accounts/   Cuentas: la sesión que envía la extensión (o se pega), su comprobación y sus rutas.
   core/       Tipos y utilidades comunes (catálogo de endpoints, códigos de posts) y core/server (API, errores, servicios).
   db/         Base de datos PostgreSQL (Drizzle): usuarios, seguidos e historial, con sus migraciones.
+  networks/   La lista de redes del servidor (NETWORK_APIS) y el test que comprueba que cada una está en todos los sitios.
   instagram/  Cliente de Instagram: lectura de páginas, mapeos, tipos y sus rutas Hono.
   x/          Cliente de X (Twitter): token de invitado, GraphQL, mapeos, tipos y sus rutas Hono.
   threads/    Cliente de Threads: consultas, mapeos, tipos y sus rutas Hono.
   tiktok/     Cliente de TikTok: páginas, los JSON que responden sin firmas, mapeos y sus rutas Hono.
   telegram/   Cliente de Telegram: páginas públicas de t.me (fichas, canales, mensajes y comentarios).
+scripts/      Servicios en local (services.ts) y el generador de redes (new-network.ts, con sus plantillas).
 docs/         Arquitectura, frontend y cómo añadir una red.
 ```
 
@@ -60,12 +62,13 @@ sus rutas responden 503 y el resto sigue funcionando; `GET /api/health` dice cu�
 | Cómo                             | Qué arranca                                                                                            |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `bun run start`                  | Todo en un proceso (la pasarela monta todas las redes dentro). Para desarrollo y la instancia del host |
-| `bun run start:services`         | Un proceso por red (puertos 3101-3105) y la pasarela (`PORT`, 3001) apuntando a ellos                  |
+| `bun run start:services`         | Un proceso por red (en el puerto de su `defineApi`) y la pasarela (`PORT`, 3001) apuntando a ellos     |
 | `bun run --cwd packages/x start` | Solo el servicio de X (o el de cualquier red), en su puerto                                            |
 | `docker compose up -d --build`   | Producción: un contenedor por servicio y la pasarela en el 3010                                        |
 
-La pasarela decide red a red: con `<RED>_SERVICE_URL` (p. ej. `X_SERVICE_URL=http://x:3000`)
-reenvía a ese servicio; sin ella, monta la red en su propio proceso. Ver
+La pasarela decide red a red: con `<RED>_SERVICE_URL` (p. ej. `X_SERVICE_URL=http://x:3000`), o
+con `NETWORK_SERVICE_URL` para todas (`http://{id}:3000` en Docker), reenvía a ese servicio; sin
+ellas, monta la red en su propio proceso. Ver
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Base de datos
@@ -143,9 +146,10 @@ lo de su red); la app corre como el usuario `bun`
 
 ### Añadir una red
 
-Un paquete `packages/<red>` (cliente y rutas) y una carpeta `apps/web/src/networks/<red>`
-(páginas y su definición), registrada en `apps/web/src/networks/index.ts`. Menú, rutas,
-buscadores, búsqueda general, «Siguiendo», tendencias, directos, cuentas y explorador salen
+`bun run new-network <id>` crea un paquete `packages/<red>` (cliente y rutas) y una carpeta
+`apps/web/src/networks/<red>` (páginas y su definición) que ya compilan y salen en la app, y la
+registra en todos los sitios; luego solo quedan sus peticiones reales. Menú, rutas, buscadores,
+búsqueda general, «Siguiendo», tendencias, directos, cuentas, Recolección y explorador salen
 solos de la definición. Paso a paso en [docs/ADDING_A_NETWORK.md](docs/ADDING_A_NETWORK.md).
 
 ## Acceso y cuentas

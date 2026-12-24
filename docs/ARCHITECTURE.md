@@ -33,9 +33,14 @@ navegador ──▶ pasarela ┼──▶ instagram :3102
                        └──▶ telegram  :3105
 ```
 
-- **Red a red:** con `<RED>_SERVICE_URL` la pasarela reenvía a ese servicio (también en
-  streaming: vídeos con `Range`); sin ella, monta la red en su propio
-  proceso. Sin ninguna, es la app entera en un proceso (`bun run start`): desarrollo y la
+- **Una sola lista:** las redes del servidor están en `NETWORK_APIS` (`packages/networks`). De
+  ahí salen las rutas de la pasarela, los servicios de `bun run start:services` (cada uno en el
+  `port` de su `defineApi`), los servidores de fotos y vídeos que admite `/api/download`
+  (`mediaHosts`) y los trabajos en segundo plano. `bun run new-network` crea una red y la
+  registra; `packages/networks/src/registry.test.ts` comprueba que no falte en ningún sitio.
+- **Red a red:** con `<RED>_SERVICE_URL`, o `NETWORK_SERVICE_URL` para todas (`http://{id}:3000`
+  en Docker: el servicio se llama como la red), la pasarela reenvía a ese servicio (también en
+  streaming: vídeos con `Range`); sin ellas, monta la red en su propio proceso. Sin ninguna, es la app entera en un proceso (`bun run start`): desarrollo y la
   instancia del host.
 - **Cuentas:** `GET /api/accounts` junta las de cada servicio; `/api/accounts/<red>/…` va al
   servicio de esa red. Cada servicio guarda los datos de su cuenta en su propio fichero
@@ -69,7 +74,7 @@ navegador ──GET /api/x/users/NASA──▶ pasarela (apps/api) ──▶ ser
   `defineApi` (`@social-apis/core/server`): ruta, parámetros validados, cómo cargar y cómo
   mapear. De ahí salen el router y el catálogo, y el mismo comportamiento en todas: `?raw=1`
   da los datos de la red sin mapear, 404 si no existe (o si el id no puede existir), 400 si
-  una opción no es válida (`{ error: 'Invalid sort: use …' }`). La pasarela tiene la lista
+  una opción no es válida (`{ error: 'Invalid sort: use …' }`). La pasarela monta las de
   `NETWORK_APIS`.
 - **Errores.** Todos los clientes lanzan `NetworkError` (`XApiError`… son subclases) con un
   código común, que cada servicio traduce igual (`createServer`): `502` si la red responde
@@ -149,8 +154,9 @@ contraseña. La red comprueba la sesión con una petición y se guarda en
   trabajador sincroniza lo que se sigue con la lista, coge cada 30 s lo que toca
   (`FOR UPDATE SKIP LOCKED`: dos trabajadores nunca hacen lo mismo), pide esas rutas a la propia
   pasarela (así lo traído se guarda como cualquier respuesta) con 3 s entre peticiones a una red,
-  dobla la espera tras cada fallo y, en el índice de Telegram, comprueba y añade los canales que
-  mencionan los mensajes guardados. Al final de cada vuelta mira unas pocas publicaciones de
+  dobla la espera tras cada fallo y, en el índice de una red (su `index` en `defineApi`; hoy, el
+  de canales de Telegram), comprueba con su `accept` los que se añaden y suma los que mencionan o
+  enlazan sus posts guardados (`/api/jobs/indexes` los describe para la web). Al final de cada vuelta mira unas pocas publicaciones de
   perfiles seguidos que su último refresco dejó de traer, aunque caían dentro de lo que trajo:
   pide su propia página (`postPath` de la red) y, si la red dice dos veces «no existe» con al
   menos una hora entre medias, la marca eliminada (`posts.deleted_at`; el Archivo las filtra
@@ -169,22 +175,22 @@ contraseña. La red comprueba la sesión con una petición y se guarda en
 
 ## Variables de entorno
 
-| Variable                                               | Para qué                                                                                                                                                             |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                                                 | Puerto de la pasarela (3001) o de un servicio (3101-3105); 3000 en Docker                                                                                            |
-| `<RED>_SERVICE_URL`                                    | En la pasarela: dirección del servicio de esa red (`THREADS_SERVICE_URL`, `INSTAGRAM_…`, `X_…`, `TIKTOK_…`, `TELEGRAM_…`). Sin ella, la red va dentro de la pasarela |
-| `DATA_DIR`                                             | Carpeta de datos                                                                                                                                                     |
-| `WEB_DIST`                                             | Web compilada que sirve el servidor (por defecto `apps/web/dist`)                                                                                                    |
-| `DEBUG=1`                                              | Escribe en el log las consultas a cada red                                                                                                                           |
-| `API_URL`                                              | Solo en desarrollo: adónde reenvía Vite `/api`                                                                                                                       |
-| `DATABASE_URL`, `DATABASE_PASSWORD_FILE`               | En la pasarela: la base de datos (sin contraseña en la URL) y el fichero con la contraseña                                                                           |
-| `TEST_DATABASE_URL`                                    | Tests de `packages/db` contra una base de pruebas (se vacía)                                                                                                         |
-| (ruta) `/api/download?url=&name=`                      | En la pasarela: una foto o vídeo de un post como descarga, solo de los servidores de imágenes de las redes (twimg, cdninstagram, fbcdn, telesco.pe, TikTok)          |
-| `CONTENT_RETENTION_DAYS`                               | En la pasarela: días sin verse tras los que se borra contenido guardado (365)                                                                                        |
-| `JOBS_WORKER`                                          | `1`: esta pasarela hace los trabajos en segundo plano                                                                                                                |
-| `FOLLOW_REFRESH_MINUTES`, `INDEX_REFRESH_MINUTES`      | Cada cuánto se refresca lo seguido (120) y los canales del índice (180)                                                                                              |
-| `TELEGRAM_INDEX_MAX`, `TELEGRAM_INDEX_MIN_SUBSCRIBERS` | Tamaño máximo del índice de Telegram (500) y suscriptores mínimos para entrar (1000)                                                                                 |
-| `JOBS_PACE_MS`                                         | Espera entre dos peticiones del trabajador a la misma red (3000)                                                                                                     |
+| Variable                                          | Para qué                                                                                                                                                    |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                                            | Puerto de la pasarela (3001) o de un servicio (el de su `defineApi`); 3000 en Docker                                                                        |
+| `<RED>_SERVICE_URL`, `NETWORK_SERVICE_URL`        | En la pasarela: dirección del servicio de una red (`X_SERVICE_URL`…) o de todas con `{id}` (`http://{id}:3000`). Sin ellas, la red va dentro de la pasarela |
+| `DATA_DIR`                                        | Carpeta de datos                                                                                                                                            |
+| `WEB_DIST`                                        | Web compilada que sirve el servidor (por defecto `apps/web/dist`)                                                                                           |
+| `DEBUG=1`                                         | Escribe en el log las consultas a cada red                                                                                                                  |
+| `API_URL`                                         | Solo en desarrollo: adónde reenvía Vite `/api`                                                                                                              |
+| `DATABASE_URL`, `DATABASE_PASSWORD_FILE`          | En la pasarela: la base de datos (sin contraseña en la URL) y el fichero con la contraseña                                                                  |
+| `TEST_DATABASE_URL`                               | Tests de `packages/db` contra una base de pruebas (se vacía)                                                                                                |
+| (ruta) `/api/download?url=&name=`                 | En la pasarela: una foto o vídeo de un post como descarga, solo de los servidores de imágenes de las redes (twimg, cdninstagram, fbcdn, telesco.pe, TikTok) |
+| `CONTENT_RETENTION_DAYS`                          | En la pasarela: días sin verse tras los que se borra contenido guardado (365)                                                                               |
+| `JOBS_WORKER`                                     | `1`: esta pasarela hace los trabajos en segundo plano                                                                                                       |
+| `FOLLOW_REFRESH_MINUTES`, `INDEX_REFRESH_MINUTES` | Cada cuánto se refresca lo seguido (120) y los canales del índice (180)                                                                                     |
+| `INDEX_MAX`, `INDEX_MIN_SIZE`                     | Tamaño máximo de cada índice (500) y tamaño mínimo (suscriptores, seguidores…) para entrar (1000)                                                           |
+| `JOBS_PACE_MS`                                    | Espera entre dos peticiones del trabajador a la misma red (3000)                                                                                            |
 
 ## Forma común de un paquete de red
 

@@ -32,8 +32,9 @@ export type JobSettings = {
   paused: boolean
   followMinutes: number
   indexMinutes: number
-  telegramIndexMax: number
-  telegramMinSubscribers: number
+  // Items an index keeps at most, and the size one needs to enter it.
+  indexMax: number
+  indexMinSize: number
   paceMs: number
 }
 
@@ -48,6 +49,17 @@ export type Jobs = {
   // Posts of followed profiles found deleted today.
   deleted_today: number
   next: Target[]
+}
+
+// An index a network grows on its own (its defineApi's `index`): items read regularly, with
+// their history, so the Archive can search them. Its items open at /<network>/@<key>.
+export type CollectIndex = {
+  network: string
+  title: string
+  // What an item is called: one, many.
+  item: [string, string]
+  placeholder: string
+  size_label: string
 }
 
 export type CollectParam = {
@@ -108,7 +120,9 @@ export const JOBS_PATH = '/api/jobs'
 export const collectApi = {
   summary: () => JOBS_PATH,
   collectors: () => `${JOBS_PATH}/collectors`,
-  targets: (source: 'follow' | 'schedule' | 'index') => `${JOBS_PATH}/targets?source=${source}`,
+  targets: (source: 'follow' | 'schedule' | 'index', network?: string) =>
+    `${JOBS_PATH}/targets?source=${source}${network ? `&network=${enc(network)}` : ''}`,
+  indexes: () => `${JOBS_PATH}/indexes`,
   target: (id: number) => `${JOBS_PATH}/targets/${id}`,
   schedules: () => `${JOBS_PATH}/schedules`,
   runs: (filter: { network?: string | null; failed?: boolean }, offset = 0) => {

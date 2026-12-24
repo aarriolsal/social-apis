@@ -1,5 +1,5 @@
 // The collection page's API (/api/jobs): how the background jobs go, the collections set
-// up by hand, the Telegram index, the runs and the settings.
+// up by hand, the networks' indexes, the runs and the settings.
 
 import { Hono, type Context } from 'hono'
 import {
@@ -27,7 +27,6 @@ import { currentSettings, MIN_PACE_MS, RUNS_KEPT_DAYS, SETTING_LIMITS } from './
 const unavailable = (context: Context) =>
   context.json({ error: 'database_unavailable', message: 'No database (or not answering yet)' }, 503)
 
-const USERNAME = /^[A-Za-z][A-Za-z0-9_]{3,31}$/
 // How often a collection can run: from every half hour to once a week.
 const INTERVAL = [30, 7 * 24 * 60] as const
 
@@ -114,14 +113,29 @@ export const jobRoutes = (apis: NetworkApi[]) => {
   // What can be collected by hand, by network.
   routes.get('/collectors', (context) => context.json({ collectors }))
 
-  // Jobs of a kind: ?source=follow | schedule | index (the Telegram index), &network=.
+  // The networks' indexes (those whose defineApi has `index`): what the web shows of each.
+  routes.get('/indexes', (context) =>
+    context.json({
+      indexes: apis
+        .filter((api) => api.index)
+        .map((api) => ({
+          network: api.id,
+          title: api.index!.title,
+          item: api.index!.item,
+          placeholder: api.index!.placeholder,
+          size_label: api.index!.sizeLabel,
+        })),
+    }),
+  )
+
+  // Jobs of a kind: ?source=follow | schedule | index (an index), &network=.
   routes.get('/targets', async (context) => {
     const db = currentDatabase()
     if (!db) return unavailable(context)
     const source = context.req.query('source')
     const sources: TargetSource[] | undefined =
       source === 'index' ? ['seed', 'discovered'] : source === 'follow' || source === 'schedule' ? [source] : undefined
-    const network = source === 'index' ? 'telegram' : context.req.query('network') || null
+    const network = context.req.query('network') || null
     return context.json({ targets: await listTargets(db, { network, sources }) })
   })
 
@@ -301,25 +315,22 @@ export const jobRoutes = (apis: NetworkApi[]) => {
     return context.json({ ok: true })
   })
 
-  // Adds a Telegram channel to the index by hand (body { key }: its @name or t.me link).
+  // Adds an item to a network's index by hand (body { network, key }: its name or link, as
+  // the index's `parse` reads it).
   routes.post('/targets', async (context) => {
     const db = currentDatabase()
     if (!db) return unavailable(context)
-    const body = (await context.req.json().catch(() => null)) as { key?: unknown } | null
-    const key =
-      typeof body?.key === 'string'
-        ? body.key
-            .trim()
-            .replace(/^@/, '')
-            .replace(/^(?:https?:\/\/)?(?:t|telegram)\.me\/(?:s\/)?/i, '')
-            .split(/[/?#]/)[0]
-        : ''
-    if (!USERNAME.test(key)) return context.json({ error: 'Invalid channel name' }, 400)
+    const body = (await context.req.json().catch(() => null)) as { network?: unknown; key?: unknown } | null
+    const api = typeof body?.network === 'string' ? byId.get(body.network) : undefined
+    const index = api?.index
+    if (!api || !index) return context.json({ error: 'That network has no index' }, 400)
+    const key = typeof body?.key === 'string' ? index.parse(body.key) : null
+    if (!key) return context.json({ error: `Invalid ${index.item[0]}` }, 400)
     const settings = await currentSettings(db)
     // Checked like a found one (pending) before it's read.
     const target = await addTarget(db, {
-      network: 'telegram',
-      kind: 'profile',
+      network: api.id,
+      kind: index.kind,
       key,
       source: 'seed',
       state: 'pending',
@@ -367,7 +378,7 @@ export const jobRoutes = (apis: NetworkApi[]) => {
     return context.json({ settings: await currentSettings(db), limits: SETTING_LIMITS, min_pace_ms: MIN_PACE_MS })
   })
 
-  // Changes some: body { paused?, followMinutes?, indexMinutes?, telegramIndexMax?, … }.
+  // Changes some: body { paused?, followMinutes?, indexMinutes?, indexMax?, … }.
   routes.put('/settings', async (context) => {
     const db = currentDatabase()
     if (!db) return unavailable(context)

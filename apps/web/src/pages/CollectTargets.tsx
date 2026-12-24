@@ -4,7 +4,7 @@ import { Icon } from '../components/Icons'
 import { profilePath } from '../components/library/accounts'
 import { Async } from '../components/States'
 import { apiSend, useApi } from '../lib/api'
-import { collectApi, formatInterval, kindLabel, type JobSettings, type Target } from '../lib/collect'
+import { collectApi, formatInterval, kindLabel, type CollectIndex, type JobSettings, type Target } from '../lib/collect'
 import { formatCount, formatRelative } from '../lib/format'
 import { NetworkChips, StateTag, TargetActions, TargetName } from './CollectParts'
 
@@ -72,14 +72,14 @@ export const FollowedTab = ({ round, onChange }: { round: number; onChange: () =
   )
 }
 
-const AddChannel = ({ onAdded }: { onAdded: () => void }) => {
+const AddToIndex = ({ index, onAdded }: { index: CollectIndex; onAdded: () => void }) => {
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setError(null)
     try {
-      await apiSend('POST', `${collectApi.summary()}/targets`, { key: value })
+      await apiSend('POST', `${collectApi.summary()}/targets`, { network: index.network, key: value })
       setValue('')
       onAdded()
     } catch (caught) {
@@ -90,7 +90,7 @@ const AddChannel = ({ onAdded }: { onAdded: () => void }) => {
     <>
       <form className="archive-query index-add" onSubmit={(event) => void submit(event)}>
         <Icon name="plus" size={18} />
-        <input value={value} onChange={(event) => setValue(event.target.value)} placeholder="@canal o enlace t.me" required />
+        <input value={value} onChange={(event) => setValue(event.target.value)} placeholder={index.placeholder} required />
         <button type="submit" className="primary-button">
           Añadir
         </button>
@@ -100,10 +100,20 @@ const AddChannel = ({ onAdded }: { onAdded: () => void }) => {
   )
 }
 
-// The Telegram index: public channels read regularly (and their history), so the Archive
-// can search them without naming the channel. Grows with the channels they mention.
-export const IndexTab = ({ round, onChange, settings }: { round: number; onChange: () => void; settings: JobSettings }) => {
-  const targets = useApi<{ targets: Target[] }>(collectApi.targets('index'), round)
+// A network's index (e.g. Telegram's public channels): items read regularly (and their
+// history), so the Archive can search them without naming them. Grows with those they mention.
+export const IndexTab = ({
+  index,
+  round,
+  onChange,
+  settings,
+}: {
+  index: CollectIndex
+  round: number
+  onChange: () => void
+  settings: JobSettings
+}) => {
+  const targets = useApi<{ targets: Target[] }>(collectApi.targets('index', index.network), round)
   return (
     <Async state={targets} rows={4}>
       {(data) => {
@@ -115,9 +125,9 @@ export const IndexTab = ({ round, onChange, settings }: { round: number; onChang
               <ul className="archive-figures">
                 <li>
                   <strong>
-                    {live.length} / {settings.telegramIndexMax}
+                    {live.length} / {settings.indexMax}
                   </strong>{' '}
-                  canales
+                  {index.item[1]}
                 </li>
                 <li>
                   <strong>{live.filter((target) => target.state === 'pending').length}</strong> por comprobar
@@ -127,15 +137,15 @@ export const IndexTab = ({ round, onChange, settings }: { round: number; onChang
                 </li>
               </ul>
             </div>
-            <AddChannel onAdded={onChange} />
+            <AddToIndex index={index} onAdded={onChange} />
             {data.targets.length ? (
               <div className="table-scroll">
                 <table className="profile-networks collect-table">
                   <thead>
                     <tr>
-                      <th>Canal</th>
+                      <th>{index.item[0].replace(/^./, (first) => first.toUpperCase())}</th>
                       <th>Estado</th>
-                      <th>Suscriptores</th>
+                      <th>{index.size_label}</th>
                       <th>Páginas leídas</th>
                       <th>Última</th>
                       <th>Origen</th>
@@ -146,7 +156,7 @@ export const IndexTab = ({ round, onChange, settings }: { round: number; onChang
                     {[...live, ...rejected].map((target) => (
                       <tr key={target.id} className={target.state === 'rejected' ? 'muted' : undefined}>
                         <td>
-                          <Link to={`/telegram/@${target.key}`}>
+                          <Link to={`/${index.network}/@${target.key}`}>
                             <TargetName target={target} />
                           </Link>
                         </td>

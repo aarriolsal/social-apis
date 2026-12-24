@@ -15,9 +15,11 @@
     "test": "bun run --filter '*' test",
     "format": "prettier --write 'apps/*/src/**/*.{ts,tsx}' 'packages/*/src/**/*.ts' 'scripts/*.ts' '*.json' 'apps/*/*.json' 'packages/*/*.json'",
     "format:check": "prettier --check 'apps/*/src/**/*.{ts,tsx}' 'packages/*/src/**/*.ts' 'scripts/*.ts'",
-    "start:services": "bun run scripts/services.ts"
+    "start:services": "bun run scripts/services.ts",
+    "new-network": "bun run scripts/new-network.ts"
   },
   "devDependencies": {
-    "prettier": "^3.6.0"
+    "prettier": "^3.6.0",
+    "@social-apis/networks": "workspace:*"
   }
 }

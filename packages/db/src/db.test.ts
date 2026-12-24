@@ -27,7 +27,7 @@ import {
   runTargetNow,
   saveSettings,
   syncFollowTargets,
-  telegramCandidates,
+  indexCandidates,
   updateTarget,
 } from './jobs'
 import { clearHistory, follow, HISTORY_LIMIT, importLibrary, listLibrary, recordVisit, removeVisit, unfollow } from './library'
@@ -306,7 +306,16 @@ describe.skipIf(!url)('database', () => {
           },
         ],
       })
-      expect((await telegramCandidates(db, 'durov', 10)).map((row) => [row.username, row.times])).toEqual([
+      const telegram = {
+        network: 'telegram',
+        kind: 'profile',
+        key: '^[A-Za-z][A-Za-z0-9_]{3,31}$',
+        links: {
+          domains: ['t.me', 'telegram.me'],
+          pattern: '^https?://(?:t|telegram)\\.me/(?:s/)?([A-Za-z][A-Za-z0-9_]{3,31})(?:[/?#]|$)',
+        },
+      }
+      expect((await indexCandidates(db, { ...telegram, author: 'durov', limit: 10 })).map((row) => [row.username, row.times])).toEqual([
         ['contest', 2],
         ['TelegramTips', 1],
         ['telegram', 1],

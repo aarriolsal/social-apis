@@ -53,17 +53,7 @@ export const createServer = ({ apis, accounts }: { apis: NetworkApi[]; accounts?
 
 // Runs one network as its own service: its API under /api/<id>, its accounts (if it has
 // any) under /api/accounts, and /api/health. `onStop`: closes what it holds.
-export const serveNetwork = ({
-  api,
-  port,
-  accounts,
-  onStop,
-}: {
-  api: NetworkApi
-  port: number
-  accounts?: Hono
-  onStop?: () => Promise<unknown>
-}) => {
+export const serveNetwork = ({ api, accounts, onStop }: { api: NetworkApi; accounts?: Hono; onStop?: () => Promise<unknown> }) => {
   const app = createServer({ apis: [api], accounts })
   app.get('/api/health', (context) => context.json({ ok: true, service: api.id }))
   app.all('*', (context) => context.json({ error: 'Not Found' }, 404))
@@ -71,7 +61,7 @@ export const serveNetwork = ({
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.on(signal, () => void (onStop?.() ?? Promise.resolve()).finally(() => process.exit(0)))
   }
-  const listen = Number(process.env.PORT ?? port)
+  const listen = Number(process.env.PORT ?? api.port)
   console.log(`${api.id} service listening on http://localhost:${listen}`)
   // Bun.serve options: a slow network's answer can take longer than Bun's default 10 s.
   return { port: listen, idleTimeout: 60, fetch: app.fetch }

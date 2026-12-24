@@ -1,0 +1,26 @@
+{
+  "name": "@social-apis/networks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@social-apis/accounts": "workspace:*",
+    "@social-apis/core": "workspace:*",
+    "@social-apis/instagram": "workspace:*",
+    "@social-apis/telegram": "workspace:*",
+    "@social-apis/threads": "workspace:*",
+    "@social-apis/tiktok": "workspace:*",
+    "@social-apis/x": "workspace:*"
+  },
+  "devDependencies": {
+    "bun-types": "latest",
+    "typescript": "~7.1.2"
+  }
+}

@@ -5,6 +5,7 @@
     "": {
       "name": "social-apis",
       "devDependencies": {
+        "@social-apis/networks": "workspace:*",
         "prettier": "^3.6.0",
       },
     },
@@ -15,11 +16,7 @@
         "@social-apis/accounts": "workspace:*",
         "@social-apis/core": "workspace:*",
         "@social-apis/db": "workspace:*",
-        "@social-apis/instagram": "workspace:*",
-        "@social-apis/telegram": "workspace:*",
-        "@social-apis/threads": "workspace:*",
-        "@social-apis/tiktok": "workspace:*",
-        "@social-apis/x": "workspace:*",
+        "@social-apis/networks": "workspace:*",
         "hono": "^3.3.0",
       },
       "devDependencies": {
@@ -99,6 +96,23 @@
         "@social-apis/db": "workspace:*",
         "@social-apis/threads": "workspace:*",
         "hono": "^3.3.0",
+      },
+      "devDependencies": {
+        "bun-types": "latest",
+        "typescript": "~7.1.2",
+      },
+    },
+    "packages/networks": {
+      "name": "@social-apis/networks",
+      "version": "1.0.0",
+      "dependencies": {
+        "@social-apis/accounts": "workspace:*",
+        "@social-apis/core": "workspace:*",
+        "@social-apis/instagram": "workspace:*",
+        "@social-apis/telegram": "workspace:*",
+        "@social-apis/threads": "workspace:*",
+        "@social-apis/tiktok": "workspace:*",
+        "@social-apis/x": "workspace:*",
       },
       "devDependencies": {
         "bun-types": "latest",
@@ -308,6 +322,8 @@
     "@social-apis/db": ["@social-apis/db@workspace:packages/db"],
 
     "@social-apis/instagram": ["@social-apis/instagram@workspace:packages/instagram"],
+
+    "@social-apis/networks": ["@social-apis/networks@workspace:packages/networks"],
 
     "@social-apis/telegram": ["@social-apis/telegram@workspace:packages/telegram"],
 

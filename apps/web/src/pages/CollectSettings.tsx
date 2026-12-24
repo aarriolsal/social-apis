@@ -42,8 +42,8 @@ const SettingsForm = ({ answer, onSaved }: { answer: SettingsAnswer; onSaved: ()
       await apiSend('PUT', collectApi.settings(), {
         followMinutes: draft.followMinutes,
         indexMinutes: draft.indexMinutes,
-        telegramIndexMax: draft.telegramIndexMax,
-        telegramMinSubscribers: draft.telegramMinSubscribers,
+        indexMax: draft.indexMax,
+        indexMinSize: draft.indexMinSize,
         paceMs: draft.paceMs,
       })
       setState('saved')
@@ -70,24 +70,24 @@ const SettingsForm = ({ answer, onSaved }: { answer: SettingsAnswer; onSaved: ()
           <Interval label="Índice cada" value={draft.indexMinutes} onChange={(indexMinutes) => set({ indexMinutes })} />
         </div>
         <label className="collect-setting">
-          <span>Canales como máximo</span>
+          <span>Elementos como máximo</span>
           <input
             type="number"
-            min={answer.limits.telegramIndexMax[0]}
-            max={answer.limits.telegramIndexMax[1]}
-            value={draft.telegramIndexMax}
-            onChange={(event) => set({ telegramIndexMax: Number(event.target.value) })}
+            min={answer.limits.indexMax[0]}
+            max={answer.limits.indexMax[1]}
+            value={draft.indexMax}
+            onChange={(event) => set({ indexMax: Number(event.target.value) })}
           />
         </label>
         <label className="collect-setting">
-          <span>Suscriptores mínimos</span>
+          <span>Tamaño mínimo (suscriptores, seguidores…)</span>
           <input
             type="number"
-            min={answer.limits.telegramMinSubscribers[0]}
-            max={answer.limits.telegramMinSubscribers[1]}
+            min={answer.limits.indexMinSize[0]}
+            max={answer.limits.indexMinSize[1]}
             step={100}
-            value={draft.telegramMinSubscribers}
-            onChange={(event) => set({ telegramMinSubscribers: Number(event.target.value) })}
+            value={draft.indexMinSize}
+            onChange={(event) => set({ indexMinSize: Number(event.target.value) })}
           />
         </label>
       </section>

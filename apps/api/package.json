@@ -12,11 +12,7 @@
     "@social-apis/accounts": "workspace:*",
     "@social-apis/core": "workspace:*",
     "@social-apis/db": "workspace:*",
-    "@social-apis/instagram": "workspace:*",
-    "@social-apis/telegram": "workspace:*",
-    "@social-apis/threads": "workspace:*",
-    "@social-apis/tiktok": "workspace:*",
-    "@social-apis/x": "workspace:*",
+    "@social-apis/networks": "workspace:*",
     "hono": "^3.3.0"
   },
   "devDependencies": {

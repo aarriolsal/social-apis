@@ -6,7 +6,17 @@ import { NetworkMark } from '../components/NetworkMark'
 import { Async } from '../components/States'
 import { Tabs } from '../components/Tabs'
 import { apiSend, invalidate, useApi } from '../lib/api'
-import { collectApi, JOBS_PATH, topicChange, topicPath, type Jobs, type TargetSource, type Topic, type Topics } from '../lib/collect'
+import {
+  collectApi,
+  JOBS_PATH,
+  topicChange,
+  topicPath,
+  type CollectIndex,
+  type Jobs,
+  type TargetSource,
+  type Topic,
+  type Topics,
+} from '../lib/collect'
 import { formatCount, formatRelative } from '../lib/format'
 import { useTab, type Tab } from '../lib/useTab'
 import { networkById } from '../networks'
@@ -80,7 +90,7 @@ const Part = ({ title, count, note, children }: { title: string; count?: number;
 )
 
 // Everything collected, with its state: topics, followed items, other collections and the
-// Telegram index (only once it has channels).
+// networks' indexes (each only once it has items).
 const WhatTab = ({ jobs, topics, round, onChange }: { jobs: Jobs; topics: Topic[]; round: number; onChange: () => void }) => {
   const live = jobs.groups.filter((group) => group.state !== 'rejected')
   const count = (sources: TargetSource[]) =>
@@ -96,7 +106,11 @@ const WhatTab = ({ jobs, topics, round, onChange }: { jobs: Jobs; topics: Topic[
     const last = lastOf(sources)
     return last ? `al día ${formatRelative(last)}` : undefined
   }
-  const indexed = count(['seed', 'discovered'])
+  const indexes = useApi<{ indexes: CollectIndex[] }>(collectApi.indexes())
+  const indexed = (network: string) =>
+    live
+      .filter((group) => group.network === network && (group.source === 'seed' || group.source === 'discovered'))
+      .reduce((sum, group) => sum + group.targets, 0)
   return (
     <>
       <Part title="Temas" count={topics.length}>
@@ -108,11 +122,14 @@ const WhatTab = ({ jobs, topics, round, onChange }: { jobs: Jobs; topics: Topic[
       <Part title="Otras recolecciones" count={count(['schedule']) - topics.reduce((sum, topic) => sum + topic.targets.length, 0)}>
         <SchedulesTab round={round} onChange={onChange} />
       </Part>
-      {indexed > 0 && jobs.settings && (
-        <Part title="Índice de Telegram" count={indexed} note={note(['seed', 'discovered'])}>
-          <IndexTab round={round} onChange={onChange} settings={jobs.settings} />
-        </Part>
-      )}
+      {indexes.status === 'success' &&
+        indexes.data.indexes
+          .filter((index) => indexed(index.network) > 0)
+          .map((index) => (
+            <Part key={index.network} title={index.title} count={indexed(index.network)}>
+              <IndexTab index={index} round={round} onChange={onChange} settings={jobs.settings} />
+            </Part>
+          ))}
       {jobs.errors.length > 0 && <Errors errors={jobs.errors} />}
     </>
   )
@@ -153,7 +170,7 @@ const Errors = ({ errors }: { errors: Jobs['errors'] }) => {
 }
 
 // /recoleccion: what the server collects on its own (topics, followed items, other
-// collections, the Telegram index), what that found today, its activity and its settings.
+// collections, the networks' indexes), what that found today, its activity and its settings.
 export const CollectPage = () => {
   const [tab, setTab] = useTab(TABS)
   const [round, setRound] = useState(0)

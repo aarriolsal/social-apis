@@ -1,17 +1,10 @@
+# syntax=docker/dockerfile:1
 # Builds the frontend and runs the API server, which also serves it.
 FROM oven/bun:1 AS build
 WORKDIR /app
 COPY package.json bun.lock ./
-COPY apps/api/package.json apps/api/
-COPY apps/web/package.json apps/web/
-COPY packages/accounts/package.json packages/accounts/
-COPY packages/core/package.json packages/core/
-COPY packages/db/package.json packages/db/
-COPY packages/instagram/package.json packages/instagram/
-COPY packages/x/package.json packages/x/
-COPY packages/threads/package.json packages/threads/
-COPY packages/tiktok/package.json packages/tiktok/
-COPY packages/telegram/package.json packages/telegram/
+# Every package's package.json, in its folder (a new network needs nothing here).
+COPY --parents apps/*/package.json packages/*/package.json ./
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build

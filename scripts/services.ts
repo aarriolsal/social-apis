@@ -1,14 +1,9 @@
-// Runs the app as independent services on this computer: one process per network
-// (ports 3101-3105) and the gateway (PORT, 3001 by default) pointing at them. Ctrl+C stops
-// them all. `bun run start` instead runs everything in one process.
+// Runs the app as independent services on this computer: one process per network (on the
+// port its defineApi gives) and the gateway (PORT, 3001 by default) pointing at them. Ctrl+C
+// stops them all. `bun run start` instead runs everything in one process.
+import { NETWORK_APIS } from '@social-apis/networks'
 
-const SERVICES = [
-  { id: 'threads', port: 3101 },
-  { id: 'instagram', port: 3102 },
-  { id: 'x', port: 3103 },
-  { id: 'tiktok', port: 3104 },
-  { id: 'telegram', port: 3105 },
-]
+const SERVICES = NETWORK_APIS.map((api) => ({ id: api.id, port: api.port }))
 
 const root = new URL('..', import.meta.url).pathname
 

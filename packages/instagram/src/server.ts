@@ -8,4 +8,4 @@ import { instagramApi } from './api'
 // What passes through it is kept in the database (if there is one: DATABASE_URL).
 startRecorder()
 
-export default serveNetwork({ api: instagramApi, port: 3102, accounts: accountRoutesFor(['instagram']) })
+export default serveNetwork({ api: instagramApi, accounts: accountRoutesFor(['instagram']) })

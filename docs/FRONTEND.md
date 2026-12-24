@@ -32,7 +32,7 @@ src/
     Archive.tsx         Archivo: buscador, filtros en un diálogo (red, origen, hashtags con o/y, fechas…) y resultados
     ArchiveProfile.tsx  Lo guardado de un perfil y cómo cambiaron sus cifras
     Collect.tsx         «Recolección»: lo encontrado hoy, «Qué se recoge» (temas, seguidos, otras recolecciones e
-                        índice de Telegram si tiene canales), «Actividad» y los ajustes en un diálogo
+                        índices de las redes que los tengan), «Actividad» y los ajustes en un diálogo
     CollectTopic.tsx    Un tema (/recoleccion/temas/:q): cifras, publicadas por día, quién más publica y sus posts
     Collect*.tsx        Cada parte (lo que se puede recoger sale de /api/jobs/collectors y /api/jobs/topics: sin redes a mano)
     Explorer.tsx        Explorador de la API (catálogo de cada red): pestañas por red y búsqueda en todas; a la izquierda los endpoints por grupo, a la derecha sus datos como formulario, la URL, y la respuesta o el código (curl, JavaScript, Python)

@@ -193,6 +193,29 @@ export type Collector = {
   title: (values: Record<string, string>) => string
 }
 
+// An index the network can grow on its own (Telegram: public channels): items read regularly,
+// with their history (`backfill`), that enter only if they pass `accept` and that bring in the
+// ones their posts mention or link to. Its items are profiles at /<id>/@<key> in the web.
+export type Index = {
+  // Kind of item (a key of `refresh`).
+  kind: string
+  // For the collection page: its title, what an item is called (one, many), what is typed to
+  // add one and what its size counts.
+  title: string
+  item: readonly [string, string]
+  placeholder: string
+  sizeLabel: string
+  // A valid key, as a regular expression that JavaScript and PostgreSQL read alike.
+  key: string
+  // A typed name or link → its key, or null.
+  parse: (input: string) => string | null
+  // Whether a found item enters, from the answer of its first refresh path: null reason if so.
+  accept: (card: unknown, minSize: number) => { size: number | null; reason: string | null }
+  // Links in its posts that name another one: their domains, and a regular expression (both
+  // languages) whose first group is the key.
+  links: { domains: string[]; pattern: string }
+}
+
 export type NetworkApi = {
   // Its id: mounted under /api/<id>.
   id: string
@@ -202,6 +225,11 @@ export type NetworkApi = {
   backfill: Record<string, Backfill>
   collect: Record<string, Collector>
   postPath?: PostPath
+  index?: Index
+  // Its own service's port on this computer (scripts/services.ts; PORT changes it).
+  port: number
+  // Where its photos and videos are (and their subdomains): what /api/download may fetch.
+  mediaHosts: string[]
 }
 
 // The router and catalog of a network's endpoints. GET / of the router is the catalog.
@@ -212,6 +240,9 @@ export const defineApi = ({
   backfill = {},
   collect = {},
   postPath,
+  index,
+  port,
+  mediaHosts = [],
 }: {
   id: string
   endpoints: Endpoint[]
@@ -219,6 +250,9 @@ export const defineApi = ({
   backfill?: Record<string, Backfill>
   collect?: Record<string, Collector>
   postPath?: PostPath
+  index?: Index
+  port: number
+  mediaHosts?: string[]
 }): NetworkApi => {
   const catalog: ApiCatalog = { network: id, basePath: `/api/${id}`, endpoints: [] }
   const routes = new Hono()
@@ -256,5 +290,5 @@ export const defineApi = ({
       return json(answer)
     })
   }
-  return { id, routes, catalog, refresh, backfill, collect, postPath }
+  return { id, routes, catalog, refresh, backfill, collect, postPath, index, port, mediaHosts }
 }

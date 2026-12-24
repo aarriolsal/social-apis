@@ -88,6 +88,8 @@ const LONG_CURSOR_PATTERN = /^[A-Za-z0-9+/=_-]{1,8000}$/
 
 export const xApi = defineApi({
   id: 'x',
+  port: 3103,
+  mediaHosts: ['twimg.com'],
   // What the background jobs ask to keep a followed profile or community up to date.
   refresh: {
     profile: (key) => [`/users/${encodeURIComponent(key)}`, `/users/${encodeURIComponent(key)}/posts`],

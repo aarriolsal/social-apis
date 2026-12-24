@@ -63,6 +63,8 @@ const byCode =
 
 export const threadsApi = defineApi({
   id: 'threads',
+  port: 3101,
+  mediaHosts: ['cdninstagram.com', 'fbcdn.net'],
   // What the background jobs ask to keep a followed profile or tag up to date.
   refresh: {
     profile: (key) => [`/users/${encodeURIComponent(key)}`, `/users/${encodeURIComponent(key)}/threads`],

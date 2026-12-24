@@ -11,6 +11,7 @@ export {
   type Backfill,
   type Collector,
   type CollectParam,
+  type Index,
 } from './api'
 export { createCache, renewable } from './cache'
 export { AccountError, errorResponse, NetworkError, type AccountErrorCode, type NetworkErrorCode } from './errors'

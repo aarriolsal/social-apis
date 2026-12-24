@@ -7,4 +7,4 @@ import { telegramApi } from './api'
 // What passes through it is kept in the database (if there is one: DATABASE_URL).
 startRecorder()
 
-export default serveNetwork({ api: telegramApi, port: 3105 })
+export default serveNetwork({ api: telegramApi })

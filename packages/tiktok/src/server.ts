@@ -8,4 +8,4 @@ import { tiktokApi } from './api'
 // What passes through it is kept in the database (if there is one: DATABASE_URL).
 startRecorder()
 
-export default serveNetwork({ api: tiktokApi, port: 3104, accounts: accountRoutesFor(['tiktok']) })
+export default serveNetwork({ api: tiktokApi, accounts: accountRoutesFor(['tiktok']) })

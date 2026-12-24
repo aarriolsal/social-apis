@@ -23,7 +23,8 @@ TEST_DATABASE_URL=postgres://social_apis@127.0.0.1:5432/social_apis_test DATABAS
 bun run format                  # Prettier (sin ;, comillas simples, 140 columnas)
 bun run build                   # web en apps/web/dist
 bun run start                   # todo en un proceso: pasarela + todas las redes (PORT, por defecto 3001)
-bun run start:services          # un proceso por red (3101-3105) + la pasarela
+bun run start:services          # un proceso por red (el puerto de su defineApi) + la pasarela
+bun run new-network <id>        # una red nueva, ya registrada en todos los sitios
 ```
 
 Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado: typecheck, tests,
@@ -36,17 +37,19 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   `types.ts`, `map.ts`, `api-types.ts` (tipos para la web, `ReturnType` de los mapeos) y
   `api.ts` (sus endpoints con `defineApi`/`endpoint`/`param` de `@social-apis/core/server`: de
   ahí salen las rutas, la validación, `?raw=1` y el catálogo). No escribas rutas Hono a mano ni
-  traduzcas errores por red: `apps/api` monta `NETWORK_APIS` y traduce `NetworkError` igual
-  para todas. Rutas con los mismos nombres en todas las redes (`/users/:username`, `/posts/:id`,
-  `/search?q=`…).
+  traduzcas errores por red: `apps/api` monta `NETWORK_APIS` (`packages/networks`, la única
+  lista de redes del servidor) y traduce `NetworkError` igual para todas. Rutas con los mismos
+  nombres en todas las redes (`/users/:username`, `/posts/:id`, `/search?q=`…). Una red nueva
+  se crea con `bun run new-network` y el test de `packages/networks` comprueba que está en
+  todos los sitios.
 - **Servicios**: cada red es un servicio independiente (`src/server.ts`, con `serveNetwork`);
-  `apps/api` es la pasarela, que reenvía a `<RED>_SERVICE_URL` o monta la red dentro si no
-  está. Las cuentas de una red las gestiona su servicio (solo él lee su sesión).
+  `apps/api` es la pasarela, que reenvía a `<RED>_SERVICE_URL` (o `NETWORK_SERVICE_URL`, con
+  `{id}`) o monta la red dentro si no está. Las cuentas de una red las gestiona su servicio (solo él lee su sesión).
 - **Base de datos** (`packages/db`, PostgreSQL + Drizzle): usuarios, seguidos e historial (la
   pasarela) y el archivo del contenido que pasa por la app (cada servicio lo guarda: endpoints
   con `store`, funciones en `store.ts` de cada red, `startRecorder()` en `server.ts`). Los
   trabajos en segundo plano (`apps/api/src/worker.ts`, `JOBS_WORKER=1`; página «Recolección»)
-  usan el `refresh`, `collect` y `backfill` que cada red declara en `defineApi` (`collect`
+  usan el `refresh`, `collect`, `backfill` e `index` que cada red declara en `defineApi` (`collect`
   solo con lo que se lee sin cuenta, salvo la búsqueda `search` marcada `account: true`, que un
   tema solo usa si el usuario elige esa red a mano); nunca piden más rápido que `JOBS_PACE_MS` ni
   rotan IPs o cuentas. Para cambiar el esquema: editar `src/schema.ts` y `bun run generate`
@@ -103,8 +106,8 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
 ## Despliegue
 
 Cada red es un servicio (`packages/<red>/src/server.ts`) y `apps/api` es la pasarela (web +
-reenvío a `<RED>_SERVICE_URL`; sin esa variable monta la red dentro). Producción con
-`docker-compose.yml` (un contenedor por servicio, pasarela en el 3010): es la única instancia
+reenvío a `<RED>_SERVICE_URL` o `NETWORK_SERVICE_URL`; sin ellas monta la red dentro).
+Producción con `docker-compose.yml` (un contenedor por servicio, pasarela en el 3010): es la única instancia
 que queda en marcha (no hay otra en el host). Tras un cambio:
 
 ```sh
