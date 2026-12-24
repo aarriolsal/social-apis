@@ -4,7 +4,8 @@ import type { NetworkDefinition } from '../types'
 import './styles.css'
 import { xApi } from './api'
 import { XCommunityPage } from './Community'
-import { useXExplore } from './explore'
+import { XExplorePage } from './Explore'
+import { useXExplore } from './exploreFeed'
 import { xEntry, xComments, xFeed } from './feed'
 import { XBroadcastPage, XSpacePage } from './Live'
 import { XPostPage } from './Post'
@@ -21,10 +22,12 @@ export const x: NetworkDefinition = {
   color: '#1d9bf0',
   tagline: 'Perfiles, posts, artículos, comunidades, tendencias por país, directos y deportes sin sesión; búsqueda con cuenta.',
   sections: [
+    { to: '/x/explore', label: 'Explorar' },
     { to: '/x/trending', label: 'Tendencias' },
     { to: '/x/sports', label: 'Deportes' },
   ],
   routes: [
+    { path: 'explore', element: <XExplorePage /> },
     { path: 'trending', element: <XTrendingPage /> },
     { path: 'sports', element: <XSportsPage /> },
     { path: 'status/:id', element: <XPostPage /> },
