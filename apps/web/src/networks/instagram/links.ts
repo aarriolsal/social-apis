@@ -34,6 +34,5 @@ export const resolveInstagramInput = (input: string): string | null => {
   const link = resolveInstagramLink(value)
   if (link) return link
   if (/^@[\w.]+$/.test(value)) return `/instagram/${value}`
-  // Without login there is no search: text opens its /popular/ page.
-  return `/instagram/popular/${encodeURIComponent(popularSlug(value))}`
+  return `/instagram/search?q=${encodeURIComponent(value)}`
 }

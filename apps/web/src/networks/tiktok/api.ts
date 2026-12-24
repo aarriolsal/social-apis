@@ -13,5 +13,6 @@ export const tiktokApi = {
   userVideos: (username: string, cursor?: string) => `/api/tiktok/users/${enc(username)}/videos${cursor ? `?cursor=${enc(cursor)}` : ''}`,
   comments: (id: string, cursor?: string) => `/api/tiktok/videos/${enc(id)}/comments${cursor ? `?cursor=${enc(cursor)}` : ''}`,
   // Needs a TikTok account connected in Accounts.
-  search: (query: string, type: 'top' | 'videos' | 'users' = 'top') => `/api/tiktok/search?q=${enc(query)}&type=${type}`,
+  search: (query: string, type: 'top' | 'videos' | 'users' = 'top', cursor?: string) =>
+    `/api/tiktok/search?q=${enc(query)}&type=${type}${cursor ? `&cursor=${enc(cursor)}` : ''}`,
 }

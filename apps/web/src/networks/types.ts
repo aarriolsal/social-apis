@@ -69,8 +69,6 @@ export type NetworkDefinition = {
     posts: (query: string, context: SearchContext) => Source<FeedEntry[]>
     // Title of the posts column in its own tab: «Hilos», «Vídeos»…
     postsLabel: string
-    // Its own search page, for everything else it can find.
-    more?: (query: string) => NetworkLink
     // Networks whose accounts are one person's under the same @name (Threads and
     // Instagram): «Todas» shows them in one row.
     accountGroup?: string

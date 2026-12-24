@@ -7,7 +7,6 @@ import { TikTokExplorePage } from './Explore'
 import { tiktokEntry, tiktokFeed } from './feed'
 import { LiveRooms, TikTokLivePage } from './Live'
 import { TikTokProfilePage } from './Profile'
-import { TikTokSearchPage } from './Search'
 import { tiktokSearch } from './searchAdapter'
 import { archiveTrends } from './trends'
 import { TIKTOK_LINKS } from './shared'
@@ -33,7 +32,6 @@ export const tiktok: NetworkDefinition = {
     { to: '/tiktok/live', label: 'Directos' },
   ],
   routes: [
-    { path: 'search', element: <TikTokSearchPage /> },
     { path: 'explore', element: <TikTokExplorePage /> },
     { path: 'live', element: <TikTokLivePage /> },
     { path: 'video/:id', element: <TikTokVideoPage /> },
@@ -60,12 +58,12 @@ export const tiktok: NetworkDefinition = {
     posts: (query, { account, kind }) => {
       if (account === null) return null
       if (!account) return { unavailable: 'sin cuenta no deja buscar vídeos.' }
-      return source(tiktokApi.search(query, kind === 'top' ? 'top' : 'videos'), (data: TikTokSearch) =>
-        data.videos.map((video) => tiktokEntry(video)),
-      )
+      const type = kind === 'top' ? 'top' : 'videos'
+      return source(tiktokApi.search(query, type), (data: TikTokSearch) => data.videos.map((video) => tiktokEntry(video)), {
+        next: (data: TikTokSearch) => (data.next_cursor ? tiktokApi.search(query, type, data.next_cursor) : null),
+      })
     },
     postsLabel: 'Vídeos',
-    more: (query) => ({ to: `/tiktok/search?q=${encodeURIComponent(query)}`, label: 'Vídeos y usuarios en la búsqueda de TikTok' }),
   },
   trends: archiveTrends,
   live: { Rooms: LiveRooms, path: tiktokApi.live() },

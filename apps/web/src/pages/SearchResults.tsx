@@ -6,7 +6,8 @@ import { NetworkMark } from '../components/NetworkMark'
 import { Loading } from '../components/States'
 import { useAccounts } from '../lib/accounts'
 import type { FeedEntry } from '../lib/feed'
-import { interleave, isLoading, useSources, type Source, type SourceState } from '../lib/sources'
+import { LoadMore } from '../components/LoadMore'
+import { interleave, isLoading, usePagedSources, useSources, type Source, type SourceState } from '../lib/sources'
 import type { FoundProfile, Network } from '../networks'
 import type { PostsKind, SearchContext } from '../networks/types'
 
@@ -131,12 +132,13 @@ export const SearchResults = ({ networks, query, view }: { networks: Network[]; 
   })
   const profiles = useProfiles(networks, query, contextOf, view === 'people')
   const postSources = networks.map((network) => (view === 'people' ? null : network.find.posts(query, contextOf(network))))
-  const postStates = useSources(postSources)
+  // Sources with `next` go on page after page.
+  const paged = usePagedSources(postSources)
+  const postStates = paged.states
 
   const single = networks.length === 1
-  const found: FeedEntry[] = interleave(postStates.map((state) => (state.status === 'success' ? state.data : [])))
+  const found: FeedEntry[] = interleave(paged.lists)
   const posts = view === 'latest' ? byDate(found) : view === 'media' ? found.filter(hasMedia) : found
-  const more = single ? networks[0].find.more?.(query) : undefined
   const style = single ? ({ '--network': networks[0].color } as CSSProperties) : undefined
   const profileNotes = (
     <Notes items={networks.map((network, index) => ({ network, state: profiles.states[index] }))} what="perfiles" single={single} />
@@ -173,10 +175,8 @@ export const SearchResults = ({ networks, query, view }: { networks: Network[]; 
               what="publicaciones"
               single={single}
             />
-            {more && (
-              <p className="see-more">
-                <Link to={more.to}>{more.label} →</Link>
-              </p>
+            {posts.length > 0 && (
+              <LoadMore hasMore={paged.hasMore} loading={paged.loading} error={paged.error} onLoad={() => void paged.loadMore()} />
             )}
           </>
         }

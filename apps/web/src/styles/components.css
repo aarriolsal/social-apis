@@ -1019,6 +1019,11 @@ button.chip {
   margin: 0 auto;
 }
 
+/* Its search, like the general one: the accounts column next to the posts. */
+.network-page.reading:has(> .search-results) {
+  max-width: none;
+}
+
 .topbar.with-tabs > .search-box {
   flex: 0 1 380px;
   margin: 8px 0 8px auto;
@@ -1132,15 +1137,6 @@ button.chip {
   width: 16px;
   height: 16px;
   color: var(--muted);
-}
-
-/* Under a search's title: «Conectado» and the account. */
-.account-tag {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 6px 0 0;
-  font-size: 0.9rem;
 }
 
 @media (max-width: 720px) {

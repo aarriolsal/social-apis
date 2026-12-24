@@ -8,7 +8,6 @@ import { xEntry, xComments, xFeed } from './feed'
 import { XBroadcastPage, XSpacePage } from './Live'
 import { XPostPage } from './Post'
 import { XProfilePage } from './Profile'
-import { XSearchPage } from './Search'
 import { xSearch } from './searchAdapter'
 import { X_LINKS } from './shared'
 import { XSportsPage } from './Sports'
@@ -25,7 +24,6 @@ export const x: NetworkDefinition = {
     { to: '/x/sports', label: 'Deportes' },
   ],
   routes: [
-    { path: 'search', element: <XSearchPage /> },
     { path: 'trending', element: <XTrendingPage /> },
     { path: 'sports', element: <XSportsPage /> },
     { path: 'status/:id', element: <XPostPage /> },
@@ -71,13 +69,15 @@ export const x: NetworkDefinition = {
     // Searching needs an account; without one, its trends can be read by topic.
     posts: (query, { account, kind }) => {
       if (account === null) return null
-      if (account) return source(xApi.search(query, kind), (data: XSearch) => data.posts.map((post) => xEntry(post)))
+      if (account)
+        return source(xApi.search(query, kind), (data: XSearch) => data.posts.map((post) => xEntry(post)), {
+          next: (data: XSearch) => (data.next_cursor ? xApi.search(query, kind, data.next_cursor) : null),
+        })
       return source(xApi.trending('week', 'es', { topic: query }), trendingPosts, {
         note: `sin cuenta salen sus posts en tendencia esta semana sobre «${query}».`,
       })
     },
     postsLabel: 'Posts',
-    more: (query) => ({ to: `/x/search?q=${encodeURIComponent(query)}`, label: 'Abrir en la búsqueda de X' }),
   },
   trends: (period) => trendingSource(period, GLOBAL_LANGUAGE, {}),
   trendFilters: { unfiltered: 'Global Trending: lo más popular hoy en X', useGroups: useXTrendGroups, sources: xTrendSources },

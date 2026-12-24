@@ -54,10 +54,6 @@ export const instagram: NetworkDefinition = {
       })
     },
     postsLabel: 'Reels populares',
-    more: (query) => ({
-      to: `/instagram/popular/${encodeURIComponent(popularSlug(query))}`,
-      label: 'Abrir la página del tema en Instagram',
-    }),
     accountGroup: 'meta',
   },
   account: {

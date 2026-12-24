@@ -209,7 +209,7 @@ Campos opcionales, según lo que la red permita:
   con `none` como «nada elegido»; `pills`: sus elegidos también junto a «Filtrar»). Van en la URL como `?<red>_<grupo>=valor`.
 - `live`: `{ Rooms, path }`, un componente con los directos en emisión: aparece en «Directos» del inicio.
 - `account`: `{ unlocks: '…', login: 'https://…' }` para su tarjeta en «Perfil» → «Cuentas»: qué añade conectarla y su página oficial de inicio de sesión, a la que lleva su nombre (necesita además su red en `packages/accounts/src/networks.ts`: sus cookies de sesión y cómo comprobarla).
-- `find.more`: enlace a su propia página de búsqueda; `find.accountGroup`: redes que comparten cuentas (Threads e Instagram usan `'meta'`).
+- `find.accountGroup`: redes que comparten cuentas (Threads e Instagram usan `'meta'`).
 
 `find.profiles`/`find.posts` reciben `{ account, kind }`. `account` dice si hay cuenta
 conectada (`null` mientras se sabe). `kind` es la pestaña de la búsqueda general: `top`,
@@ -238,7 +238,7 @@ Con eso, sin tocar nada más:
 - `/mastodon`: su inicio (buscador grande, atajos `examples`) y, cuando se sigue algo, «Para ti».
 - Filtro «Mastodon» en «Perfil» (`/perfil?tab=following&red=mastodon`): lo seguido y el historial de esa red.
 - Buscador de la barra superior dentro de la red, y sus sugerencias en el buscador general.
-- Búsqueda general (`/search?q=`): su pestaña con dos columnas y su parte en «Todas».
+- Búsqueda general (`/search?q=`): su filtro y su parte en «Todas»; y su propia búsqueda, `/<red>/search?q=` (la misma página, solo con ella), adonde lleva su buscador. Un `source` con `next` sigue página a página al bajar.
 - «Tendencias» y «Directos» del inicio, si define `trends` o `live`.
 - Tarjeta en «Redes» del inicio, tarjeta en las cuentas de «Perfil» (si define `account`).
 - Sus endpoints en el explorador de la API (`/explorer`), leídos de `GET /api/mastodon`.

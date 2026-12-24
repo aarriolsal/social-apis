@@ -24,7 +24,7 @@ export const resolveTelegramInput = (input: string): string | null => {
   if (link) return link
   const name = value.replace(/^@/, '')
   if (USERNAME.test(name)) return `/telegram/@${name}`
-  return `/search?q=${encodeURIComponent(value)}&tab=telegram`
+  return `/telegram/search?q=${encodeURIComponent(value)}`
 }
 
 // @mentions open the profile; #tags, which only search inside one channel, the general

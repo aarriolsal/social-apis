@@ -2,18 +2,13 @@ import type { CSSProperties } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
 import { NetworkMark } from '../components/NetworkMark'
 import { Tabs } from '../components/Tabs'
-import { useTab, type Tab } from '../lib/useTab'
+import { useTab } from '../lib/useTab'
 import { useAccountNames } from '../lib/accounts'
 import { ALL_NETWORKS, useRecordVisit } from '../lib/library'
 import { NETWORKS } from '../networks'
-import { SearchResults, type SearchView } from './SearchResults'
-
-const VIEWS: Tab<SearchView>[] = [
-  { id: 'top', label: 'Destacados' },
-  { id: 'latest', label: 'Recientes' },
-  { id: 'people', label: 'Perfiles' },
-  { id: 'media', label: 'Multimedia' },
-]
+import { SearchHeader } from './SearchHeader'
+import { SearchResults } from './SearchResults'
+import { SEARCH_VIEWS } from './searchViews'
 
 // Results of the general search, of one network or of all of them mixed («Todas»), in
 // tabs: the most relevant, the latest, profiles and media.
@@ -21,7 +16,7 @@ export const GlobalSearchPage = () => {
   const [params, setParams] = useSearchParams()
   const query = params.get('q')?.trim() ?? ''
   const current = NETWORKS.find((network) => network.id === params.get('tab'))
-  const [view, setView] = useTab(VIEWS, 'ver')
+  const [view, setView] = useTab(SEARCH_VIEWS, 'ver')
   // The accounts its results use: those of the networks that search with one.
   const accounts = useAccountNames(NETWORKS.filter((network) => network.account).map((network) => network.id))
   useRecordVisit(
@@ -54,22 +49,17 @@ export const GlobalSearchPage = () => {
 
   return (
     <div className="search-results wide">
-      <header className="search-header" style={current ? ({ '--network': current.color } as CSSProperties) : undefined}>
-        <div className="search-hero">
-          <div className="search-hero-text">
-            <p className="search-hero-eyebrow">Resultados de búsqueda</p>
-            <h1>
-              <em>{query}</em>
-            </h1>
-            <p className="muted">
-              {current
-                ? `En ${current.name}`
-                : `En ${NETWORKS.map((network) => network.name)
-                    .join(', ')
-                    .replace(/, ([^,]*)$/, ' y $1')}`}
-            </p>
-          </div>
-        </div>
+      <SearchHeader
+        query={query}
+        color={current?.color}
+        where={`En ${
+          current
+            ? current.name
+            : NETWORKS.map((network) => network.name)
+                .join(', ')
+                .replace(/, ([^,]*)$/, ' y $1')
+        }`}
+      >
         <div className="network-filter" role="tablist" aria-label="Redes">
           <button
             type="button"
@@ -94,9 +84,9 @@ export const GlobalSearchPage = () => {
             </button>
           ))}
         </div>
-      </header>
+      </SearchHeader>
 
-      <Tabs tabs={VIEWS} current={view} onSelect={setView} sticky />
+      <Tabs tabs={SEARCH_VIEWS} current={view} onSelect={setView} sticky />
       {/* key: start fresh when switching networks, tabs or queries. */}
       <SearchResults key={`${current?.id ?? 'all'}:${view}:${query}`} networks={current ? [current] : NETWORKS} query={query} view={view} />
     </div>

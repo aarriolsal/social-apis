@@ -7,7 +7,6 @@ import { threadsEntry, threadsFeed } from './feed'
 import { THREADS_LINKS } from './links'
 import { ThreadsPostPage } from './Post'
 import { ThreadsProfilePage } from './Profile'
-import { ThreadsSearchPage } from './Search'
 import { threadsSearch } from './searchAdapter'
 import { ThreadsTagPage } from './Tag'
 
@@ -17,7 +16,6 @@ export const threads: NetworkDefinition = {
   color: '#7c7c7c',
   tagline: 'Perfiles, hilos con respuestas, tags y búsqueda de posts, sin sesión.',
   routes: [
-    { path: 'search', element: <ThreadsSearchPage /> },
     { path: 'tag/:tag', element: <ThreadsTagPage /> },
     { path: 'post/:code', element: <ThreadsPostPage /> },
     { path: ':handle', element: <ThreadsProfilePage /> },
@@ -49,10 +47,6 @@ export const threads: NetworkDefinition = {
         data.threads.map((post) => threadsEntry(post)),
       ),
     postsLabel: 'Hilos',
-    more: (query) => ({
-      to: `/threads/search?q=${encodeURIComponent(query)}`,
-      label: 'Recientes, perfiles y tags en la búsqueda de Threads',
-    }),
     accountGroup: 'meta',
   },
   account: {

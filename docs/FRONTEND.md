@@ -21,6 +21,9 @@ src/
     HomeDiscover.tsx    Tendencias (Hoy / Esta semana / Este mes) y Directos de todas las redes mezclados
     Network.tsx         Inicio de cualquier red (el mismo componente para todas)
     Search.tsx          Búsqueda general: filtro Todas / cada red y pestañas Destacados, Recientes, Perfiles, Multimedia
+    NetworkSearch.tsx   La búsqueda de una red (/<red>/search?q=): la general, solo con esa red
+    SearchHeader.tsx    Cabecera de las búsquedas: lo buscado en grande y dónde
+    searchViews.ts      Las pestañas de las búsquedas
     SearchResults.tsx   Lo de la pestaña actual (perfiles o publicaciones), de una red o de todas mezcladas
     Profile.tsx         «Perfil» (botón de abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red) y cuentas;
                         el usuario (nombre, @usuario y rol) sale de `lib/user.ts`: «admin», administrador, hasta que haya login
@@ -84,17 +87,17 @@ components/library ─┘ (solo para buscar la red de un elemento: networkById)
 `path` (`/<id>`) y `apiBase` (`/api/<id>`) añadidos. Todo lo que es común a las redes sale de
 ahí:
 
-| Parte de la app                  | Campo de la definición                                                             |
-| -------------------------------- | ---------------------------------------------------------------------------------- |
-| Menú, pestañas, colores          | `name`, `color`, `sections`                                                        |
-| Rutas                            | `routes` (más su inicio, que pone `App.tsx`)                                       |
-| Inicio de la red                 | `examples`                                                                         |
-| Buscadores                       | `search`                                                                           |
-| «Para ti»                        | `feed`                                                                             |
-| Búsqueda general                 | `find.profiles`, `find.posts`, `find.postsLabel`, `find.more`, `find.accountGroup` |
-| Tendencias y Directos del inicio | `trends` (y `trendFilters`: sus filtros en el diálogo «Filtrar»), `live`           |
-| Cuentas                          | `account`                                                                          |
-| Enlaces en los textos            | `textLinks`                                                                        |
+| Parte de la app                  | Campo de la definición                                                   |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| Menú, pestañas, colores          | `name`, `color`, `sections`                                              |
+| Rutas                            | `routes` (más su inicio, que pone `App.tsx`)                             |
+| Inicio de la red                 | `examples`                                                               |
+| Buscadores                       | `search`                                                                 |
+| «Para ti»                        | `feed`                                                                   |
+| Búsqueda general                 | `find.profiles`, `find.posts`, `find.postsLabel`, `find.accountGroup`    |
+| Tendencias y Directos del inicio | `trends` (y `trendFilters`: sus filtros en el diálogo «Filtrar»), `live` |
+| Cuentas                          | `account`                                                                |
+| Enlaces en los textos            | `textLinks`                                                              |
 
 Ver [ADDING_A_NETWORK.md](ADDING_A_NETWORK.md) para añadir una.
 
