@@ -69,7 +69,7 @@ Dependen, por tanto, de lo que se haya ido recogiendo.
   - Responden vacíos o con error: los vídeos de un perfil por orden (`/api/post/item_list/`,
     `post_item_list_request_type` 0 recientes, 1 populares, 2 antiguos), seguidores y seguidos
     (`/api/user/list/`, `scene`), el perfil por API (`/api/user/detail/`; se lee de su HTML),
-    usuarios sugeridos (`/api/discover/user/`), «Para ti» (`/api/recommend/item_list/`, sin
+    usuarios sugeridos (`/api/discover/user/`), «Siguiendo» (`/api/recommend/item_list/`, sin
     vídeos) y `/api/preload/item_list/` (400).
   - Responden, pero no se usan todavía: colecciones públicas (`/api/user/collection_list/`; no se
     ha visto ninguna con contenido para saber su forma) y si unos vídeos siguen disponibles

@@ -10,7 +10,7 @@ import { useAccounts } from '../lib/accounts'
 import { globalSearchSource } from '../app/globalSource'
 import { homeNetworks, homeTabs, useFollowsAnything, type HomeTab } from '../app/homeTabs'
 import { useTab } from '../lib/useTab'
-import { HomeLive, HomeTrends } from './HomeDiscover'
+import { HomeExplore, HomeLive, HomeTrends } from './HomeDiscover'
 import { listNames, NETWORKS, UPCOMING, type Network, type UpcomingNetwork } from '../networks'
 
 const NetworkCard = ({ network, account }: { network: Network; account: AccountStatus | undefined }) => (
@@ -71,7 +71,8 @@ const Networks = () => {
 
 const TabContent = ({ tab }: { tab: HomeTab }) => {
   if (tab === 'networks') return <Networks />
-  if (tab === 'for-you') return <ForYouTab networks={homeNetworks()} />
+  if (tab === 'following') return <ForYouTab networks={homeNetworks()} />
+  if (tab === 'explore') return <HomeExplore />
   if (tab === 'trends') return <HomeTrends />
   if (tab === 'live') return <HomeLive />
   return <Networks />
@@ -83,7 +84,7 @@ export const HomePage = () => {
   const [tab, setTab] = useTab(tabs)
 
   // Following something: the tabs and the search box are in the top bar, like in a network,
-  // and «Para ti» comes first.
+  // and «Siguiendo» comes first.
   if (following)
     return (
       <div className="network-page">

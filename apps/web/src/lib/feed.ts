@@ -19,7 +19,7 @@ export type FeedCount = { icon: IconName; label: string; value: number | null }
 // What `loadDetail` completes of an entry.
 export type FeedDetail = Partial<Pick<FeedEntry, 'media' | 'likes' | 'replies' | 'views' | 'created_at'>>
 
-// One post, video or reel in «Para ti», whatever network it comes from.
+// One post, video or reel in «Siguiendo», whatever network it comes from.
 // Some comments, and the next ones when the network has more to give.
 export type CommentPage = { comments: FeedComment[]; next?: (signal: AbortSignal) => Promise<CommentPage> }
 
@@ -56,14 +56,14 @@ export type FeedEntry = {
   loadComments?: (signal: AbortSignal) => Promise<FeedComment[] | CommentPage>
 }
 
-// What a followed item has published lately: a network's adapter for «Para ti».
+// What a followed item has published lately: a network's adapter for «Siguiendo».
 export type FeedLoader = (item: NetworkLibraryItem, signal: AbortSignal) => Promise<FeedEntry[]>
 
 type ItemState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; entries: FeedEntry[] }
 
 export const itemKey = (item: Pick<NetworkLibraryItem, 'network' | 'kind' | 'key'>) => `${item.network}:${item.kind}:${item.key}`
 
-// «Para ti»: what the followed items have published, newest first. Loads every item at
+// «Siguiendo»: what the followed items have published, newest first. Loads every item at
 // once (the API caches; TikTok paces itself) and shows each as soon as it arrives. `kept`:
 // what the database already had of each item ("network:kind:key"), shown with it.
 export const useFeed = (

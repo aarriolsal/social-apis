@@ -32,7 +32,7 @@ export type SearchContext = {
 
 // Everything the app needs to know about a network. Each one lives in
 // src/networks/<id>/ and exports its definition from index.tsx; src/networks/index.ts
-// lists them. The app (menu, router, home page, search, «Para ti», trends, lives,
+// lists them. The app (menu, router, home page, search, «Siguiendo», trends, lives,
 // accounts…) is built from these definitions: adding a network is writing its folder
 // and adding it to that list. See docs/ADDING_A_NETWORK.md.
 export type NetworkDefinition = {
@@ -57,7 +57,7 @@ export type NetworkDefinition = {
   search: SearchAdapter
   // Where @mentions, #tags and links in its posts' text open.
   textLinks: TextLinks
-  // What a followed profile, tag… has published lately, for «Para ti».
+  // What a followed profile, tag… has published lately, for «Siguiendo».
   feed: FeedLoader
   // The comments of one of its posts by its id (for those kept in the archive).
   comments?: (id: string) => (signal: AbortSignal) => Promise<FeedComment[] | CommentPage>
@@ -89,9 +89,10 @@ export type NetworkDefinition = {
     // Sources with `next` go on page after page.
     sources: (chosen: Record<string, string[]>, period: TrendPeriod) => Source<FeedEntry[]>[] | null
   }
-  // Below its home (under what you follow there): what the network itself shows to discover,
-  // e.g. TikTok's videos one after another.
-  homeFeed?: ComponentType
+  // What the network itself shows to discover (e.g. TikTok's videos one after another): below
+  // its home, under what you follow there, with `hint` (the invitation to scroll down), and
+  // alone in the home page's «Explorar».
+  homeFeed?: ComponentType<{ hint?: boolean }>
   // Lives on air, in the home page's «Directos».
   live?: { Rooms: ComponentType; path: string }
   // Its account in «Cuentas»: what connecting it adds, and its official login page (its name

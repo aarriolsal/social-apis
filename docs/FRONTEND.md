@@ -17,7 +17,7 @@ src/
     globalSearch.ts     El buscador de todas las redes a la vez (sugerencias agrupadas por red)
     globalSource.ts     Crea una vez cada buscador (general y de cada red) y de qué redes enseña las búsquedas recientes al abrirlo vacío
   pages/              Páginas que no son de una red
-    Home.tsx            Inicio: Redes · Tendencias · Directos · Perfil (y «Para ti» si se sigue algo)
+    Home.tsx            Inicio: Redes · Tendencias · Directos · Perfil (y «Siguiendo» si se sigue algo)
     HomeDiscover.tsx    Tendencias (Hoy / Esta semana / Este mes) y Directos de todas las redes mezclados
     Network.tsx         Inicio de cualquier red (el mismo componente para todas)
     Search.tsx          Las búsquedas: la general (/search, filtro Todas / cada red) y la de cada red (/<red>/search), con pestañas Destacados, Recientes, Perfiles, Multimedia
@@ -50,7 +50,7 @@ src/
     LoadMore.tsx        Final de una lista que sigue sola: al acercarse, carga la siguiente página; sin más, no enseña nada
     PostLayout.tsx      Página de un post en todas las redes: post | comentarios (columna fija con scroll propio) y debajo más de la cuenta
     ProfileLinks.tsx    Enlaces de un perfil: el primero y «+N», con todos en un diálogo
-    library/            Seguidos, historial y la línea de tiempo «Para ti» (mezcla de redes); PostExtras: enlace con
+    library/            Seguidos, historial y la línea de tiempo «Siguiendo» (mezcla de redes); PostExtras: enlace con
                         su imagen y título, post citado y el post al que responde
   lib/                Lógica sin interfaz
     api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi
@@ -59,7 +59,7 @@ src/
     periods.ts          Los periodos de las tendencias (Hoy, Esta semana, Este mes) y desde qué día cuenta cada uno
     morePages.ts        useMorePages: las páginas siguientes de una lista con next_cursor
     accounts.ts         useAccounts, useConnected(red)
-    feed.ts             FeedEntry (publicación de cualquier red) y useFeed («Para ti»)
+    feed.ts             FeedEntry (publicación de cualquier red) y useFeed («Siguiendo»)
     library.ts          Seguidos e historial en localStorage
     search.ts           Tipos de los buscadores (SearchAdapter, Suggestion)
     format.ts           Números, fechas y tiempos relativos en español
@@ -77,7 +77,7 @@ components/library ─┘ (solo para buscar la red de un elemento: networkById)
 ```
 
 - `components/` y `lib/` no saben qué redes hay (salvo `components/library`, que muestra
-  elementos de cualquier red y pregunta al registro por su icono, sus enlaces o su «Para ti»).
+  elementos de cualquier red y pregunta al registro por su icono, sus enlaces o su «Siguiendo»).
 - Una red no importa de otra red ni de `pages/` o `app/`.
 - Nada fuera de `networks/<red>/` conoce las rutas de su API ni sus enlaces.
 
@@ -93,7 +93,7 @@ ahí:
 | Rutas                            | `routes` (más su inicio, que pone `App.tsx`)                             |
 | Inicio de la red                 | `examples`                                                               |
 | Buscadores                       | `search`                                                                 |
-| «Para ti»                        | `feed`                                                                   |
+| «Siguiendo»                      | `feed`                                                                   |
 | Búsqueda general                 | `find.profiles`, `find.posts`, `find.postsLabel`, `find.accountGroup`    |
 | Tendencias y Directos del inicio | `trends` (y `trendFilters`: sus filtros en el diálogo «Filtrar»), `live` |
 | Cuentas                          | `account`                                                                |
@@ -113,7 +113,7 @@ Ver [ADDING_A_NETWORK.md](ADDING_A_NETWORK.md) para añadir una.
   sigue página a página con `usePagedSources` y `LoadMore`; `uniqueEntries` quita repetidos.
 - **`FeedEntry`** (`lib/feed.ts`): una publicación de cualquier red (autor, texto, fecha,
   fotos y vídeos, contadores, comentarios bajo demanda). Cada red tiene su `<red>Entry(post)`
-  en `feed.ts`. Así se pintan igual «Para ti», las tendencias y la búsqueda (`FeedPost`).
+  en `feed.ts`. Así se pintan igual «Siguiendo», las tendencias y la búsqueda (`FeedPost`).
 - **Seguidos e historial** (`lib/library.ts`): en la base de datos del servidor
   (`/api/library`), con una copia en memoria: los cambios se ven al momento y se envían
   después (si fallan, se recarga del servidor). La primera vez importa lo que el navegador tenía

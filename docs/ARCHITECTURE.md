@@ -146,7 +146,7 @@ contraseña. La red comprueba la sesión con una petición y se guarda en
   (`FOR UPDATE SKIP LOCKED`: dos trabajadores nunca hacen lo mismo), pide esas rutas a la propia
   pasarela (así lo traído se guarda como cualquier respuesta) con 3 s entre peticiones a una red,
   dobla la espera tras cada fallo y, en el índice de Telegram, comprueba y añade los canales que
-  mencionan los mensajes guardados. «Para ti» (`/api/library/feed`) sale de lo guardado al
+  mencionan los mensajes guardados. «Siguiendo» (`/api/library/feed`) sale de lo guardado al
   momento y se completa con lo que traen las redes.
 - **Usuarios sin login:** todo lo personal lleva `user_id`. Cada petición es del usuario por
   defecto, o del de la cabecera `x-user-id`. Con login, solo cambiará cómo se decide el usuario

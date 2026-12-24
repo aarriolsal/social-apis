@@ -267,3 +267,37 @@ export const HomeLive = () => {
     </>
   )
 }
+
+// «Explorar»: what the networks show to discover, one network at a time (?red=, the first by
+// default; the choice only when more than one has it).
+export const HomeExplore = () => {
+  const networks = NETWORKS.filter((network) => network.homeFeed)
+  const [id, setId] = useTab(
+    networks.map((network) => ({ id: network.id, label: network.name })),
+    'red',
+  )
+  const network = networks.find((item) => item.id === id) ?? networks[0]
+  if (!network?.homeFeed) return null
+  const Feed = network.homeFeed
+  return (
+    <>
+      {networks.length > 1 && (
+        <div className="chips" role="tablist" aria-label="Red">
+          {networks.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={item.id === network.id}
+              className={item.id === network.id ? 'chip active' : 'chip'}
+              onClick={() => setId(item.id)}
+            >
+              <NetworkMark network={item} size={16} /> {item.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <Feed key={network.id} hint={false} />
+    </>
+  )
+}

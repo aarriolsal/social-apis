@@ -28,7 +28,7 @@ historial y el archivo; cada servicio de red guarda en ella lo que pasa por él 
 | `hashtags`, `post_hashtags`   | Hashtags sin `#`, en minúsculas y sin acentos, y en qué publicaciones salen                                                                                                                                                          |
 | `post_mentions`, `post_links` | @nombres que menciona y enlaces (con su dominio)                                                                                                                                                                                     |
 | `metric_snapshots`            | Cifras de perfiles y publicaciones a lo largo del tiempo (como mucho una por hora cada uno)                                                                                                                                          |
-| `post_sources`                | De qué cosa seguible viene cada publicación cuando no es su autor (etiqueta, lugar, comunidad), para «Para ti»                                                                                                                       |
+| `post_sources`                | De qué cosa seguible viene cada publicación cuando no es su autor (etiqueta, lugar, comunidad), para «Siguiendo»                                                                                                                       |
 | `crawl_targets`               | Trabajos en segundo plano: qué refrescar (lo seguido, el índice de Telegram), cada cuánto, cuándo toca, último error, fallos seguidos y hasta dónde se ha leído su historia                                                          |
 
 Extensiones: `unaccent` y `pg_trgm` (vienen con PostgreSQL), con `f_unaccent()`, una versión

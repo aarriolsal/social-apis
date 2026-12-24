@@ -10,7 +10,7 @@ const author = (post: ThreadsPost) => ({
   verified: post.author.is_verified,
 })
 
-// A Threads post in «Para ti»: its replies are its comments.
+// A Threads post in «Siguiendo»: its replies are its comments.
 export const threadsEntry = (post: ThreadsPost): FeedEntry => ({
   id: post.id,
   network: 'threads',

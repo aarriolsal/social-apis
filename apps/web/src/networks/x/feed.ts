@@ -40,7 +40,7 @@ export const xComments =
     return (await apiGet<XPostPage>(xApi.post(id), signal)).reply_list.map(commentOf)
   }
 
-// An X post in «Para ti». `fallback`: who to show when X leaves out the author (the followed item).
+// An X post in «Siguiendo». `fallback`: who to show when X leaves out the author (the followed item).
 export const xEntry = (post: XPostBody, fallback?: { label: string; image?: string | null }): FeedEntry => ({
   id: post.id,
   network: 'x',

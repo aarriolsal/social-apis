@@ -20,7 +20,7 @@ export const archiveApi = {
     `/api/content/search?network=${enc(network)}&author=${enc(username)}&origin=story&limit=100`,
 }
 
-// A kept post in the timeline (the same look as «Para ti»).
+// A kept post in the timeline (the same look as «Siguiendo»).
 export const storedEntry = (post: StoredPost): FeedEntry => ({
   id: post.id,
   network: post.network,

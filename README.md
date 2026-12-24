@@ -104,7 +104,7 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
   Telegram** (cada `INDEX_REFRESH_MINUTES`, 180), con su historia. El índice se empieza
   añadiendo canales en **Recolección → Índice** y crece con los canales que mencionan
   (con al menos `TELEGRAM_INDEX_MIN_SUBSCRIBERS` suscriptores, 1000, hasta `TELEGRAM_INDEX_MAX`,
-  500). Lo que traen se guarda en el Archivo y «Para ti» lo enseña al momento. De TikTok solo se
+  500). Lo que traen se guarda en el Archivo y «Siguiendo» lo enseña al momento. De TikTok solo se
   refresca el perfil.
 - **Recolección** (`/recoleccion`): resumen (publicaciones por día, por red, lo siguiente y los
   errores), recolecciones **programadas** (tendencias de X por país o idioma, populares de
@@ -145,7 +145,7 @@ lo de su red); la app corre como el usuario `bun`
 
 Un paquete `packages/<red>` (cliente y rutas) y una carpeta `apps/web/src/networks/<red>`
 (páginas y su definición), registrada en `apps/web/src/networks/index.ts`. Menú, rutas,
-buscadores, búsqueda general, «Para ti», tendencias, directos, cuentas y explorador salen
+buscadores, búsqueda general, «Siguiendo», tendencias, directos, cuentas y explorador salen
 solos de la definición. Paso a paso en [docs/ADDING_A_NETWORK.md](docs/ADDING_A_NETWORK.md).
 
 ## Acceso y cuentas

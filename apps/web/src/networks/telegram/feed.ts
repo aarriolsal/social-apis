@@ -24,7 +24,7 @@ const postText = (post: TelegramPost) =>
   post.poll?.question ||
   (post.incomplete ? 'Solo se ve en la app de Telegram.' : '')
 
-// A channel's post in «Para ti», the general search…
+// A channel's post in «Siguiendo», the general search…
 export const telegramEntry = (post: TelegramPost): FeedEntry => ({
   id: String(post.id),
   network: 'telegram',

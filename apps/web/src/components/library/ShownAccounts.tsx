@@ -29,7 +29,7 @@ const Follow = ({ account }: { account: ShownAccount & { handle: string; path: s
     <button
       type="button"
       className={following ? 'shown-account-follow saved' : 'shown-account-follow'}
-      title={following ? 'Siguiendo · pulsa para dejar de seguir' : `Seguir a ${account.name}: sus novedades en «Para ti»`}
+      title={following ? 'Siguiendo · pulsa para dejar de seguir' : `Seguir a ${account.name}: sus novedades en «Siguiendo»`}
       aria-label={following ? `Dejar de seguir a ${account.name}` : `Seguir a ${account.name}`}
       aria-pressed={following}
       onClick={() => {

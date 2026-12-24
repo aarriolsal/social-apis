@@ -29,7 +29,7 @@ const NetworkStart = ({ network }: { network: Network }) => (
   </div>
 )
 
-// A network's first tab (under its logo): «Para ti» with what you follow in it.
+// A network's first tab (under its logo): «Siguiendo» with what you follow in it.
 export const NetworkHomePage = ({ network }: { network: Network }) => (
   <>
     <ForYouTab networks={[network.id]} start={<NetworkStart network={network} />} />

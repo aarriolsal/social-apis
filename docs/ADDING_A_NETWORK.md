@@ -2,7 +2,7 @@
 
 Una red son dos piezas: un **paquete** con su cliente y sus rutas (`packages/<red>`) y una
 **carpeta en la web** con sus páginas y su definición (`apps/web/src/networks/<red>`). El
-resto de la aplicación (menú, rutas, inicio, «Para ti», buscadores, búsqueda general,
+resto de la aplicación (menú, rutas, inicio, «Siguiendo», buscadores, búsqueda general,
 tendencias, directos, cuentas, explorador de la API) se construye sola a partir de esas dos
 piezas.
 
@@ -145,7 +145,7 @@ Luego:
 | `api.ts`                   | `mastodonApi`: las rutas de sus endpoints (`user: (name) => \`/api/mastodon/users/${enc(name)}\``)                                                                                                 |
 | `links.ts`                 | Qué página de la app abre un enlace suyo (`resolveMastodonLink`) o lo que se escribe en su buscador (`resolveMastodonInput`), y `MASTODON_LINKS` (adónde van las @menciones y #tags de sus textos) |
 | `searchAdapter.ts`         | Sugerencias de su buscador (`SearchAdapter`, ver `lib/search.ts`)                                                                                                                                  |
-| `feed.ts`                  | `mastodonEntry(post)`: un post suyo como `FeedEntry` (el formato común de «Para ti», búsqueda y tendencias), y `mastodonFeed`: lo último de algo seguido                                           |
+| `feed.ts`                  | `mastodonEntry(post)`: un post suyo como `FeedEntry` (el formato común de «Siguiendo», búsqueda y tendencias), y `mastodonFeed`: lo último de algo seguido                                         |
 | `Profile.tsx`, `Post.tsx`… | Sus páginas. Para seguir algo usan `FollowButton` y `useRecordVisit` (historial)                                                                                                                   |
 | `styles.css`               | Las clases que solo usan sus páginas (opcional)                                                                                                                                                    |
 | `index.tsx`                | **Su definición**: lo único que lee el resto de la app                                                                                                                                             |
@@ -208,7 +208,7 @@ Campos opcionales, según lo que la red permita:
   elegir nada. Cada grupo es una pestaña del diálogo (`multiple`: casillas; si no, una opción,
   con `none` como «nada elegido»; `pills`: sus elegidos también junto a «Filtrar»). Van en la URL como `?<red>_<grupo>=valor`.
 - `live`: `{ Rooms, path }`, un componente con los directos en emisión: aparece en «Directos» del inicio.
-- `homeFeed` (opcional): un componente que su inicio enseña debajo de lo que se sigue, con lo que la red da para descubrir (TikTok: sus vídeos uno tras otro, un vídeo por cada gesto de scroll).
+- `homeFeed` (opcional): un componente con lo que la red da para descubrir (TikTok: sus vídeos uno tras otro, un vídeo por cada gesto de scroll). Sale en su inicio, debajo de lo que se sigue (con `hint`: la invitación a bajar), y solo en la pestaña «Explorar» del inicio general (`hint={false}`; si varias redes lo tienen, se elige con `?red=`).
 - `account`: `{ unlocks: '…', login: 'https://…' }` para su tarjeta en «Perfil» → «Cuentas»: qué añade conectarla y su página oficial de inicio de sesión, a la que lleva su nombre (necesita además su red en `packages/accounts/src/networks.ts`: sus cookies de sesión y cómo comprobarla).
 - `find.accountGroup`: redes que comparten cuentas (Threads e Instagram usan `'meta'`).
 
@@ -236,7 +236,7 @@ ahí: el icono ya está.
 Con eso, sin tocar nada más:
 
 - Entrada en el menú lateral y pestañas en la barra superior (su logo y `sections`).
-- `/mastodon`: su inicio (buscador grande, atajos `examples`) y, cuando se sigue algo, «Para ti».
+- `/mastodon`: su inicio (buscador grande, atajos `examples`) y, cuando se sigue algo, «Siguiendo».
 - Filtro «Mastodon» en «Perfil» (`/perfil?tab=following&red=mastodon`): lo seguido y el historial de esa red.
 - Buscador de la barra superior dentro de la red, y sus sugerencias en el buscador general.
 - Búsqueda general (`/search?q=`): su filtro y su parte en «Todas»; y su propia búsqueda, `/<red>/search?q=` (la misma página, solo con ella), adonde lleva su buscador. Un `source` con `next` sigue página a página al bajar.

@@ -48,7 +48,7 @@ export const FeedTimeline = ({ entries, footer }: { entries: FeedEntry[]; footer
   </div>
 )
 
-// «Para ti»: what the followed profiles, tags… have published, mixed and newest first.
+// «Siguiendo»: what the followed profiles, tags… have published, mixed and newest first.
 // `start`: what to show instead while nothing is followed (a network's search and shortcuts).
 export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: ReactNode }) => {
   const [reload, setReload] = useState(0)

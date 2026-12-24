@@ -32,7 +32,7 @@ export const networkById = (id: string) => NETWORKS.find((network) => network.id
 export const networkOfPath = (pathname: string) =>
   NETWORKS.find((network) => pathname === network.path || pathname.startsWith(`${network.path}/`))
 
-// A network's tabs, in order: its home («Para ti»), its sections and «Perfil».
+// A network's tabs, in order: its home («Siguiendo»), its sections and «Perfil».
 export const networkTabs = (network: Network): NetworkLink[] => [{ to: network.path, label: network.name }, ...(network.sections ?? [])]
 
 // Whether `pathname` is one of the network's tabs (not a profile, post or search inside it).
