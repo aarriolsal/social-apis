@@ -11,16 +11,35 @@ import {
   fetchVideo,
   fetchVideoMedia,
   fetchUserVideos,
+  fetchUserReposts,
+  fetchUserPlaylists,
+  fetchPlaylist,
+  PLAYLIST_ID_PATTERN,
   searchWithAccount,
   SEARCH_TYPES,
   USERNAME_PATTERN,
   VIDEO_ID_PATTERN,
 } from './fetch'
-import { mapCategories, mapComments, mapExplore, mapLive, mapSearch, mapUser, mapUserVideos, mapVideoPage } from './map'
+import {
+  mapCategories,
+  mapComments,
+  mapExplore,
+  mapLive,
+  mapPlaylistPage,
+  mapSearch,
+  mapUser,
+  mapUserPlaylists,
+  mapUserReposts,
+  mapUserVideos,
+  mapVideoPage,
+} from './map'
 import { tiktokProfile, tiktokVideo } from './store'
 
 const username = param.path('Nombre de usuario, sin @', 'nasa', { pattern: USERNAME_PATTERN })
 const videoId = param.path('ID de /video/<id>', '7716174815970856210', { pattern: VIDEO_ID_PATTERN })
+const playlistId = param.path('ID de una lista de reproducción (de /users/:username/playlists)', '7665503877638966030', {
+  pattern: PLAYLIST_ID_PATTERN,
+})
 const cursor = param.optional('next_cursor de la página anterior', '', { pattern: /^\d{1,20}$/, max: 20 })
 
 // Checked first, so an unknown user or video does not start a Chrome.
@@ -93,6 +112,35 @@ export const tiktokApi = defineApi({
       load: ({ username, cursor }) => fetchUserVideos({ username, cursor: cursor || undefined }),
       map: (data, { username }) => mapUserVideos({ username, data }),
       notFound: 'User not found',
+      store: (page) => ({ posts: page.videos.map(tiktokVideo) }),
+    }),
+    endpoint({
+      path: '/users/:username/reposts',
+      group: 'Perfiles',
+      summary: 'Vídeos que ha reposteado el perfil, 30 por página',
+      params: { username, cursor },
+      load: ({ username, cursor }) => fetchUserReposts({ username, cursor: cursor || undefined }),
+      map: (data, { username }) => mapUserReposts({ username, data }),
+      notFound: 'User not found',
+      store: (page) => ({ posts: page.videos.map(tiktokVideo) }),
+    }),
+    endpoint({
+      path: '/users/:username/playlists',
+      group: 'Perfiles',
+      summary: 'Listas de reproducción del perfil: nombre, portada y nº de vídeos',
+      params: { username, cursor },
+      load: ({ username, cursor }) => fetchUserPlaylists({ username, cursor: cursor || undefined }),
+      map: (data, { username }) => mapUserPlaylists({ username, data }),
+      notFound: 'User not found',
+    }),
+    endpoint({
+      path: '/playlists/:id',
+      group: 'Vídeos',
+      summary: 'Una lista de reproducción y sus vídeos, 30 por página',
+      params: { id: playlistId, cursor },
+      load: ({ id, cursor }) => fetchPlaylist({ id, cursor: cursor || undefined }),
+      map: (data, { id }) => mapPlaylistPage({ id, data }),
+      notFound: 'Playlist not found',
       store: (page) => ({ posts: page.videos.map(tiktokVideo) }),
     }),
 

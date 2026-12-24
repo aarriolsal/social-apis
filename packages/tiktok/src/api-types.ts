@@ -1,10 +1,26 @@
 // Shapes of the JSON the /api/tiktok endpoints return (without ?raw=1).
 // Only depends on ./map, so a frontend can import it with `import type`.
-import type { mapCategories, mapComments, mapExplore, mapLive, mapSearch, mapUser, mapUserVideos, TikTokVideo } from './map'
+import type {
+  mapCategories,
+  mapComments,
+  mapExplore,
+  mapLive,
+  mapPlaylistPage,
+  mapSearch,
+  mapUser,
+  mapUserPlaylists,
+  mapUserReposts,
+  mapUserVideos,
+  TikTokVideo,
+} from './map'
 
 export type TikTokProfile = NonNullable<ReturnType<typeof mapUser>>
 export type { TikTokVideo }
 export type TikTokUserVideos = ReturnType<typeof mapUserVideos>
+export type TikTokUserReposts = ReturnType<typeof mapUserReposts>
+export type TikTokUserPlaylists = ReturnType<typeof mapUserPlaylists>
+export type TikTokPlaylistSummary = TikTokUserPlaylists['playlists'][number]
+export type TikTokPlaylistPage = ReturnType<typeof mapPlaylistPage>
 export type TikTokComments = ReturnType<typeof mapComments>
 export type TikTokComment = TikTokComments['comments'][number]
 export type TikTokCategories = ReturnType<typeof mapCategories>

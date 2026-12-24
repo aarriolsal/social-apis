@@ -8,6 +8,9 @@ import type {
   TikTokCommentList,
   TikTokItem,
   TikTokItemList,
+  TikTokPlaylist,
+  TikTokPlaylistDetail,
+  TikTokPlaylists,
   TikTokLiveFeed,
   TikTokSearchAnswer,
   TikTokSearchUser,
@@ -209,6 +212,46 @@ export const mapUserVideos = ({ username, data }: { username: string; data: TikT
     username,
     videos: mapItems(items),
     next_cursor: data.hasMorePrevious && last ? String(last * 1000) : null,
+  }
+}
+
+// A list with TikTok's own cursor (reposts, playlists, a playlist's videos).
+const nextOf = (data: { hasMore?: boolean; cursor?: string | number }) => (data.hasMore && data.cursor ? String(data.cursor) : null)
+
+export const mapUserReposts = ({ username, data }: { username: string; data: TikTokItemList }) => ({
+  username,
+  videos: mapItems(data.itemList),
+  next_cursor: nextOf(data),
+})
+
+const mapPlaylist = (playlist: TikTokPlaylist) => ({
+  id: playlist.mixId ?? playlist.id ?? '',
+  name: playlist.mixName ?? playlist.name ?? '',
+  cover_url: playlist.cover ?? null,
+  video_count: count(playlist.videoCount),
+})
+
+export const mapUserPlaylists = ({ username, data }: { username: string; data: TikTokPlaylists }) => ({
+  username,
+  playlists: (data.playList ?? []).map(mapPlaylist).filter((playlist) => playlist.id),
+  next_cursor: nextOf(data),
+})
+
+export const mapPlaylistPage = ({
+  id,
+  data,
+}: {
+  id: string
+  data: { detail: TikTokPlaylistDetail | null; items: TikTokItemList | null }
+}) => {
+  const info = data.detail?.mixInfo
+  const videos = mapItems(data.items?.itemList)
+  return {
+    ...(info ? mapPlaylist(info) : { id, name: '', cover_url: null, video_count: null }),
+    id,
+    author: videos[0]?.author ?? null,
+    videos,
+    next_cursor: data.items ? nextOf(data.items) : null,
   }
 }
 

@@ -6,6 +6,7 @@ import { tiktokApi } from './api'
 import { TikTokExplorePage } from './Explore'
 import { tiktokEntry, tiktokFeed } from './feed'
 import { LiveRooms, TikTokLivePage } from './Live'
+import { TikTokPlaylistPage } from './Playlist'
 import { TikTokProfilePage } from './Profile'
 import { tiktokSearch } from './searchAdapter'
 import { archiveTrends } from './trends'
@@ -35,6 +36,7 @@ export const tiktok: NetworkDefinition = {
     { path: 'explore', element: <TikTokExplorePage /> },
     { path: 'live', element: <TikTokLivePage /> },
     { path: 'video/:id', element: <TikTokVideoPage /> },
+    { path: 'playlist/:id', element: <TikTokPlaylistPage /> },
     { path: ':handle', element: <TikTokProfilePage /> },
   ],
   examples: [

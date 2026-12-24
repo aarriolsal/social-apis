@@ -19,6 +19,9 @@ Todos admiten `?raw=1` para la respuesta original de TikTok.
 | ----------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `GET /api/tiktok/users/:username`                           | HTML            | Perfil: nombre, bio, enlace, avatar, verificación, seguidores, siguiendo, me gusta, nº de vídeos, si es privado y si está en directo                                                                         |
 | `GET /api/tiktok/users/:username/videos?cursor=`            | JSON            | Vídeos del perfil, 15 por página y de los más nuevos a los más antiguos (`/api/creator/item_list/`). `next_cursor` (la fecha del último, en ms) da la página siguiente                                       |
+| `GET /api/tiktok/users/:username/reposts?cursor=`           | JSON            | Vídeos que ha reposteado, 30 por página, con `next_cursor` (`/api/repost/item_list/`, sin firmas)                                                                                                            |
+| `GET /api/tiktok/users/:username/playlists?cursor=`         | JSON            | Listas de reproducción: nombre, portada y nº de vídeos (`/api/user/playlist/`)                                                                                                                               |
+| `GET /api/tiktok/playlists/:id?cursor=`                     | JSON            | Una lista y sus vídeos, 30 por página (`/api/mix/detail/` y `/api/mix/item_list/`)                                                                                                                           |
 | `GET /api/tiktok/videos/:id`                                | HTML            | Vídeo: descripción, autor, estadísticas (reproducciones, me gusta, comentarios, compartidos, guardados), duración, portada, fotos (carruseles), música, hashtags, subtítulos, ubicación y si es anuncio o IA |
 | `GET /api/tiktok/videos/:id/media`                          | HTML + CDN      | El MP4 del vídeo, admite `Range`. El CDN de TikTok solo lo da con las cookies de la visita que dio su URL y su `referer`, así que pasa por el servidor                                                       |
 | `GET /api/tiktok/videos/:id/comments?cursor=`               | JSON            | Comentarios, 20 por página, y el total (`/api/comment/list/`), con `next_cursor`                                                                                                                             |
@@ -57,8 +60,19 @@ Dependen, por tanto, de lo que se haya ido recogiendo.
 
 ## Sin hacer
 
-- Vídeos relacionados (`/api/related/item_list/`), el vídeo fijado de un perfil y sus reposts: solo
-  responden con las firmas de la web.
+- Vídeos relacionados (`/api/related/item_list/`) y el vídeo fijado de un perfil: solo responden
+  con las firmas de la web.
+- Probado con un HAR de la web (diciembre de 2026), sin firmas ni cuenta:
+  - Responden vacíos o con error: los vídeos de un perfil por orden (`/api/post/item_list/`,
+    `post_item_list_request_type` 0 recientes, 1 populares, 2 antiguos), seguidores y seguidos
+    (`/api/user/list/`, `scene`), el perfil por API (`/api/user/detail/`; se lee de su HTML),
+    usuarios sugeridos (`/api/discover/user/`), «Para ti» (`/api/recommend/item_list/`, sin
+    vídeos) y `/api/preload/item_list/` (400).
+  - Responden, pero no se usan todavía: historias (`/api/story/item_list/?authorId=`; no se ha
+    visto ninguna con contenido para saber su forma), colecciones públicas
+    (`/api/user/collection_list/`, ídem) y si unos vídeos siguen disponibles
+    (`/api/item/availability/?itemIds=`).
+  - El resto del HAR es de la propia web: telemetría, avisos, tiempo de pantalla, cartera, cookies.
 
 - Páginas de música (`/music/…`) y hashtags (`/tag/…`): sin sesión llegan sin datos.
 - `discover/<tema>` solo trae el título del tema; sus vídeos van firmados.

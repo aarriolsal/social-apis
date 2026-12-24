@@ -11,6 +11,9 @@ export const tiktokApi = {
   explore: (category = 120, batch = 0) => `/api/tiktok/explore?category=${category}${batch ? `&batch=${batch}` : ''}`,
   live: () => '/api/tiktok/live',
   userVideos: (username: string, cursor?: string) => `/api/tiktok/users/${enc(username)}/videos${cursor ? `?cursor=${enc(cursor)}` : ''}`,
+  userReposts: (username: string, cursor?: string) => `/api/tiktok/users/${enc(username)}/reposts${cursor ? `?cursor=${enc(cursor)}` : ''}`,
+  userPlaylists: (username: string) => `/api/tiktok/users/${enc(username)}/playlists`,
+  playlist: (id: string, cursor?: string) => `/api/tiktok/playlists/${enc(id)}${cursor ? `?cursor=${enc(cursor)}` : ''}`,
   comments: (id: string, cursor?: string) => `/api/tiktok/videos/${enc(id)}/comments${cursor ? `?cursor=${enc(cursor)}` : ''}`,
   // Needs a TikTok account connected in Accounts.
   search: (query: string, type: 'top' | 'videos' | 'users' = 'top', cursor?: string) =>

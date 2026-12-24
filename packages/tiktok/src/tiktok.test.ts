@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { tiktokApi } from './api'
-import { mapComments, mapLive, mapSearch, mapUser, mapUserVideos, mapVideo } from './map'
+import { mapComments, mapLive, mapPlaylistPage, mapSearch, mapUser, mapUserPlaylists, mapUserReposts, mapUserVideos, mapVideo } from './map'
 import type { TikTokItem } from './types'
 
 const item = (id: string, extra: Partial<TikTokItem> = {}): TikTokItem => ({
@@ -88,6 +88,30 @@ test('pages, comments and search results, with the cursor of the next page', () 
   expect(search.next_cursor).toBeNull()
 })
 
+test("reposts and playlists, with TikTok's own cursor", () => {
+  const reposts = mapUserReposts({ username: 'ana', data: { itemList: [item('5'), { desc: 'sin id' }], hasMore: true, cursor: '30' } })
+  expect(reposts.videos.map((video) => video.id)).toEqual(['5'])
+  expect(reposts.next_cursor).toBe('30')
+
+  const playlists = mapUserPlaylists({
+    username: 'ana',
+    data: {
+      playList: [{ mixId: '77', mixName: 'Luna', cover: 'https://p16/l.jpg', videoCount: 6 }, { name: 'sin id' }],
+      hasMore: false,
+      cursor: '2',
+    },
+  })
+  expect(playlists.playlists).toEqual([{ id: '77', name: 'Luna', cover_url: 'https://p16/l.jpg', video_count: 6 }])
+  expect(playlists.next_cursor).toBeNull()
+
+  const page = mapPlaylistPage({
+    id: '77',
+    data: { detail: { mixInfo: { id: '77', name: 'Luna', videoCount: 1 } }, items: { itemList: [item('8')], hasMore: false } },
+  })
+  expect(page).toMatchObject({ id: '77', name: 'Luna', video_count: 1, author: { username: 'ana' }, next_cursor: null })
+  expect(page.videos).toHaveLength(1)
+})
+
 test('mapLive skips rooms without host', () => {
   const live = mapLive({
     data: [{ data: { id_str: '7', title: 't', user_count: 4, owner: { display_id: 'h', nickname: 'H' } } }, { data: { id_str: '8' } }],
@@ -102,6 +126,8 @@ test('bad options are 400, impossible ids 404 (answered without asking TikTok)',
   expect(await status('/explore?category=5')).toBe(400)
   expect(await status('/users/nasa/videos?cursor=abc')).toBe(400)
   expect(await status('/videos/7716174815970856210/comments?cursor=-1')).toBe(400)
+  expect(await status('/users/nasa/reposts?cursor=abc')).toBe(400)
+  expect(await status('/playlists/abc')).toBe(404)
   expect(await status('/videos/abc')).toBe(404)
   expect(await status('/users/a%20b')).toBe(404)
   expect(await status('/videos/x1/media')).toBe(404)

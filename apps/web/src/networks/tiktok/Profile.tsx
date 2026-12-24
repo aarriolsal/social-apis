@@ -1,5 +1,5 @@
 import { useParams } from 'react-router'
-import type { TikTokProfile, TikTokUserVideos } from '@social-apis/tiktok/api-types'
+import type { TikTokProfile } from '@social-apis/tiktok/api-types'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
 import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
@@ -7,14 +7,15 @@ import { JsonLinks } from '../../components/JsonLinks'
 import { RichText } from '../../components/RichText'
 import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
-import { useMorePages } from '../../lib/morePages'
 import { tiktokApi } from './api'
 import { formatCount, formatFullCount } from '../../lib/format'
 import { useRecordVisit, type LibraryItem } from '../../lib/library'
 import { NotFound } from '../../components/NotFound'
 import { NETWORK, TIKTOK_LINKS } from './shared'
-import { VideoGrid } from './VideoGrid'
-import { LoadMore } from '../../components/LoadMore'
+import { PagedVideos } from './PagedVideos'
+import { PlaylistGrid } from './Playlist'
+import { Tabs } from '../../components/Tabs'
+import { useTab, type Tab } from '../../lib/useTab'
 
 const libraryItem = (profile: TikTokProfile): Omit<LibraryItem, 'at'> => ({
   kind: 'profile',
@@ -74,43 +75,36 @@ const ProfileHeader = ({ profile }: { profile: TikTokProfile }) => (
   </section>
 )
 
-// The profile's videos, a page at a time: the next one loads when scrolling reaches the end
-// of the grid.
-const ProfileVideos = ({ username }: { username: string }) => {
-  const first = useApi<TikTokUserVideos>(tiktokApi.userVideos(username))
-  const more = useMorePages(
-    first.status === 'success' ? first.data : null,
-    (cursor) => tiktokApi.userVideos(username, cursor),
-    (page) => page.videos,
-  )
+type ProfileTab = 'videos' | 'reposts' | 'playlists'
 
-  return (
-    <Async state={first} rows={3}>
-      {(data) => {
-        const seen = new Set<string>()
-        const videos = [...data.videos, ...more.items].filter((video) => !seen.has(video.id) && seen.add(video.id))
-        return (
-          <>
-            <VideoGrid videos={videos} empty="Este perfil no tiene vídeos públicos." />
-            <LoadMore
-              hasMore={more.hasMore}
-              loading={more.loading}
-              error={more.error}
-              onLoad={() => void more.loadMore()}
-              onlyAfterScroll
-              label="Cargando más vídeos…"
-            />
-          </>
-        )
-      }}
-    </Async>
-  )
+const TABS: Tab<ProfileTab>[] = [
+  { id: 'videos', label: 'Vídeos' },
+  { id: 'reposts', label: 'Reposts' },
+  { id: 'playlists', label: 'Listas' },
+]
+
+// Each tab's endpoint, for its JSON links.
+const tabPath = (tab: ProfileTab, username: string) =>
+  tab === 'reposts'
+    ? tiktokApi.userReposts(username)
+    : tab === 'playlists'
+      ? tiktokApi.userPlaylists(username)
+      : tiktokApi.userVideos(username)
+
+const ProfileContent = ({ tab, username }: { tab: ProfileTab; username: string }) => {
+  if (tab === 'playlists') return <PlaylistGrid username={username} />
+  if (tab === 'reposts')
+    return (
+      <PagedVideos pathFor={(cursor) => tiktokApi.userReposts(username, cursor)} empty="Este perfil no ha reposteado nada." showAuthor />
+    )
+  return <PagedVideos pathFor={(cursor) => tiktokApi.userVideos(username, cursor)} empty="Este perfil no tiene vídeos públicos." />
 }
 
 export const TikTokProfilePage = () => {
   const { handle = '' } = useParams()
   const username = handle.startsWith('@') ? handle.slice(1) : null
   const profile = useApi<TikTokProfile>(username ? tiktokApi.user(username) : null)
+  const [tab, setTab] = useTab(TABS)
   useRecordVisit(NETWORK, profile.status === 'success' ? libraryItem(profile.data) : null)
 
   if (!username) return <NotFound />
@@ -130,16 +124,18 @@ export const TikTokProfilePage = () => {
         {(data) => (
           <>
             <ProfileHeader profile={data} />
-            <h2 className="subsection-title">Vídeos</h2>
             {data.is_private ? (
               <p className="empty">Los vídeos de esta cuenta son privados.</p>
             ) : (
-              <ProfileVideos key={data.username} username={data.username} />
+              <>
+                <Tabs tabs={TABS} current={tab} onSelect={setTab} />
+                <ProfileContent key={`${data.username}:${tab}`} tab={tab} username={data.username} />
+              </>
             )}
           </>
         )}
       </Async>
-      <JsonLinks paths={[tiktokApi.user(username), tiktokApi.userVideos(username)]} />
+      <JsonLinks paths={[tiktokApi.user(username), tabPath(tab, username)]} />
     </>
   )
 }

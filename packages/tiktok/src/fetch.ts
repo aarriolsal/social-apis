@@ -9,6 +9,8 @@ import type {
   TikTokCategory,
   TikTokCommentList,
   TikTokItemList,
+  TikTokPlaylistDetail,
+  TikTokPlaylists,
   TikTokLiveFeed,
   TikTokSearchAnswer,
   TikTokUserDetail,
@@ -69,10 +71,13 @@ export const fetchLive = () =>
     user_is_login: 'false',
   })
 
+// The id the profile lists ask for (its secUid), from its page; null if it doesn't exist.
+const secUidOf = async (username: string) => (await fetchUser({ username }))?.userInfo?.user?.secUid ?? null
+
 // A profile's videos, newest first, from its creator list (the post list wants signatures).
 // `cursor`: the time (ms) its last video was posted; the page brings older ones.
 export const fetchUserVideos = async ({ username, cursor }: { username: string; cursor?: string }) => {
-  const secUid = (await fetchUser({ username }))?.userInfo?.user?.secUid
+  const secUid = await secUidOf(username)
   if (!secUid) return null
   return getJson<TikTokItemList & { hasMorePrevious?: boolean }>(TIKTOK_URL, '/api/creator/item_list/', {
     secUid,
@@ -81,6 +86,31 @@ export const fetchUserVideos = async ({ username, cursor }: { username: string; 
     // Not cached without a cursor: "now" changes every time.
     cursor: cursor ?? Math.floor(Date.now() / 60_000) * 60_000,
   })
+}
+
+// The videos a profile reposted, 30 a page (no signatures needed, unlike its own videos').
+export const fetchUserReposts = async ({ username, cursor }: { username: string; cursor?: string }) => {
+  const secUid = await secUidOf(username)
+  if (!secUid) return null
+  return getJson<TikTokItemList>(TIKTOK_URL, '/api/repost/item_list/', { secUid, count: 30, cursor: cursor ?? 0 })
+}
+
+// A profile's playlists («mixes»): their names, covers and how many videos each has.
+export const fetchUserPlaylists = async ({ username, cursor }: { username: string; cursor?: string }) => {
+  const secUid = await secUidOf(username)
+  if (!secUid) return null
+  return getJson<TikTokPlaylists>(TIKTOK_URL, '/api/user/playlist/', { secUid, count: 20, cursor: cursor ?? 0 })
+}
+
+export const PLAYLIST_ID_PATTERN = /^\d{8,25}$/
+
+// A playlist: what it is and its videos, 30 a page. Null when TikTok knows no such playlist.
+export const fetchPlaylist = async ({ id, cursor }: { id: string; cursor?: string }) => {
+  const [detail, items] = await Promise.all([
+    getJson<TikTokPlaylistDetail>(TIKTOK_URL, '/api/mix/detail/', { mixId: id }),
+    getJson<TikTokItemList>(TIKTOK_URL, '/api/mix/item_list/', { mixId: id, count: 30, cursor: cursor ?? 0 }),
+  ])
+  return detail?.mixInfo?.id || items?.itemList?.length ? { detail, items } : null
 }
 
 // A video's comments, 20 a page. Only with the app id: with the web's other parameters

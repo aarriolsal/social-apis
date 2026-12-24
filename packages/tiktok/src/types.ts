@@ -79,6 +79,11 @@ export type TikTokItemList = {
   cursor?: string | number
 }
 
+// A profile's playlist («mix»): /api/user/playlist/ and /api/mix/detail/ (mixInfo).
+export type TikTokPlaylist = { id?: string; mixId?: string; name?: string; mixName?: string; cover?: string; videoCount?: number }
+export type TikTokPlaylists = { playList?: TikTokPlaylist[]; hasMore?: boolean; cursor?: string | number }
+export type TikTokPlaylistDetail = { mixInfo?: TikTokPlaylist }
+
 export type TikTokCategory = { name?: string; text?: string; type?: number }
 
 export type TikTokComment = {
