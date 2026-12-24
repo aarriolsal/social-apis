@@ -1,6 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 import { tiktokApi } from './api'
-import { mapComments, mapLive, mapPlaylistPage, mapSearch, mapUser, mapUserPlaylists, mapUserReposts, mapUserVideos, mapVideo } from './map'
+import {
+  mapComments,
+  mapLive,
+  mapPlaylistPage,
+  mapSearch,
+  mapUser,
+  mapUserPlaylists,
+  mapUserReposts,
+  mapUserStories,
+  mapUserVideos,
+  mapVideo,
+} from './map'
 import type { TikTokItem } from './types'
 
 const item = (id: string, extra: Partial<TikTokItem> = {}): TikTokItem => ({
@@ -101,6 +112,10 @@ test("reposts and playlists, with TikTok's own cursor", () => {
       cursor: '2',
     },
   })
+  const stories = mapUserStories({ username: 'ana', data: { itemList: [item('9')], HasMoreAfter: true, MaxCursor: '123' } })
+  expect(stories.stories.map((story) => story.id)).toEqual(['9'])
+  expect(stories.next_cursor).toBe('123')
+
   expect(playlists.playlists).toEqual([{ id: '77', name: 'Luna', cover_url: 'https://p16/l.jpg', video_count: 6 }])
   expect(playlists.next_cursor).toBeNull()
 

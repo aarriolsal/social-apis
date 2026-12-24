@@ -75,13 +75,17 @@ const ProfileHeader = ({ profile }: { profile: TikTokProfile }) => (
   </section>
 )
 
-type ProfileTab = 'videos' | 'reposts' | 'playlists'
+type ProfileTab = 'videos' | 'stories' | 'reposts' | 'playlists'
 
 const TABS: Tab<ProfileTab>[] = [
   { id: 'videos', label: 'Vídeos' },
+  { id: 'stories', label: 'Historias' },
   { id: 'reposts', label: 'Reposts' },
   { id: 'playlists', label: 'Listas' },
 ]
+
+// «Historias» only when the profile has some now (TikTok says so in the profile).
+const tabsOf = (profile: TikTokProfile | null) => TABS.filter((tab) => tab.id !== 'stories' || profile?.has_stories)
 
 // Each tab's endpoint, for its JSON links.
 const tabPath = (tab: ProfileTab, username: string) =>
@@ -93,6 +97,8 @@ const tabPath = (tab: ProfileTab, username: string) =>
 
 const ProfileContent = ({ tab, username }: { tab: ProfileTab; username: string }) => {
   if (tab === 'playlists') return <PlaylistGrid username={username} />
+  if (tab === 'stories')
+    return <PagedVideos pathFor={(cursor) => tiktokApi.userStories(username, cursor)} empty="Ya no tiene historias: duran 24 horas." />
   if (tab === 'reposts')
     return (
       <PagedVideos pathFor={(cursor) => tiktokApi.userReposts(username, cursor)} empty="Este perfil no ha reposteado nada." showAuthor />
@@ -104,7 +110,8 @@ export const TikTokProfilePage = () => {
   const { handle = '' } = useParams()
   const username = handle.startsWith('@') ? handle.slice(1) : null
   const profile = useApi<TikTokProfile>(username ? tiktokApi.user(username) : null)
-  const [tab, setTab] = useTab(TABS)
+  const tabs = tabsOf(profile.status === 'success' ? profile.data : null)
+  const [tab, setTab] = useTab(tabs)
   useRecordVisit(NETWORK, profile.status === 'success' ? libraryItem(profile.data) : null)
 
   if (!username) return <NotFound />
@@ -128,7 +135,7 @@ export const TikTokProfilePage = () => {
               <p className="empty">Los vídeos de esta cuenta son privados.</p>
             ) : (
               <>
-                <Tabs tabs={TABS} current={tab} onSelect={setTab} />
+                <Tabs tabs={tabs} current={tab} onSelect={setTab} />
                 <ProfileContent key={`${data.username}:${tab}`} tab={tab} username={data.username} />
               </>
             )}

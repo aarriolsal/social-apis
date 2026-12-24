@@ -10,6 +10,7 @@ import type {
   mapUser,
   mapUserPlaylists,
   mapUserReposts,
+  mapUserStories,
   mapUserVideos,
   TikTokVideo,
 } from './map'
@@ -18,6 +19,7 @@ export type TikTokProfile = NonNullable<ReturnType<typeof mapUser>>
 export type { TikTokVideo }
 export type TikTokUserVideos = ReturnType<typeof mapUserVideos>
 export type TikTokUserReposts = ReturnType<typeof mapUserReposts>
+export type TikTokUserStories = ReturnType<typeof mapUserStories>
 export type TikTokUserPlaylists = ReturnType<typeof mapUserPlaylists>
 export type TikTokPlaylistSummary = TikTokUserPlaylists['playlists'][number]
 export type TikTokPlaylistPage = ReturnType<typeof mapPlaylistPage>

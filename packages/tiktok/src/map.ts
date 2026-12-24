@@ -11,6 +11,7 @@ import type {
   TikTokPlaylist,
   TikTokPlaylistDetail,
   TikTokPlaylists,
+  TikTokStoryList,
   TikTokLiveFeed,
   TikTokSearchAnswer,
   TikTokSearchUser,
@@ -118,6 +119,8 @@ export const mapUser = (detail: TikTokUserDetail) => {
     created_at: isoFromSeconds(user.createTime),
     // A live in progress (its room id), else null.
     live_room_id: user.roomId || null,
+    // Its stories: /users/:username/stories.
+    has_stories: user.UserStoryStatus === 1,
     followers: count(stats?.followerCount),
     following: count(stats?.followingCount),
     likes: count(stats?.heartCount ?? stats?.heart),
@@ -222,6 +225,12 @@ export const mapUserReposts = ({ username, data }: { username: string; data: Tik
   username,
   videos: mapItems(data.itemList),
   next_cursor: nextOf(data),
+})
+
+export const mapUserStories = ({ username, data }: { username: string; data: TikTokStoryList }) => ({
+  username,
+  stories: mapItems(data.itemList),
+  next_cursor: data.HasMoreAfter && data.MaxCursor ? data.MaxCursor : null,
 })
 
 const mapPlaylist = (playlist: TikTokPlaylist) => ({

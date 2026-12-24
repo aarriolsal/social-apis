@@ -11,6 +11,7 @@ import type {
   TikTokItemList,
   TikTokPlaylistDetail,
   TikTokPlaylists,
+  TikTokStoryList,
   TikTokLiveFeed,
   TikTokSearchAnswer,
   TikTokUserDetail,
@@ -93,6 +94,18 @@ export const fetchUserReposts = async ({ username, cursor }: { username: string;
   const secUid = await secUidOf(username)
   if (!secUid) return null
   return getJson<TikTokItemList>(TIKTOK_URL, '/api/repost/item_list/', { secUid, count: 30, cursor: cursor ?? 0 })
+}
+
+// A profile's stories (they last a day), by its numeric id. No signatures needed.
+export const fetchUserStories = async ({ username, cursor }: { username: string; cursor?: string }) => {
+  const id = (await fetchUser({ username }))?.userInfo?.user?.id
+  if (!id) return null
+  return getJson<TikTokStoryList>(TIKTOK_URL, '/api/story/item_list/', {
+    authorId: id,
+    count: 10,
+    cursor: cursor ?? 0,
+    loadBackward: 'false',
+  })
 }
 
 // A profile's playlists («mixes»): their names, covers and how many videos each has.

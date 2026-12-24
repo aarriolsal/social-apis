@@ -13,6 +13,7 @@ import {
   fetchUserVideos,
   fetchUserReposts,
   fetchUserPlaylists,
+  fetchUserStories,
   fetchPlaylist,
   PLAYLIST_ID_PATTERN,
   searchWithAccount,
@@ -30,6 +31,7 @@ import {
   mapUser,
   mapUserPlaylists,
   mapUserReposts,
+  mapUserStories,
   mapUserVideos,
   mapVideoPage,
 } from './map'
@@ -123,6 +125,15 @@ export const tiktokApi = defineApi({
       map: (data, { username }) => mapUserReposts({ username, data }),
       notFound: 'User not found',
       store: (page) => ({ posts: page.videos.map(tiktokVideo) }),
+    }),
+    endpoint({
+      path: '/users/:username/stories',
+      group: 'Perfiles',
+      summary: 'Historias del perfil (las de las últimas 24 horas), de la más antigua a la más nueva',
+      params: { username, cursor },
+      load: ({ username, cursor }) => fetchUserStories({ username, cursor: cursor || undefined }),
+      map: (data, { username }) => mapUserStories({ username, data }),
+      notFound: 'User not found',
     }),
     endpoint({
       path: '/users/:username/playlists',

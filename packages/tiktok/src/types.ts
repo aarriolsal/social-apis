@@ -51,6 +51,8 @@ export type TikTokUserDetail = {
       bioLink?: { link?: string }
       createTime?: number
       roomId?: string
+      // 1: it has stories now.
+      UserStoryStatus?: number
       language?: string
       isOrganization?: number
       commerceUserInfo?: { category?: string }
@@ -83,6 +85,9 @@ export type TikTokItemList = {
 export type TikTokPlaylist = { id?: string; mixId?: string; name?: string; mixName?: string; cover?: string; videoCount?: number }
 export type TikTokPlaylists = { playList?: TikTokPlaylist[]; hasMore?: boolean; cursor?: string | number }
 export type TikTokPlaylistDetail = { mixInfo?: TikTokPlaylist }
+
+// A profile's stories (/api/story/item_list/), oldest first.
+export type TikTokStoryList = { itemList?: TikTokItem[]; HasMoreAfter?: boolean; MaxCursor?: string }
 
 export type TikTokCategory = { name?: string; text?: string; type?: number }
 

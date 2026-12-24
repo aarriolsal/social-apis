@@ -20,6 +20,7 @@ Todos admiten `?raw=1` para la respuesta original de TikTok.
 | `GET /api/tiktok/users/:username`                           | HTML            | Perfil: nombre, bio, enlace, avatar, verificación, seguidores, siguiendo, me gusta, nº de vídeos, si es privado y si está en directo                                                                         |
 | `GET /api/tiktok/users/:username/videos?cursor=`            | JSON            | Vídeos del perfil, 15 por página y de los más nuevos a los más antiguos (`/api/creator/item_list/`). `next_cursor` (la fecha del último, en ms) da la página siguiente                                       |
 | `GET /api/tiktok/users/:username/reposts?cursor=`           | JSON            | Vídeos que ha reposteado, 30 por página, con `next_cursor` (`/api/repost/item_list/`, sin firmas)                                                                                                            |
+| `GET /api/tiktok/users/:username/stories?cursor=`           | JSON            | Historias de las últimas 24 horas (`/api/story/item_list/?authorId=`, sin firmas). El perfil dice si tiene (`has_stories`, de `UserStoryStatus`)                                                             |
 | `GET /api/tiktok/users/:username/playlists?cursor=`         | JSON            | Listas de reproducción: nombre, portada y nº de vídeos (`/api/user/playlist/`)                                                                                                                               |
 | `GET /api/tiktok/playlists/:id?cursor=`                     | JSON            | Una lista y sus vídeos, 30 por página (`/api/mix/detail/` y `/api/mix/item_list/`)                                                                                                                           |
 | `GET /api/tiktok/videos/:id`                                | HTML            | Vídeo: descripción, autor, estadísticas (reproducciones, me gusta, comentarios, compartidos, guardados), duración, portada, fotos (carruseles), música, hashtags, subtítulos, ubicación y si es anuncio o IA |
@@ -68,9 +69,8 @@ Dependen, por tanto, de lo que se haya ido recogiendo.
     (`/api/user/list/`, `scene`), el perfil por API (`/api/user/detail/`; se lee de su HTML),
     usuarios sugeridos (`/api/discover/user/`), «Para ti» (`/api/recommend/item_list/`, sin
     vídeos) y `/api/preload/item_list/` (400).
-  - Responden, pero no se usan todavía: historias (`/api/story/item_list/?authorId=`; no se ha
-    visto ninguna con contenido para saber su forma), colecciones públicas
-    (`/api/user/collection_list/`, ídem) y si unos vídeos siguen disponibles
+  - Responden, pero no se usan todavía: colecciones públicas (`/api/user/collection_list/`; no se
+    ha visto ninguna con contenido para saber su forma) y si unos vídeos siguen disponibles
     (`/api/item/availability/?itemIds=`).
   - El resto del HAR es de la propia web: telemetría, avisos, tiempo de pantalla, cartera, cookies.
 

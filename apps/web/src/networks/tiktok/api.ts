@@ -12,6 +12,7 @@ export const tiktokApi = {
   live: () => '/api/tiktok/live',
   userVideos: (username: string, cursor?: string) => `/api/tiktok/users/${enc(username)}/videos${cursor ? `?cursor=${enc(cursor)}` : ''}`,
   userReposts: (username: string, cursor?: string) => `/api/tiktok/users/${enc(username)}/reposts${cursor ? `?cursor=${enc(cursor)}` : ''}`,
+  userStories: (username: string, cursor?: string) => `/api/tiktok/users/${enc(username)}/stories${cursor ? `?cursor=${enc(cursor)}` : ''}`,
   userPlaylists: (username: string) => `/api/tiktok/users/${enc(username)}/playlists`,
   playlist: (id: string, cursor?: string) => `/api/tiktok/playlists/${enc(id)}${cursor ? `?cursor=${enc(cursor)}` : ''}`,
   comments: (id: string, cursor?: string) => `/api/tiktok/videos/${enc(id)}/comments${cursor ? `?cursor=${enc(cursor)}` : ''}`,
