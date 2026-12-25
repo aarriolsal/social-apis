@@ -11,6 +11,7 @@ import { ADMIN_ROLE, ALL_NETWORKS_PERMISSION, allows, networkPermission, PERMISS
 import type { Database } from '@social-apis/db'
 import { currentUser } from './auth'
 import { usersAvailable } from './users'
+import { appServices } from './registry'
 
 export type AccessRequest = { method: string; path: string; query: URLSearchParams }
 type Rule = { name: string; allow: (request: AccessRequest, networks: readonly string[]) => Permission[] | undefined }
@@ -92,6 +93,15 @@ export const RULES: Rule[] = [
     allow: (request, networks) => {
       const [network] = segments(request)
       return network && networks.includes(network) ? [networkPermission(network)] : undefined
+    },
+  },
+  // The app's own services (registry.ts): the permission each says its routes need, or anyone
+  // signed in if none.
+  {
+    name: 'app services',
+    allow: (request) => {
+      const found = appServices()?.find(segments(request)[0] ?? '')
+      return found?.permission ? [found.permission as Permission] : undefined
     },
   },
 ]

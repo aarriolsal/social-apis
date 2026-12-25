@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import type { TokenVerifier } from '@social-apis/service-kit'
-import { createServer, forward, type ServiceAuth } from './service'
+import { createServer, forward, serveService, type ServiceAuth } from './service'
 import { requestUser, runAsUser } from './user'
 
 const USER = '0b8e3a52-3f1e-4c55-9d43-8f8d5d1b2c3a'
@@ -61,6 +61,29 @@ describe('a network’s own service', () => {
   test('without checks (development), nobody in particular, whatever is sent', async () => {
     const answer = await serve({ kind: 'none' }).request('/api/x/whoami', { headers: { 'x-social-apis-user': USER } })
     expect(await answer.json()).toEqual({ user: null })
+  })
+})
+
+describe('one of the app’s own services', () => {
+  const routes = new Hono().get('/', (context) => context.json({ user: requestUser() }))
+  const { app, port } = serveService({
+    name: 'notas',
+    routes,
+    port: 3201,
+    auth: { kind: 'tokens', verifier: verifier({ good: USER }) },
+  })
+
+  test('its routes at /api/<name>, as the token’s user; nothing without a valid token', async () => {
+    expect(port).toBe(3201)
+    const answer = await app.request('/api/notas', { headers: { authorization: 'Bearer good' } })
+    expect(await answer.json()).toEqual({ user: USER })
+    expect((await app.request('/api/notas')).status).toBe(401)
+    expect((await app.request('/api/notas', { headers: { authorization: 'Bearer bad' } })).status).toBe(401)
+    expect((await app.request('/api/otro', { headers: { authorization: 'Bearer good' } })).status).toBe(404)
+  })
+
+  test('its health needs no token', async () => {
+    expect(await (await app.request('/api/health')).json()).toEqual({ ok: true, service: 'notas' })
   })
 })
 

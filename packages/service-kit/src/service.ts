@@ -2,7 +2,7 @@
 // and shuts down cleanly (last beat, pending messages sent, its own resources closed).
 
 import { hostname } from 'node:os'
-import { subjects } from '@social-apis/contracts'
+import { subjects, type ServiceHttp } from '@social-apis/contracts'
 import { connectBus, type Bus } from './bus'
 import { registeredChecks, startHeartbeat, type CheckFns } from './heartbeat'
 
@@ -17,8 +17,11 @@ export const startService = ({
   checks,
   onStop,
   exitOnSignal = true,
+  http,
 }: {
   name: string
+  // Its HTTP routes, announced in every beat so the gateway forwards to them.
+  http?: ServiceHttp
   checks?: CheckFns
   // Closes what the service holds (its database, its browserless clients…).
   onStop?: () => Promise<unknown>
@@ -31,6 +34,7 @@ export const startService = ({
         instance: instanceId(),
         version: process.env.APP_VERSION || 'dev',
         startedAt: new Date(),
+        http,
         publish: bus.publish,
         // Those given here and those registered by what the service opened.
         checks: () => ({ ...registeredChecks(), ...checks }),

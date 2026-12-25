@@ -9,6 +9,7 @@ mock.module('./auth', () => ({ currentUser: async () => ({ id: '1', permissions 
 let usersThere = true
 mock.module('./users', () => ({ usersAvailable: () => usersThere }))
 const { accessGuard, mayAccess, mayChangeRole, mayChangeUser, requiredPermissions, RULES } = await import('./access')
+const { createRegistry, setAppServices } = await import('./registry')
 
 const NETWORKS = ['threads', 'instagram', 'x', 'tiktok', 'telegram']
 const request = (method: string, url: string) => {
@@ -31,6 +32,33 @@ describe('what each route needs', () => {
       ['GET', '/api/accounts'],
     ])
       expect(required(method, url)).toBeNull()
+  })
+
+  test('the app’s own services: the permission each announces, or open with none; nothing while not beating', () => {
+    const registry = createRegistry({ networks: ['threads', 'instagram', 'x', 'tiktok', 'telegram'] })
+    setAppServices(registry)
+    const beat = (service: string, permission: string | null) => ({
+      v: 1,
+      service,
+      instance: 'one',
+      state: 'running',
+      version: 'dev',
+      started_at: new Date().toISOString(),
+      at: new Date().toISOString(),
+      interval_ms: 10_000,
+      memory: { rss: 1, heap: 1 },
+      checks: {},
+      http: { port: 3201, permission },
+    })
+    expect(required('GET', '/api/notas/list')).toBeNull()
+    registry.hear('svc.notas.heartbeat', beat('notas', 'archive.view'))
+    registry.hear('svc.avisos.heartbeat', beat('avisos', null))
+    expect(required('GET', '/api/notas/list')).toEqual(['archive.view'])
+    expect(required('POST', '/api/notas')).toEqual(['archive.view'])
+    expect(required('GET', '/api/avisos')).toBeNull()
+    // A service can't take over the administration's rules.
+    registry.hear('svc.admin.heartbeat', beat('admin', null))
+    expect(required('GET', '/api/admin/users')).toEqual(['admin.users'])
   })
 
   test('the networks: each its own', () => {

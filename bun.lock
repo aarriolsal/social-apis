@@ -6,6 +6,7 @@
       "name": "social-apis",
       "devDependencies": {
         "@social-apis/contracts": "workspace:*",
+        "@social-apis/core": "workspace:*",
         "@social-apis/networks": "workspace:*",
         "@social-apis/service-kit": "workspace:*",
         "@social-apis/storage": "workspace:*",

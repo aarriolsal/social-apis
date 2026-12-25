@@ -25,6 +25,7 @@ bun run build                   # web en apps/web/dist
 bun run start                   # todo en un proceso: pasarela + todas las redes (PORT, por defecto 3001)
 bun run start:services          # un proceso por red (el puerto de su defineApi) + la pasarela
 bun run new-network <id> --type media|text   # una red nueva, ya registrada en todos los sitios
+bun run new-service <nombre> [--permission <permiso>]   # un servicio de la app en /api/<nombre>
 bun run nats:setup              # credenciales del bus (NATS) de cada servicio y nats.conf
 bun run garage:setup            # Garage: secreto, nodo, cubos y una clave por servicio
 bun run db:setup                # una base y un usuario de PostgreSQL por servicio (users, auth)
@@ -54,6 +55,9 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
 - **Servicios**: cada red es un servicio independiente (`src/server.ts`, con `serveNetwork`);
   `apps/api` es la pasarela, que reenvía a `<RED>_SERVICE_URL` (o `NETWORK_SERVICE_URL`, con
   `{id}`) o monta la red dentro si no está. Las cuentas de una red las gestiona su servicio (solo él lee su sesión).
+  Un servicio que no es una red se crea con `bun run new-service` (`serveService`) y se
+  registra solo: su latido dice su puerto y su permiso, y la pasarela reenvía `/api/<nombre>`
+  (`apps/api/src/registry.ts`); no le añadas rutas a mano en la pasarela.
 - **Bus (NATS)**: lo que los servicios se dicen entre ellos (latidos; luego eventos y trabajos),
   nunca las respuestas grandes. Temas, formato de los mensajes y permisos de cada servicio solo
   en `packages/contracts` (los mensajes se comprueban al llegar con su `parse…`); todo servicio

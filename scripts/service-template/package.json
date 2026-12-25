@@ -1,0 +1,19 @@
+{
+  "name": "@social-apis/__NAME__",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/server.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@social-apis/core": "workspace:*",
+    "hono": "^3.3.0"
+  },
+  "devDependencies": {
+    "bun-types": "latest",
+    "typescript": "~7.1.2"
+  }
+}

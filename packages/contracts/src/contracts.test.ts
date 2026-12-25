@@ -44,6 +44,15 @@ describe('heartbeat', () => {
     expect(parseHeartbeat(parseJson(JSON.stringify(beat)))).toEqual(beat)
   })
 
+  test('a service with routes says its port and the permission they need', () => {
+    const withRoutes = { ...beat, service: 'notas', http: { port: 3201, permission: 'archive.view' } }
+    expect(parseHeartbeat(withRoutes)).toEqual(withRoutes)
+    expect(parseHeartbeat({ ...withRoutes, http: { port: 3201, permission: null, url: 'http://evil' } })?.http).toEqual({
+      port: 3201,
+      permission: null,
+    })
+  })
+
   test('extra fields are dropped', () => {
     expect(parseHeartbeat({ ...beat, secret: 'x' })).toEqual(beat)
   })
@@ -63,6 +72,11 @@ describe('heartbeat', () => {
       { ...beat, checks: { database: 'yes' } },
       { ...beat, checks: { 'Bad Name': true } },
       { ...beat, checks: Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`c${i}`, true])) },
+      { ...beat, http: { port: 0, permission: null } },
+      { ...beat, http: { port: 70_000, permission: null } },
+      { ...beat, http: { port: '3201', permission: null } },
+      { ...beat, http: { port: 3201 } },
+      { ...beat, http: { port: 3201, permission: 'Not One' } },
     ]
     for (const value of broken) expect(parseHeartbeat(value)).toBeNull()
   })

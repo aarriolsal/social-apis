@@ -1,6 +1,6 @@
 # Propuesta: login, servicios comunicados por NATS y almacenamiento en Garage
 
-Estado: **aprobada** (25-12-2026). Hechas: fase 0 (este documento), fase 1 (NATS, `service-kit`,
+Estado: **hecha** (aprobada el 25-12-2026). Hechas: fase 0 (este documento), fase 1 (NATS, `service-kit`,
 `contracts` y vigilante: ver «El bus (NATS) y el vigilante» en `ARCHITECTURE.md`) y fase 2 (Garage
 y copias cifradas: «Copias» y «Almacén» en `ARCHITECTURE.md`, «Copias de seguridad» en el README).
 Fase 3 (tokens entre servicios y servicio `auth`): «Tokens entre servicios» en `ARCHITECTURE.md`.
@@ -11,7 +11,14 @@ reseteo, primer administrador): «Iniciar sesión» en `ARCHITECTURE.md`.
 Fase 6 (TOTP opcional, «tus sesiones», emparejar la extensión, confirmación para lo peligroso,
 cabeceras de seguridad): también en «Iniciar sesión».
 Fase 7 (fotos y vídeos del archivo en Garage): «Fotos y vídeos del archivo» en `ARCHITECTURE.md`.
-El resto, pendiente.
+Fase 8 (registro automático y `new-service`): «Servicios de la app» en `ARCHITECTURE.md` y
+«Añadir un servicio» en el README. Con ella, **todas las fases están hechas**.
+Cambios respecto a lo propuesto en la fase 8: el registro va en el latido (un campo `http`), no
+en un mensaje aparte, y solo para los servicios de la app: las redes siguen en
+`packages/networks`, porque la web, la recolección y el catálogo necesitan su código. Un
+servicio anuncia su puerto y su permiso, no sus rutas una a una: todo `/api/<nombre>` es suyo.
+La pasarela no se fía de ninguna dirección del latido: solo de su nombre en la red de Docker.
+Sin trazas OpenTelemetry ni logs estructurados con id de petición (no hacían falta todavía).
 Cambios respecto a lo propuesto en la fase 7: no hay un servicio `worker` aparte: copia la
 recolección de la pasarela (`JOBS_WORKER=1`), así que la clave de la pasarela lee y escribe el
 cubo `media`. La web no comprueba antes si el enlace responde: un solo listener pide la copia

@@ -53,7 +53,8 @@ export const busAccess = (service: string): BusAccess => {
         [subjects.watchdogRequests, subjects.backupRequests, subjects.authToken(GATEWAY), subjects.usersRequests, subjects.loginRequests],
         eventConsumer(GATEWAY),
       ),
-      subscribe: [...own.subscribe, subjects.sessionsRevoked],
+      // The heartbeats too: the services with routes say so there (contracts/registry.ts).
+      subscribe: [...own.subscribe, subjects.sessionsRevoked, subjects.anyHeartbeat],
     }
   if (service === USERS_SERVICE)
     return {

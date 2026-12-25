@@ -15,7 +15,7 @@ export {
 } from './api'
 export { createCache, renewable } from './cache'
 export { AccountError, errorResponse, NetworkError, ServiceUnavailableError, type AccountErrorCode, type NetworkErrorCode } from './errors'
-export { createServer, forward, serveNetwork, serviceAuth, type ServiceAuth } from './service'
+export { createServer, forward, serveNetwork, serveService, serviceAuth, type ServiceAuth } from './service'
 export { isUserId, requestUser, runAsUser } from './user'
 export {
   record,

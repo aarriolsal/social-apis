@@ -3,6 +3,7 @@
 // missing. Without the bus, or with the watchdog not answering, the old HTTP check.
 
 import {
+  APP_SERVICES,
   USERS_SERVICE,
   AUTH_SERVICE,
   BACKUP_SERVICE,
@@ -74,7 +75,7 @@ export const servicesStatus = ({
     }
   }
   const known = new Map(status.services.map((service) => [service.service, service]))
-  const expected = [GATEWAY, WATCHDOG, AUTH_SERVICE, USERS_SERVICE, BACKUP_SERVICE, ...remote]
+  const expected = [GATEWAY, WATCHDOG, AUTH_SERVICE, USERS_SERVICE, BACKUP_SERVICE, ...remote, ...APP_SERVICES]
   const ids = [...expected, ...[...known.keys()].filter((id) => !expected.includes(id) && !inProcess.includes(id))]
   return {
     watchdog: 'ok',

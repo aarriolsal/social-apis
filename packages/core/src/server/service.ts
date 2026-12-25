@@ -115,6 +115,46 @@ export const serveNetwork = ({ api, accounts, onStop }: { api: NetworkApi; accou
   return { port: listen, idleTimeout: 60, fetch: app.fetch }
 }
 
+// Runs one of the app's own services (made with `bun run new-service`): its routes under
+// /api/<name>, only for requests with a valid token for it (the gateway's, for the request's
+// user: `requestUser()`), and /api/health. Its heartbeat says it has routes (`port`, and the
+// `permission` they need, null for anyone signed in), so the gateway forwards to it by
+// itself (contracts/registry.ts).
+export const serveService = ({
+  name,
+  routes,
+  port,
+  permission = null,
+  onStop,
+  auth,
+}: {
+  name: string
+  routes: Hono
+  port: number
+  permission?: string | null
+  onStop?: () => Promise<unknown>
+  // How it checks who calls it (by default, the tokens; tests change it).
+  auth?: ServiceAuth
+}) => {
+  const listen = Number(process.env.PORT ?? port)
+  const service = startService({ name, onStop, http: { port: listen, permission } })
+  const app = new Hono()
+  app.get('/api/health', (context) => context.json({ ok: true, service: name }))
+  app.use('/api/*', tokenGuard(auth ?? serviceAuth(service.bus, name)))
+  app.route(`/api/${name}`, routes)
+  app.all('*', (context) => context.json({ error: 'Not Found' }, 404))
+  app.onError((error, context) => {
+    if (error instanceof ServiceUnavailableError) {
+      console.error(`${error.service}: ${error.message}`)
+      return context.json({ error: 'service_unavailable', service: error.service, message: error.message }, 503)
+    }
+    console.error(error)
+    return context.json({ error: 'Internal Server Error' }, 500)
+  })
+  console.log(`${name} service listening on http://localhost:${listen}`)
+  return { port: listen, idleTimeout: 60, fetch: app.fetch, app }
+}
+
 // How a network's own service checks who calls it. With the bus: the tokens. Without it, only
 // in development and only if asked (SERVICE_TOKENS=off, and never with NATS_URL set): no
 // checks, and no user in particular. Otherwise (a bus that should be there and isn't) every

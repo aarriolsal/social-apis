@@ -26,6 +26,7 @@ import { connectLogin, onSessionsRevoked } from './login'
 import { connectDatabase, currentDatabase, libraryRoutes } from './library'
 import { DEFAULT_SETTINGS, startWorker } from './worker'
 import { createMediaArchive } from './mediaArchive'
+import { createRegistry, setAppServices } from './registry'
 import { storageFailure, storageFromEnv } from '@social-apis/storage'
 import { MEDIA_BUCKET } from '@social-apis/storage/access'
 import { GATEWAY, parseWatchdogStatus, subjects } from '@social-apis/contracts'
@@ -73,6 +74,24 @@ const toService = async (id: string, request: Request) => {
     if (!(error instanceof TokenError)) throw error
     console.error(`No token for ${id}: ${error.message}`)
     return Response.json({ error: 'Service unavailable', message: `Could not get a token to call ${id}` }, { status: 503 })
+  }
+}
+
+// The app's own services with routes: they say so in their heartbeats (registry.ts).
+const registry = createRegistry({ networks: NETWORK_APIS.map((api) => api.id) })
+setAppServices(registry)
+service.bus?.subscribe(subjects.anyHeartbeat, (message) => registry.hear(message.subject, message.data))
+
+// A request for one of them, with its token (null: no such service beating now).
+const toAppService = async (name: string, request: Request) => {
+  const found = registry.find(name)
+  if (!found) return null
+  try {
+    return await forward(request, found.url, await authorizationFor(name))
+  } catch (error) {
+    if (!(error instanceof TokenError)) throw error
+    console.error(`No token for ${name}: ${error.message}`)
+    return Response.json({ error: 'Service unavailable', message: `Could not get a token to call ${name}` }, { status: 503 })
   }
 }
 
@@ -247,6 +266,10 @@ const accountsApp = new Hono().route('/api/accounts', accounts)
 const accountsAs = async (userId: string, request: Request) => runAsUser(userId, () => accountsApp.fetch(request))
 
 app.route('/api/admin', adminRoutes({ apis: NETWORK_APIS, health: servicesHealth, status: fullStatus, accountsAs, media }))
+
+// The app's own services (registry.ts): whatever is left under /api/<name>, if one beats.
+app.all('/api/:service/*', async (context, next) => (await toAppService(context.req.param('service'), context.req.raw)) ?? next())
+app.all('/api/:service', async (context, next) => (await toAppService(context.req.param('service'), context.req.raw)) ?? next())
 
 app.all('/api/*', (context) => context.json({ error: 'Not Found' }, 404))
 

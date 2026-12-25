@@ -42,6 +42,19 @@ navegador ──▶ pasarela ┼──▶ instagram :3102
   en Docker: el servicio se llama como la red), la pasarela reenvía a ese servicio (también en
   streaming: vídeos con `Range`); sin ellas, monta la red en su propio proceso. Sin ninguna, es la app entera en un proceso (`bun run start`): desarrollo y la
   instancia del host.
+- **Servicios de la app** (los que no son una red; `bun run new-service <nombre> [--permission
+  …]`): se registran solos. `serveService` (`packages/core/src/server/service.ts`) monta sus
+  rutas en `/api/<nombre>`, solo con un token válido para él, y su latido dice que tiene rutas
+  (`http`: su puerto y el permiso que necesitan, o ninguno para cualquiera con sesión). La
+  pasarela escucha los latidos (`apps/api/src/registry.ts`) y reenvía `/api/<nombre>/…` a
+  `http://<nombre>:<puerto>` (`SERVICE_URL_TEMPLATE` para cambiarlo) con el token del usuario
+  de la petición, y `access.ts` exige el permiso anunciado. No se toca la pasarela: la lista de
+  servicios (`APP_SERVICES`, en `packages/contracts/src/registry.ts`, que da a cada uno su
+  credencial del bus y lo enseña en Administración) y su entrada en compose las escribe el
+  script. Solo vale un nombre que no sea una ruta de la pasarela, una red ni un servicio
+  central (`mayBeAppService`), solo desde su propio tema (NATS no deja latir por otro) y solo
+  hacia su propio nombre en la red de Docker; se olvida al pararse o tras tres latidos sin
+  oírlo (mientras, 503).
 - **Cuentas:** `GET /api/accounts` junta las de cada servicio; `/api/accounts/<red>/…` va al
   servicio de esa red, que sabe de qué usuario es la petición por su token (ver «Tokens entre
   servicios»). Cada usuario tiene sus cuentas y cada servicio guarda las suyas en su propio

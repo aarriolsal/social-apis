@@ -49,7 +49,7 @@ packages/
   threads/    Cliente de Threads: consultas, mapeos, tipos y sus rutas Hono.
   tiktok/     Cliente de TikTok: páginas, los JSON que responden sin firmas, mapeos y sus rutas Hono.
   telegram/   Cliente de Telegram: páginas públicas de t.me (fichas, canales, mensajes y comentarios).
-scripts/      Servicios en local (services.ts) y el generador de redes (new-network.ts, con sus plantillas).
+scripts/      Servicios en local (services.ts) y los generadores de redes (new-network.ts) y de servicios (new-service.ts), con sus plantillas.
 docs/         Arquitectura, frontend y cómo añadir una red.
 ```
 
@@ -76,6 +76,7 @@ La web reenvía `/api` a la API (ver `apps/web/vite.config.ts`). Otros scripts:
 | `bun run garage:setup`                | Garage: su nodo, cubos y claves (ver «Copias de seguridad»)            |
 | `bun run auth:setup`                  | La clave que cifra los segundos factores (ver «Acceso y cuentas»)      |
 | `bun run db:setup`                    | Una base y un usuario de PostgreSQL por servicio (ver «Base de datos») |
+| `bun run new-service <nombre>`        | Un servicio de la app con sus rutas en `/api/<nombre>` (ver abajo)     |
 
 Variables de entorno de la API: `PORT` (3001 por defecto), `DEBUG=1` para ver las consultas a cada red y `WEB_DIST` para cambiar la carpeta de la web compilada.
 
@@ -274,6 +275,22 @@ lo de su red); la app corre como el usuario `bun`
 registra en todos los sitios; luego solo quedan sus peticiones reales. Menú, rutas, buscadores,
 búsqueda general, «Siguiendo», tendencias, directos, cuentas, Recolección y explorador salen
 solos de la definición. Paso a paso en [docs/ADDING_A_NETWORK.md](docs/ADDING_A_NETWORK.md).
+
+### Añadir un servicio
+
+`bun run new-service <nombre> [--permission archive.view] [--port 3201]` crea `apps/<nombre>`
+(sus rutas en `src/routes.ts`, con su test), lo añade a la lista de servicios
+(`APP_SERVICES`) y a `docker-compose.yml` con su propia credencial del bus. Luego:
+
+```sh
+bun install
+bun run nats:setup && docker compose kill -s HUP nats
+docker compose up -d --build <nombre>
+```
+
+y sus rutas responden en `/api/<nombre>/…`: la pasarela lo encuentra por su latido, sin
+tocarla, y solo se lo deja usar a quien tenga el permiso que dice. Detalles en
+`docs/ARCHITECTURE.md`, «Servicios de la app».
 
 ## Acceso y cuentas
 

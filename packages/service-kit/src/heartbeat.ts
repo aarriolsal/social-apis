@@ -9,6 +9,7 @@ import {
   type Checks,
   type Heartbeat,
   type HeartbeatState,
+  type ServiceHttp,
 } from '@social-apis/contracts'
 
 // What it depends on, each a function that says whether it works (a slow one counts as not).
@@ -41,7 +42,15 @@ export const runChecks = async (checks: CheckFns, timeoutMs = CHECK_TIMEOUT_MS):
   return Object.fromEntries(results.filter((result): result is readonly [string, boolean] => result[1] !== undefined))
 }
 
-export type HeartbeatIdentity = { service: string; instance: string; version: string; startedAt: Date; intervalMs: number }
+export type HeartbeatIdentity = {
+  service: string
+  instance: string
+  version: string
+  startedAt: Date
+  intervalMs: number
+  // Its routes, if it has any (contracts/registry.ts).
+  http?: ServiceHttp
+}
 
 export const buildHeartbeat = (identity: HeartbeatIdentity, state: HeartbeatState, checks: Checks, now: Date): Heartbeat => {
   const memory = process.memoryUsage()
@@ -56,6 +65,7 @@ export const buildHeartbeat = (identity: HeartbeatIdentity, state: HeartbeatStat
     interval_ms: identity.intervalMs,
     memory: { rss: memory.rss, heap: memory.heapUsed },
     checks,
+    ...(identity.http ? { http: identity.http } : {}),
   }
 }
 
