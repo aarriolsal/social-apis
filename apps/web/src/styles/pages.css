@@ -2943,12 +2943,12 @@ form.explorer-card {
 }
 
 .theme-preview.dark {
-  background: #1c1c1c;
+  background: #17191d;
   color: #f3f3f3;
 }
 
 .theme-preview.system {
-  background: linear-gradient(135deg, #f1f0ed 50%, #1c1c1c 50%);
+  background: linear-gradient(135deg, #f1f0ed 50%, #17191d 50%);
   color: #101010;
 }
 
