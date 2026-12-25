@@ -29,12 +29,14 @@ src/
     Profile.tsx         «Perfil» (la tarjeta del usuario, abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red), cuentas y ajustes;
                         el usuario (nombre, @usuario y rol) sale de `/api/me` (`lib/user.ts`): «admin», administrador, hasta que haya login
     ProfileSettings.tsx «Ajustes»: tema (claro, oscuro o del sistema), idioma, menú, vídeos (`lib/preferences.ts`) y privacidad y datos (pausar el historial, exportar mis datos en JSON, borrar el historial, dejar de seguir todo)
-    Admin.tsx           «Administración» (/admin, solo administradores, se carga aparte; su enlace va al pie del menú), por pestañas:
+    Admin.tsx           «Administración» (/admin, se carga aparte; su enlace va al pie del menú), con las pestañas que permite el rol:
                         resumen (AdminOverview.tsx), redes (AdminNetworks.tsx: activar o desactivar redes y endpoints),
                         recolección (AdminCollection.tsx: pausa y ajustes, el formulario de CollectSettings.tsx),
                         base de datos (AdminDatabase.tsx: tablas, borrados con copia previa, copias de seguridad),
                         usuarios (AdminUsers.tsx y AdminUser.tsx, ?user=<id>: crear, editar, rol, desactivar, borrar, y ver sus
-                        seguidos, historial, ajustes y cuentas, gestionadas con `NetworkAccounts` sobre la ruta del panel)
+                        seguidos, historial, ajustes y cuentas, gestionadas con `NetworkAccounts` sobre la ruta del panel),
+                        roles (AdminRoles.tsx y AdminRole.tsx, ?role=<id>: crear, elegir sus permisos por grupos, borrar;
+                        los textos de cada permiso en `permissions.*` de los locales, sus reglas en `lib/roleRules.ts`)
                         y auditoría (AdminAudit.tsx); la API está en `lib/admin.ts`
     ProfileAccounts.tsx Sus cuentas de las redes: conectar, comprobar y desconectar (y el login remoto)
     PasteSession.tsx    Diálogo «Pegar sesión»: conectar con las cookies del propio navegador
@@ -89,6 +91,8 @@ src/
                         (periodo, tipo; useFeedFilter)
     library.ts          Seguidos e historial (en la base de datos, o en localStorage sin ella)
     me.ts               Quién usa la app y si hay base de datos (`/api/me`, una sola petición)
+    access.ts           Qué permite el rol del usuario (`may()`), cargado antes de montar la app: menú, rutas (`app/Allowed.tsx`), redes y pestañas
+                        dejan fuera lo que no puede usar (el servidor lo comprueba igual, `apps/api/src/access.ts`)
     config.ts           Lo que un administrador desactivó (`/api/config`): se carga antes de montar la app; las redes desactivadas salen de `NETWORKS`
     preferences.ts      Las preferencias del usuario (tema, idioma, menú, vídeos): en el navegador para aplicarlas al cargar y en `/api/me/settings` para que le sigan a cualquier navegador
     charts.ts           Colores de las series (--series-N, orden fijo), formato de días y números

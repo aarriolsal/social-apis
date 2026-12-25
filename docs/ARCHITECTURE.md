@@ -169,10 +169,34 @@ de esa red. La recolección usa las del usuario por defecto. Ver
   publicado después es nuevo (`/api/library/unread`: el número junto a «Inicio», en la
   pestaña «Siguiendo», en cada seguido y la marca «Nuevo» en cada publicación).
 - **Usuarios sin login:** todo lo personal lleva `user_id`. Cada usuario tiene un `@usuario`
-  único, un rol (`admin` o `user`) y puede estar desactivado. Cada petición es del usuario por
-  defecto (`@admin`, administrador, que no puede dejar de serlo); lo decide `currentUser` en
-  `apps/api/src/auth.ts`, y las rutas de administración pasan por `requireAdmin` (403 si no es
-  un administrador activo). Con login, solo cambiará `currentUser`, no las rutas ni las tablas.
+  único, un rol y puede estar desactivado. Cada petición es del usuario por defecto (`@admin`,
+  administrador, que no puede dejar de serlo); lo decide `currentUser` en `apps/api/src/auth.ts`,
+  que le añade los permisos de su rol (ninguno si está desactivado). Con login, solo cambiará
+  `currentUser`, no las rutas ni las tablas.
+- **Roles y permisos:**
+  - Los **permisos** están en código, en `packages/core/src/permissions.ts` (el servidor y la web
+    usan la misma lista): uno por red (`network.<id>`, y `network.*` para todas, también las que
+    se añadan), los de las páginas (`archive.view`, `stats.view`, `collect.view`,
+    `collect.manage`, `explorer.view`, `accounts.connect`) y uno por parte de la administración
+    (`admin.overview`, `admin.networks`, `admin.collection`, `admin.database`,
+    `admin.database.destructive`, `admin.users`, `admin.roles`, `admin.audit`). Algunos llevan
+    otros (`implies`: borrar en la base de datos necesita verla).
+  - Los **roles** están en la tabla `roles` (`packages/db/src/roles.ts`): `admin` (siempre todos
+    los permisos; no se puede cambiar ni borrar, así siempre hay quien gestione el resto),
+    `user` (el de los usuarios nuevos; se puede cambiar, no borrar) y los que se creen. Un rol
+    que tiene algún usuario no se puede borrar (`users.role` es clave ajena).
+  - **Quién puede qué:** una sola tabla de reglas, `apps/api/src/access.ts`, dice qué permisos
+    permiten cada ruta (basta uno); `accessGuard` la comprueba antes de cualquier ruta (403
+    `forbidden`), también antes de reenviar a los servicios de las redes. Lo que no está en ella
+    es de todos (su perfil, ajustes, seguidos, historial). Lo guardado de una red
+    (`/api/content/search?network=…`) lo puede leer quien use esa red; todo lo guardado, quien
+    tenga el Archivo o la Recolección. Sin base de datos no hay usuarios ni roles: todo abierto.
+  - **Sin darse más de lo que se tiene:** solo un administrador da o quita el rol `admin` o
+    cambia su propio rol, y quien gestiona roles sin serlo no puede tocar el suyo
+    (`mayChangeUser`, `mayChangeRole`).
+  - **La web** pide `/api/me` (con los permisos) antes de montarse (`main.tsx`, `lib/access.ts`) y
+    deja fuera del menú, de las rutas y de `NETWORKS` lo que el rol no permite; las pestañas de la
+    administración son las de sus permisos.
 - **`DATA_DIR`** (por defecto `~/.local/share/social-apis`; `/data` en Docker): la sesión de
   cada cuenta y sus datos, por usuario (`users/<id>/session-<red>.json`,
   `users/<id>/account-<red>.json`). **No van a la base**: son secretos de esa instancia. Las
@@ -182,16 +206,16 @@ de esa red. La recolección usa las del usuario por defecto. Ver
   (`BACKUP_DIR`) para listarlas y descargarlas, y pide una dejando `.request-<id>`: `db-backup`
   contesta `.done-<id>` o `.failed-<id>` (`apps/api/src/backups.ts`), así la pasarela no necesita
   `pg_dump` ni acceso a Docker.
-- **Administración** (`apps/api/src/admin.ts`, `/api/admin/*`, la página `/admin`): solo para
-  administradores (`requireAdmin`). Todo lo que cambia algo pasa por `audited()`, que lo apunta
+- **Administración** (`apps/api/src/admin.ts`, `/api/admin/*`, la página `/admin`): para quien
+  tenga alguno de sus permisos, cada parte con el suyo (`access.ts`). Todo lo que cambia algo pasa por `audited()`, que lo apunta
   en `audit_log` (quién, qué, sobre qué, detalles sin secretos y si funcionó). Los ajustes de la
   app que se cambian desde ahí van en `app_settings`.
   - **Redes y endpoints desactivados** (`apps/api/src/appConfig.ts`): la pasarela responde 503
     (`network_disabled`, `endpoint_disabled`) antes de llegar a la red o a su servicio (el
     catálogo sigue respondiendo), la recolección se los salta y la web los oculta: carga
     `GET /api/config` antes de montarse (`main.tsx`), así que el menú cambia al recargar.
-  - **Recolección:** sus ajustes y la pausa (`PUT /api/jobs/settings`) solo los cambian los
-    administradores, y quedan en la auditoría.
+  - **Recolección:** sus ajustes y la pausa (`PUT /api/jobs/settings`) necesitan
+    `admin.collection`, y quedan en la auditoría.
   - **Base de datos:** tamaño y filas de cada tabla; vaciar una (lista cerrada: nunca `users`,
     y se avisa de las que se vacían con ella), borrar el contenido antiguo o todo, reiniciar
     (todo menos los usuarios) y `VACUUM ANALYZE`. Lo que borra pide escribir el nombre (la tabla
@@ -201,6 +225,8 @@ de esa red. La recolección usa las del usuario por defecto. Ver
     historial y cuentas). El administrador ve todo lo de cada uno y gestiona sus cuentas:
     `/api/admin/users/<id>/accounts/…` es `/api/accounts/…` hecho como ese usuario (mismas rutas
     y servicios; la sesión que se envía nunca se registra).
+  - **Roles:** crear (empezando con los permisos de otro), cambiar nombre, descripción y
+    permisos, y borrar los que nadie tiene.
 
 ## Variables de entorno
 

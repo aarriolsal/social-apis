@@ -11,6 +11,8 @@ export const adminApi = {
   network: (id: string) => `${ADMIN_PATH}/networks/${encodeURIComponent(id)}`,
   endpoints: (id: string) => `${ADMIN_PATH}/networks/${encodeURIComponent(id)}/endpoints`,
   users: () => `${ADMIN_PATH}/users`,
+  roles: () => `${ADMIN_PATH}/roles`,
+  role: (id: string) => `${ADMIN_PATH}/roles/${encodeURIComponent(id)}`,
   user: (id: string) => `${ADMIN_PATH}/users/${encodeURIComponent(id)}`,
   userAccounts: (id: string) => `${ADMIN_PATH}/users/${encodeURIComponent(id)}/accounts`,
   database: () => `${ADMIN_PATH}/database`,
@@ -64,6 +66,20 @@ export type AdminUserDetail = {
   history: (NetworkLibraryItem & { at: number })[]
 }
 export type UserInput = { username: string; name: string; role: Role }
+
+// As /api/admin/roles answers it (packages/db `RoleInfo`, with how many users have it).
+export type AdminRole = {
+  id: string
+  name: string
+  description: string
+  permissions: string[]
+  built_in: boolean
+  locked: boolean
+  users: number
+  created_at: string
+  updated_at: string
+}
+export type RoleInput = { name: string; description: string; permissions: string[] }
 // What the server accepts as a username (packages/db USERNAME).
 export const USERNAME = /^[a-z0-9._-]{2,32}$/i
 

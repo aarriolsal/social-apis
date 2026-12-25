@@ -53,6 +53,8 @@ import {
   setAppSetting,
   tableCascades,
 } from './admin'
+import { createRole, deleteRole, findRole, listRoles, roleUsers, updateRole, type RoleInfo } from './roles'
+import { DEFAULT_USER_PERMISSIONS, allPermissions } from '@social-apis/core'
 import { createUser, defaultUser, deleteUser, findUser, updateUser, updateUserSettings, type User } from './users'
 
 const url = process.env.TEST_DATABASE_URL
@@ -67,6 +69,9 @@ describe.skipIf(!url)('database', () => {
     await db.execute(
       sql`TRUNCATE users, profiles, posts, hashtags, crawl_targets, crawl_runs, job_settings, app_settings, audit_log CASCADE`,
     )
+    // The roles of earlier runs: only the built-in ones, as the migration leaves them.
+    await db.execute(sql`DELETE FROM roles WHERE NOT built_in`)
+    await updateRole(db, 'user', { permissions: DEFAULT_USER_PERMISSIONS })
     userId = (await defaultUser(db)).id
   })
   afterAll(() => close())
@@ -94,6 +99,41 @@ describe.skipIf(!url)('database', () => {
     expect(((await updateUser(db, second.id, { disabled: true })) as User).disabled_at).not.toBeNull()
     expect(await deleteUser(db, second.id)).toBe(true)
     expect(await findUser(db, second.id)).toBeNull()
+  })
+
+  test('roles: built-in ones, the administrator with everything and unchangeable', async () => {
+    const [admin, user] = await listRoles(db)
+    expect([admin.id, user.id]).toEqual(['admin', 'user'])
+    expect(admin.locked && admin.built_in).toBe(true)
+    expect(admin.permissions).toEqual(allPermissions())
+    expect(user.permissions).toEqual(DEFAULT_USER_PERMISSIONS)
+    expect(await updateRole(db, 'admin', { permissions: [] })).toBe('locked_role')
+    expect(await deleteRole(db, 'user')).toBe('built_in_role')
+    expect(await updateRole(db, 'nope', { name: 'x' })).toBe('not_found')
+  })
+
+  test('roles: created with what they imply, changed, given to users, removed when unused', async () => {
+    const created = (await createRole(db, {
+      id: 'auditor',
+      name: 'Auditor',
+      permissions: ['admin.database.destructive', 'network.x'],
+    })) as RoleInfo
+    expect(created.permissions).toEqual(['network.x', 'admin.database', 'admin.database.destructive'])
+    expect(await createRole(db, { id: 'auditor', name: 'Otro', permissions: [] })).toBe('role_taken')
+    const changed = (await updateRole(db, 'auditor', { name: 'Auditoría', permissions: ['admin.audit'] })) as RoleInfo
+    expect([changed.name, changed.permissions]).toEqual(['Auditoría', ['admin.audit']])
+
+    expect(await createUser(db, { username: 'luis', name: 'Luis', role: 'nope' })).toBe('role_not_found')
+    const luis = (await createUser(db, { username: 'luis', name: 'Luis', role: 'auditor' })) as User
+    expect(luis.role).toBe('auditor')
+    expect(await updateUser(db, luis.id, { role: 'nope' })).toBe('role_not_found')
+    expect((await roleUsers(db)).auditor).toBe(1)
+    expect(await deleteRole(db, 'auditor')).toBe('role_in_use')
+
+    await updateUser(db, luis.id, { role: 'user' })
+    expect(await deleteRole(db, 'auditor')).toBe(true)
+    expect(await findRole(db, 'auditor')).toBeNull()
+    await deleteUser(db, luis.id)
   })
 
   test('the administration writes down what it does, keeps settings and measures the tables', async () => {

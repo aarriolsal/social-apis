@@ -50,3 +50,5 @@ export const idToShortcode = (id: string): string | null => {
   } while (value > 0n)
   return code
 }
+
+export * from './permissions'

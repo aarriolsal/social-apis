@@ -8,7 +8,8 @@ import { loadMe, type AppUser, type Role } from './me'
 
 export type { AppUser, Role }
 
-export const ROLE_LABEL: Record<Role, string> = { admin: t('roles.admin'), user: t('roles.user') }
+// A role's name: the built-in ones in the app's language, the others as they were named.
+export const roleName = (id: Role, name?: string) => (id === 'admin' ? t('roles.admin') : id === 'user' ? t('roles.user') : (name ?? id))
 
 // Until the server answers, and without a database: the default user, as the server creates it.
 const DEFAULT: AppUser = {
@@ -42,5 +43,3 @@ const subscribe = (listener: () => void) => {
 }
 
 export const useCurrentUser = (): AppUser => useSyncExternalStore(subscribe, () => current)
-
-export const isAdmin = (user: AppUser) => user.role === 'admin' && !user.disabled_at

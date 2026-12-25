@@ -4,6 +4,8 @@ import { threads } from './threads'
 import { tiktok } from './tiktok'
 import type { NetworkDefinition, NetworkLink } from './types'
 import { x } from './x'
+import { networkPermission } from '@social-apis/core'
+import { may } from '../lib/access'
 import { appConfig } from '../lib/config'
 import { language } from '../lib/i18n'
 
@@ -28,13 +30,19 @@ const ALL: Network[] = DEFINITIONS.map((definition) => ({
   apiBase: `/api/${definition.id}`,
 }))
 
-// The ones an administrator turned off are left out everywhere (menu, searches, home…).
+// The ones an administrator turned off, and those the user's role doesn't allow, are left out
+// everywhere (menu, searches, home…).
 const disabled = appConfig().disabled_networks
-export const NETWORKS: Network[] = ALL.filter((network) => !disabled.includes(network.id))
+const allowed = (network: Network) => may(networkPermission(network.id))
+export const NETWORKS: Network[] = ALL.filter((network) => !disabled.includes(network.id) && allowed(network))
 // Their pages say so instead.
 export const DISABLED_NETWORKS: Network[] = ALL.filter((network) => disabled.includes(network.id))
+export const FORBIDDEN_NETWORKS: Network[] = ALL.filter((network) => !disabled.includes(network.id) && !allowed(network))
 
 export const networkById = (id: string) => NETWORKS.find((network) => network.id === id)
+// Every network, also those turned off or not allowed (the administration shows them all).
+export const EVERY_NETWORK: Network[] = ALL
+
 // Also the ones turned off (the administration shows them all).
 export const anyNetworkById = (id: string) => ALL.find((network) => network.id === id)
 

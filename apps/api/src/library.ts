@@ -89,7 +89,8 @@ const itemRef = (context: Context) => {
 
 export const libraryRoutes = new Hono()
 
-// Who is using the app, and whether things are stored in the database.
+// Who is using the app (with what their role allows: `permissions`), and whether things are
+// stored in the database (without it there are no roles: everything is allowed).
 libraryRoutes.get('/me', async (context) => {
   if (!database) return context.json({ user: null, database: false })
   return context.json({ user: await userOf(database, context), database: true })

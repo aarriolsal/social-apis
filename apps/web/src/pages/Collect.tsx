@@ -26,7 +26,7 @@ import { FollowedTab, IndexTab } from './CollectTargets'
 import { TopicsTab } from './CollectTopics'
 import { t } from '../lib/i18n'
 import { serverText } from '../lib/serverText'
-import { isAdmin, useCurrentUser } from '../lib/user'
+import { may } from '../lib/access'
 
 type CollectTab = 'what' | 'activity'
 
@@ -174,7 +174,8 @@ const Errors = ({ errors }: { errors: Jobs['errors'] }) => {
 export const CollectPage = () => {
   const [tab, setTab] = useTab(TABS)
   const [round, setRound] = useState(0)
-  const admin = isAdmin(useCurrentUser())
+  // Pausing it and its settings are the administration's.
+  const admin = may('admin.collection')
   const jobs = useApi<Jobs>(collectApi.summary(), round)
   const topics = useApi<Topics>(collectApi.topics(), round)
   const topicList = topics.status === 'success' ? topics.data.topics : []

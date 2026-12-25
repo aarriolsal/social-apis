@@ -22,7 +22,7 @@ import {
 } from '@social-apis/db'
 import type { CollectParam, NetworkApi } from '@social-apis/core/server'
 import { audited } from './admin'
-import { requireAdmin } from './auth'
+import { requirePermission } from './auth'
 import { currentDatabase } from './library'
 import { currentSettings, MIN_PACE_MS, RUNS_KEPT_DAYS, SETTING_LIMITS } from './worker'
 
@@ -382,7 +382,7 @@ export const jobRoutes = (apis: NetworkApi[]) => {
 
   // Changes some: body { paused?, followMinutes?, indexMinutes?, indexMax?, … }. Only
   // administrators (from the administration, or the pause on «Recolección»), audited.
-  routes.put('/settings', requireAdmin(currentDatabase), async (context) => {
+  routes.put('/settings', requirePermission(currentDatabase, 'admin.collection'), async (context) => {
     const db = context.get('db')
     const body = (await context.req.json().catch(() => null)) as Record<string, unknown> | null
     if (!body || typeof body !== 'object') return context.json({ error: 'Invalid body' }, 400)

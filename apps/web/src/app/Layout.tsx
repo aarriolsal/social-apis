@@ -5,7 +5,8 @@ import { formatCount } from '../lib/format'
 import { t } from '../lib/i18n'
 import { setPreference, usePreferences } from '../lib/preferences'
 import { useUnread } from '../lib/unread'
-import { isAdmin, ROLE_LABEL, useCurrentUser } from '../lib/user'
+import { may, mayAdminister } from '../lib/access'
+import { roleName, useCurrentUser } from '../lib/user'
 import { globalSearchSource, networkSearch } from './globalSource'
 import { NETWORKS, networkOfPath, UPCOMING } from '../networks'
 import { Icon, type IconName } from '../components/Icons'
@@ -79,7 +80,7 @@ const UserCard = () => {
     <NavLink
       to="/perfil"
       className="nav-item user-card"
-      title={t('layout.userCard', { name: user.name, username: user.username, role: ROLE_LABEL[user.role].toLowerCase() })}
+      title={t('layout.userCard', { name: user.name, username: user.username, role: roleName(user.role, user.role_name).toLowerCase() })}
     >
       <span className="user-avatar" aria-hidden="true">
         {user.name.slice(0, 1).toUpperCase()}
@@ -100,7 +101,6 @@ export const Layout = () => {
   const menuOpen = openAt === pathname
   const setMenuOpen = (open: boolean) => setOpenAt(open ? pathname : null)
   // Collapsed (icons only) or not: one of the user's preferences.
-  const user = useCurrentUser()
   const collapsed = usePreferences().sidebar === 'collapsed'
   const toggleCollapsed = () => setPreference('sidebar', collapsed ? 'expanded' : 'collapsed')
   const current = networkOfPath(pathname)
@@ -126,10 +126,10 @@ export const Layout = () => {
         <nav className="nav-group" aria-label={t('layout.general')}>
           <p className="nav-title">{t('layout.general')}</p>
           <MainLink to="/" end icon="home" label={t('layout.home')} badge={<UnreadBadge />} />
-          <MainLink to="/estadisticas" icon="chart" label={t('layout.stats')} />
-          <MainLink to="/archivo" icon="clock" label={t('layout.archive')} />
-          <MainLink to="/recoleccion" icon="refresh" label={t('layout.collect')} />
-          <MainLink to="/explorer" icon="terminal" label={t('layout.explorer')} />
+          {may('stats.view') && <MainLink to="/estadisticas" icon="chart" label={t('layout.stats')} />}
+          {may('archive.view') && <MainLink to="/archivo" icon="clock" label={t('layout.archive')} />}
+          {may('collect.view') && <MainLink to="/recoleccion" icon="refresh" label={t('layout.collect')} />}
+          {may('explorer.view') && <MainLink to="/explorer" icon="terminal" label={t('layout.explorer')} />}
         </nav>
 
         <nav className="nav-group" aria-label={t('layout.networks')}>
@@ -166,7 +166,7 @@ export const Layout = () => {
 
         <nav className="nav-group sidebar-footer" aria-label={t('layout.app')}>
           <UserCard />
-          {isAdmin(user) && <AdminLink />}
+          {mayAdminister() && <AdminLink />}
           <button
             type="button"
             className="nav-item collapse-button"

@@ -11,6 +11,7 @@ import { NETWORKS } from '../networks'
 import { StateTag, TargetActions, TargetName } from './CollectParts'
 import { t } from '../lib/i18n'
 import { serverText } from '../lib/serverText'
+import { may } from '../lib/access'
 
 const GROUP_LABEL = {
   trend: t('collectPage.group.trend'),
@@ -225,9 +226,11 @@ export const SchedulesTab = ({ round, onChange }: { round: number; onChange: () 
     <>
       <div className="collect-toolbar">
         <p className="muted">{t('collectPage.schedulesIntro')}</p>
-        <button type="button" className="secondary-button" onClick={() => setCreating(true)} disabled={!known.length}>
-          <Icon name="plus" size={16} /> {t('collectPage.new')}
-        </button>
+        {may('collect.manage') && (
+          <button type="button" className="secondary-button" onClick={() => setCreating(true)} disabled={!known.length}>
+            <Icon name="plus" size={16} /> {t('collectPage.new')}
+          </button>
+        )}
       </div>
       <Async state={targets} rows={3}>
         {(answer) => {

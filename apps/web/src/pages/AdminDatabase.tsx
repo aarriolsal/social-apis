@@ -7,6 +7,7 @@ import { ADMIN_PATH, adminApi, type AdminDatabase, type AdminTable, type Backup 
 import { apiGet, apiSend, invalidate, useApi, type ApiError } from '../lib/api'
 import { formatBytes, formatDate, formatFullCount, formatRelative } from '../lib/format'
 import { t } from '../lib/i18n'
+import { may } from '../lib/access'
 
 // What deletes something: says what goes, asks to type a word when it's big, and makes a copy
 // first (unless unticked). `run` gets whether to skip the copy.
@@ -146,15 +147,17 @@ const Backups = ({ data, onChange }: { data: AdminDatabase; onChange: () => void
               <a className="secondary-button" href={adminApi.backup(backup.name)} download={backup.name}>
                 {t('admin.db.download')}
               </a>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={t('admin.db.deleteBackup')}
-                title={t('admin.db.deleteBackup')}
-                onClick={() => setRemoving(backup)}
-              >
-                <Icon name="close" size={16} />
-              </button>
+              {may('admin.database.destructive') && (
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={t('admin.db.deleteBackup')}
+                  title={t('admin.db.deleteBackup')}
+                  onClick={() => setRemoving(backup)}
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -222,14 +225,16 @@ const Tables = ({ data, onDanger }: { data: AdminDatabase; onDanger: (danger: Da
               </td>
               <td>{formatBytes(table.bytes)}</td>
               <td>
-                {table.emptiable ? (
+                {table.emptiable && may('admin.database.destructive') ? (
                   <button type="button" className="link-button danger" disabled={!table.rows} onClick={() => emptyTable(table)}>
                     {t('admin.db.empty')}
                   </button>
                 ) : (
-                  <span className="muted" title={t('admin.db.keptHint')}>
-                    {t('admin.db.kept')}
-                  </span>
+                  !table.emptiable && (
+                    <span className="muted" title={t('admin.db.keptHint')}>
+                      {t('admin.db.kept')}
+                    </span>
+                  )
                 )}
               </td>
             </tr>
@@ -272,71 +277,75 @@ const Maintenance = ({ data, onDanger, onChange }: { data: AdminDatabase; onDang
           {vacuuming ? t('admin.db.working') : t('admin.db.vacuumButton')}
         </button>
       </Row>
-      <Row title={t('admin.db.purge')} note={t('admin.db.purgeHint')}>
-        <span className="admin-purge">
-          <input
-            className="admin-input"
-            type="number"
-            min={1}
-            max={3650}
-            value={days}
-            aria-label={t('admin.db.days')}
-            onChange={(event) => setDays(Math.max(1, Math.min(3650, Math.round(Number(event.target.value)) || 1)))}
-          />
-          <span className="muted">{t('admin.db.days')}</span>
-          <button
-            type="button"
-            className="secondary-button danger"
-            onClick={() =>
-              onDanger({
-                title: t('admin.db.purgeTitle', { count: days }),
-                label: t('admin.db.purgeButton'),
-                body: <p>{t('admin.db.purgeConfirm', { count: days })}</p>,
-                run: (withoutBackup) => apiSend('POST', adminApi.purge(), { days, without_backup: withoutBackup }),
-              })
-            }
-          >
-            {t('admin.db.purgeButton')}
-          </button>
-        </span>
-      </Row>
-      <div className="admin-danger-zone">
-        <p className="admin-danger-title">{t('admin.db.dangerZone')}</p>
-        <Row title={t('admin.db.content')} note={t('admin.db.contentHint')}>
-          <button
-            type="button"
-            className="secondary-button danger"
-            onClick={() =>
-              onDanger({
-                title: t('admin.db.content'),
-                label: t('admin.db.contentButton'),
-                word: data.name,
-                body: <p>{t('admin.db.contentHint')}</p>,
-                run: (withoutBackup) => apiSend('POST', adminApi.content(), { confirm: data.name, without_backup: withoutBackup }),
-              })
-            }
-          >
-            {t('admin.db.contentButton')}
-          </button>
-        </Row>
-        <Row title={t('admin.db.reset')} note={t('admin.db.resetHint')}>
-          <button
-            type="button"
-            className="primary-button danger"
-            onClick={() =>
-              onDanger({
-                title: t('admin.db.reset'),
-                label: t('admin.db.resetButton'),
-                word: data.name,
-                body: <p>{t('admin.db.resetHint')}</p>,
-                run: (withoutBackup) => apiSend('POST', adminApi.reset(), { confirm: data.name, without_backup: withoutBackup }),
-              })
-            }
-          >
-            {t('admin.db.resetButton')}
-          </button>
-        </Row>
-      </div>
+      {may('admin.database.destructive') && (
+        <>
+          <Row title={t('admin.db.purge')} note={t('admin.db.purgeHint')}>
+            <span className="admin-purge">
+              <input
+                className="admin-input"
+                type="number"
+                min={1}
+                max={3650}
+                value={days}
+                aria-label={t('admin.db.days')}
+                onChange={(event) => setDays(Math.max(1, Math.min(3650, Math.round(Number(event.target.value)) || 1)))}
+              />
+              <span className="muted">{t('admin.db.days')}</span>
+              <button
+                type="button"
+                className="secondary-button danger"
+                onClick={() =>
+                  onDanger({
+                    title: t('admin.db.purgeTitle', { count: days }),
+                    label: t('admin.db.purgeButton'),
+                    body: <p>{t('admin.db.purgeConfirm', { count: days })}</p>,
+                    run: (withoutBackup) => apiSend('POST', adminApi.purge(), { days, without_backup: withoutBackup }),
+                  })
+                }
+              >
+                {t('admin.db.purgeButton')}
+              </button>
+            </span>
+          </Row>
+          <div className="admin-danger-zone">
+            <p className="admin-danger-title">{t('admin.db.dangerZone')}</p>
+            <Row title={t('admin.db.content')} note={t('admin.db.contentHint')}>
+              <button
+                type="button"
+                className="secondary-button danger"
+                onClick={() =>
+                  onDanger({
+                    title: t('admin.db.content'),
+                    label: t('admin.db.contentButton'),
+                    word: data.name,
+                    body: <p>{t('admin.db.contentHint')}</p>,
+                    run: (withoutBackup) => apiSend('POST', adminApi.content(), { confirm: data.name, without_backup: withoutBackup }),
+                  })
+                }
+              >
+                {t('admin.db.contentButton')}
+              </button>
+            </Row>
+            <Row title={t('admin.db.reset')} note={t('admin.db.resetHint')}>
+              <button
+                type="button"
+                className="primary-button danger"
+                onClick={() =>
+                  onDanger({
+                    title: t('admin.db.reset'),
+                    label: t('admin.db.resetButton'),
+                    word: data.name,
+                    body: <p>{t('admin.db.resetHint')}</p>,
+                    run: (withoutBackup) => apiSend('POST', adminApi.reset(), { confirm: data.name, without_backup: withoutBackup }),
+                  })
+                }
+              >
+                {t('admin.db.resetButton')}
+              </button>
+            </Row>
+          </div>
+        </>
+      )}
     </section>
   )
 }

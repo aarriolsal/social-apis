@@ -101,10 +101,14 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   la red.
 - La app **no tiene login todavía**: lo añadirá el usuario más adelante, no lo hagas por tu
   cuenta. Cada petición es del usuario por defecto (`@admin`, administrador); quién es lo decide
-  solo `currentUser` (`apps/api/src/auth.ts`), y las rutas de administración pasan por
-  `requireAdmin`: el login solo cambiará eso. Lo que se comprueba hoy es que las peticiones que
-  cambian algo vengan de la propia web (`Origin`), salvo la de la extensión
-  (`/api/accounts/:red/session`).
+  solo `currentUser` (`apps/api/src/auth.ts`): el login solo cambiará eso. Lo que se comprueba
+  hoy es que las peticiones que cambian algo vengan de la propia web (`Origin`), salvo la de la
+  extensión (`/api/accounts/:red/session`).
+- **Roles y permisos:** los permisos se nombran solo en `packages/core/src/permissions.ts`; qué
+  permiso necesita cada ruta de la API, solo en la tabla de `apps/api/src/access.ts` (un test
+  falla si una ruta de administración, estadísticas, recolección o archivo no tiene regla). Una
+  ruta o página nueva que no sea de todos lleva su regla ahí y su `may()` en la web
+  (`lib/access.ts`). El rol `admin` tiene siempre todo y no se puede cambiar.
 - Cuentas de las redes: el usuario inicia sesión él mismo en su navegador y envía la sesión
   (sus cookies) con la extensión o pegándola. Cada usuario de la app tiene las suyas: se
   guardan en `DATA_DIR/users/<id>/session-<red>.json` (permisos 600), que solo lee el servicio

@@ -7,7 +7,7 @@ import { useAccounts } from '../lib/accounts'
 import { useUpdateParams } from '../lib/useUpdateParams'
 import { ALL_NETWORKS, useAllLibrary } from '../lib/library'
 import { useTab, type Tab } from '../lib/useTab'
-import { ROLE_LABEL, useCurrentUser } from '../lib/user'
+import { roleName, useCurrentUser } from '../lib/user'
 import { NETWORKS } from '../networks'
 import { NetworkAccounts } from './ProfileAccounts'
 import { ProfileSettings } from './ProfileSettings'
@@ -110,7 +110,7 @@ const Overview = () => {
           <div>
             <dt>{t('profile.role')}</dt>
             <dd>
-              <span className={`me-role ${user.role}`}>{ROLE_LABEL[user.role]}</span>
+              <span className={`me-role ${user.role}`}>{roleName(user.role, user.role_name)}</span>
             </dd>
           </div>
         </dl>
@@ -190,7 +190,7 @@ export const ProfilePage = () => {
         <div className="me-title">
           <h1>
             {user.name}
-            <span className={`me-role ${user.role}`}>{ROLE_LABEL[user.role]}</span>
+            <span className={`me-role ${user.role}`}>{roleName(user.role, user.role_name)}</span>
           </h1>
           <p className="muted">@{user.username}</p>
         </div>

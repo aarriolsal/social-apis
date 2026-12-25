@@ -7,10 +7,12 @@ import './styles/app.css'
 import './styles/pages.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { loadAccess } from './lib/access'
 import { loadConfig } from './lib/config'
 
-// What an administrator turned off, before the networks' list is made (when App loads).
-await loadConfig()
+// What an administrator turned off and what the user's role allows, before the networks'
+// list is made (when App loads).
+await Promise.all([loadConfig(), loadAccess()])
 const { App } = await import('./app/App')
 
 createRoot(document.getElementById('root')!).render(

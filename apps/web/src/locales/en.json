@@ -547,7 +547,8 @@
     "withoutIt": "Without it they can't be chosen:",
     "connectIt": "connect it",
     "topicsIntro": "What's searched every so often in several networks at once; each topic has its page with what was found.",
-    "createTopic": "Create a topic: a word, a phrase or a #tag to follow in every network."
+    "createTopic": "Create a topic: a word, a phrase or a #tag to follow in every network.",
+    "noTopics": "No topic is being collected yet."
   },
   "extension": {
     "title": "Browser extension",
@@ -615,7 +616,8 @@
     "howTitle": "How it works and what's kept",
     "how1": "You log in yourself on the network's official website, in your browser, and the extension (or “Paste session”) sends its cookies here: the password never goes through this app. The session is kept in a file on the server that only that network's service reads, and with it the app makes the same requests as the network's website, without opening any browser. It never leaves through the API nor goes to the database; “Disconnect” deletes it.",
     "how2": "If you log out in your browser, the network may invalidate it here too: send it again with the extension.",
-    "how3": "Use secondary accounts: automated use goes against these networks' rules and they may block the account."
+    "how3": "Use secondary accounts: automated use goes against these networks' rules and they may block the account.",
+    "notAllowed": "Your role doesn’t allow connecting network accounts. An administrator can do it for you."
   },
   "what": {
     "posts": "the posts",
@@ -1030,12 +1032,17 @@
     "server": "Server error ({{detail}}).",
     "network_disabled": "An administrator turned this network off.",
     "endpoint_disabled": "An administrator turned this feature off.",
-    "forbidden": "Only administrators can do this.",
+    "forbidden": "Your role doesn’t allow this.",
     "backup_failed": "The backup couldn’t be made, so nothing was deleted.",
     "confirm_mismatch": "The confirmation text doesn’t match.",
     "username_taken": "That username already exists.",
     "last_admin": "There must always be an enabled administrator.",
-    "default_user": "The default user is always an enabled administrator."
+    "default_user": "The default user is always an enabled administrator.",
+    "role_not_found": "That role doesn’t exist.",
+    "role_taken": "There’s already a role with that id.",
+    "locked_role": "The Administrator role always has every permission.",
+    "built_in_role": "Built-in roles can’t be deleted.",
+    "role_in_use": "Some users have this role: give them another one before deleting it."
   },
   "settings": {
     "look": "Appearance",
@@ -1161,6 +1168,11 @@
           "check": "User’s account checked",
           "disconnect": "User’s account disconnected"
         }
+      },
+      "role": {
+        "create": "Role created",
+        "update": "Role changed",
+        "delete": "Role deleted"
       }
     },
     "collectionState": "State",
@@ -1213,12 +1225,13 @@
       "contentHint": "Every post, profile, hashtag and metric kept. Users, what they follow, their history and the collection stay.",
       "contentButton": "Delete content",
       "reset": "Reset the database",
-      "resetHint": "Deletes everything but the users (and their accounts): follows, histories, content, collection, settings and audit log.",
+      "resetHint": "Deletes everything but the users (with their accounts) and the roles: follows, histories, content, collection, settings and audit log.",
       "resetButton": "Reset",
       "backupFirst": "Back up first",
       "withoutBackupWarning": "Without a backup there’ll be no way to get back what’s deleted.",
       "typeToConfirm": "Type “{{word}}” to confirm"
-    }
+    },
+    "roles": "Roles"
   },
   "adminUsers": {
     "intro": "Who uses the app. With no login yet, every request is the default user’s; the others are ready for when there is one, and from here you can see and manage everything of theirs.",
@@ -1246,5 +1259,100 @@
     "delete": "Delete user",
     "deleteTitle": "Delete {{name}}?",
     "deleteHint": "The user, their follows, history, settings and network accounts will be deleted. This can’t be undone."
+  },
+  "access": {
+    "denied": "Your role doesn’t give access to this page",
+    "network": "Your role doesn’t give access to {{name}}"
+  },
+  "adminRoles": {
+    "intro": "What each kind of user may do. Every user has a role; the server checks its permissions on every request and the web hides what they can’t use.",
+    "new": "New role",
+    "newHint": "You’ll choose in detail what it allows afterwards.",
+    "id": "Id",
+    "idHint": "2 to 32 lowercase letters, digits or hyphens. It can’t be changed later.",
+    "idTaken": "There’s already a role with that id.",
+    "description": "Description",
+    "basedOn": "Start with the permissions of",
+    "noPermissions": "None (start from scratch)",
+    "builtIn": "Built-in",
+    "everything": "Every permission",
+    "lockedHint": "It always has every permission, also those added later, and can’t be changed: so there’s always someone who can manage the rest.",
+    "permissionCount_one": "{{count}} permission",
+    "permissionCount_other": "{{count}} permissions",
+    "userCount_one": "{{count}} user",
+    "userCount_other": "{{count}} users",
+    "all": "All roles",
+    "details": "Role details",
+    "app": "Using the app",
+    "appHint": "The networks it may use and the app’s pages it may open.",
+    "administration": "Administration",
+    "administrationHint": "Each permission opens a tab of this panel. With any of them, «Administration» shows in the menu.",
+    "allNetworks": "All networks",
+    "allNetworksNote": "Also those added later. Without it, only the ones you tick.",
+    "neededBy": "Needed by: {{names}}.",
+    "delete": "Delete role",
+    "deleteTitle": "Delete the role {{name}}?",
+    "deleteHint": "The role goes away. This can’t be undone.",
+    "builtInNoDelete": "Built-in roles can’t be deleted.",
+    "inUse_one": "{{count}} user has it: give them another role before deleting it.",
+    "inUse_other": "{{count}} users have it: give them another role before deleting it."
+  },
+  "permissions": {
+    "archive_view": {
+      "label": "Archive",
+      "note": "Search everything kept from every network."
+    },
+    "stats_view": {
+      "label": "Statistics",
+      "note": "The charts of what was kept, the followed profiles and the collection."
+    },
+    "collect_view": {
+      "label": "See the collection",
+      "note": "What is collected, what was found and its activity."
+    },
+    "collect_manage": {
+      "label": "Manage the collection",
+      "note": "Create, change, run, pause or remove collected topics and profiles."
+    },
+    "explorer_view": {
+      "label": "API explorer",
+      "note": "Try the endpoints of the networks it may use."
+    },
+    "accounts_connect": {
+      "label": "Connect accounts",
+      "note": "Connect, check and disconnect their network accounts."
+    },
+    "admin_overview": {
+      "label": "Overview",
+      "note": "How the services, the database, the users and the collection are."
+    },
+    "admin_networks": {
+      "label": "Networks",
+      "note": "Turn networks and endpoints on or off for everyone."
+    },
+    "admin_collection": {
+      "label": "Collection settings",
+      "note": "Pause it for everyone and change its pace and limits."
+    },
+    "admin_database": {
+      "label": "Database",
+      "note": "See its tables, optimize it, make and download backups."
+    },
+    "admin_database_destructive": {
+      "label": "Delete in the database",
+      "note": "Empty tables, delete content, reset it and delete backups."
+    },
+    "admin_users": {
+      "label": "Users",
+      "note": "Create, change, disable and delete users, and see and manage everything of theirs."
+    },
+    "admin_roles": {
+      "label": "Roles",
+      "note": "Create, change and delete roles. Someone who isn’t an administrator can’t touch their own role nor give the Administrator one."
+    },
+    "admin_audit": {
+      "label": "Audit",
+      "note": "See everything changed in the administration."
+    }
   }
 }

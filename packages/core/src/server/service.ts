@@ -20,13 +20,14 @@ export const createServer = ({
   apis,
   accounts,
   userOf,
-  guard,
+  guards = [],
 }: {
   apis: NetworkApi[]
   accounts?: Hono
   userOf?: (context: Context) => Promise<string | null>
-  // Checks before the networks' routes (the gateway's: what an administrator turned off).
-  guard?: MiddlewareHandler
+  // Checks before every route, in order (the gateway's: who may use it, what an
+  // administrator turned off).
+  guards?: MiddlewareHandler[]
 }) => {
   const app = new Hono()
 
@@ -51,7 +52,7 @@ export const createServer = ({
     const user = userOf ? await userOf(context) : isUserId(sent) ? sent : null
     await runAsUser(user, next)
   })
-  if (guard) app.use('/api/*', guard)
+  for (const guard of guards) app.use('/api/*', guard)
 
   if (accounts) app.route('/api/accounts', accounts)
   for (const api of apis) app.route(`/api/${api.id}`, api.routes)

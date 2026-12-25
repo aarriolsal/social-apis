@@ -18,6 +18,7 @@ import { useTab, type Tab } from '../lib/useTab'
 import { networkById } from '../networks'
 import { TopicDialog } from './CollectTopics'
 import { t } from '../lib/i18n'
+import { may } from '../lib/access'
 
 const TABS: Tab<'recent' | 'popular'>[] = [
   { id: 'recent', label: t('collectPage.recent') },
@@ -159,7 +160,7 @@ export const CollectTopicPage = () => {
             topics.status === 'success' && <p className="muted">{t('collectPage.notCollecting')}</p>
           )}
         </div>
-        {topic && (
+        {topic && may('collect.manage') && (
           <div className="collect-topic-actions">
             <button type="button" className="secondary-button" onClick={() => void act('POST', collectApi.runTopic(topic.query))}>
               <Icon name="refresh" size={16} /> {t('collectPage.searchNow')}

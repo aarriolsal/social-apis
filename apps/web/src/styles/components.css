@@ -2397,6 +2397,19 @@ span.player-big-play {
   font-weight: 600;
 }
 
+/* Fixed (implied by another option, or not changeable): shown, but not a target. */
+.check-option.disabled {
+  cursor: default;
+}
+
+.check-option.disabled:hover {
+  background: none;
+}
+
+.check-option.disabled .check-box {
+  opacity: 0.55;
+}
+
 /* The real input, there for the keyboard and screen readers, under the drawn box. */
 .check-input {
   position: absolute;

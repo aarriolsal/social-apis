@@ -17,6 +17,7 @@ import { downloadRoutes } from './download'
 import { jobRoutes } from './jobs'
 import { statsRoutes } from './stats'
 import { adminRoutes } from './admin'
+import { accessGuard } from './access'
 import { disabledGuard, loadAppConfig } from './appConfig'
 import { currentUser } from './auth'
 import { connectDatabase, currentDatabase, libraryRoutes } from './library'
@@ -88,8 +89,15 @@ const app = createServer({
     const db = currentDatabase()
     return db ? (await currentUser(db, context)).id : null
   },
-  // What an administrator turned off answers 503, here and before going to its service.
-  guard: disabledGuard(NETWORK_APIS, currentDatabase),
+  // What the user's role doesn't allow answers 403 (access.ts); what an administrator turned
+  // off, 503. Both here, before going to a network's service.
+  guards: [
+    accessGuard(
+      NETWORK_APIS.map((api) => api.id),
+      currentDatabase,
+    ),
+    disabledGuard(NETWORK_APIS, currentDatabase),
+  ],
 })
 
 // What the web hides: the networks and endpoints an administrator turned off.

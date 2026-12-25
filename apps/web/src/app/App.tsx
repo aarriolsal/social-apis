@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import { DISABLED_NETWORKS, NETWORKS } from '../networks'
+import { DISABLED_NETWORKS, FORBIDDEN_NETWORKS, NETWORKS } from '../networks'
+import { Allowed } from './Allowed'
 import { t } from '../lib/i18n'
 import { ArchivePage } from '../pages/Archive'
 import { CollectPage } from '../pages/Collect'
@@ -32,20 +33,50 @@ export const App = () => (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
-        <Route path="explorer" element={<ExplorerPage />} />
+        <Route
+          path="explorer"
+          element={
+            <Allowed permission="explorer.view">
+              <ExplorerPage />
+            </Allowed>
+          }
+        />
         <Route
           path="estadisticas"
           element={
-            <Suspense fallback={<Loading />}>
-              <StatsPage />
-            </Suspense>
+            <Allowed permission="stats.view">
+              <Suspense fallback={<Loading />}>
+                <StatsPage />
+              </Suspense>
+            </Allowed>
           }
         />
         <Route path="search" element={<SearchPage />} />
-        <Route path="archivo" element={<ArchivePage />} />
+        <Route
+          path="archivo"
+          element={
+            <Allowed permission="archive.view">
+              <ArchivePage />
+            </Allowed>
+          }
+        />
         <Route path="archivo/indice" element={<Navigate to="/recoleccion" replace />} />
-        <Route path="recoleccion" element={<CollectPage />} />
-        <Route path="recoleccion/temas/:query" element={<CollectTopicPage />} />
+        <Route
+          path="recoleccion"
+          element={
+            <Allowed permission="collect.view">
+              <CollectPage />
+            </Allowed>
+          }
+        />
+        <Route
+          path="recoleccion/temas/:query"
+          element={
+            <Allowed permission="collect.view">
+              <CollectTopicPage />
+            </Allowed>
+          }
+        />
         <Route path="archivo/:network/:username" element={<ArchiveProfilePage />} />
         <Route path="perfil" element={<ProfilePage />} />
         <Route
@@ -59,6 +90,9 @@ export const App = () => (
         <Route path="accounts" element={<Navigate to="/perfil?tab=accounts" replace />} />
         {DISABLED_NETWORKS.map((network) => (
           <Route key={network.id} path={`${network.id}/*`} element={<NotFound title={t('admin.networkOff', { name: network.name })} />} />
+        ))}
+        {FORBIDDEN_NETWORKS.map((network) => (
+          <Route key={network.id} path={`${network.id}/*`} element={<NotFound title={t('access.network', { name: network.name })} />} />
         ))}
         {NETWORKS.map((network) => (
           <Route key={network.id} path={network.id} element={<NetworkLayout network={network} />}>

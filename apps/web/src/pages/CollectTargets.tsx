@@ -9,6 +9,7 @@ import { formatCount, formatRelative } from '../lib/format'
 import { NetworkChips, StateTag, TargetActions, TargetName } from './CollectParts'
 import { t } from '../lib/i18n'
 import { serverText } from '../lib/serverText'
+import { may } from '../lib/access'
 
 const Empty = () => (
   <div className="archive-empty">
@@ -139,7 +140,7 @@ export const IndexTab = ({
                 </li>
               </ul>
             </div>
-            <AddToIndex index={index} onAdded={onChange} />
+            {may('collect.manage') && <AddToIndex index={index} onAdded={onChange} />}
             {data.targets.length ? (
               <div className="table-scroll">
                 <table className="profile-networks collect-table">

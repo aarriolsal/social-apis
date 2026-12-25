@@ -10,9 +10,8 @@ import { apiGet, apiSend, invalidate, useApi, type ApiError } from '../lib/api'
 import { formatDate, formatRelative } from '../lib/format'
 import { t } from '../lib/i18n'
 import type { AppUser } from '../lib/me'
-import { ROLE_LABEL } from '../lib/user'
 import { anyNetworkById } from '../networks'
-import { UserFields } from './AdminUsers'
+import { RoleName, UserFields } from './AdminUsers'
 import { NetworkAccounts } from './ProfileAccounts'
 
 const SHOWN = 50
@@ -200,7 +199,9 @@ export const UserDetail = ({ id, onBack }: { id: string; onBack: () => void }) =
                 <div className="me-title">
                   <h1>
                     {user.name}
-                    <span className={`me-role ${user.role}`}>{ROLE_LABEL[user.role]}</span>
+                    <span className={`me-role ${user.role}`}>
+                      <RoleName id={user.role} />
+                    </span>
                     {user.disabled_at && <span className="account-badge warn">{t('adminUsers.disabled')}</span>}
                   </h1>
                   <p className="muted">

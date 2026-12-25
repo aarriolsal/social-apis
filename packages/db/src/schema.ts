@@ -18,6 +18,22 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
+// What each kind of user may do: the permissions of @social-apis/core (`permissions.ts`).
+// `admin` and `user` are built in (always there); `admin` has every permission whatever
+// `permissions` says, and can't be changed.
+export const roles = pgTable('roles', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  permissions: text('permissions')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  builtIn: boolean('built_in').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 // People using the app. Until there is a login, every request is the default user's (an
 // administrator); with one, each request's user comes from its session and nothing here
 // changes. The administrators manage the app (/admin) and see every user's data.
@@ -28,7 +44,11 @@ export const users = pgTable(
     // Unique (ignoring case): what they'll type to sign in, shown as @username.
     username: text('username').notNull(),
     name: text('name').notNull(),
-    role: text('role').$type<'admin' | 'user'>().notNull().default('user'),
+    // Its role (roles.id): a role in use can't be removed.
+    role: text('role')
+      .notNull()
+      .default('user')
+      .references(() => roles.id, { onUpdate: 'cascade', onDelete: 'restrict' }),
     isDefault: boolean('is_default').notNull().default(false),
     // A disabled user keeps their data but can't use the app.
     disabledAt: timestamp('disabled_at', { withTimezone: true }),

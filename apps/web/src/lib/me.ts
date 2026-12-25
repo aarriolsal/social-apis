@@ -1,14 +1,18 @@
 // Who is using the app and whether there is a database (/api/me): asked once, shared by
 // the library, the preferences, the menu and the profile.
 
-export type Role = 'admin' | 'user'
+// A role's id: 'admin', 'user' or one made in the administration.
+export type Role = string
 
-// As /api/me and /api/admin/users answer it (packages/db `User`).
+// As /api/me and /api/admin/users answer it (packages/db `User`); /api/me adds the role's name
+// and what it allows (apps/api auth.ts `CurrentUser`).
 export type AppUser = {
   id: string
   username: string
   name: string
   role: Role
+  role_name?: string
+  permissions?: string[]
   is_default: boolean
   disabled_at: string | null
   created_at: string

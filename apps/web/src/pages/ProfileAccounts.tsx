@@ -8,6 +8,7 @@ import { formatRelative } from '../lib/format'
 import { NetworkMark } from '../components/NetworkMark'
 import { NETWORKS } from '../networks'
 import { t } from '../lib/i18n'
+import { may } from '../lib/access'
 
 // Each network's account (its definition's `account`: what it adds, its login page). Networks
 // without it use none: their card only shows up if one was connected before, to disconnect it.
@@ -23,7 +24,17 @@ const fetchAccounts = async (base: string): Promise<AccountsList> => {
   return response.json()
 }
 
-const AccountRow = ({ account, base: accountsBase, onChange }: { account: AccountStatus; base: string; onChange: () => void }) => {
+const AccountRow = ({
+  account,
+  base: accountsBase,
+  manage,
+  onChange,
+}: {
+  account: AccountStatus
+  base: string
+  manage: boolean
+  onChange: () => void
+}) => {
   const [confirming, setConfirming] = useState(false)
   const [pasting, setPasting] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
@@ -86,28 +97,30 @@ const AccountRow = ({ account, base: accountsBase, onChange }: { account: Accoun
       </div>
       <p className="net-account-unlocks">{about?.unlocks ?? t('accounts.unused')}</p>
       {error && <p className="error-text">{error}</p>}
-      <div className="net-account-actions">
-        {account.connected && (
-          <button type="button" className="text-button danger" disabled={Boolean(busy)} onClick={() => setConfirming(true)}>
-            {t('accounts.disconnect')}
-          </button>
-        )}
-        {account.connected && (
-          <button
-            type="button"
-            className="secondary-button small"
-            disabled={Boolean(busy)}
-            onClick={() => act('check', 'POST', `${base}/check`)}
-          >
-            {busy === 'check' ? t('paste.checking') : t('accounts.check')}
-          </button>
-        )}
-        {account.status !== 'ok' && (
-          <button type="button" className="primary-button small" disabled={Boolean(busy)} onClick={() => setPasting(true)}>
-            {t('accounts.paste')}
-          </button>
-        )}
-      </div>
+      {manage && (
+        <div className="net-account-actions">
+          {account.connected && (
+            <button type="button" className="text-button danger" disabled={Boolean(busy)} onClick={() => setConfirming(true)}>
+              {t('accounts.disconnect')}
+            </button>
+          )}
+          {account.connected && (
+            <button
+              type="button"
+              className="secondary-button small"
+              disabled={Boolean(busy)}
+              onClick={() => act('check', 'POST', `${base}/check`)}
+            >
+              {busy === 'check' ? t('paste.checking') : t('accounts.check')}
+            </button>
+          )}
+          {account.status !== 'ok' && (
+            <button type="button" className="primary-button small" disabled={Boolean(busy)} onClick={() => setPasting(true)}>
+              {t('accounts.paste')}
+            </button>
+          )}
+        </div>
+      )}
       <ConfirmDialog
         open={confirming}
         title={t('accounts.disconnectConfirm', { network: account.name })}
@@ -127,6 +140,8 @@ const AccountRow = ({ account, base: accountsBase, onChange }: { account: Accoun
 // connect, check or disconnect each one, and how it works, folded. `base`: whose (the
 // administration manages another user's at /api/admin/users/<id>/accounts).
 export const NetworkAccounts = ({ base = ACCOUNTS_PATH, own = true }: { base?: string; own?: boolean }) => {
+  // Their own, if their role allows connecting them; another user's, from the administration.
+  const manage = !own || may('accounts.connect')
   const [list, setList] = useState<AccountsList | null>(null)
   const accounts = list?.accounts
   const [error, setError] = useState<string | null>(null)
@@ -144,17 +159,18 @@ export const NetworkAccounts = ({ base = ACCOUNTS_PATH, own = true }: { base?: s
 
   return (
     <>
-      {own && <BrowserExtension />}
+      {own && manage && <BrowserExtension />}
+      {!manage && <p className="hint">{t('accounts.notAllowed')}</p>}
       {error && <p className="error-text">{t('accounts.loadFailed', { error })}</p>}
       <ul className="account-list">
         {accounts
           ?.filter((account) => ACCOUNTS[account.network] || account.connected)
           .sort((a, b) => ORDER.indexOf(a.network) - ORDER.indexOf(b.network))
           .map((account) => (
-            <AccountRow key={account.network} account={account} base={base} onChange={load} />
+            <AccountRow key={account.network} account={account} base={base} manage={manage} onChange={load} />
           ))}
       </ul>
-      {own && (
+      {own && manage && (
         <details className="accounts-help">
           <summary>{t('accounts.howTitle')}</summary>
           <p>{t('accounts.how1')}</p>

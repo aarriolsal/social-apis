@@ -10,6 +10,7 @@ import { collectApi, formatInterval, INTERVALS, topicPath, topicTag, type Topic,
 import { formatCount, formatRelative } from '../lib/format'
 import { networkById } from '../networks'
 import { t } from '../lib/i18n'
+import { may } from '../lib/access'
 
 // A topic, new (`topic` null) or changed: what to search, in which networks and how often.
 // Networks whose search needs their account can't be chosen without it, and even with it
@@ -190,9 +191,11 @@ export const TopicsTab = ({ round, onChange }: { round: number; onChange: () => 
     <>
       <div className="collect-toolbar">
         <p className="muted">{t('collectPage.topicsIntro')}</p>
-        <button type="button" className="primary-button" onClick={() => setCreating(true)} disabled={topics.status !== 'success'}>
-          <Icon name="plus" size={16} /> {t('collectPage.newTopic')}
-        </button>
+        {may('collect.manage') && (
+          <button type="button" className="primary-button" onClick={() => setCreating(true)} disabled={topics.status !== 'success'}>
+            <Icon name="plus" size={16} /> {t('collectPage.newTopic')}
+          </button>
+        )}
       </div>
       <Async state={topics} rows={3}>
         {(data) =>
@@ -202,6 +205,8 @@ export const TopicsTab = ({ round, onChange }: { round: number; onChange: () => 
                 <TopicCard key={topic.query} topic={topic} />
               ))}
             </ul>
+          ) : !may('collect.manage') ? (
+            <p className="muted">{t('collectPage.noTopics')}</p>
           ) : (
             <button type="button" className="archive-empty collect-empty" onClick={() => setCreating(true)}>
               <Icon name="plus" size={28} />

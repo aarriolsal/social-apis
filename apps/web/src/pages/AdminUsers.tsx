@@ -2,31 +2,50 @@ import { useState } from 'react'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icons'
 import { Async } from '../components/States'
-import { ADMIN_PATH, adminApi, validUser, type AdminUser, type UserInput } from '../lib/admin'
+import { ADMIN_PATH, adminApi, validUser, type AdminRole, type AdminUser, type UserInput } from '../lib/admin'
 import { apiGet, apiSend, invalidate, useApi, type ApiError } from '../lib/api'
 import { formatDay, formatFullCount } from '../lib/format'
 import { t } from '../lib/i18n'
 import type { Role } from '../lib/me'
 import { useUpdateParams } from '../lib/useUpdateParams'
-import { ROLE_LABEL } from '../lib/user'
+import { roleName } from '../lib/user'
 import { UserDetail } from './AdminUser'
 
-export const RoleChoice = ({ value, onChange }: { value: Role; onChange: (role: Role) => void }) => (
-  <div className="segmented" role="radiogroup" aria-label={t('profile.role')}>
-    {(['user', 'admin'] as Role[]).map((role) => (
-      <button
-        key={role}
-        type="button"
-        role="radio"
-        aria-checked={value === role}
-        className={value === role ? 'active' : undefined}
-        onClick={() => onChange(role)}
-      >
-        {ROLE_LABEL[role]}
-      </button>
-    ))}
-  </div>
-)
+// The roles there are (Administración → Roles), to give one and to show their names.
+const useRoles = () => {
+  const roles = useApi<{ roles: AdminRole[] }>(adminApi.roles())
+  return roles.status === 'success' ? roles.data.roles : []
+}
+
+// A user's role's name, as the roles' list says it.
+export const RoleName = ({ id }: { id: Role }) => {
+  const role = useRoles().find((each) => each.id === id)
+  return <>{roleName(id, role?.name)}</>
+}
+
+// The role to give: one of the roles there are, with what it's for.
+const RoleChoice = ({ value, onChange }: { value: Role; onChange: (role: Role) => void }) => {
+  const roles = useRoles()
+  const chosen = roles.find((role) => role.id === value)
+  return (
+    <>
+      <select className="admin-input" value={value} onChange={(event) => onChange(event.target.value)} aria-label={t('profile.role')}>
+        {!chosen && <option value={value}>{roleName(value)}</option>}
+        {roles.map((role) => (
+          <option key={role.id} value={role.id}>
+            {roleName(role.id, role.name)}
+          </option>
+        ))}
+      </select>
+      {chosen && (
+        <small className="muted">
+          {chosen.description ||
+            (chosen.locked ? t('adminRoles.lockedHint') : t('adminRoles.permissionCount', { count: chosen.permissions.length }))}
+        </small>
+      )}
+    </>
+  )
+}
 
 // The fields of a user (creating one, or changing theirs).
 export const UserFields = ({ value, onChange }: { value: UserInput; onChange: (value: UserInput) => void }) => (
@@ -55,10 +74,10 @@ export const UserFields = ({ value, onChange }: { value: UserInput; onChange: (v
       </span>
       <small className="muted">{t('adminUsers.usernameHint')}</small>
     </label>
-    <div className="admin-confirm">
+    <label className="admin-confirm">
       <span>{t('profile.role')}</span>
       <RoleChoice value={value.role} onChange={(role) => onChange({ ...value, role })} />
-    </div>
+    </label>
   </div>
 )
 
@@ -153,7 +172,9 @@ export const UsersTab = () => {
                   <span className="admin-user-who">
                     <strong>
                       {user.name}
-                      <span className={`me-role ${user.role}`}>{ROLE_LABEL[user.role]}</span>
+                      <span className={`me-role ${user.role}`}>
+                        <RoleName id={user.role} />
+                      </span>
                       {user.is_default && <span className="account-badge outline">{t('adminUsers.default')}</span>}
                       {user.disabled_at && <span className="account-badge warn">{t('adminUsers.disabled')}</span>}
                     </strong>

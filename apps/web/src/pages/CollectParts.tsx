@@ -6,6 +6,7 @@ import { apiSend } from '../lib/api'
 import { collectApi, stateTag, targetName, type Target } from '../lib/collect'
 import { networkById, NETWORKS } from '../networks'
 import { t } from '../lib/i18n'
+import { may } from '../lib/access'
 
 // A job's network mark and name.
 export const TargetName = ({ target, sub }: { target: Pick<Target, 'network' | 'name' | 'kind' | 'key'>; sub?: string }) => {
@@ -44,6 +45,7 @@ export const TargetActions = ({ target, onChange }: { target: Target; onChange: 
     }
   }
   const paused = target.state === 'paused'
+  if (!may('collect.manage')) return null
   return (
     <span className="collect-actions">
       {target.state !== 'rejected' && (

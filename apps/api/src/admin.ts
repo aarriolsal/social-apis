@@ -1,9 +1,17 @@
-// The administration (/api/admin, the web's /admin): only for administrators (requireAdmin),
-// and everything that changes something is written down in the audit log.
+// The administration (/api/admin, the web's /admin): for whoever's role has some of its
+// permissions, each part for its own (access.ts says which), and everything that changes
+// something is written down in the audit log.
 
 import { Hono, type Context } from 'hono'
 import type { NetworkApi } from '@social-apis/core/server'
+import { isPermission, ROLE_ID } from '@social-apis/core'
 import {
+  createRole,
+  deleteRole,
+  listRoles,
+  roleUsers,
+  updateRole,
+  type RoleChange,
   adminSummary,
   createUser,
   databaseSize,
@@ -11,11 +19,9 @@ import {
   findUser,
   listLibrary,
   listUsers,
-  ROLES,
   updateUser,
   USERNAME,
   userTotals,
-  type Role,
   type UserChange,
   deleteContent,
   emptiableTables,
@@ -27,17 +33,16 @@ import {
   setAppSetting,
   tableCascades,
   vacuumDatabase,
-  type Database,
-  type User,
 } from '@social-apis/db'
 import { forgetUserAccounts } from '@social-apis/accounts'
 import { backupFile, BackupError, backupsAvailable, deleteBackup, listBackups, makeBackup } from './backups'
 import { endpointKey, forgetAppConfig, loadAppConfig } from './appConfig'
-import { forgetCurrentUser, requireAdmin } from './auth'
+import { mayChangeRole, mayChangeUser } from './access'
+import { forgetCurrentUser, refuse, requirePermission, type AuthEnv } from './auth'
 import { currentDatabase } from './library'
 import { currentSettings } from './worker'
 
-export type AdminEnv = { Variables: { user: User; db: Database } }
+export type AdminEnv = AuthEnv
 
 // Runs a change and writes down who did it and whether it worked. `details`: what tells the
 // change apart (never secrets). A result that's a string is a refusal ('last_admin'…): written
@@ -73,7 +78,9 @@ export type AccountsAs = (userId: string, request: Request) => Promise<Response>
 export const adminRoutes = ({ apis, health, accountsAs }: { apis: NetworkApi[]; health: ServicesHealth; accountsAs: AccountsAs }) => {
   const byId = new Map(apis.map((api) => [api.id, api]))
   const routes = new Hono<AdminEnv>()
-  routes.use('*', requireAdmin(currentDatabase))
+  // The user and the database for every route (403 for who may not enter at all; each part's
+  // own permission was checked before, by access.ts).
+  routes.use('*', requirePermission(currentDatabase))
 
   // How the app is: its services, the database, the users and the jobs.
   routes.get('/overview', async (context) => {
@@ -158,6 +165,7 @@ export const adminRoutes = ({ apis, health, accountsAs }: { apis: NetworkApi[]; 
     username_taken: [409, 'That username is taken'],
     last_admin: [409, 'There must always be an enabled administrator'],
     default_user: [409, 'The default user is always an enabled administrator'],
+    role_not_found: [400, 'That role does not exist'],
     not_found: [404, 'Not Found'],
   } as const
 
@@ -179,8 +187,8 @@ export const adminRoutes = ({ apis, health, accountsAs }: { apis: NetworkApi[]; 
       change.name = name
     }
     if ('role' in body) {
-      if (!ROLES.includes(body.role as Role)) return 'Invalid role'
-      change.role = body.role as Role
+      if (typeof body.role !== 'string' || !ROLE_ID.test(body.role)) return 'Invalid role'
+      change.role = body.role
     }
     if ('disabled' in body) {
       if (typeof body.disabled !== 'boolean') return 'Invalid disabled'
@@ -201,6 +209,7 @@ export const adminRoutes = ({ apis, health, accountsAs }: { apis: NetworkApi[]; 
   routes.post('/users', async (context) => {
     const change = parseUser(await context.req.json().catch(() => null), false)
     if (typeof change === 'string') return context.json({ error: change }, 400)
+    if (!mayChangeUser(context.get('user'), null, change.role)) return refuse(context)
     const created = await audited(
       context,
       { action: 'user.create', target: change.username, details: { role: change.role ?? 'user' } },
@@ -225,6 +234,7 @@ export const adminRoutes = ({ apis, health, accountsAs }: { apis: NetworkApi[]; 
     if (!user) return context.json({ error: 'Not Found' }, 404)
     const change = parseUser(await context.req.json().catch(() => null), true)
     if (typeof change === 'string') return context.json({ error: change }, 400)
+    if (!mayChangeUser(context.get('user'), user, change.role)) return refuse(context)
     const action =
       change.disabled === true ? 'user.disable' : change.disabled === false ? 'user.enable' : change.role ? 'user.role' : 'user.update'
     const updated = await audited(context, { action, target: user.username, details: { ...change } }, () => updateUser(db, user.id, change))
@@ -240,6 +250,7 @@ export const adminRoutes = ({ apis, health, accountsAs }: { apis: NetworkApi[]; 
     if (!user) return context.json({ error: 'Not Found' }, 404)
     const body = (await context.req.json().catch(() => null)) as { confirm?: unknown } | null
     if (body?.confirm !== user.username) return context.json({ error: 'confirm_mismatch', message: 'Type the username to confirm' }, 400)
+    if (!mayChangeUser(context.get('user'), user)) return refuse(context)
     const result = await audited(context, { action: 'user.delete', target: user.username }, async () => {
       const removed = await deleteUser(db, user.id)
       if (removed !== true) return removed
@@ -262,6 +273,7 @@ export const adminRoutes = ({ apis, health, accountsAs }: { apis: NetworkApi[]; 
   const userAccounts = async (context: Context<AdminEnv>) => {
     const user = await findUser(context.get('db'), context.req.param('id') ?? '').catch(() => null)
     if (!user) return context.json({ error: 'Not Found' }, 404)
+    if (context.req.method !== 'GET' && !mayChangeUser(context.get('user'), user)) return refuse(context)
     const url = new URL(context.req.url)
     const rest = url.pathname.replace(/^\/api\/admin\/users\/[^/]+\/accounts/, '')
     const request = new Request(`${url.origin}/api/accounts${rest}${url.search}`, context.req.raw)
@@ -282,6 +294,91 @@ export const adminRoutes = ({ apis, health, accountsAs }: { apis: NetworkApi[]; 
   }
   routes.all('/users/:id/accounts', userAccounts)
   routes.all('/users/:id/accounts/*', userAccounts)
+
+  // ---------------------------------------------------------------- roles
+
+  const ROLE_ERRORS = {
+    role_taken: [409, 'A role with that id already exists'],
+    locked_role: [409, 'The administrator role always has every permission'],
+    built_in_role: [409, 'Built-in roles cannot be deleted'],
+    role_in_use: [409, 'Some users have this role: give them another one first'],
+    not_found: [404, 'Not Found'],
+  } as const
+  const networkIds = apis.map((api) => api.id)
+
+  // Checks what the web sends to create or change a role; a string is what's wrong.
+  const parseRole = (body: Record<string, unknown> | null, partial: boolean): (RoleChange & { id?: string }) | string => {
+    if (!body || typeof body !== 'object') return 'Invalid body'
+    const change: RoleChange & { id?: string } = {}
+    if (!partial) {
+      if (typeof body.id !== 'string' || !ROLE_ID.test(body.id)) return 'Invalid id: 2-32 lowercase letters, digits or hyphens'
+      change.id = body.id
+    }
+    if ('name' in body || !partial) {
+      const name = text(body.name, 60)
+      if (!name) return 'Invalid name'
+      change.name = name
+    }
+    if ('description' in body) {
+      if (typeof body.description !== 'string' || body.description.length > 300) return 'Invalid description'
+      change.description = body.description.trim()
+    }
+    if ('permissions' in body || !partial) {
+      const permissions = body.permissions
+      if (!Array.isArray(permissions)) return 'Invalid permissions'
+      const unknown = permissions.filter((permission) => !isPermission(permission, networkIds))
+      if (unknown.length) return `Unknown permissions: ${unknown.join(', ')}`
+      change.permissions = [...new Set(permissions as string[])]
+    }
+    return change
+  }
+
+  const roleRefused = (context: Context<AdminEnv>, error: keyof typeof ROLE_ERRORS) =>
+    context.json({ error, message: ROLE_ERRORS[error][1] }, ROLE_ERRORS[error][0])
+
+  // Every role, with how many users have it.
+  routes.get('/roles', async (context) => {
+    const db = context.get('db')
+    const [list, counts] = await Promise.all([listRoles(db), roleUsers(db)])
+    return context.json({ roles: list.map((role) => ({ ...role, users: counts[role.id] ?? 0 })) })
+  })
+
+  routes.post('/roles', async (context) => {
+    const change = parseRole(await context.req.json().catch(() => null), false)
+    if (typeof change === 'string') return context.json({ error: change }, 400)
+    const created = await audited(context, { action: 'role.create', target: change.id, details: { permissions: change.permissions } }, () =>
+      createRole(context.get('db'), {
+        id: change.id!,
+        name: change.name!,
+        description: change.description,
+        permissions: change.permissions!,
+      }),
+    )
+    if (typeof created === 'string') return roleRefused(context, created)
+    return context.json({ role: { ...created, users: 0 } }, 201)
+  })
+
+  routes.patch('/roles/:id', async (context) => {
+    const id = context.req.param('id')
+    const change = parseRole(await context.req.json().catch(() => null), true)
+    if (typeof change === 'string') return context.json({ error: change }, 400)
+    if (!mayChangeRole(context.get('user'), id)) return refuse(context)
+    const updated = await audited(context, { action: 'role.update', target: id, details: { ...change } }, () =>
+      updateRole(context.get('db'), id, change),
+    )
+    // Who has it may now do more or less.
+    forgetCurrentUser()
+    if (typeof updated === 'string') return roleRefused(context, updated)
+    return context.json({ role: updated })
+  })
+
+  routes.delete('/roles/:id', async (context) => {
+    const id = context.req.param('id')
+    if (!mayChangeRole(context.get('user'), id)) return refuse(context)
+    const result = await audited(context, { action: 'role.delete', target: id }, () => deleteRole(context.get('db'), id))
+    if (result !== true) return roleRefused(context, result)
+    return context.json({ ok: true })
+  })
 
   // ---------------------------------------------------------------- database
 

@@ -15,11 +15,14 @@ README de cada paquete (endpoints y límites).
 - **Perfil** (cada usuario): lo que sigue, su historial, sus cuentas de las redes (cada usuario
   tiene las suyas) y sus ajustes: tema (claro, oscuro o del sistema), idioma, menú, vídeos y
   privacidad (pausar el historial, exportar sus datos, borrar el historial o dejar de seguir todo).
-- **Administración** (solo administradores, al pie del menú): resumen de servicios y datos,
+- **Roles y permisos:** cada usuario tiene un rol que dice a qué redes y páginas tiene acceso y
+  qué partes de la administración puede usar. «Administrador» lo puede todo; «Usuario» y los que
+  se creen, lo que se elija (Administración → Roles). El servidor lo comprueba en cada petición.
+- **Administración** (según el rol, al pie del menú): resumen de servicios y datos,
   redes y endpoints que se pueden desactivar, la recolección, la base de datos (vaciar tablas,
   borrar contenido o todo, siempre con copia previa, y las copias de seguridad), los usuarios
   (crear, cambiar su rol, desactivar o borrar, y ver y gestionar todo lo suyo, cuentas
-  incluidas) y la auditoría de todo lo que se cambia ahí.
+  incluidas), los roles y la auditoría de todo lo que se cambia ahí.
 - Todavía no hay login: cada petición es del usuario por defecto (`@admin`). Restaurar una copia
   desde la web tampoco está hecho.
 
@@ -130,11 +133,12 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
   TikTok por categoría, búsquedas de Threads y perfiles, hashtags, lugares o comunidades sin
   seguirlos; cada 1-24 h, con pausar, ejecutar ya y quitar), lo **seguido**, el **índice** de
   Telegram, la **actividad** (cada ejecución: qué trajo, cuánto tardó o por qué falló) y los
-  **ajustes** (intervalos, tamaño del índice, ritmo) y una pausa general, que solo cambian los
-  administradores (Administración → Recolección). Lo traído queda
+  **ajustes** (intervalos, tamaño del índice, ritmo) y una pausa general, que cambia quien tenga
+  ese permiso (Administración → Recolección). Lo traído queda
   marcado con su origen: el Archivo lo filtra («Origen: Tendencias», `origin=trend`).
 - **Usuarios:** sin login todavía; todo es del usuario por defecto (`@admin`, administrador).
-  Los usuarios tienen rol y `@usuario`, preparados para cuando haya login.
+  Los usuarios tienen rol y `@usuario`, preparados para cuando haya login; los permisos de cada
+  rol ya se aplican a cada petición.
 
 ## Producción
 

@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import { Icon } from './Icons'
 
-type Props = { checked: boolean; onChange: () => void; children: ReactNode; name?: string }
+type Props = { checked: boolean; onChange: () => void; children: ReactNode; name?: string; disabled?: boolean }
 
 // A check box of the app: the real <input> (keyboard, screen readers, the label's click)
 // hidden under a drawn box with a tick, the same in light and dark mode.
-export const Checkbox = ({ checked, onChange, children }: Props) => (
-  <label className={checked ? 'check-option checked' : 'check-option'}>
-    <input type="checkbox" className="check-input" checked={checked} onChange={onChange} />
+export const Checkbox = ({ checked, onChange, children, disabled }: Props) => (
+  <label className={`check-option${checked ? ' checked' : ''}${disabled ? ' disabled' : ''}`}>
+    <input type="checkbox" className="check-input" checked={checked} onChange={onChange} disabled={disabled} />
     <span className="check-box" aria-hidden="true">
       <Icon name="check" size={13} />
     </span>

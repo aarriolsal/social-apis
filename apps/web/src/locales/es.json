@@ -547,7 +547,8 @@
     "withoutIt": "Sin ella no se pueden elegir:",
     "connectIt": "conéctala",
     "topicsIntro": "Lo que se busca cada cierto tiempo en varias redes a la vez; cada tema tiene su página con lo encontrado.",
-    "createTopic": "Crea un tema: una palabra, una frase o un #tag que seguir en todas las redes."
+    "createTopic": "Crea un tema: una palabra, una frase o un #tag que seguir en todas las redes.",
+    "noTopics": "Todavía no se recolecta ningún tema."
   },
   "extension": {
     "title": "Extensión del navegador",
@@ -615,7 +616,8 @@
     "howTitle": "Cómo funciona y qué se guarda",
     "how1": "Inicias sesión tú en la web oficial de la red, en tu navegador, y la extensión (o «Pegar sesión») envía aquí sus cookies: la contraseña nunca pasa por esta aplicación. La sesión se guarda en un archivo del servidor que solo lee el servicio de esa red, y con ella la aplicación hace las mismas peticiones que la web de la red, sin abrir ningún navegador. No sale por la API ni va a la base de datos; «Desconectar» la borra.",
     "how2": "Si cierras sesión en tu navegador, la red puede invalidarla también aquí: vuelve a enviarla con la extensión.",
-    "how3": "Usa cuentas secundarias: el uso automatizado va contra las normas de estas redes y pueden bloquear la cuenta."
+    "how3": "Usa cuentas secundarias: el uso automatizado va contra las normas de estas redes y pueden bloquear la cuenta.",
+    "notAllowed": "Tu rol no permite conectar cuentas de las redes. Un administrador puede hacerlo por ti."
   },
   "what": {
     "posts": "las publicaciones",
@@ -1030,12 +1032,17 @@
     "server": "Error del servidor ({{detail}}).",
     "network_disabled": "Un administrador ha desactivado esta red.",
     "endpoint_disabled": "Un administrador ha desactivado esta función.",
-    "forbidden": "Solo los administradores pueden hacer esto.",
+    "forbidden": "Tu rol no permite hacer esto.",
     "backup_failed": "No se pudo hacer la copia, así que no se ha borrado nada.",
     "confirm_mismatch": "El texto de confirmación no coincide.",
     "username_taken": "Ese nombre de usuario ya existe.",
     "last_admin": "Tiene que haber siempre un administrador activo.",
-    "default_user": "El usuario por defecto es siempre un administrador activo."
+    "default_user": "El usuario por defecto es siempre un administrador activo.",
+    "role_not_found": "Ese rol no existe.",
+    "role_taken": "Ya hay un rol con ese identificador.",
+    "locked_role": "El rol Administrador tiene siempre todos los permisos.",
+    "built_in_role": "Los roles de serie no se pueden borrar.",
+    "role_in_use": "Hay usuarios con este rol: dales otro antes de borrarlo."
   },
   "settings": {
     "look": "Apariencia",
@@ -1161,6 +1168,11 @@
           "check": "Cuenta de un usuario comprobada",
           "disconnect": "Cuenta de un usuario desconectada"
         }
+      },
+      "role": {
+        "create": "Rol creado",
+        "update": "Rol cambiado",
+        "delete": "Rol borrado"
       }
     },
     "collectionState": "Estado",
@@ -1213,12 +1225,13 @@
       "contentHint": "Todas las publicaciones, perfiles, hashtags y métricas guardados. Se quedan los usuarios, lo que siguen, su historial y la recolección.",
       "contentButton": "Borrar el contenido",
       "reset": "Reiniciar la base de datos",
-      "resetHint": "Lo borra todo menos los usuarios (y sus cuentas): seguidos, historiales, contenido, recolección, ajustes y auditoría.",
+      "resetHint": "Lo borra todo menos los usuarios (con sus cuentas) y los roles: seguidos, historiales, contenido, recolección, ajustes y auditoría.",
       "resetButton": "Reiniciar",
       "backupFirst": "Hacer una copia antes",
       "withoutBackupWarning": "Sin copia no habrá forma de recuperar lo que se borre.",
       "typeToConfirm": "Escribe «{{word}}» para confirmar"
-    }
+    },
+    "roles": "Roles"
   },
   "adminUsers": {
     "intro": "Quien usa la app. Sin login todavía, todas las peticiones son del usuario por defecto; los demás quedan preparados para cuando lo haya, y desde aquí puedes ver y gestionar todo lo suyo.",
@@ -1246,5 +1259,100 @@
     "delete": "Borrar el usuario",
     "deleteTitle": "¿Borrar a {{name}}?",
     "deleteHint": "Se borrarán el usuario, sus seguidos, su historial, sus ajustes y sus cuentas de las redes. No se puede deshacer."
+  },
+  "access": {
+    "denied": "Tu rol no da acceso a esta página",
+    "network": "Tu rol no da acceso a {{name}}"
+  },
+  "adminRoles": {
+    "intro": "Qué puede hacer cada tipo de usuario. Cada usuario tiene un rol; el servidor comprueba sus permisos en cada petición y la web oculta lo que no puede usar.",
+    "new": "Nuevo rol",
+    "newHint": "Después podrás elegir con detalle qué permite.",
+    "id": "Identificador",
+    "idHint": "De 2 a 32 minúsculas, números o guiones. No se puede cambiar después.",
+    "idTaken": "Ya hay un rol con ese identificador.",
+    "description": "Descripción",
+    "basedOn": "Empezar con los permisos de",
+    "noPermissions": "Ninguno (empezar de cero)",
+    "builtIn": "De serie",
+    "everything": "Todos los permisos",
+    "lockedHint": "Tiene siempre todos los permisos, también los que se añadan, y no se puede cambiar: así siempre hay alguien que puede gestionar el resto.",
+    "permissionCount_one": "{{count}} permiso",
+    "permissionCount_other": "{{count}} permisos",
+    "userCount_one": "{{count}} usuario",
+    "userCount_other": "{{count}} usuarios",
+    "all": "Todos los roles",
+    "details": "Datos del rol",
+    "app": "Uso de la app",
+    "appHint": "Las redes que puede usar y las páginas de la app que puede abrir.",
+    "administration": "Administración",
+    "administrationHint": "Cada permiso abre una pestaña de este panel. Con cualquiera de ellos aparece «Administración» en el menú.",
+    "allNetworks": "Todas las redes",
+    "allNetworksNote": "También las que se añadan más adelante. Sin esto, solo las que marques.",
+    "neededBy": "Lo necesita: {{names}}.",
+    "delete": "Borrar el rol",
+    "deleteTitle": "¿Borrar el rol {{name}}?",
+    "deleteHint": "El rol desaparece. No se puede deshacer.",
+    "builtInNoDelete": "Los roles de serie no se pueden borrar.",
+    "inUse_one": "Lo tiene {{count}} usuario: dale otro rol antes de borrarlo.",
+    "inUse_other": "Lo tienen {{count}} usuarios: dales otro rol antes de borrarlo."
+  },
+  "permissions": {
+    "archive_view": {
+      "label": "Archivo",
+      "note": "Buscar en todo lo guardado de todas las redes."
+    },
+    "stats_view": {
+      "label": "Estadísticas",
+      "note": "Las gráficas de lo guardado, de los perfiles seguidos y de la recolección."
+    },
+    "collect_view": {
+      "label": "Ver la recolección",
+      "note": "Qué se recolecta, lo encontrado y su actividad."
+    },
+    "collect_manage": {
+      "label": "Gestionar la recolección",
+      "note": "Crear, cambiar, lanzar, pausar o quitar temas y perfiles recolectados."
+    },
+    "explorer_view": {
+      "label": "Explorador de API",
+      "note": "Probar los endpoints de las redes que puede usar."
+    },
+    "accounts_connect": {
+      "label": "Conectar cuentas",
+      "note": "Conectar, comprobar y desconectar sus cuentas de las redes."
+    },
+    "admin_overview": {
+      "label": "Resumen",
+      "note": "El estado de los servicios, la base de datos, los usuarios y la recolección."
+    },
+    "admin_networks": {
+      "label": "Redes",
+      "note": "Activar o desactivar redes y endpoints para todos."
+    },
+    "admin_collection": {
+      "label": "Ajustes de la recolección",
+      "note": "Pausarla para todos y cambiar su ritmo y sus límites."
+    },
+    "admin_database": {
+      "label": "Base de datos",
+      "note": "Ver sus tablas, optimizarla, hacer y descargar copias de seguridad."
+    },
+    "admin_database_destructive": {
+      "label": "Borrar en la base de datos",
+      "note": "Vaciar tablas, borrar contenido, reiniciarla y borrar copias."
+    },
+    "admin_users": {
+      "label": "Usuarios",
+      "note": "Crear, cambiar, desactivar y borrar usuarios, y ver y gestionar todo lo suyo."
+    },
+    "admin_roles": {
+      "label": "Roles",
+      "note": "Crear, cambiar y borrar roles. Quien no es administrador no puede tocar el suyo ni dar el rol Administrador."
+    },
+    "admin_audit": {
+      "label": "Auditoría",
+      "note": "Ver todo lo que se ha cambiado en la administración."
+    }
   }
 }

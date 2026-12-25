@@ -1,9 +1,10 @@
+import { ADMIN_ROLE, USER_ROLE } from '@social-apis/core'
 import { and, asc, count, eq, isNull, ne, sql } from 'drizzle-orm'
 import type { Database } from './client'
-import { follows, users, visits } from './schema'
+import { roles, follows, users, visits } from './schema'
 
-export type Role = 'admin' | 'user'
-export const ROLES: Role[] = ['admin', 'user']
+// A role's id (roles.ts): 'admin', 'user' or one of the administrators'.
+export type Role = string
 
 export type User = {
   id: string
@@ -32,13 +33,13 @@ export const USERNAME = /^[a-z0-9._-]{2,32}$/i
 
 // The user every request is while there is no login: an administrator (created the first time).
 export const defaultUser = async (db: Database): Promise<User> => {
-  await db.insert(users).values({ username: 'admin', name: 'Admin', role: 'admin', isDefault: true }).onConflictDoNothing()
+  await db.insert(users).values({ username: 'admin', name: 'Admin', role: ADMIN_ROLE, isDefault: true }).onConflictDoNothing()
   const [row] = await db.select().from(users).where(eq(users.isDefault, true)).limit(1)
   if (row) return toUser(row)
   // Someone else already is @admin.
   const [created] = await db
     .insert(users)
-    .values({ username: `admin-${Date.now().toString(36)}`, name: 'Admin', role: 'admin', isDefault: true })
+    .values({ username: `admin-${Date.now().toString(36)}`, name: 'Admin', role: ADMIN_ROLE, isDefault: true })
     .returning()
   return toUser(created)
 }
@@ -63,7 +64,10 @@ export const userTotals = async (db: Database) => {
 }
 
 // Why a change to the users was refused.
-export type UserError = 'username_taken' | 'last_admin' | 'default_user' | 'not_found'
+export type UserError = 'username_taken' | 'last_admin' | 'default_user' | 'role_not_found' | 'not_found'
+
+const roleExists = async (db: Database, id: string) =>
+  Boolean((await db.select({ id: roles.id }).from(roles).where(eq(roles.id, id)).limit(1))[0])
 
 const usernameTaken = async (db: Database, username: string, except?: string) => {
   const [row] = await db
@@ -79,15 +83,16 @@ const otherAdmins = async (db: Database, except: string) => {
   const [row] = await db
     .select({ total: count() })
     .from(users)
-    .where(and(eq(users.role, 'admin'), isNull(users.disabledAt), ne(users.id, except)))
+    .where(and(eq(users.role, ADMIN_ROLE), isNull(users.disabledAt), ne(users.id, except)))
   return row.total
 }
 
 export const createUser = async (
   db: Database,
-  { username, name, role = 'user' }: { username: string; name: string; role?: Role },
+  { username, name, role = USER_ROLE }: { username: string; name: string; role?: Role },
 ): Promise<User | UserError> => {
   if (await usernameTaken(db, username)) return 'username_taken'
+  if (!(await roleExists(db, role))) return 'role_not_found'
   const [row] = await db.insert(users).values({ username, name, role }).returning()
   return toUser(row)
 }
@@ -99,9 +104,10 @@ export type UserChange = { username?: string; name?: string; role?: Role; disabl
 export const updateUser = async (db: Database, id: string, change: UserChange): Promise<User | UserError> => {
   const user = await findUser(db, id)
   if (!user) return 'not_found'
-  const losesAdmin = (change.role && change.role !== 'admin') || change.disabled === true
+  const losesAdmin = (change.role && change.role !== ADMIN_ROLE) || change.disabled === true
   if (losesAdmin && user.is_default) return 'default_user'
-  if (losesAdmin && user.role === 'admin' && !(await otherAdmins(db, id))) return 'last_admin'
+  if (losesAdmin && user.role === ADMIN_ROLE && !(await otherAdmins(db, id))) return 'last_admin'
+  if (change.role && !(await roleExists(db, change.role))) return 'role_not_found'
   if (change.username && (await usernameTaken(db, change.username, id))) return 'username_taken'
   const [row] = await db
     .update(users)
@@ -121,7 +127,7 @@ export const deleteUser = async (db: Database, id: string): Promise<true | UserE
   const user = await findUser(db, id)
   if (!user) return 'not_found'
   if (user.is_default) return 'default_user'
-  if (user.role === 'admin' && !user.disabled_at && !(await otherAdmins(db, id))) return 'last_admin'
+  if (user.role === ADMIN_ROLE && !user.disabled_at && !(await otherAdmins(db, id))) return 'last_admin'
   await db.delete(users).where(eq(users.id, id))
   return true
 }
