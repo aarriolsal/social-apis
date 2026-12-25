@@ -78,7 +78,9 @@ src/
     feed.ts             FeedEntry (publicación de cualquier red) y useFeed («Siguiendo»)
     filters.ts          Filtros en la URL: las redes (?redes=, todos los diálogos) y los de una lista de publicaciones
                         (periodo, tipo; useFeedFilter)
-    library.ts          Seguidos e historial en localStorage
+    library.ts          Seguidos e historial (en la base de datos, o en localStorage sin ella)
+    me.ts               Quién usa la app y si hay base de datos (`/api/me`, una sola petición)
+    preferences.ts      Las preferencias del usuario (tema, idioma, menú, vídeos): en el navegador para aplicarlas al cargar y en `/api/me/settings` para que le sigan a cualquier navegador
     charts.ts           Colores de las series (--series-N, orden fijo), formato de días y números
     unread.ts           Lo nuevo de los seguidos desde la última vez (/api/library/unread): insignias y «Nuevo»
     search.ts           Tipos de los buscadores (SearchAdapter, Suggestion)
@@ -148,7 +150,7 @@ Ver [ADDING_A_NETWORK.md](ADDING_A_NETWORK.md) para añadir una.
 ## Estilos
 
 CSS sin preprocesador, con variables en `styles/base.css` (colores claros y oscuros con
-`prefers-color-scheme`, radios, anchos). Orden de carga: `base` → `components` → `app` →
+`:root[data-theme='dark']`: el tema lo elige el usuario en Perfil → Ajustes, o el del sistema; `index.html` lo pone antes de pintar para que no parpadee), radios, anchos). Orden de carga: `base` → `components` → `app` →
 `pages` → `networks/<red>/styles.css` (cada definición importa el suyo). Una clase va en el
 fichero de quien la usa: si solo la usa una red, en el de esa red. El color de la red actual
 está en `--network`.

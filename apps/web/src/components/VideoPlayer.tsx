@@ -4,6 +4,7 @@ import { PlayerControls, type PlayerControl } from './PlayerControls'
 import { downloadHref, downloadName } from '../lib/download'
 import type { SubtitleTrack } from '../lib/media'
 import { t } from '../lib/i18n'
+import { preferences, setPreference, usePreferences } from '../lib/preferences'
 
 const time = (seconds: number) => {
   if (!Number.isFinite(seconds)) return '0:00'
@@ -22,13 +23,11 @@ const time = (seconds: number) => {
 
 // Players with sound: when one starts, the others with sound stop (one voice at a time).
 const SOUND_EVENT = 'player:sound'
-// The subtitles' language last chosen ('off': none), for the next videos.
-const SUBTITLES_KEY = 'social-apis:subtitles'
-
 // Which of a video's tracks to show by itself: the one last chosen (or of its language), if any.
 const preferredTrack = (tracks: SubtitleTrack[]) => {
-  const chosen = localStorage.getItem(SUBTITLES_KEY)
-  if (!chosen || chosen === 'off') return null
+  // The language last chosen ('off': none), for the next videos.
+  const chosen = preferences().subtitles
+  if (chosen === 'off') return null
   const base = (code: string) => code.split('-')[0].toLowerCase().slice(0, 2)
   const index = tracks.findIndex((track) => track.language === chosen)
   const near = index >= 0 ? index : tracks.findIndex((track) => base(track.language) === base(chosen))
@@ -45,7 +44,7 @@ export const VideoPlayer = ({
   fit = 'cover',
   startAt = 0,
   startMuted = false,
-  playInView = false,
+  playInView: playInList = false,
   download,
   onExpand,
   subtitles,
@@ -74,6 +73,9 @@ export const VideoPlayer = ({
   // Its subtitles, asked for once it starts: «CC» in the controls when there are any.
   subtitles?: () => Promise<SubtitleTrack[]>
 }) => {
+  // In a list it plays by itself only if the user wants that.
+  const { autoplay } = usePreferences()
+  const playInView = playInList && autoplay
   const box = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const [started, setStarted] = useState(autoPlay || gif)
@@ -163,7 +165,7 @@ export const VideoPlayer = ({
   const nextSubtitles = () => {
     const next = shown === null ? 0 : shown + 1 < tracks.length ? shown + 1 : null
     setShown(next)
-    localStorage.setItem(SUBTITLES_KEY, next === null ? 'off' : tracks[next].language)
+    setPreference('subtitles', next === null ? 'off' : tracks[next].language)
   }
 
   // In full screen «Ver en grande» has nothing to add: hidden.

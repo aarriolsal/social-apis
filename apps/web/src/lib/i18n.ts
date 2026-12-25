@@ -11,6 +11,8 @@ export const LANGUAGES = [
   { id: 'en', label: 'English' },
 ] as const
 export type Language = (typeof LANGUAGES)[number]['id']
+// What the user chose: one of them, or the browser's ('system').
+export type LanguageChoice = Language | 'system'
 
 const STORED = 'social-apis:language'
 const isLanguage = (value: string | null | undefined): value is Language => LANGUAGES.some((item) => item.id === value)
@@ -40,13 +42,24 @@ document.documentElement.lang = i18n.language
 
 export const language = (): Language => (isLanguage(i18n.language) ? i18n.language : 'es')
 
-export const setLanguage = (next: Language) => {
+export const languageChoice = (): LanguageChoice => {
   try {
-    localStorage.setItem(STORED, next)
+    const stored = localStorage.getItem(STORED)
+    return isLanguage(stored) ? stored : 'system'
+  } catch {
+    return 'system'
+  }
+}
+
+// Keeps the choice in this browser; reloads when the language shown changes.
+export const setLanguage = (next: LanguageChoice) => {
+  try {
+    if (next === 'system') localStorage.removeItem(STORED)
+    else localStorage.setItem(STORED, next)
   } catch {
     // Private mode: only for this visit.
   }
-  window.location.reload()
+  if (initial() !== i18n.language) window.location.reload()
 }
 
 // For code outside components (definitions, formatters); components use useTranslation().

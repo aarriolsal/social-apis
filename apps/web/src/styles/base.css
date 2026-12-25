@@ -57,50 +57,50 @@
   line-height: 1.45;
   color: var(--text);
   background: var(--bg);
-  color-scheme: light dark;
+  color-scheme: light;
   -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0a0a0a;
-    --surface: #101010;
-    --surface-2: #1c1c1c;
-    --border: #2a2a2a;
-    --text: #f3f3f3;
-    --muted: #8f8f8f;
-    --muted-base: #8f8f8f;
-    --accent: #5b9dff;
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --series-3: #00a888;
-    --series-4: #d28e05;
-    --series-5: #e24d8b;
-    --series-6: #0aac23;
-    --series-7: #9887ef;
-    --series-8: #eb6263;
-    --series-critical: #dc3c3d;
-    --chart-grid: #2a2a2a;
-    --chart-axis: #474747;
-    --line: #333333;
-    --highlight: #121a26;
-    --scroll-thumb: rgb(255 255 255 / 18%);
-    --scroll-thumb-hover: rgb(255 255 255 / 38%);
-    --danger: #ff8a80;
-    --on-danger: #1a0705;
-    --ok-text: #7ee2a8;
-    --ok-bg: #0f2e1c;
-    --warn-text: #f5c451;
-    --warn-bg: #33270a;
-    --danger-text: #ffa3a3;
-    --danger-bg: #3a1416;
-    --ok: #4ade80;
-    --star: #fbbf24;
-    --json-key: #c4a5ff;
-    --json-string: #86efac;
-    --json-number: #fdba74;
-    --json-literal: #7cb5ff;
-  }
+/* Dark: chosen in the profile, or the system's (index.html and lib/preferences.ts set data-theme). */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0a0a0a;
+  --surface: #101010;
+  --surface-2: #1c1c1c;
+  --border: #2a2a2a;
+  --text: #f3f3f3;
+  --muted: #8f8f8f;
+  --muted-base: #8f8f8f;
+  --accent: #5b9dff;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+  --series-critical: #dc3c3d;
+  --chart-grid: #2a2a2a;
+  --chart-axis: #474747;
+  --line: #333333;
+  --highlight: #121a26;
+  --scroll-thumb: rgb(255 255 255 / 18%);
+  --scroll-thumb-hover: rgb(255 255 255 / 38%);
+  --danger: #ff8a80;
+  --on-danger: #1a0705;
+  --ok-text: #7ee2a8;
+  --ok-bg: #0f2e1c;
+  --warn-text: #f5c451;
+  --warn-bg: #33270a;
+  --danger-text: #ffa3a3;
+  --danger-bg: #3a1416;
+  --ok: #4ade80;
+  --star: #fbbf24;
+  --json-key: #c4a5ff;
+  --json-string: #86efac;
+  --json-number: #fdba74;
+  --json-literal: #7cb5ff;
 }
 
 * {

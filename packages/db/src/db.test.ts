@@ -31,7 +31,7 @@ import {
   updateTarget,
 } from './jobs'
 import { clearHistory, follow, HISTORY_LIMIT, importLibrary, listLibrary, recordVisit, removeVisit, unfollow } from './library'
-import { createUser, defaultUser } from './users'
+import { createUser, defaultUser, findUser, updateUserSettings } from './users'
 
 const url = process.env.TEST_DATABASE_URL
 
@@ -51,6 +51,12 @@ describe.skipIf(!url)('database', () => {
 
   test('there is one default user', async () => {
     expect((await defaultUser(db)).id).toBe(userId)
+  })
+
+  test('preferences change one by one, and null removes one', async () => {
+    expect(await updateUserSettings(db, userId, { theme: 'dark', autoplay: false })).toEqual({ theme: 'dark', autoplay: false })
+    expect(await updateUserSettings(db, userId, { theme: null, language: 'en' })).toEqual({ autoplay: false, language: 'en' })
+    expect((await findUser(db, userId))?.settings).toEqual({ autoplay: false, language: 'en' })
   })
 
   test('follows once per item, ignoring case, and unfollows', async () => {

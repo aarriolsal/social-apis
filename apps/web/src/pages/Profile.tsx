@@ -10,15 +10,17 @@ import { useTab, type Tab } from '../lib/useTab'
 import { ROLE_LABEL, useCurrentUser } from '../lib/user'
 import { NETWORKS } from '../networks'
 import { NetworkAccounts } from './ProfileAccounts'
+import { ProfileSettings } from './ProfileSettings'
 import { t } from '../lib/i18n'
 
-type ProfileTab = 'me' | 'following' | 'history' | 'accounts'
+type ProfileTab = 'me' | 'following' | 'history' | 'accounts' | 'settings'
 
 const TABS: Tab<ProfileTab>[] = [
   { id: 'me', label: t('profile.me') },
   { id: 'following', label: t('profile.following') },
   { id: 'history', label: t('profile.history') },
   { id: 'accounts', label: t('profile.accounts') },
+  { id: 'settings', label: t('profile.settings') },
 ]
 
 const ALL = NETWORKS.map((network) => network.id)
@@ -205,6 +207,7 @@ export const ProfilePage = () => {
             <NetworkAccounts />
           </>
         )}
+        {tab === 'settings' && <ProfileSettings />}
       </div>
     </div>
   )

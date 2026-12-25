@@ -2,7 +2,8 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAccounts } from '../lib/accounts'
 import { formatCount } from '../lib/format'
-import { language, LANGUAGES, setLanguage, t } from '../lib/i18n'
+import { language, LANGUAGES, t } from '../lib/i18n'
+import { setPreference, usePreferences } from '../lib/preferences'
 import { useUnread } from '../lib/unread'
 import { ROLE_LABEL, useCurrentUser } from '../lib/user'
 import { globalSearchSource, networkSearch } from './globalSource'
@@ -45,16 +46,6 @@ const UnreadBadge = () => {
   )
 }
 
-// Collapsed (icons only) or not, remembered in this browser.
-const COLLAPSED_KEY = 'social-apis:sidebar-collapsed'
-const readCollapsed = () => {
-  try {
-    return localStorage.getItem(COLLAPSED_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
 // Connected accounts, as a small count next to «Perfil».
 const AccountsBadge = () => {
   const accounts = useAccounts()
@@ -80,7 +71,7 @@ const LanguageButton = () => {
     <button
       type="button"
       className="nav-item nav-button"
-      onClick={() => setLanguage(next.id)}
+      onClick={() => setPreference('language', next.id)}
       title={t('language.change', { name: next.label })}
     >
       <Icon name="globe" size={18} />
@@ -119,16 +110,9 @@ export const Layout = () => {
   const [openAt, setOpenAt] = useState<string | null>(null)
   const menuOpen = openAt === pathname
   const setMenuOpen = (open: boolean) => setOpenAt(open ? pathname : null)
-  const [collapsed, setCollapsed] = useState(readCollapsed)
-  const toggleCollapsed = () => {
-    const next = !collapsed
-    setCollapsed(next)
-    try {
-      localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0')
-    } catch {
-      // Private mode: it just isn't remembered.
-    }
-  }
+  // Collapsed (icons only) or not: one of the user's preferences.
+  const collapsed = usePreferences().sidebar === 'collapsed'
+  const toggleCollapsed = () => setPreference('sidebar', collapsed ? 'expanded' : 'collapsed')
   const current = networkOfPath(pathname)
   // Once something is followed, the home page works like a network's: tabs and search on top.
   // Until then it has its own big search box.

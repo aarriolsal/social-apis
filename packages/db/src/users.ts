@@ -2,9 +2,9 @@ import { eq, sql } from 'drizzle-orm'
 import type { Database } from './client'
 import { users } from './schema'
 
-export type User = { id: string; name: string; is_default: boolean }
+export type User = { id: string; name: string; is_default: boolean; settings: Record<string, unknown> }
 
-const toUser = (row: typeof users.$inferSelect): User => ({ id: row.id, name: row.name, is_default: row.isDefault })
+const toUser = (row: typeof users.$inferSelect): User => ({ id: row.id, name: row.name, is_default: row.isDefault, settings: row.settings })
 
 // The user everything belongs to while there is no login (created the first time).
 export const defaultUser = async (db: Database): Promise<User> => {
@@ -26,4 +26,14 @@ export const findUser = async (db: Database, id: string) => {
 export const createUser = async (db: Database, name: string) => {
   const [row] = await db.insert(users).values({ name }).returning()
   return toUser(row)
+}
+
+// Changes some of the user's preferences (a `null` removes one) and returns them all.
+export const updateUserSettings = async (db: Database, id: string, change: Record<string, unknown>) => {
+  const [row] = await db
+    .update(users)
+    .set({ settings: sql`jsonb_strip_nulls(${users.settings} || ${JSON.stringify(change)}::text::jsonb)` })
+    .where(eq(users.id, id))
+    .returning({ settings: users.settings })
+  return row?.settings ?? null
 }

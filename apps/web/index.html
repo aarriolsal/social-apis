@@ -7,6 +7,17 @@
     <!-- Never tell other sites where their files are shown: X's video CDN refuses (403) any referer but x.com. -->
     <meta name="referrer" content="same-origin" />
     <title>Social APIs</title>
+    <script>
+      // The theme chosen (lib/preferences.ts keeps it), before anything is drawn: so the page never flashes in the other one.
+      ;(function () {
+        var theme = null
+        try {
+          theme = localStorage.getItem('social-apis:theme')
+        } catch (error) {}
+        if (theme !== 'light' && theme !== 'dark') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.dataset.theme = theme
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -24,6 +24,7 @@ import {
   seenTimes,
   unfollow,
   unreadFollows,
+  updateUserSettings,
   type Database,
   type LibraryItem,
 } from '@social-apis/db'
@@ -98,6 +99,27 @@ export const libraryRoutes = new Hono()
 libraryRoutes.get('/me', async (context) => {
   if (!database) return context.json({ user: null, database: false })
   return context.json({ user: await userOf(database, context), database: true })
+})
+
+// The user's preferences, the same in every browser (the web also keeps them in each one, to
+// apply them before this answers). Only these, with these values: `null` removes one.
+const PREFERENCES: Record<string, (value: unknown) => boolean> = {
+  theme: (value) => ['system', 'light', 'dark'].includes(value as string),
+  language: (value) => ['system', 'es', 'en'].includes(value as string),
+  sidebar: (value) => ['expanded', 'collapsed'].includes(value as string),
+  autoplay: (value) => typeof value === 'boolean',
+  subtitles: (value) => typeof value === 'string' && /^(off|[a-z]{2,3}(-[a-z0-9]{2,8})?)$/i.test(value),
+}
+
+libraryRoutes.patch('/me/settings', async (context) => {
+  if (!database) return unavailable(context)
+  const body = (await context.req.json().catch(() => null)) as Record<string, unknown> | null
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return context.json({ error: 'Invalid settings' }, 400)
+  const entries = Object.entries(body)
+  const wrong = entries.filter(([key, value]) => !PREFERENCES[key] || (value !== null && !PREFERENCES[key](value))).map(([key]) => key)
+  if (!entries.length || wrong.length) return context.json({ error: `Invalid settings: ${wrong.join(', ') || 'none given'}` }, 400)
+  const user = await userOf(database, context)
+  return context.json({ settings: await updateUserSettings(database, user.id, body) })
 })
 
 libraryRoutes.get('/users', async (context) => (database ? context.json({ users: await listUsers(database) }) : unavailable(context)))

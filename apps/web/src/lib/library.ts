@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { loadMe } from './me'
 import { reloadUnread } from './unread'
 
 // What the user follows («Seguidos», stored as 'favorites') and visited («Historial»).
@@ -161,8 +162,7 @@ let started = false
 const start = () => {
   if (started) return
   started = true
-  void fetch('/api/me')
-    .then((response) => (response.ok ? (response.json() as Promise<{ database: boolean }>) : { database: false }))
+  void loadMe()
     .then((me) => (me.database ? loadServer() : loadLocal()))
     .catch(loadLocal)
   // Another tab or device may have changed things.

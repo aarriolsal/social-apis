@@ -601,7 +601,8 @@
     "connectedAccounts_one": "Connected account",
     "connectedAccounts_other": "Connected accounts",
     "account": "Account",
-    "accountsIntro": "Only for what needs a session, like searching on X or TikTok. Log in in your browser and send it with the extension."
+    "accountsIntro": "Only for what needs a session, like searching on X or TikTok. Log in in your browser and send it with the extension.",
+    "settings": "Settings"
   },
   "accounts": {
     "sessionExpired": "Session expired",
@@ -1032,5 +1033,30 @@
     "upstream": "The network answered with an error ({{detail}}).",
     "invalid": "Invalid data ({{detail}}).",
     "server": "Server error ({{detail}})."
+  },
+  "settings": {
+    "look": "Appearance",
+    "theme": "Theme",
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "sidebar": "Side menu",
+    "sidebarNote": "How the app opens: with the full menu or with icons only.",
+    "expanded": "Full",
+    "collapsed": "Icons only",
+    "language": "Language",
+    "languageTitle": "App language",
+    "languageNote": "“System” uses your browser’s. Changing it reloads the page.",
+    "system": "System",
+    "videos": "Videos",
+    "autoplay": "Play in lists",
+    "autoplayNote": "Videos in timelines start by themselves, muted, when they’re on screen.",
+    "on": "On",
+    "off": "Off",
+    "subtitles": "Subtitles",
+    "subtitlesNote": "The ones shown by themselves on videos that have them.",
+    "subtitlesOff": "None"
   }
 }

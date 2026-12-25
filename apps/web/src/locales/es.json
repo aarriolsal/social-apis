@@ -601,7 +601,8 @@
     "connectedAccounts_one": "Cuenta conectada",
     "connectedAccounts_other": "Cuentas conectadas",
     "account": "Cuenta",
-    "accountsIntro": "Solo para lo que pide sesión, como buscar en X o TikTok. Inicia sesión en tu navegador y envíala con la extensión."
+    "accountsIntro": "Solo para lo que pide sesión, como buscar en X o TikTok. Inicia sesión en tu navegador y envíala con la extensión.",
+    "settings": "Ajustes"
   },
   "accounts": {
     "sessionExpired": "Sesión caducada",
@@ -1032,5 +1033,30 @@
     "upstream": "La red ha respondido con un error ({{detail}}).",
     "invalid": "Datos no válidos ({{detail}}).",
     "server": "Error del servidor ({{detail}})."
+  },
+  "settings": {
+    "look": "Apariencia",
+    "theme": "Tema",
+    "themes": {
+      "system": "Del sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
+    "sidebar": "Menú lateral",
+    "sidebarNote": "Cómo se abre la app: con el menú completo o solo con los iconos.",
+    "expanded": "Completo",
+    "collapsed": "Solo iconos",
+    "language": "Idioma",
+    "languageTitle": "Idioma de la app",
+    "languageNote": "«Del sistema» usa el de tu navegador. Al cambiarlo se recarga la página.",
+    "system": "Del sistema",
+    "videos": "Vídeos",
+    "autoplay": "Reproducir en las listas",
+    "autoplayNote": "Los vídeos de los timelines empiezan solos, sin sonido, al verlos en pantalla.",
+    "on": "Activado",
+    "off": "Desactivado",
+    "subtitles": "Subtítulos",
+    "subtitlesNote": "Los que salen solos en los vídeos que los tienen.",
+    "subtitlesOff": "Ninguno"
   }
 }
