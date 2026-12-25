@@ -8,6 +8,7 @@ Documentación: [arquitectura](docs/ARCHITECTURE.md) · [frontend](docs/FRONTEND
 [añadir una red](docs/ADDING_A_NETWORK.md) · [propuesta de mensajería](docs/PROPUESTA_MENSAJERIA.md) ·
 [propuesta de búsqueda en Telegram](docs/PROPUESTA_BUSQUEDA_TELEGRAM.md) ·
 [propuesta de base de datos](docs/PROPUESTA_BASE_DE_DATOS.md) ·
+[propuesta de login y servicios](docs/PROPUESTA_LOGIN_Y_SERVICIOS.md) ·
 README de cada paquete (endpoints y límites).
 
 ## Usuarios, perfil y administración
