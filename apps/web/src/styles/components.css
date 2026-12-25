@@ -1601,7 +1601,7 @@ div.mosaic-tile {
 
 .mosaic-single .mosaic-tile > img {
   height: auto;
-  max-height: 640px;
+  max-height: var(--single-height, 640px);
   object-fit: contain;
 }
 
@@ -1650,7 +1650,7 @@ div.mosaic-tile {
 }
 
 .mosaic-single .player {
-  max-height: 640px;
+  max-height: var(--single-height, 640px);
   height: auto;
 }
 
@@ -2861,16 +2861,14 @@ button.entry-grid-item {
    the left, as tall as the screen allows, and its description above the comments on the right
    (as when it's opened full screen); any other post as a card, like in the lists. */
 .post-layout-top.with-intro {
-  grid-template-columns: minmax(260px, 420px) minmax(0, 1fr);
+  grid-template-columns: auto minmax(340px, 1fr);
+  /* The video as tall as the screen under the top bar: what comes after starts below it. */
+  --single-height: calc(100vh - 112px);
+  margin-bottom: 40px;
 }
 
 .tall-media .mosaic {
   margin-top: 0;
-}
-
-.tall-media .mosaic-single .player,
-.tall-media .mosaic-single .mosaic-tile > img {
-  max-height: calc(100vh - 120px);
 }
 
 .post-layout-intro {
@@ -2920,12 +2918,7 @@ button.entry-grid-item {
 @media (max-width: 900px) {
   .post-layout-top.with-intro {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .tall-media {
-    max-width: 380px;
-    width: 100%;
-    margin: 0 auto;
+    --single-height: 640px;
   }
 }
 

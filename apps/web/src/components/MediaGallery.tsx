@@ -26,7 +26,10 @@ const SINGLE_MAX_HEIGHT = 640
 // A photo or video alone: the frame takes its shape, as wide as fits at most that tall,
 // so a tall or square one has no bands beside it.
 const singleWidth = (item: GalleryItem) =>
-  item.width && item.height ? `min(100%, ${Math.round((SINGLE_MAX_HEIGHT * item.width) / item.height)}px)` : undefined
+  // As tall as --single-height allows (a page can make it the screen's), else SINGLE_MAX_HEIGHT.
+  item.width && item.height
+    ? `min(100%, calc(var(--single-height, ${SINGLE_MAX_HEIGHT}px) * ${(item.width / item.height).toFixed(4)}))`
+    : undefined
 
 // A video's file to download (streams loaded on play, like lives, are not files).
 const downloadOf = (item: GalleryItem, name: string, index: number) => {
