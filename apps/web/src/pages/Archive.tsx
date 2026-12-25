@@ -14,7 +14,7 @@ import { apiGet, useApi } from '../lib/api'
 import { archiveApi, storedEntry } from '../lib/archive'
 import { formatCount } from '../lib/format'
 import { networkById } from '../networks'
-import { language } from '../lib/i18n'
+import { language, t } from '../lib/i18n'
 
 type Update = (changes: Record<string, string | null>) => void
 
@@ -35,12 +35,12 @@ const Totals = () => {
   const data = stats.data
   return (
     <ul className="archive-figures">
-      <Figure value={formatCount(data.posts)} label="publicaciones" />
-      <Figure value={formatCount(data.profiles)} label="perfiles" />
-      <Figure value={formatCount(data.hashtags)} label="hashtags" />
+      <Figure value={formatCount(data.posts)} label={t('archive.posts')} />
+      <Figure value={formatCount(data.profiles)} label={t('archive.profiles')} />
+      <Figure value={formatCount(data.hashtags)} label={t('archive.hashtags')} />
       {data.oldest && (
         <li>
-          desde el <strong>{SHORT_DATE.format(new Date(data.oldest))}</strong>
+          {t('archive.since')} <strong>{SHORT_DATE.format(new Date(data.oldest))}</strong>
         </li>
       )}
     </ul>
@@ -54,11 +54,11 @@ const NetworkPicker = ({ network, onNetwork }: { network: string | null; onNetwo
   const byPosts = [...stats.data.networks].sort((a, b) => b.posts - a.posts)
   return (
     <section className="filter-panel-section">
-      <h3>Redes</h3>
+      <h3>{t('archive.networks')}</h3>
       <ul className="filter-options">
         <li>
           <button type="button" className={!network ? 'filter-option active' : 'filter-option'} onClick={() => onNetwork(null)}>
-            <Icon name="layers" size={16} /> Todas <small>{formatCount(stats.data.posts)}</small>
+            <Icon name="layers" size={16} /> {t('archive.all')} <small>{formatCount(stats.data.posts)}</small>
           </button>
         </li>
         {byPosts.map((item) => {
@@ -82,27 +82,27 @@ const NetworkPicker = ({ network, onNetwork }: { network: string | null; onNetwo
 }
 
 const SORTS = [
-  ['date', 'Recientes'],
-  ['relevance', 'Relevantes'],
+  ['date', t('archive.recent')],
+  ['relevance', t('archive.relevant')],
 ] as const
 
 const FILTER_KEYS = ['network', 'origin', 'hashtag', 'hashtag_mode', 'media', 'deleted', 'from', 'to', 'sort', 'author'] as const
 
 // Where posts were kept from besides their author (as /api/content/search's origin=).
 const ORIGINS = [
-  ['trend', 'Tendencias'],
-  ['search', 'Búsquedas'],
-  ['tag', 'Hashtags y temas'],
-  ['place', 'Lugares'],
-  ['community', 'Comunidades'],
-  ['story', 'Historias'],
+  ['trend', t('stats.origin.trend')],
+  ['search', t('stats.origin.search')],
+  ['tag', t('stats.origin.tag')],
+  ['place', t('stats.origin.place')],
+  ['community', t('stats.origin.community')],
+  ['story', t('stats.origin.story')],
 ] as const
 
 // The chosen hashtags travel as ?hashtag=a,b (&hashtag_mode=all to need every one).
 const tagsOf = (params: URLSearchParams) => (params.get('hashtag') ?? '').split(',').filter(Boolean)
 const MATCHES = [
-  ['any', 'Cualquiera'],
-  ['all', 'Todos'],
+  ['any', t('archive.any')],
+  ['all', t('archive.every')],
 ] as const
 
 // Every filter, in one dialog opened from the search box, so the page shows only results.
@@ -124,7 +124,7 @@ const FilterDialog = ({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Filtros"
+      title={t('archive.filters')}
       footer={
         <>
           <button
@@ -132,18 +132,18 @@ const FilterDialog = ({
             className="secondary-button"
             onClick={() => update(Object.fromEntries(FILTER_KEYS.map((key) => [key, null])))}
           >
-            Quitar filtros
+            {t('filters.clear')}
           </button>
           <button type="button" className="primary-button" onClick={onClose}>
-            Ver resultados
+            {t('archive.seeResults')}
           </button>
         </>
       }
     >
       <div className="filter-dialog">
         <section className="filter-panel-section">
-          <h3>Orden</h3>
-          <div className="segmented" role="tablist" aria-label="Orden">
+          <h3>{t('archive.sort')}</h3>
+          <div className="segmented" role="tablist" aria-label={t('archive.sort')}>
             {SORTS.map(([id, label]) => (
               <button
                 key={id}
@@ -159,7 +159,7 @@ const FilterDialog = ({
           </div>
         </section>
         <section className="filter-panel-section">
-          <h3>Contenido y fechas</h3>
+          <h3>{t('archive.contentDates')}</h3>
           <div className="filter-options">
             <button
               type="button"
@@ -167,30 +167,30 @@ const FilterDialog = ({
               aria-pressed={media}
               onClick={() => update({ media: media ? null : '1' })}
             >
-              <Icon name="image" size={16} /> Con fotos o vídeos
+              <Icon name="image" size={16} /> {t('archive.withMedia')}
             </button>
             <button
               type="button"
               className={deleted ? 'filter-option active' : 'filter-option'}
               aria-pressed={deleted}
-              title="Las de perfiles seguidos que su red ya no muestra"
+              title={t('archive.deletedHint')}
               onClick={() => update({ deleted: deleted ? null : '1' })}
             >
-              <Icon name="close" size={16} /> Eliminadas
+              <Icon name="close" size={16} /> {t('archive.deleted')}
             </button>
             <label className={params.get('from') ? 'filter-option active' : 'filter-option'}>
-              <Icon name="calendar" size={16} /> Desde
+              <Icon name="calendar" size={16} /> {t('archive.from')}
               <input type="date" value={params.get('from') ?? ''} onChange={(event) => update({ from: event.target.value || null })} />
             </label>
             <label className={params.get('to') ? 'filter-option active' : 'filter-option'}>
-              <Icon name="calendar" size={16} /> Hasta
+              <Icon name="calendar" size={16} /> {t('archive.to')}
               <input type="date" value={params.get('to') ?? ''} onChange={(event) => update({ to: event.target.value || null })} />
             </label>
           </div>
         </section>
         <NetworkPicker network={params.get('network')} onNetwork={(id) => update({ network: id })} />
         <section className="filter-panel-section">
-          <h3>Origen</h3>
+          <h3>{t('archive.origin')}</h3>
           <div className="filter-options">
             {ORIGINS.map(([id, label]) => (
               <button
@@ -223,11 +223,13 @@ const ActiveFilters = ({ params, update }: { params: URLSearchParams; update: Up
     })
   const origin = ORIGINS.find(([id]) => id === params.get('origin'))
   if (origin) pills.push({ key: 'origin', label: origin[1] })
-  if (params.get('sort') === 'relevance') pills.push({ key: 'sort', label: 'Relevantes' })
-  if (params.get('media') === '1') pills.push({ key: 'media', label: 'Con fotos o vídeos', icon: <Icon name="image" size={14} /> })
-  if (params.get('deleted') === '1') pills.push({ key: 'deleted', label: 'Eliminadas', icon: <Icon name="close" size={14} /> })
-  if (params.get('from')) pills.push({ key: 'from', label: `Desde ${params.get('from')}`, icon: <Icon name="calendar" size={14} /> })
-  if (params.get('to')) pills.push({ key: 'to', label: `Hasta ${params.get('to')}`, icon: <Icon name="calendar" size={14} /> })
+  if (params.get('sort') === 'relevance') pills.push({ key: 'sort', label: t('archive.relevant') })
+  if (params.get('media') === '1') pills.push({ key: 'media', label: t('archive.withMedia'), icon: <Icon name="image" size={14} /> })
+  if (params.get('deleted') === '1') pills.push({ key: 'deleted', label: t('archive.deleted'), icon: <Icon name="close" size={14} /> })
+  if (params.get('from'))
+    pills.push({ key: 'from', label: t('archive.fromValue', { date: params.get('from') }), icon: <Icon name="calendar" size={14} /> })
+  if (params.get('to'))
+    pills.push({ key: 'to', label: t('archive.toValue', { date: params.get('to') }), icon: <Icon name="calendar" size={14} /> })
   if (params.get('author')) pills.push({ key: 'author', label: `@${params.get('author')}` })
   const tags = tagsOf(params)
   const all = params.get('hashtag_mode') === 'all'
@@ -245,19 +247,19 @@ const ActiveFilters = ({ params, update }: { params: URLSearchParams; update: Up
               type="button"
               className="filter-joiner"
               onClick={() => update({ hashtag_mode: all ? null : 'all' })}
-              title={all ? 'Todos los hashtags' : 'Cualquiera de los hashtags'}
+              title={all ? t('archive.allTags') : t('archive.anyTag')}
             >
-              {all ? 'y' : 'o'}
+              {all ? t('archive.and') : t('archive.or')}
             </button>
           )}
-          <button type="button" className="filter-pill active" onClick={() => removeTag(tag)} title="Quitar">
+          <button type="button" className="filter-pill active" onClick={() => removeTag(tag)} title={t('common.remove')}>
             #{tag} <Icon name="close" size={14} />
           </button>
         </li>
       ))}
       {pills.map((pill) => (
         <li key={pill.key}>
-          <button type="button" className="filter-pill active" onClick={() => update({ [pill.key]: null })} title="Quitar">
+          <button type="button" className="filter-pill active" onClick={() => update({ [pill.key]: null })} title={t('common.remove')}>
             {pill.icon}
             {pill.label} <Icon name="close" size={14} />
           </button>
@@ -286,9 +288,9 @@ const HashtagCloud = ({ params, update }: { params: URLSearchParams; update: Upd
   return (
     <section className="filter-panel-section">
       <div className="filter-panel-head">
-        <h3>Hashtags</h3>
+        <h3>{t('archive.hashtagsTitle')}</h3>
         {chosen.length > 1 && (
-          <div className="segmented small" role="tablist" aria-label="Coincidir">
+          <div className="segmented small" role="tablist" aria-label={t('archive.match')}>
             {MATCHES.map(([id, label]) => (
               <button
                 key={id}
@@ -344,8 +346,8 @@ export const ProfileChip = ({ profile }: { profile: StoredProfile }) => {
         </strong>
         <small className="muted">@{profile.username}</small>
         <small className="archive-profile-figures">
-          {profile.followers != null && <span>{formatCount(profile.followers)} seguidores</span>}
-          <span>{profile.posts_kept} guardadas</span>
+          {profile.followers != null && <span>{t('archive.followers', { count: formatCount(profile.followers) })}</span>}
+          <span>{t('archive.kept', { count: profile.posts_kept })}</span>
         </small>
       </span>
       {network && <NetworkMark network={network} size={18} />}
@@ -359,7 +361,7 @@ const ProfileMatches = ({ query, network }: { query: string; network: string | n
   return (
     <section className="archive-block">
       <h2 className="archive-block-title">
-        <Icon name="user" size={18} /> Perfiles
+        <Icon name="user" size={18} /> {t('archive.profilesTitle')}
       </h2>
       <ul className="archive-profile-list">
         {profiles.data.profiles.slice(0, 8).map((profile) => (
@@ -440,21 +442,21 @@ export const ArchivePage = () => {
     <div className="archive archive-home wide">
       <header className="archive-hero">
         <div className="archive-hero-top">
-          <h1>Archivo</h1>
+          <h1>{t('archive.title')}</h1>
         </div>
         <form className="archive-query" onSubmit={submit} role="search">
           <Icon name="search" size={20} />
           <input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder='Palabras, "frase exacta", -sin, #hashtag'
-            aria-label="Buscar en lo guardado"
+            placeholder={t('archive.placeholder')}
+            aria-label={t('archive.searchLabel')}
           />
           {draft && (
             <button
               type="button"
               className="archive-query-clear"
-              aria-label="Borrar"
+              aria-label={t('archive.clear')}
               onClick={() => {
                 setDraft('')
                 update({ q: null })
@@ -466,15 +468,15 @@ export const ArchivePage = () => {
           <button
             type="button"
             className={filters ? 'archive-filter-button active' : 'archive-filter-button'}
-            aria-label="Filtros"
-            title="Filtros"
+            aria-label={t('archive.filters')}
+            title={t('archive.filters')}
             onClick={() => setFiltersOpen(true)}
           >
             <Icon name="sliders" size={18} />
             {filters > 0 && <span className="archive-filter-count">{filters}</span>}
           </button>
           <button type="submit" className="primary-button">
-            Buscar
+            {t('common.search')}
           </button>
         </form>
         <Totals />
@@ -487,7 +489,7 @@ export const ArchivePage = () => {
       <Results
         key={search.toString()}
         params={search}
-        title={q || params.get('hashtag') || params.get('origin') ? 'Publicaciones' : 'Lo último'}
+        title={q || params.get('hashtag') || params.get('origin') ? t('archive.postsTitle') : t('archive.latest')}
       />
       <JsonLinks paths={[archiveApi.search(search), archiveApi.stats()]} />
     </div>

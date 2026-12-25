@@ -13,25 +13,30 @@ import { formatCount } from '../lib/format'
 import { useUpdateParams } from '../lib/useUpdateParams'
 import { NETWORKS, networkById } from '../networks'
 import { NetworkChips } from './CollectParts'
-import { language } from '../lib/i18n'
+import { language, t } from '../lib/i18n'
 
 const PERIODS = [
-  { days: '7', label: '7 días' },
-  { days: '30', label: '30 días' },
-  { days: '90', label: '90 días' },
+  { days: '7', label: t('stats.days', { count: 7 }) },
+  { days: '30', label: t('stats.days', { count: 30 }) },
+  { days: '90', label: t('stats.days', { count: 90 }) },
 ]
 
 const ORIGIN_LABEL: Record<string, string> = {
-  trend: 'Tendencias',
-  search: 'Búsquedas',
-  tag: 'Hashtags y temas',
-  place: 'Lugares',
-  community: 'Comunidades',
-  profile: 'Perfiles',
-  story: 'Historias',
+  trend: t('stats.origin.trend'),
+  search: t('stats.origin.search'),
+  tag: t('stats.origin.tag'),
+  place: t('stats.origin.place'),
+  community: t('stats.origin.community'),
+  profile: t('stats.origin.profile'),
+  story: t('stats.origin.story'),
 }
 
-const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+// Monday first, short, in the app's language (1 Jan 2024 was a Monday).
+const weekday = new Intl.DateTimeFormat(language(), { weekday: 'short', timeZone: 'UTC' })
+const WEEKDAYS = Array.from({ length: 7 }, (_, index) => {
+  const name = weekday.format(new Date(Date.UTC(2024, 0, 1 + index))).replace('.', '')
+  return name.slice(0, 1).toUpperCase() + name.slice(1)
+})
 const HOURS = Array.from({ length: 24 }, (_, hour) => `${hour}h`)
 
 // Each network keeps its colour (its place among all networks), whatever is shown.
@@ -54,23 +59,23 @@ const byDay = (days: string[], values: { day: string; key: string; value: number
 const Tiles = ({ stats, period }: { stats: Stats; period: string }) => (
   <dl className="stat-tiles">
     <div>
-      <dt>Nuevas en {period}</dt>
+      <dt>{t('stats.newIn', { period })}</dt>
       <dd>{formatCount(stats.totals.new_posts)}</dd>
     </div>
     <div>
-      <dt>Guardadas en total</dt>
+      <dt>{t('stats.keptTotal')}</dt>
       <dd>{formatCount(stats.totals.posts)}</dd>
     </div>
     <div>
-      <dt>Perfiles</dt>
+      <dt>{t('stats.profiles')}</dt>
       <dd>{formatCount(stats.totals.profiles)}</dd>
     </div>
     <div>
-      <dt>Hashtags en {period}</dt>
+      <dt>{t('stats.hashtagsIn', { period })}</dt>
       <dd>{formatCount(stats.totals.hashtags)}</dd>
     </div>
     <div>
-      <dt>Eliminadas en {period}</dt>
+      <dt>{t('stats.deletedIn', { period })}</dt>
       <dd>{stats.totals.deleted ? <Link to="/archivo?deleted=1">{formatCount(stats.totals.deleted)}</Link> : '0'}</dd>
     </div>
   </dl>
@@ -87,11 +92,11 @@ const Kept = ({ stats }: { stats: Stats }) => {
   return (
     <ChartCard
       wide
-      title="Publicaciones guardadas por día"
-      subtitle="Las que la app vio por primera vez cada día, por red"
+      title={t('stats.keptTitle')}
+      subtitle={t('stats.keptSubtitle')}
       legend={series}
       table={{
-        columns: ['Día', ...series.map((item) => item.name)],
+        columns: [t('stats.day'), ...series.map((item) => item.name)],
         rows: data.map((row) => [formatDay(String(row.day)), ...ids.map((id) => Number(row[id]))]),
       }}
     >
@@ -102,9 +107,12 @@ const Kept = ({ stats }: { stats: Stats }) => {
 
 const Origins = ({ stats }: { stats: Stats }) => (
   <ChartCard
-    title="De dónde vienen"
-    subtitle="Lo que la recolección trajo sin ser de un perfil abierto"
-    table={{ columns: ['Origen', 'Publicaciones'], rows: stats.origins.map((row) => [ORIGIN_LABEL[row.kind] ?? row.kind, row.posts]) }}
+    title={t('stats.originsTitle')}
+    subtitle={t('stats.originsSubtitle')}
+    table={{
+      columns: [t('stats.origin_column'), t('stats.posts')],
+      rows: stats.origins.map((row) => [ORIGIN_LABEL[row.kind] ?? row.kind, row.posts]),
+    }}
   >
     <BarList rows={stats.origins.map((row) => ({ key: row.kind, label: ORIGIN_LABEL[row.kind] ?? row.kind, value: row.posts }))} />
   </ChartCard>
@@ -112,9 +120,9 @@ const Origins = ({ stats }: { stats: Stats }) => (
 
 const Hashtags = ({ stats }: { stats: Stats }) => (
   <ChartCard
-    title="Hashtags más usados"
-    subtitle="En lo publicado en el periodo"
-    table={{ columns: ['Hashtag', 'Publicaciones'], rows: stats.hashtags.map((row) => [`#${row.tag}`, row.posts]) }}
+    title={t('stats.hashtagsTitle')}
+    subtitle={t('stats.hashtagsSubtitle')}
+    table={{ columns: [t('stats.hashtag'), t('stats.posts')], rows: stats.hashtags.map((row) => [`#${row.tag}`, row.posts]) }}
   >
     <BarList
       rows={stats.hashtags.map((row) => ({
@@ -131,10 +139,10 @@ const Hours = ({ stats }: { stats: Stats }) => {
   return (
     <ChartCard
       wide
-      title="Cuándo se publica"
-      subtitle="Publicaciones del periodo por día de la semana y hora (la tuya)"
+      title={t('stats.hoursTitle')}
+      subtitle={t('stats.hoursSubtitle')}
       table={{
-        columns: ['Día', ...HOURS],
+        columns: [t('stats.day'), ...HOURS],
         rows: WEEKDAYS.map((day, row) => [day, ...HOURS.map((_, column) => value(row, column))]),
       }}
     >
@@ -142,7 +150,7 @@ const Hours = ({ stats }: { stats: Stats }) => {
         rows={WEEKDAYS}
         columns={HOURS}
         value={value}
-        describe={(row, column, posts) => `${WEEKDAYS[row]} a las ${column}h: ${formatValue(posts)} publicaciones`}
+        describe={(row, column, posts) => t('stats.hourCell', { day: WEEKDAYS[row], hour: column, posts: formatValue(posts) })}
       />
     </ChartCard>
   )
@@ -161,18 +169,22 @@ const Engagement = ({ stats }: { stats: Stats }) => {
         ),
         value: row[pick] ?? 0,
         color: networkColor(row.network),
-        title: `${networkName(row.network)}: ${formatValue(row[pick] ?? 0)} de media en ${formatValue(row.posts)} publicaciones`,
+        title: t('stats.engagementCell', {
+          network: networkName(row.network),
+          value: formatValue(row[pick] ?? 0),
+          posts: formatValue(row.posts),
+        }),
       }))
   const table = {
-    columns: ['Red', 'Publicaciones', 'Me gusta de media', 'Visualizaciones de media'],
+    columns: [t('stats.network'), t('stats.posts'), t('stats.likesAverage'), t('stats.viewsAverage')],
     rows: stats.engagement.map((row) => [networkName(row.network), row.posts, row.likes ?? '—', row.views ?? '—']),
   }
   return (
     <>
-      <ChartCard title="Me gusta de media" subtitle="Por publicación del periodo, en cada red" table={table}>
+      <ChartCard title={t('stats.likesAverage')} subtitle={t('stats.likesSubtitle')} table={table}>
         <BarList rows={rows('likes')} />
       </ChartCard>
-      <ChartCard title="Visualizaciones de media" subtitle="Solo las redes que las dan" table={table}>
+      <ChartCard title={t('stats.viewsAverage')} subtitle={t('stats.viewsSubtitle')} table={table}>
         <BarList rows={rows('views')} />
       </ChartCard>
     </>
@@ -196,15 +208,15 @@ const Topics = ({ stats }: { stats: Stats }) => {
   return (
     <ChartCard
       wide
-      title="Temas"
+      title={t('stats.topicsTitle')}
       subtitle={
         <>
-          Lo publicado cada día sobre cada tema de <Link to="/recoleccion">Recolección</Link>
+          {t('stats.topicsSubtitle')} <Link to="/recoleccion">{t('layout.collect')}</Link>
         </>
       }
       legend={series}
       table={{
-        columns: ['Día', ...series.map((item) => item.name)],
+        columns: [t('stats.day'), ...series.map((item) => item.name)],
         rows: data.map((row) => [formatDay(String(row.day)), ...series.map((item) => Number(row[item.key]))]),
       }}
     >
@@ -220,10 +232,10 @@ const Followers = ({ stats }: { stats: Stats }) => {
   return (
     <ChartCard
       wide
-      title="Seguidores de lo que sigues"
-      subtitle="La última cifra de cada día; cada perfil con su propia escala"
+      title={t('stats.followersTitle')}
+      subtitle={t('stats.followersSubtitle')}
       table={{
-        columns: ['Perfil', 'Red', 'Primera cifra', 'Última cifra', 'Cambio'],
+        columns: [t('stats.profile'), t('stats.network'), t('stats.firstValue'), t('stats.lastValue'), t('stats.change')],
         rows: stats.followers.map((profile) => {
           const first = profile.points[0]?.followers
           const last = profile.points.at(-1)?.followers
@@ -277,10 +289,10 @@ const Followers = ({ stats }: { stats: Stats }) => {
                 <Sparkline
                   points={profile.points.map((point) => ({ day: point.day, value: point.followers }))}
                   color={networkColor(profile.network)}
-                  label="Seguidores"
+                  label={t('stats.followers')}
                 />
               ) : (
-                <p className="muted follower-empty">Sin cifras en el periodo</p>
+                <p className="muted follower-empty">{t('stats.noValues')}</p>
               )}
             </li>
           )
@@ -294,10 +306,10 @@ const Growing = ({ stats }: { stats: Stats }) =>
   stats.growing.length ? (
     <ChartCard
       wide
-      title="Las que más visualizaciones ganan"
-      subtitle="Entre su primera y su última cifra del periodo"
+      title={t('stats.growingTitle')}
+      subtitle={t('stats.growingSubtitle')}
       table={{
-        columns: ['Publicación', 'Red', 'Ganadas', 'Visualizaciones'],
+        columns: [t('stats.post'), t('stats.network'), t('stats.gained'), t('stats.views')],
         rows: stats.growing.map((post) => [
           `${post.author ? `@${post.author}: ` : ''}${post.text}`,
           networkName(post.network),
@@ -313,12 +325,12 @@ const Growing = ({ stats }: { stats: Stats }) =>
             <Link to={post.path} className="bar-list-post">
               {networkById(post.network) && <NetworkMark network={networkById(post.network)!} size={14} />}
               <strong>{post.author ? `@${post.author}` : networkName(post.network)}</strong>
-              <span className="muted">{post.text || 'Sin texto'}</span>
+              <span className="muted">{post.text || t('stats.noText')}</span>
             </Link>
           ),
           value: post.gained,
           color: networkColor(post.network),
-          title: `+${formatValue(post.gained)} (${formatValue(post.views)} en total)`,
+          title: t('stats.gainedCell', { gained: formatValue(post.gained), views: formatValue(post.views) }),
         }))}
       />
     </ChartCard>
@@ -326,10 +338,10 @@ const Growing = ({ stats }: { stats: Stats }) =>
 
 const Runs = ({ stats }: { stats: Stats }) => {
   const runs: Series[] = [
-    { key: 'ok', name: 'Bien', color: seriesColor(0) },
-    { key: 'failed', name: 'Con error', color: 'var(--series-critical)' },
+    { key: 'ok', name: t('stats.ok'), color: seriesColor(0) },
+    { key: 'failed', name: t('stats.failed'), color: 'var(--series-critical)' },
   ]
-  const brought: Series[] = [{ key: 'posts', name: 'Publicaciones', color: seriesColor(0) }]
+  const brought: Series[] = [{ key: 'posts', name: t('stats.posts'), color: seriesColor(0) }]
   const data = byDay(
     stats.days,
     stats.runs.flatMap((row) => [
@@ -340,15 +352,15 @@ const Runs = ({ stats }: { stats: Stats }) => {
     ['ok', 'failed', 'posts'],
   )
   const table = {
-    columns: ['Día', 'Bien', 'Con error', 'Publicaciones traídas'],
+    columns: [t('stats.day'), t('stats.ok'), t('stats.failed'), t('stats.brought')],
     rows: data.map((row) => [formatDay(String(row.day)), Number(row.ok), Number(row.failed), Number(row.posts)]),
   }
   return (
     <>
-      <ChartCard title="Ejecuciones de la recolección" subtitle="Cada día, bien o con error" legend={runs} table={table}>
+      <ChartCard title={t('stats.runsTitle')} subtitle={t('stats.runsSubtitle')} legend={runs} table={table}>
         <DayColumns data={data} series={runs} height={200} />
       </ChartCard>
-      <ChartCard title="Lo que trajo la recolección" subtitle="Publicaciones que devolvieron sus ejecuciones" table={table}>
+      <ChartCard title={t('stats.broughtTitle')} subtitle={t('stats.broughtSubtitle')} table={table}>
         <DayColumns data={data} series={brought} height={200} />
       </ChartCard>
     </>
@@ -373,9 +385,9 @@ export const StatsPage = () => {
   return (
     <div className="profile-page wide stats-page">
       <header className="archive-hero">
-        <h1>Estadísticas</h1>
+        <h1>{t('stats.title')}</h1>
         <div className="stats-filters">
-          <div className="segmented" role="tablist" aria-label="Periodo">
+          <div className="segmented" role="tablist" aria-label={t('common.period')}>
             {PERIODS.map((item) => (
               <button
                 key={item.days}

@@ -11,6 +11,7 @@ import { useApi } from '../lib/api'
 import { archiveApi, storedEntry } from '../lib/archive'
 import { formatCount, formatDate, formatFullCount } from '../lib/format'
 import { networkById } from '../networks'
+import { t } from '../lib/i18n'
 
 type Point = { at: string; value: number }
 
@@ -38,10 +39,19 @@ const Sparkline = ({ points, label }: { points: Point[]; label: string }) => {
           {formatCount(change)}
         </span>{' '}
         <span className="muted">
-          de {formatFullCount(values[0])} a {formatFullCount(values.at(-1)!)} ({formatDate(points[0].at)} → {formatDate(points.at(-1)!.at)})
+          {t('archiveProfile.range', {
+            from: formatFullCount(values[0]),
+            to: formatFullCount(values.at(-1)!),
+            fromDate: formatDate(points[0].at),
+            toDate: formatDate(points.at(-1)!.at),
+          })}
         </span>
       </figcaption>
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}: de ${values[0]} a ${values.at(-1)}`}>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={t('archiveProfile.rangeLabel', { label, from: values[0], to: values.at(-1) })}
+      >
         <path d={line} />
       </svg>
     </figure>
@@ -57,9 +67,9 @@ export const ArchiveProfilePage = () => {
   return (
     <div className="archive" style={{ '--network': info?.color } as CSSProperties}>
       <p className="muted">
-        <Link to="/archivo">← Archivo</Link>
+        <Link to="/archivo">{t('archiveProfile.back')}</Link>
       </p>
-      <Async state={history} rows={2} notFound={<p className="empty">Nada guardado de @{username} en esta red todavía.</p>}>
+      <Async state={history} rows={2} notFound={<p className="empty">{t('archiveProfile.nothing', { username })}</p>}>
         {(data) => {
           const followers = data.snapshots
             .filter((point) => point.followers != null)
@@ -84,43 +94,40 @@ export const ArchiveProfilePage = () => {
                 <p className="profile-stats">
                   {data.profile.followers != null && (
                     <span>
-                      <strong>{formatCount(data.profile.followers)}</strong> seguidores
+                      <strong>{formatCount(data.profile.followers)}</strong> {t('archiveProfile.followers')}
                     </span>
                   )}
                   <span>
-                    <strong>{data.profile.posts_kept}</strong> publicaciones guardadas
+                    <strong>{data.profile.posts_kept}</strong> {t('archiveProfile.postsKept')}
                   </span>
                   <span className="muted">
-                    Visto por primera vez el {formatDate(data.profile.first_seen)}, la última el {formatDate(data.profile.last_seen)}
+                    {t('archiveProfile.seen', { first: formatDate(data.profile.first_seen), last: formatDate(data.profile.last_seen) })}
                   </span>
                 </p>
                 <div className="profile-actions">
                   <Link to={`/${network}/@${data.profile.username}`} className="text-button">
-                    <Icon name="user" size={14} /> Ver el perfil ahora
+                    <Icon name="user" size={14} /> {t('archiveProfile.viewNow')}
                   </Link>
                 </div>
               </section>
-              <h2 className="subsection-title">Evolución</h2>
+              <h2 className="subsection-title">{t('archiveProfile.evolution')}</h2>
               {followers.length > 1 || posts.length > 1 ? (
                 <>
-                  <Sparkline points={followers} label="Seguidores" />
-                  <Sparkline points={posts} label="Publicaciones" />
+                  <Sparkline points={followers} label={t('archiveProfile.followersLabel')} />
+                  <Sparkline points={posts} label={t('archiveProfile.postsLabel')} />
                 </>
               ) : (
-                <p className="hint-inline muted">
-                  Hace falta verlo en días distintos: sus cifras se apuntan como mucho una vez por hora cada vez que se abre (
-                  {data.snapshots.length} {data.snapshots.length === 1 ? 'anotación' : 'anotaciones'} hasta ahora).
-                </p>
+                <p className="hint-inline muted">{t('archiveProfile.needDays', { count: data.snapshots.length })}</p>
               )}
-              <h2 className="subsection-title">Lo último guardado</h2>
+              <h2 className="subsection-title">{t('archiveProfile.latest')}</h2>
               {data.posts.length ? (
                 <FeedTimeline entries={data.posts.map(storedEntry)} />
               ) : (
-                <p className="empty">Ninguna publicación guardada.</p>
+                <p className="empty">{t('archiveProfile.none')}</p>
               )}
               <p className="see-more">
                 <Link to={`/archivo?network=${network}&author=${encodeURIComponent(data.profile.username)}`}>
-                  Todas sus publicaciones guardadas →
+                  {t('archiveProfile.allPosts')}
                 </Link>
               </p>
             </>

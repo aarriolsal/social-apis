@@ -7,6 +7,7 @@ import { ErrorState, Loading } from '../components/States'
 import { apiGet } from '../lib/api'
 import { useUpdateParams } from '../lib/useUpdateParams'
 import { NETWORKS, networkById } from '../networks'
+import { t } from '../lib/i18n'
 
 type Entry = { network: string; basePath: string; endpoint: ApiEndpoint }
 type Result = { url: string; status: number; ms: number; bytes: number; type: string; text: string | null }
@@ -43,19 +44,19 @@ const SNIPPETS: { id: Snippet; label: string }[] = [
 ]
 
 const STATUS_TEXT: Record<number, string> = {
-  0: 'Sin conexión',
-  200: 'Correcto',
-  400: 'Parámetros no válidos',
-  401: 'Necesita cuenta',
-  403: 'Sin permiso',
-  404: 'No existe',
-  429: 'Demasiadas peticiones',
-  500: 'Error del servidor',
-  502: 'La red no respondió bien',
-  503: 'No disponible',
+  0: t('explorer.status.0'),
+  200: t('explorer.status.200'),
+  400: t('explorer.status.400'),
+  401: t('explorer.status.401'),
+  403: t('explorer.status.403'),
+  404: t('explorer.status.404'),
+  429: t('explorer.status.429'),
+  500: t('explorer.status.500'),
+  502: t('explorer.status.502'),
+  503: t('explorer.status.503'),
 }
 
-const CopyButton = ({ text, label = 'Copiar' }: { text: string; label?: string }) => {
+const CopyButton = ({ text, label = t('explorer.copy') }: { text: string; label?: string }) => {
   const [copied, setCopied] = useState(false)
   return (
     <button
@@ -68,7 +69,7 @@ const CopyButton = ({ text, label = 'Copiar' }: { text: string; label?: string }
         })
       }
     >
-      <Icon name={copied ? 'check' : 'copy'} size={14} /> {copied ? 'Copiado' : label}
+      <Icon name={copied ? 'check' : 'copy'} size={14} /> {copied ? t('explorer.copied') : label}
     </button>
   )
 }
@@ -96,7 +97,7 @@ const Response = ({ result, url }: { result: Result | null; url: string }) => {
   return (
     <section className="explorer-card explorer-response">
       <div className="explorer-card-head">
-        <div className="explorer-tabs" role="tablist" aria-label="Ver">
+        <div className="explorer-tabs" role="tablist" aria-label={t('explorer.view')}>
           <button
             type="button"
             role="tab"
@@ -104,7 +105,7 @@ const Response = ({ result, url }: { result: Result | null; url: string }) => {
             className={view === 'body' ? 'active' : undefined}
             onClick={() => setView('body')}
           >
-            Respuesta
+            {t('explorer.response')}
           </button>
           {SNIPPETS.map((item) => (
             <button
@@ -122,7 +123,7 @@ const Response = ({ result, url }: { result: Result | null; url: string }) => {
         {view === 'body' && result && (
           <span className="explorer-result-meta">
             <span className={ok ? 'status ok' : 'status error'}>
-              {result.status || ''} {STATUS_TEXT[result.status] ?? (ok ? 'Correcto' : 'Error')}
+              {result.status || ''} {STATUS_TEXT[result.status] ?? (ok ? t('explorer.ok') : t('explorer.error'))}
             </span>
             <span className="muted">
               {result.ms} ms · {formatBytes(result.bytes)}
@@ -133,7 +134,7 @@ const Response = ({ result, url }: { result: Result | null; url: string }) => {
           {view === 'body' && result?.text != null && <CopyButton text={result.text} />}
           {view === 'body' && result && (
             <a href={result.url} target="_blank" rel="noreferrer" className="text-button">
-              <Icon name="external" size={14} /> Abrir
+              <Icon name="external" size={14} /> {t('explorer.open')}
             </a>
           )}
           {view !== 'body' && <CopyButton text={snippet(view, url)} />}
@@ -145,13 +146,15 @@ const Response = ({ result, url }: { result: Result | null; url: string }) => {
         <div className="explorer-empty">
           <Icon name="play" size={22} />
           <p>
-            Rellena los datos y pulsa <strong>Enviar</strong>: aquí verás lo que devuelve.
+            {t('explorer.emptyBefore')}
+            <strong>{t('explorer.send')}</strong>
+            {t('explorer.emptyAfter')}
           </p>
         </div>
       ) : result.text != null ? (
         <JsonView text={result.text} />
       ) : (
-        <p className="hint">La respuesta no es JSON ({result.type || 'binaria'}): ábrela para verla.</p>
+        <p className="hint">{t('explorer.notJson', { type: result.type || t('explorer.binary') })}</p>
       )}
     </section>
   )
@@ -200,7 +203,7 @@ const EndpointConsole = ({ entry }: { entry: Entry }) => {
     <label key={param.name} className="explorer-field">
       <span className="explorer-field-label">
         {param.description || param.name}
-        {param.in === 'path' && <span className="explorer-required">obligatorio</span>}
+        {param.in === 'path' && <span className="explorer-required">{t('explorer.required')}</span>}
       </span>
       <input
         value={values[param.name] ?? ''}
@@ -233,35 +236,35 @@ const EndpointConsole = ({ entry }: { entry: Entry }) => {
         }}
       >
         <div className="explorer-card-head">
-          <h2>Pruébalo</h2>
+          <h2>{t('explorer.tryIt')}</h2>
           {endpoint.raw && (
-            <label className="explorer-switch" title="La respuesta tal como la da la red, sin transformar (raw=1)">
+            <label className="explorer-switch" title={t('explorer.rawHint')}>
               <input type="checkbox" checked={raw} onChange={(event) => setRaw(event.target.checked)} />
               <span aria-hidden="true" />
-              Respuesta original de la red
+              {t('explorer.raw')}
             </label>
           )}
         </div>
         {endpoint.params.length ? (
           <div className="explorer-fields">
             {required.map(field)}
-            {optional.length > 0 && required.length > 0 && <p className="explorer-fields-title">Opcionales</p>}
+            {optional.length > 0 && required.length > 0 && <p className="explorer-fields-title">{t('explorer.optional')}</p>}
             {optional.map(field)}
           </div>
         ) : (
-          <p className="muted explorer-noparams">No necesita datos: envíalo tal cual.</p>
+          <p className="muted explorer-noparams">{t('explorer.noParams')}</p>
         )}
         <div className="explorer-send">
           <div className="explorer-url">
             <span className="method">{endpoint.method}</span>
             <code title={url}>{path}</code>
-            <CopyButton text={url} label="Copiar URL" />
+            <CopyButton text={url} label={t('explorer.copyUrl')} />
           </div>
           <button type="submit" className="primary-button" disabled={pending || missing}>
-            <Icon name="play" size={14} filled /> {pending ? 'Enviando…' : 'Enviar'}
+            <Icon name="play" size={14} filled /> {pending ? t('explorer.sending') : t('explorer.send')}
           </button>
         </div>
-        <small className="muted explorer-shortcut">{missing ? 'Falta algún dato obligatorio.' : 'También con Ctrl + Enter.'}</small>
+        <small className="muted explorer-shortcut">{missing ? t('explorer.missing') : t('explorer.shortcut')}</small>
       </form>
 
       {pending && !result ? <Loading rows={2} /> : <Response result={result} url={url} />}
@@ -320,25 +323,21 @@ export const ExplorerPage = () => {
     <div className="explorer wide">
       <header className="explorer-top">
         <div>
-          <h1>Explorador de API</h1>
+          <h1>{t('explorer.title')}</h1>
           <p className="muted">
-            {all.length ? `${all.length} endpoints de ${NETWORKS.length} redes.` : ''} Elige uno, rellena sus datos y mira lo que devuelve.
+            {all.length ? t('explorer.count', { endpoints: all.length, networks: NETWORKS.length }) : ''} {t('explorer.intro')}
           </p>
         </div>
         <label className="explorer-search">
           <Icon name="search" size={16} />
-          <input
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-            placeholder="Buscar en todas las redes: perfil, comentarios, tendencias…"
-          />
+          <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={t('explorer.placeholder')} />
           {filter && (
-            <button type="button" className="icon-button" aria-label="Borrar búsqueda" onClick={() => setFilter('')}>
+            <button type="button" className="icon-button" aria-label={t('explorer.clearSearch')} onClick={() => setFilter('')}>
               <Icon name="close" size={14} />
             </button>
           )}
         </label>
-        <div className="explorer-networks" role="tablist" aria-label="Red">
+        <div className="explorer-networks" role="tablist" aria-label={t('explorer.network')}>
           {NETWORKS.map((network) => (
             <button
               key={network.id}
@@ -365,7 +364,7 @@ export const ExplorerPage = () => {
           {!catalogs ? (
             <Loading rows={4} />
           ) : (
-            <nav className="explorer-list" aria-label="Endpoints">
+            <nav className="explorer-list" aria-label={t('explorer.endpoints')}>
               {groups.map((group) => {
                 const [groupNetwork, groupName] = words ? group.split('\u0000') : [networkId, group]
                 const items = visible.filter((entry) => entry.network === groupNetwork && entry.endpoint.group === groupName)
@@ -393,11 +392,15 @@ export const ExplorerPage = () => {
                   </section>
                 )
               })}
-              {!visible.length && <p className="hint">Nada coincide con «{filter}».</p>}
+              {!visible.length && <p className="hint">{t('explorer.noMatch', { filter })}</p>}
             </nav>
           )}
         </aside>
-        {selected ? <EndpointConsole key={entryId(selected)} entry={selected} /> : catalogs && <p className="empty">Elige un endpoint.</p>}
+        {selected ? (
+          <EndpointConsole key={entryId(selected)} entry={selected} />
+        ) : (
+          catalogs && <p className="empty">{t('explorer.choose')}</p>
+        )}
       </div>
     </div>
   )
