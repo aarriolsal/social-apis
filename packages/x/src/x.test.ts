@@ -277,7 +277,9 @@ describe('mapHome', () => {
 test('timelineTweets: leaves out «Discover more» under the replies', () => {
   const tweet = (id: string) => ({
     __typename: 'TimelineTweet',
-    tweet_results: { result: { __typename: 'Tweet', rest_id: id, legacy: { full_text: id, created_at: 'Wed Oct 10 20:19:24 +0000 2018' }, core: {} } },
+    tweet_results: {
+      result: { __typename: 'Tweet', rest_id: id, legacy: { full_text: id, created_at: 'Wed Oct 10 20:19:24 +0000 2018' }, core: {} },
+    },
   })
   const { posts } = timelineTweets({
     instructions: [
