@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { t } from '../lib/i18n'
 
 // The least either card keeps when the separator moves, and how far an arrow key moves it.
 const MIN_PART = 90
@@ -52,14 +53,14 @@ const IntroAndComments = ({ intro, comments }: { intro: ReactNode; comments: Rea
       style={height ? ({ '--intro-height': `${height}px` } as CSSProperties) : undefined}
       data-sized={height ? '' : undefined}
     >
-      <section className="post-layout-intro" aria-label="Descripción">
+      <section className="post-layout-intro" aria-label={t('postLayout.description')}>
         {intro}
       </section>
       <div
         className="post-layout-divider"
         role="separator"
         aria-orientation="horizontal"
-        aria-label="Mover el separador entre la descripción y los comentarios"
+        aria-label={t('postLayout.divider')}
         tabIndex={0}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -68,7 +69,7 @@ const IntroAndComments = ({ intro, comments }: { intro: ReactNode; comments: Rea
           setHeight(null)
           localStorage.removeItem(STORED)
         }}
-        title="Arrastra para repartir el espacio (doble clic: como al principio)"
+        title={t('postLayout.dividerHint')}
       />
       {comments}
     </div>
@@ -82,7 +83,7 @@ const IntroAndComments = ({ intro, comments }: { intro: ReactNode; comments: Rea
 export const PostLayout = ({
   post,
   comments,
-  commentsTitle = 'Comentarios',
+  commentsTitle = t('common.comments'),
   more,
   moreTitle,
   intro,

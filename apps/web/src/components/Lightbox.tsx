@@ -6,6 +6,7 @@ import { Icon } from './Icons'
 import type { GalleryItem } from './MediaGallery'
 import { isGif, isVideo } from '../lib/media'
 import { VideoPlayer } from './VideoPlayer'
+import { t } from '../lib/i18n'
 
 // A photo in the viewer: a click zooms in (×2) on the point pressed; zoomed, dragging moves
 // it, and a click (without dragging) leaves it as it was.
@@ -145,7 +146,7 @@ export const Lightbox = ({
       className={aside ? 'lightbox has-aside' : 'lightbox'}
       role="dialog"
       aria-modal="true"
-      aria-label={`Foto o vídeo ${index + 1} de ${count}`}
+      aria-label={t('lightbox.item', { index: index + 1, count })}
     >
       <div
         className="lightbox-main"
@@ -167,10 +168,16 @@ export const Lightbox = ({
               href={downloadHref(url, downloadName(url, name, index, video))}
               download={downloadName(url, name, index, video)}
             >
-              <Icon name="download" size={18} /> Descargar
+              <Icon name="download" size={18} /> {t('common.download')}
             </a>
           )}
-          <button ref={closeButton} type="button" className="lightbox-button lightbox-close" onClick={onClose} aria-label="Cerrar">
+          <button
+            ref={closeButton}
+            type="button"
+            className="lightbox-button lightbox-close"
+            onClick={onClose}
+            aria-label={t('common.close')}
+          >
             <Icon name="close" size={22} />
           </button>
         </div>
@@ -201,10 +208,10 @@ export const Lightbox = ({
 
         {count > 1 && (
           <>
-            <button type="button" className="lightbox-arrow lightbox-prev" onClick={() => go(-1)} aria-label="Anterior">
+            <button type="button" className="lightbox-arrow lightbox-prev" onClick={() => go(-1)} aria-label={t('common.previous')}>
               <Icon name="back" size={26} />
             </button>
-            <button type="button" className="lightbox-arrow lightbox-next" onClick={() => go(1)} aria-label="Siguiente">
+            <button type="button" className="lightbox-arrow lightbox-next" onClick={() => go(1)} aria-label={t('common.next')}>
               <Icon name="chevron" size={26} />
             </button>
             <div className="lightbox-count" aria-live="polite">

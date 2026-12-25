@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import type { ApiState } from '../lib/api'
+import { t } from '../lib/i18n'
 
 export const Loading = ({ rows = 3 }: { rows?: number }) => (
-  <div className="skeleton-list" aria-busy="true" aria-label="Cargando">
+  <div className="skeleton-list" aria-busy="true" aria-label={t('common.loading')}>
     {Array.from({ length: rows }, (_, index) => (
       <div key={index} className="skeleton-card">
         <div className="skeleton skeleton-avatar" />
@@ -20,8 +21,8 @@ export const Empty = ({ children }: { children: ReactNode }) => <p className="em
 
 export const ErrorState = ({ status, message }: { status: number; message: string }) => (
   <div className="error-state" role="alert">
-    <strong>{status === 404 ? 'No encontrado' : 'No se pudieron cargar los datos'}</strong>
-    <span>{status === 404 ? 'No existe o la red no tiene datos públicos sobre esto.' : message}</span>
+    <strong>{status === 404 ? t('states.notFound') : t('states.failed')}</strong>
+    <span>{status === 404 ? t('states.notFoundHint') : message}</span>
   </div>
 )
 

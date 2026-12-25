@@ -4,6 +4,7 @@ import { isGif, isVideo, type SubtitleTrack } from '../lib/media'
 import { Icon } from './Icons'
 import { Lightbox } from './Lightbox'
 import { VideoPlayer } from './VideoPlayer'
+import { t } from '../lib/i18n'
 
 // A photo or video, as the networks' APIs return them.
 export type GalleryItem = {
@@ -84,7 +85,7 @@ const Tile = ({
       type="button"
       className={more ? 'mosaic-tile mosaic-more' : 'mosaic-tile'}
       onClick={() => onOpen()}
-      aria-label={more ? `Ver ${more} más` : 'Ver en grande'}
+      aria-label={more ? t('gallery.more', { count: more }) : t('gallery.expand')}
     >
       {picture ? (
         <img
@@ -100,7 +101,7 @@ const Tile = ({
           }
         />
       ) : (
-        <span className="mosaic-missing">Sin vista previa</span>
+        <span className="mosaic-missing">{t('gallery.noPreview')}</span>
       )}
       {isVideo(item) && !more && (
         <span className="player-big-play" aria-hidden="true">

@@ -3,6 +3,7 @@ import { Icon } from './Icons'
 import { PlayerControls, type PlayerControl } from './PlayerControls'
 import { downloadHref, downloadName } from '../lib/download'
 import type { SubtitleTrack } from '../lib/media'
+import { t } from '../lib/i18n'
 
 const time = (seconds: number) => {
   if (!Number.isFinite(seconds)) return '0:00'
@@ -272,7 +273,7 @@ export const VideoPlayer = ({
   const controls: PlayerControl[] = [
     {
       id: 'sound',
-      label: muted ? 'Activar sonido' : 'Silenciar',
+      label: muted ? t('player.unmute') : t('player.mute'),
       icon: muted ? 'mute' : 'volume',
       important: true,
       onSelect: () => {
@@ -284,11 +285,13 @@ export const VideoPlayer = ({
       ? [
           {
             id: 'subtitles',
-            label: shown === null ? 'Subtítulos' : `Subtítulos: ${tracks[shown].label}`,
+            label: shown === null ? t('player.subtitles') : t('player.subtitlesOn', { name: tracks[shown].label }),
             title:
               shown === null
-                ? `Subtítulos (${tracks.map((track) => track.label).join(', ')})`
-                : `Subtítulos: ${tracks[shown].label}${tracks.length > 1 ? ' (clic: el siguiente idioma)' : ''}`,
+                ? t('player.subtitlesList', { names: tracks.map((track) => track.label).join(', ') })
+                : tracks.length > 1
+                  ? t('player.subtitlesNext', { name: tracks[shown].label })
+                  : t('player.subtitlesOn', { name: tracks[shown].label }),
             icon: 'subtitles' as const,
             important: false,
             pressed: shown !== null,
@@ -298,13 +301,13 @@ export const VideoPlayer = ({
         ]
       : []),
     ...(file
-      ? [{ id: 'download', label: 'Descargar', icon: 'download' as const, important: false, href: file.href, download: file.name }]
+      ? [{ id: 'download', label: t('common.download'), icon: 'download' as const, important: false, href: file.href, download: file.name }]
       : []),
     ...(onExpand && !full
       ? [
           {
             id: 'expand',
-            label: 'Ver en grande',
+            label: t('gallery.expand'),
             icon: 'expand' as const,
             important: true,
             onSelect: () => {
@@ -316,7 +319,7 @@ export const VideoPlayer = ({
       : []),
     {
       id: 'fullscreen',
-      label: full ? 'Salir de pantalla completa' : 'Pantalla completa',
+      label: full ? t('player.exitFullscreen') : t('player.fullscreen'),
       icon: 'fullscreen',
       important: false,
       onSelect: fullscreen,
@@ -326,9 +329,9 @@ export const VideoPlayer = ({
   if (failed)
     return (
       <div className="player player-failed" style={{ aspectRatio: ratio }}>
-        <span>Este vídeo no se puede reproducir aquí.</span>
+        <span>{t('player.cannotPlay')}</span>
         <a href={link ?? src ?? undefined} target="_blank" rel="noreferrer noopener" className="text-button">
-          <Icon name="external" size={14} /> Abrirlo aparte
+          <Icon name="external" size={14} /> {t('player.openApart')}
         </a>
       </div>
     )
@@ -382,10 +385,10 @@ export const VideoPlayer = ({
           <span>{cue.replace(/<[^>]+>/g, '')}</span>
         </div>
       )}
-      {gif && <span className="player-badge">GIF</span>}
+      {gif && <span className="player-badge">{t('player.gif')}</span>}
       {!gif && !playing && (
-        <button type="button" className="player-big-play" onClick={toggle} aria-label="Reproducir" disabled={loading}>
-          {loading ? <span className="player-spinner" aria-label="Cargando" /> : <Icon name="play" size={30} filled />}
+        <button type="button" className="player-big-play" onClick={toggle} aria-label={t('player.play')} disabled={loading}>
+          {loading ? <span className="player-spinner" aria-label={t('common.loading')} /> : <Icon name="play" size={30} filled />}
         </button>
       )}
       {!gif && started && (
@@ -393,7 +396,7 @@ export const VideoPlayer = ({
           track={
             live ? (
               <div className="player-progress">
-                <span className="player-live">● EN DIRECTO</span>
+                <span className="player-live">{t('player.live')}</span>
               </div>
             ) : (
               <div className="player-progress">
@@ -416,8 +419,8 @@ export const VideoPlayer = ({
                     step={0.1}
                     value={current}
                     onChange={(event) => seek(Number(event.target.value))}
-                    aria-label="Posición"
-                    aria-valuetext={`${time(current)} de ${time(duration)}`}
+                    aria-label={t('player.position')}
+                    aria-valuetext={t('player.positionText', { current: time(current), duration: time(duration) })}
                     style={{ '--progress': `${duration ? (current / duration) * 100 : 0}%` } as CSSProperties}
                   />
                   {/* Where a click would take it. */}
@@ -432,7 +435,7 @@ export const VideoPlayer = ({
             )
           }
           play={
-            <button type="button" onClick={toggle} aria-label={playing ? 'Pausa' : 'Reproducir'}>
+            <button type="button" onClick={toggle} aria-label={playing ? t('player.pause') : t('player.play')}>
               <Icon name={playing ? 'pause' : 'play'} size={18} filled={!playing} />
             </button>
           }

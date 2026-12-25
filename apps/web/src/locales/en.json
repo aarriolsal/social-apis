@@ -42,5 +42,108 @@
   "globalSearch": {
     "placeholder": "Search {{networks}}…",
     "everywhere": "See results for “{{query}}” in every network"
+  },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "search": "Search",
+    "searchEllipsis": "Search…",
+    "remove": "Remove",
+    "loading": "Loading",
+    "loadingEllipsis": "Loading…",
+    "retry": "Retry",
+    "download": "Download",
+    "previous": "Previous",
+    "next": "Next",
+    "verified": "Verified",
+    "period": "Period",
+    "comments": "Comments"
+  },
+  "choice": {
+    "noneWith": "None with “{{query}}”.",
+    "checked_one": "{{count}} checked",
+    "checked_other": "{{count}} checked",
+    "noneChecked": "None checked"
+  },
+  "filters": {
+    "any": "Any",
+    "filter": "Filter",
+    "clear": "Clear filters",
+    "label": "Filters"
+  },
+  "follow": {
+    "unfollow": "Unfollow",
+    "followHint": "See what's new in “Following”",
+    "following": "Following",
+    "follow": "Follow"
+  },
+  "jsonLinks": {
+    "title": "This page's JSON",
+    "raw": "raw"
+  },
+  "lightbox": {
+    "item": "Photo or video {{index}} of {{count}}"
+  },
+  "loadMore": {
+    "failed": "Couldn't load more: {{error}}"
+  },
+  "gallery": {
+    "more": "See {{count}} more",
+    "expand": "View larger",
+    "noPreview": "No preview"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "home": "Back to home"
+  },
+  "player": {
+    "moreOptions": "More options",
+    "unmute": "Turn sound on",
+    "mute": "Mute",
+    "subtitles": "Subtitles",
+    "subtitlesOn": "Subtitles: {{name}}",
+    "subtitlesList": "Subtitles ({{names}})",
+    "subtitlesNext": "Subtitles: {{name}} (click: the next language)",
+    "exitFullscreen": "Exit full screen",
+    "fullscreen": "Full screen",
+    "cannotPlay": "This video can't be played here.",
+    "openApart": "Open it separately",
+    "gif": "GIF",
+    "play": "Play",
+    "pause": "Pause",
+    "live": "● LIVE",
+    "position": "Position",
+    "positionText": "{{current}} of {{duration}}"
+  },
+  "postLayout": {
+    "description": "Description",
+    "divider": "Move the divider between the description and the comments",
+    "dividerHint": "Drag to share the space (double click: as at first)"
+  },
+  "profileLinks": {
+    "title": "Links",
+    "all": "See the {{count}} links"
+  },
+  "profileList": {
+    "empty": "No profiles."
+  },
+  "smartSearch": {
+    "profile": "Profile",
+    "tag": "Tag",
+    "post": "Post",
+    "search": "Search",
+    "recent": "Recent searches",
+    "history": "See history",
+    "searching": "Searching…",
+    "noneYet": "You haven't searched anything yet."
+  },
+  "states": {
+    "notFound": "Not found",
+    "failed": "Couldn't load the data",
+    "notFoundHint": "It doesn't exist or the network has no public data about it."
+  },
+  "charts": {
+    "showChart": "Show chart",
+    "showTable": "Show table"
   }
 }

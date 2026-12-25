@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { CONTROL_SIZES, splitControls } from '../lib/playerControls'
 import { Icon, type IconName } from './Icons'
+import { t } from '../lib/i18n'
 
 // The row's padding on each side (in .player-controls), part of the width the buttons share.
 const PADDING = 10
@@ -61,8 +62,8 @@ const ControlsMenu = ({ controls }: { controls: PlayerControl[] }) => {
       <button
         ref={trigger}
         type="button"
-        aria-label="Más opciones"
-        title="Más opciones"
+        aria-label={t('player.moreOptions')}
+        title={t('player.moreOptions')}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -70,7 +71,7 @@ const ControlsMenu = ({ controls }: { controls: PlayerControl[] }) => {
         <Icon name="more" size={18} />
       </button>
       {open && (
-        <div ref={menu} className="player-menu" role="menu" aria-label="Más opciones" onKeyDown={onKeyDown}>
+        <div ref={menu} className="player-menu" role="menu" aria-label={t('player.moreOptions')} onKeyDown={onKeyDown}>
           {controls.map((control) => {
             const content = (
               <>

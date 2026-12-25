@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { Avatar, VerifiedBadge } from './Avatar'
+import { t } from '../lib/i18n'
 
 type ProfileSummary = {
   username: string
@@ -17,7 +18,7 @@ export const ProfileList = ({
   profiles: ProfileSummary[]
   pathFor?: (username: string) => string
 }) => {
-  if (!profiles.length) return <p className="empty">No hay perfiles.</p>
+  if (!profiles.length) return <p className="empty">{t('profileList.empty')}</p>
 
   return (
     <ul className="profile-list">

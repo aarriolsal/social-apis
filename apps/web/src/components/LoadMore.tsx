@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../lib/i18n'
 
 // The end of a list that goes on by itself: when it comes near the screen, the next page
 // loads (no button). While loading it says so; after an error, «Reintentar»; when there is
@@ -10,7 +11,7 @@ export const LoadMore = ({
   error = null,
   onLoad,
   onlyAfterScroll = false,
-  label = 'Cargando…',
+  label = t('common.loadingEllipsis'),
 }: {
   hasMore: boolean
   loading?: boolean
@@ -68,9 +69,9 @@ export const LoadMore = ({
     <div ref={sentinel} className="load-more" aria-live="polite">
       {error ? (
         <>
-          <p className="error-text">No se pudieron cargar más: {error}</p>
+          <p className="error-text">{t('loadMore.failed', { error })}</p>
           <button type="button" className="primary-button" onClick={onLoad}>
-            Reintentar
+            {t('common.retry')}
           </button>
         </>
       ) : (

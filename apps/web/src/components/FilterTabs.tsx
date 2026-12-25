@@ -2,6 +2,7 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { MultiSelect, SingleSelect } from './Choice'
 import { Dialog } from './Dialog'
 import { Icon } from './Icons'
+import { t } from '../lib/i18n'
 
 // A group of filter options: a country, a category, the topics trending now…
 export type FilterGroup = {
@@ -32,7 +33,7 @@ export const GroupChoice = ({ group, values, onChange }: { group: FilterGroup; v
       label={group.label}
       options={group.options}
       value={values[0] ?? null}
-      none={group.none ?? 'Cualquiera'}
+      none={group.none ?? t('filters.any')}
       onChange={(value) => onChange(value ? [value] : [])}
     />
   )
@@ -44,7 +45,7 @@ export const FilterButton = ({ count, onClick }: { count: number; onClick: () =>
     className={count ? 'secondary-button trend-filter-button active' : 'secondary-button trend-filter-button'}
     onClick={onClick}
   >
-    <Icon name="sliders" size={16} /> Filtrar
+    <Icon name="sliders" size={16} /> {t('filters.filter')}
     {count > 0 && <span className="archive-filter-count">{count}</span>}
   </button>
 )
@@ -52,7 +53,7 @@ export const FilterButton = ({ count, onClick }: { count: number; onClick: () =>
 // A choice in use, next to «Filtrar»: pressing it removes it.
 export const FilterPill = ({ children, onRemove }: { children: ReactNode; onRemove: () => void }) => (
   <li>
-    <button type="button" className="filter-pill active" title="Quitar" onClick={onRemove}>
+    <button type="button" className="filter-pill active" title={t('common.remove')} onClick={onRemove}>
       {children}
       <Icon name="close" size={12} />
     </button>
@@ -124,7 +125,7 @@ export const FilterTabsDialog = ({
       footer={
         <>
           <button type="button" className="secondary-button" onClick={onClear}>
-            Quitar filtros
+            {t('filters.clear')}
           </button>
           <button type="button" className="primary-button" onClick={onClose}>
             {done}
@@ -133,7 +134,7 @@ export const FilterTabsDialog = ({
       }
     >
       <div className="filter-tabs">
-        <nav className="filter-tabs-nav" aria-label="Filtros">
+        <nav className="filter-tabs-nav" aria-label={t('filters.label')}>
           {tabs.map((item) => (
             <Fragment key={item.id}>
               {item.section && <span className="filter-tabs-network">{item.section}</span>}

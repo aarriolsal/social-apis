@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { Checkbox, Radio } from './Checkbox'
+import { t } from '../lib/i18n'
 
 export type ChoiceOption = { value: string; label: string }
 
@@ -17,11 +18,11 @@ const useFind = (options: ChoiceOption[], searchable: boolean) => {
         className="choice-find"
         value={find}
         onChange={(event) => setFind(event.target.value)}
-        placeholder="Buscar…"
-        aria-label="Buscar"
+        placeholder={t('common.searchEllipsis')}
+        aria-label={t('common.search')}
       />
     ) : null
-  const empty = wanted && !shown.length ? <p className="muted choice-empty">Ninguno con «{find.trim()}».</p> : null
+  const empty = wanted && !shown.length ? <p className="muted choice-empty">{t('choice.noneWith', { query: find.trim() })}</p> : null
   return { shown, box, empty, finding: Boolean(wanted) }
 }
 
@@ -90,10 +91,10 @@ export const MultiSelect = ({
     <div className="choice">
       {box}
       <p className="choice-summary muted">
-        {values.length ? `${values.length} ${values.length === 1 ? 'marcado' : 'marcados'}` : (allLabel ?? 'Ninguno marcado')}
+        {values.length ? t('choice.checked', { count: values.length }) : (allLabel ?? t('choice.noneChecked'))}
         {clearable && values.length > 0 && (
           <button type="button" className="text-button" onClick={() => onChange([])}>
-            Quitar
+            {t('common.remove')}
           </button>
         )}
       </p>

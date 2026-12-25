@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatDay, formatLongDay, formatTick, formatValue, type ChartTable, type Series } from '../../lib/charts'
+import { t } from '../../lib/i18n'
 
 // The charts of the «Estadísticas» page, on Recharts: thin marks, hairline grid and axes,
 // a tooltip on hover and, for every chart, the same data as a table.
@@ -59,7 +60,7 @@ export const ChartCard = ({
           {subtitle && <p className="muted">{subtitle}</p>}
         </div>
         <button type="button" className="text-button" aria-pressed={asTable} onClick={() => setAsTable(!asTable)}>
-          {asTable ? 'Ver gráfica' : 'Ver tabla'}
+          {asTable ? t('charts.showChart') : t('charts.showTable')}
         </button>
       </header>
       {legend && legend.length > 1 && !asTable && (

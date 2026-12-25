@@ -1,5 +1,6 @@
 import { useFollowing, type LibraryItem } from '../lib/library'
 import { Icon } from './Icons'
+import { t } from '../lib/i18n'
 
 // Follow a profile, tag, place or community: it shows up in «Seguidos» and its posts in «Siguiendo».
 export const FollowButton = ({ network, item }: { network: string; item: Omit<LibraryItem, 'at'> }) => {
@@ -10,12 +11,12 @@ export const FollowButton = ({ network, item }: { network: string; item: Omit<Li
     <button
       type="button"
       className={saved ? 'favorite-button saved' : 'favorite-button'}
-      title={saved ? 'Dejar de seguir' : 'Ver sus novedades en «Siguiendo»'}
+      title={saved ? t('follow.unfollow') : t('follow.followHint')}
       aria-pressed={saved}
       onClick={() => toggle(item)}
     >
       <Icon name={saved ? 'check' : 'plus'} size={16} />
-      {saved ? 'Siguiendo' : 'Seguir'}
+      {saved ? t('follow.following') : t('follow.follow')}
     </button>
   )
 }

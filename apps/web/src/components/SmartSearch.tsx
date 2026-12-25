@@ -4,6 +4,7 @@ import { useAllLibrary } from '../lib/library'
 import type { SearchSource, Suggestion, SuggestionGroup } from '../lib/search'
 import { Avatar, VerifiedBadge } from './Avatar'
 import { Icon } from './Icons'
+import { t } from '../lib/i18n'
 
 const DEBOUNCE_MS = 250
 // Searches listed when the box is empty.
@@ -12,10 +13,10 @@ const HISTORY_PATH = '/perfil?tab=history'
 const NO_HISTORY: string[] = []
 
 const KIND_LABEL: Record<Suggestion['kind'], string> = {
-  profile: 'Perfil',
-  tag: 'Tag',
-  post: 'Post',
-  search: 'Búsqueda',
+  profile: t('smartSearch.profile'),
+  tag: t('smartSearch.tag'),
+  post: t('smartSearch.post'),
+  search: t('smartSearch.search'),
 }
 
 const SuggestionIcon = ({ suggestion }: { suggestion: Suggestion }) => {
@@ -153,7 +154,7 @@ export const SmartSearch = ({
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={onKeyDown}
         placeholder={source.placeholder}
-        aria-label="Buscar"
+        aria-label={t('common.search')}
         role="combobox"
         aria-expanded={showList}
         aria-controls={listId}
@@ -167,9 +168,9 @@ export const SmartSearch = ({
         <div className="suggestions" id={listId} role="listbox">
           {empty && (
             <div className="suggestions-head">
-              <p className="suggestion-group">Búsquedas recientes</p>
+              <p className="suggestion-group">{t('smartSearch.recent')}</p>
               <Link to={HISTORY_PATH} onMouseDown={(event) => event.preventDefault()} onClick={() => go(HISTORY_PATH)}>
-                Ver historial
+                {t('smartSearch.history')}
               </Link>
             </div>
           )}
@@ -203,8 +204,8 @@ export const SmartSearch = ({
               })}
             </div>
           ))}
-          {!empty && loading && !flat.length && <p className="suggestion muted">Buscando…</p>}
-          {empty && !recent.length && <p className="suggestion muted">Aún no has buscado nada.</p>}
+          {!empty && loading && !flat.length && <p className="suggestion muted">{t('smartSearch.searching')}</p>}
+          {empty && !recent.length && <p className="suggestion muted">{t('smartSearch.noneYet')}</p>}
         </div>
       )}
     </form>

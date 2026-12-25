@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Dialog } from './Dialog'
 import { Icon } from './Icons'
+import { t } from '../lib/i18n'
 
 // A link of a profile: `to` opens a page of the app; `href` goes out (in a new tab).
 export type ProfileLinkItem = { label: string } & ({ to: string; href?: undefined } | { href: string; to?: undefined })
@@ -19,13 +20,18 @@ const ProfileLinkAnchor = ({ link, onClick }: { link: ProfileLinkItem; onClick?:
 
 // A profile's links: one goes straight there; with more, the first and «+N» together, and a
 // press anywhere on them opens a small dialog with all of them.
-export const ProfileLinks = ({ links, title = 'Enlaces' }: { links: ProfileLinkItem[]; title?: string }) => {
+export const ProfileLinks = ({ links, title = t('profileLinks.title') }: { links: ProfileLinkItem[]; title?: string }) => {
   const [open, setOpen] = useState(false)
   if (!links.length) return null
   if (links.length === 1) return <ProfileLinkAnchor link={links[0]} />
   return (
     <>
-      <button type="button" className="profile-links-more" onClick={() => setOpen(true)} aria-label={`Ver los ${links.length} enlaces`}>
+      <button
+        type="button"
+        className="profile-links-more"
+        onClick={() => setOpen(true)}
+        aria-label={t('profileLinks.all', { count: links.length })}
+      >
         <span className="profile-link">
           <Icon name="link" size={14} /> {links[0].label}
         </span>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Icon } from './Icons'
+import { t } from '../lib/i18n'
 
 type DialogProps = {
   open: boolean
@@ -40,7 +41,7 @@ export const Dialog = ({ open, onClose, title, children, footer, size = 'large',
         <div className="dialog-box">
           <header className="dialog-head">
             <h2>{title}</h2>
-            <button type="button" className="dialog-close" onClick={onClose} aria-label="Cerrar">
+            <button type="button" className="dialog-close" onClick={onClose} aria-label={t('common.close')}>
               <Icon name="close" size={18} />
             </button>
           </header>
@@ -72,7 +73,7 @@ export const ConfirmDialog = ({ open, title, children, confirmLabel, danger, onC
     footer={
       <>
         <button type="button" className="secondary-button" onClick={onCancel}>
-          Cancelar
+          {t('common.cancel')}
         </button>
         <button
           type="button"
