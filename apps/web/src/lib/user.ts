@@ -1,19 +1,46 @@
+import { useSyncExternalStore } from 'react'
 import { t } from './i18n'
-// Who uses the app. There's no login yet (on purpose): everyone is this administrator. When
-// there is one, `useCurrentUser` will return the signed-in user instead; the rest stays.
+import { loadMe, type AppUser, type Role } from './me'
 
-export type Role = 'admin' | 'user'
+// Who uses the app: the server says (/api/me). There's no login yet (on purpose): it's
+// always the default user, an administrator. With one, the server will answer the signed-in
+// user and nothing here changes.
 
-export type AppUser = {
-  // Unique, as typed to sign in (shown as @username).
-  username: string
-  // How the user is called, as they wrote it.
-  name: string
-  role: Role
-}
+export type { AppUser, Role }
 
 export const ROLE_LABEL: Record<Role, string> = { admin: t('roles.admin'), user: t('roles.user') }
 
-const ADMIN: AppUser = { username: 'admin', name: 'Admin', role: 'admin' }
+// Until the server answers, and without a database: the default user, as the server creates it.
+const DEFAULT: AppUser = {
+  id: '',
+  username: 'admin',
+  name: 'Admin',
+  role: 'admin',
+  is_default: true,
+  disabled_at: null,
+  created_at: '',
+  settings: {},
+}
 
-export const useCurrentUser = (): AppUser => ADMIN
+let current = DEFAULT
+const listeners = new Set<() => void>()
+let started = false
+
+const subscribe = (listener: () => void) => {
+  if (!started) {
+    started = true
+    void loadMe().then((me) => {
+      if (!me.user) return
+      current = me.user
+      for (const each of listeners) each()
+    })
+  }
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export const useCurrentUser = (): AppUser => useSyncExternalStore(subscribe, () => current)
+
+export const isAdmin = (user: AppUser) => user.role === 'admin' && !user.disabled_at

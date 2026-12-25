@@ -31,7 +31,7 @@ import {
   updateTarget,
 } from './jobs'
 import { clearHistory, follow, HISTORY_LIMIT, importLibrary, listLibrary, recordVisit, removeVisit, unfollow } from './library'
-import { createUser, defaultUser, findUser, updateUserSettings } from './users'
+import { createUser, defaultUser, deleteUser, findUser, updateUser, updateUserSettings, type User } from './users'
 
 const url = process.env.TEST_DATABASE_URL
 
@@ -53,6 +53,25 @@ describe.skipIf(!url)('database', () => {
     expect((await defaultUser(db)).id).toBe(userId)
   })
 
+  test('the default user is an administrator, and stays one', async () => {
+    const admin = await defaultUser(db)
+    expect([admin.username, admin.role]).toEqual(['admin', 'admin'])
+    expect(await updateUser(db, admin.id, { role: 'user' })).toBe('default_user')
+    expect(await updateUser(db, admin.id, { disabled: true })).toBe('default_user')
+    expect(await deleteUser(db, admin.id)).toBe('default_user')
+  })
+
+  test('usernames are unique ignoring case, and admins can be added and removed', async () => {
+    expect(await createUser(db, { username: 'ADMIN', name: 'Otro' })).toBe('username_taken')
+    const second = (await createUser(db, { username: 'ana', name: 'Ana', role: 'admin' })) as User
+    expect(second.role).toBe('admin')
+    expect(await updateUser(db, second.id, { username: 'Admin' })).toBe('username_taken')
+    expect(((await updateUser(db, second.id, { role: 'user', name: 'Ana B' })) as User).name).toBe('Ana B')
+    expect(((await updateUser(db, second.id, { disabled: true })) as User).disabled_at).not.toBeNull()
+    expect(await deleteUser(db, second.id)).toBe(true)
+    expect(await findUser(db, second.id)).toBeNull()
+  })
+
   test('preferences change one by one, and null removes one', async () => {
     expect(await updateUserSettings(db, userId, { theme: 'dark', autoplay: false })).toEqual({ theme: 'dark', autoplay: false })
     expect(await updateUserSettings(db, userId, { theme: null, language: 'en' })).toEqual({ autoplay: false, language: 'en' })
@@ -69,7 +88,7 @@ describe.skipIf(!url)('database', () => {
   })
 
   test('each user has their own', async () => {
-    const other = await createUser(db, 'Otra')
+    const other = (await createUser(db, { username: 'otra', name: 'Otra' })) as User
     await follow(db, other.id, profile)
     expect(await listLibrary(db, userId, 'favorites')).toEqual([])
     expect((await listLibrary(db, other.id, 'favorites')).length).toBe(1)

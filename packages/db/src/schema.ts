@@ -18,14 +18,20 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-// People using the app. Until there is a login, everything belongs to the default user;
-// with one, each request's user comes from its session and nothing here changes.
+// People using the app. Until there is a login, every request is the default user's (an
+// administrator); with one, each request's user comes from its session and nothing here
+// changes. The administrators manage the app (/admin) and see every user's data.
 export const users = pgTable(
   'users',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    // Unique (ignoring case): what they'll type to sign in, shown as @username.
+    username: text('username').notNull(),
     name: text('name').notNull(),
+    role: text('role').$type<'admin' | 'user'>().notNull().default('user'),
     isDefault: boolean('is_default').notNull().default(false),
+    // A disabled user keeps their data but can't use the app.
+    disabledAt: timestamp('disabled_at', { withTimezone: true }),
     // Preferences of the person (not of a device), e.g. the trends' language.
     settings: jsonb('settings').$type<Record<string, unknown>>().notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -34,6 +40,7 @@ export const users = pgTable(
     uniqueIndex('users_one_default')
       .on(table.isDefault)
       .where(sql`${table.isDefault}`),
+    uniqueIndex('users_username').on(sql`lower(${table.username})`),
   ],
 )
 

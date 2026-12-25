@@ -116,8 +116,8 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
   Telegram, la **actividad** (cada ejecución: qué trajo, cuánto tardó o por qué falló) y los
   **ajustes** (intervalos, tamaño del índice, ritmo) y una pausa general. Lo traído queda
   marcado con su origen: el Archivo lo filtra («Origen: Tendencias», `origin=trend`).
-- **Usuarios:** sin login todavía; todo es del usuario por defecto. La API ya acepta otro con la
-  cabecera `x-user-id` (`GET`/`POST /api/users`).
+- **Usuarios:** sin login todavía; todo es del usuario por defecto (`@admin`, administrador).
+  Los usuarios tienen rol y `@usuario`, preparados para cuando haya login.
 
 ## Producción
 

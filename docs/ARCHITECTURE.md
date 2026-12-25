@@ -126,7 +126,7 @@ contraseña. La red comprueba la sesión con una petición y se guarda en
 ## Datos
 
 - **PostgreSQL** (`packages/db`, servicio `db` de compose): usuarios, lo que cada uno sigue y su
-  historial (rutas `/api/me`, `/api/users`, `/api/library/…` de la pasarela), y el **contenido
+  historial (rutas `/api/me`, `/api/library/…` de la pasarela), y el **contenido
   que pasa por la app**. Las dos instancias comparten la base.
 - **Archivo:** cada endpoint con `store` (en `api.ts` de cada red, con las funciones de
   `store.ts`) dice qué perfiles y publicaciones hay en su respuesta, en un formato común
@@ -165,9 +165,11 @@ contraseña. La red comprueba la sesión con una petición y se guarda en
   última vez lo que publica (`follows.seen_at`: al abrir su página o «Siguiendo»); lo
   publicado después es nuevo (`/api/library/unread`: el número junto a «Inicio», en la
   pestaña «Siguiendo», en cada seguido y la marca «Nuevo» en cada publicación).
-- **Usuarios sin login:** todo lo personal lleva `user_id`. Cada petición es del usuario por
-  defecto, o del de la cabecera `x-user-id`. Con login, solo cambiará cómo se decide el usuario
-  de la petición, no las tablas.
+- **Usuarios sin login:** todo lo personal lleva `user_id`. Cada usuario tiene un `@usuario`
+  único, un rol (`admin` o `user`) y puede estar desactivado. Cada petición es del usuario por
+  defecto (`@admin`, administrador, que no puede dejar de serlo); lo decide `currentUser` en
+  `apps/api/src/auth.ts`, y las rutas de administración pasan por `requireAdmin` (403 si no es
+  un administrador activo). Con login, solo cambiará `currentUser`, no las rutas ni las tablas.
 - **`DATA_DIR`** (por defecto `~/.local/share/social-apis`; `/data` en Docker): la sesión de
   cada cuenta (`session-<red>.json`) y sus datos (`account-<red>.json`). **No van a la base**:
   son secretos de esa instancia, y con usuarios de verdad harán falta sesiones por usuario.

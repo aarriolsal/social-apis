@@ -1,22 +1,18 @@
-// What users follow and visited, in the database (packages/db): /api/me, /api/users and
-// /api/library. While there is no login, each request belongs to the default user, or to
-// the one in the x-user-id header (to try several users).
+// What users follow and visited, in the database (packages/db): /api/me and /api/library,
+// always of the request's user (auth.ts).
 //
 // Without DATABASE_URL these answer database: false / 503 and the web keeps everything in
 // the browser, as before there was a database.
 
 import { Hono, type Context } from 'hono'
+import { currentUser } from './auth'
 import {
   clearHistory,
-  createUser,
   databaseConfigured,
-  defaultUser,
-  findUser,
   follow,
   followedPosts,
   importLibrary,
   listLibrary,
-  listUsers,
   markSeen,
   recordVisit,
   removeVisit,
@@ -48,12 +44,8 @@ const unavailable = (context: Context) =>
     503,
   )
 
-// The request's user: the one in x-user-id if it exists, else the default one.
-export const userOf = async (db: Database, context: Context) => {
-  const asked = context.req.header('x-user-id')
-  const found = asked && /^[0-9a-f-]{36}$/i.test(asked) ? await findUser(db, asked) : null
-  return found ?? defaultUser(db)
-}
+// The request's user.
+export const userOf = (db: Database, context: Context) => currentUser(db, context)
 
 // ---------------------------------------------------------------- input
 
@@ -120,16 +112,6 @@ libraryRoutes.patch('/me/settings', async (context) => {
   if (!entries.length || wrong.length) return context.json({ error: `Invalid settings: ${wrong.join(', ') || 'none given'}` }, 400)
   const user = await userOf(database, context)
   return context.json({ settings: await updateUserSettings(database, user.id, body) })
-})
-
-libraryRoutes.get('/users', async (context) => (database ? context.json({ users: await listUsers(database) }) : unavailable(context)))
-
-libraryRoutes.post('/users', async (context) => {
-  if (!database) return unavailable(context)
-  const body = (await context.req.json().catch(() => null)) as { name?: unknown } | null
-  const name = text(body?.name, 80)?.trim()
-  if (!name) return context.json({ error: 'Invalid name' }, 400)
-  return context.json({ user: await createUser(database, name) }, 201)
 })
 
 // Everything the user follows and visited, newest first.
