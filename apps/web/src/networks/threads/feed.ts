@@ -2,6 +2,7 @@ import type { ThreadsPost, ThreadsPostParents, ThreadsPostReplies, ThreadsTag, T
 import { apiGet } from '../../lib/api'
 import { threadsApi } from './api'
 import type { FeedComment, FeedEntry, FeedLoader, FeedSource } from '../../lib/feed'
+import { t } from '../../lib/i18n'
 
 const author = (post: ThreadsPost) => ({
   name: post.author.username,
@@ -34,9 +35,9 @@ export const threadsEntry = (post: ThreadsPost & { in_reply_to?: ThreadsPost | n
   replies: post.replies,
   views: null,
   extra: [
-    { icon: 'repost', label: 'reposts', value: post.reposts },
-    { icon: 'quote', label: 'citas', value: post.quotes },
-    { icon: 'share', label: 'compartidos', value: post.shares },
+    { icon: 'repost', label: t('counts.reposts'), value: post.reposts },
+    { icon: 'quote', label: t('counts.quotes'), value: post.quotes },
+    { icon: 'share', label: t('counts.shares'), value: post.shares },
   ],
   link: post.link && !post.media.length ? { url: post.link.url, title: post.link.title, domain: null, image: post.link.image_url } : null,
   // What it answers, and above it the rest of the conversation up to the post that started it.

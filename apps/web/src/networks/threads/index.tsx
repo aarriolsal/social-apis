@@ -8,12 +8,13 @@ import { THREADS_LINKS } from './links'
 import { threadsPost, threadsProfile } from './pages'
 import { threadsSearch } from './searchAdapter'
 import { ThreadsTagPage } from './Tag'
+import { t } from '../../lib/i18n'
 
 export const threads: NetworkDefinition = {
   id: 'threads',
   name: 'Threads',
   color: '#7c7c7c',
-  tagline: 'Perfiles, hilos con respuestas, tags y búsqueda de posts, sin sesión.',
+  tagline: t('threads.tagline'),
   type: 'text',
   profile: threadsProfile,
   post: threadsPost,
@@ -23,7 +24,7 @@ export const threads: NetworkDefinition = {
     { to: '/threads/@mosseri', label: '@mosseri' },
     { to: '/threads/tag/otan', label: '#otan' },
     { to: '/threads/tag/javascript', label: '#javascript' },
-    { to: '/threads/post/DhJACmWiP3Y', label: 'Un post con respuestas' },
+    { to: '/threads/post/DhJACmWiP3Y', label: t('net.postWithReplies') },
     { to: '/threads/search?q=inteligencia%20artificial', label: '«inteligencia artificial»' },
   ],
   search: threadsSearch,
@@ -44,11 +45,11 @@ export const threads: NetworkDefinition = {
       source(threadsApi.search(query, kind === 'latest' ? 'recent' : undefined), (data: ThreadsSearchPosts) =>
         data.threads.map((post) => threadsEntry(post)),
       ),
-    postsLabel: 'Hilos',
+    postsLabel: t('threads.threads'),
     accountGroup: 'meta',
   },
   account: {
-    unlocks: 'De momento nada: todo lo de Threads funciona sin sesión. Puedes dejarla conectada para lo que se añada.',
+    unlocks: t('threads.unlocks'),
     login: 'https://www.threads.com/login',
   },
 }

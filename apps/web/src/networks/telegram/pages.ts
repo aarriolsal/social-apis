@@ -2,6 +2,7 @@ import type { TelegramPost, TelegramProfile } from '@social-apis/telegram/api-ty
 import { definePost, defineProfile } from '../types'
 import { telegramApi } from './api'
 import { channelPosts, channelSearch, telegramEntry } from './feed'
+import { t } from '../../lib/i18n'
 
 const TYPE_LABEL = { channel: 'Canal', group: 'Grupo', user: 'Persona', bot: 'Bot' } as const
 
@@ -26,14 +27,14 @@ export const telegramProfile = defineProfile<TelegramProfile>({
     notes: [TYPE_LABEL[profile.type]],
     bio: profile.description,
     stats: [
-      { value: profile.subscribers, label: 'suscriptores' },
-      { value: profile.members, label: 'miembros' },
+      { value: profile.subscribers, label: t('counts.subscribers') },
+      { value: profile.members, label: t('counts.members') },
       { value: profile.online, label: 'en línea' },
       { value: profile.monthly_users, label: 'usuarios al mes' },
-      { value: profile.counters?.photos, label: 'fotos' },
-      { value: profile.counters?.videos, label: 'vídeos' },
-      { value: profile.counters?.files, label: 'archivos' },
-      { value: profile.counters?.links, label: 'enlaces' },
+      { value: profile.counters?.photos, label: t('counts.photos') },
+      { value: profile.counters?.videos, label: t('counts.videos') },
+      { value: profile.counters?.files, label: t('counts.files') },
+      { value: profile.counters?.links, label: t('counts.links') },
     ],
     url: profile.url,
     closed: profile.has_preview ? null : NO_POSTS[profile.type],

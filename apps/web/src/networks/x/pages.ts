@@ -7,6 +7,7 @@ import { xApi } from './api'
 import { PostArticle } from './Article'
 import { authorPosts, xEntry, xPages } from './feed'
 import { formatJoined } from './shared'
+import { t } from '../../lib/i18n'
 
 const VERIFIED_TYPE: Record<string, string> = { Business: 'Organización verificada', Government: 'Cuenta gubernamental' }
 const NEEDS_ACCOUNT = 'X solo enseña esta pestaña con sesión: conecta tu cuenta de X en «Cuentas».'
@@ -31,9 +32,9 @@ export const xProfile = defineProfile<XProfile>({
       ...(profile.created_at ? [{ text: `Se unió en ${formatJoined(profile.created_at)}`, muted: true }] : []),
     ],
     stats: [
-      { value: profile.followers, label: 'seguidores' },
-      { value: profile.following, label: 'siguiendo' },
-      { value: profile.posts_count, label: 'posts' },
+      { value: profile.followers, label: t('counts.followers') },
+      { value: profile.following, label: t('counts.followingVerb') },
+      { value: profile.posts_count, label: t('counts.posts') },
     ],
     url: profile.url,
     closed: profile.is_protected ? 'Los posts de esta cuenta están protegidos.' : null,

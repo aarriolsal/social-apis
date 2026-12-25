@@ -10,12 +10,13 @@ import { InstagramPopularPage } from './Popular'
 import { instagramPost, instagramProfile } from './pages'
 import { instagramSearch } from './searchAdapter'
 import { INSTAGRAM_LINKS } from './shared'
+import { t } from '../../lib/i18n'
 
 export const instagram: NetworkDefinition = {
   id: 'instagram',
   name: 'Instagram',
   color: '#d62976',
-  tagline: 'Perfiles, posts y reels, temas populares y lugares, sin sesión.',
+  tagline: t('instagram.tagline'),
   type: 'media',
   grid: 'square',
   profile: instagramProfile,
@@ -27,9 +28,9 @@ export const instagram: NetworkDefinition = {
   examples: [
     { to: '/instagram/@midu.dev', label: '@midu.dev' },
     { to: '/instagram/@nasa', label: '@nasa' },
-    { to: '/instagram/p/DhGSoV5DadM', label: 'Un carrusel' },
-    { to: '/instagram/popular/otan', label: 'Populares: otan' },
-    { to: '/instagram/popular/inteligencia-artificial', label: 'Populares: inteligencia artificial' },
+    { to: '/instagram/p/DhGSoV5DadM', label: t('instagram.aCarousel') },
+    { to: '/instagram/popular/otan', label: t('instagram.popularExample', { topic: 'otan' }) },
+    { to: '/instagram/popular/inteligencia-artificial', label: t('instagram.popularExample', { topic: 'inteligencia artificial' }) },
   ],
   search: instagramSearch,
   textLinks: INSTAGRAM_LINKS,
@@ -50,16 +51,16 @@ export const instagram: NetworkDefinition = {
     // Without login there is no post search: the word's popular reels stand in.
     posts: (query) => {
       const slug = popularSlug(query)
-      if (!slug) return { unavailable: `no tiene reels populares para «${query}».` }
+      if (!slug) return { unavailable: t('instagram.noPopularFor', { query }) }
       return source(instagramApi.popular(slug), (data: InstagramPopular) => data.reels.map((reel) => instagramEntry(reel)), {
         emptyOn404: [],
       })
     },
-    postsLabel: 'Reels populares',
+    postsLabel: t('instagram.popularReels'),
     accountGroup: 'meta',
   },
   account: {
-    unlocks: 'De momento nada: todo lo de Instagram funciona sin sesión. Puedes dejarla conectada para lo que se añada.',
+    unlocks: t('instagram.unlocks'),
     login: 'https://www.instagram.com/accounts/login/',
   },
 }

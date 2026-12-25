@@ -4,6 +4,7 @@ import { ProfileLinks } from '../../components/ProfileLinks'
 import { useApi } from '../../lib/api'
 import { linkLabel } from '../../lib/format'
 import { threadsApi } from './api'
+import { t } from '../../lib/i18n'
 
 // Its links and the topics it's interested in, which Threads gives apart (extras: without
 // them, nothing shows).
@@ -18,7 +19,7 @@ export const ProfileExtra = ({ profile }: { profile: ThreadsProfile }) => {
         </div>
       )}
       {interests.status === 'success' && interests.data.interests.length > 0 && (
-        <ul className="chips" aria-label="Intereses">
+        <ul className="chips" aria-label={t('net.interests')}>
           {interests.data.interests.map((interest) => (
             <li key={interest.id}>
               <Link to={`/threads/tag/${encodeURIComponent(interest.name)}`} className="chip">

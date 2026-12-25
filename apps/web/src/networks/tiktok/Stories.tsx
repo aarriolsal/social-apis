@@ -5,6 +5,7 @@ import { Avatar } from '../../components/Avatar'
 import { Icon } from '../../components/Icons'
 import { formatCount, formatDate, formatDay, formatFullCount, formatRelative } from '../../lib/format'
 import type { Story } from './stories'
+import { t } from '../../lib/i18n'
 
 // How long a photo story stays before the next one, as on TikTok.
 const PHOTO_MS = 5000
@@ -175,9 +176,9 @@ export const StoryViewer = ({ stories, start = 0, onClose }: { stories: Story[];
         <footer className="story-info">
           {story.text && <p>{story.text}</p>}
           <p className="story-stats">
-            <Stat icon="play" value={story.plays} label="reproducciones" />
+            <Stat icon="play" value={story.plays} label={t('counts.plays')} />
             <Stat icon="heart" value={story.likes} label="me gusta" />
-            <Stat icon="reply" value={story.comments} label="comentarios" />
+            <Stat icon="reply" value={story.comments} label={t('counts.comments')} />
             <Stat icon="share" value={story.shares} label="veces compartida" />
             <Link to={`/tiktok/video/${story.id}`} className="story-open" onClick={onClose}>
               Abrir

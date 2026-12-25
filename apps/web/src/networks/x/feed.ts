@@ -3,6 +3,7 @@ import { ApiError, apiGet } from '../../lib/api'
 import { xApi } from './api'
 import { postMedia, sharedBroadcast } from './broadcast'
 import type { CommentPage, FeedComment, FeedEntry, FeedLoader, FeedPage, FeedSource } from '../../lib/feed'
+import { t } from '../../lib/i18n'
 
 const author = (post: XPostBody, fallback?: { label: string; image?: string | null }) =>
   post.author
@@ -55,9 +56,9 @@ export const xEntry = (post: XPostBody, fallback?: { label: string; image?: stri
   replies: post.replies,
   views: post.views,
   extra: [
-    { icon: 'repost', label: 'reposts', value: post.reposts },
-    { icon: 'quote', label: 'citas', value: post.quotes },
-    { icon: 'bookmark', label: 'guardados', value: post.bookmarks },
+    { icon: 'repost', label: t('counts.reposts'), value: post.reposts },
+    { icon: 'quote', label: t('counts.quotes'), value: post.quotes },
+    { icon: 'bookmark', label: t('counts.saves'), value: post.bookmarks },
   ],
   // An article it publishes is read here; a live it shares is played as a video (postMedia),
   // not shown as a link.

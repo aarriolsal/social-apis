@@ -12,6 +12,7 @@ import { formatCount } from '../../lib/format'
 import { popularSlug } from './links'
 import { useRecordVisit } from '../../lib/library'
 import { NETWORK } from './shared'
+import { t } from '../../lib/i18n'
 
 const title = (keyword: string) => keyword.replace(/-/g, ' ')
 
@@ -28,20 +29,17 @@ const NoPopularPage = ({ keyword }: { keyword: string }) => {
   const words = title(keyword)
   return (
     <div className="error-state" role="status">
-      <strong>Instagram no tiene una página de populares para «{words}»</strong>
-      <span>
-        Solo la genera para algunos temas. Prueba con otras palabras (por ejemplo, escrito completo en vez de una abreviatura) o busca «
-        {words}» en todas las redes, que también encuentra perfiles.
-      </span>
+      <strong>{t('instagram.noPopular', { words })}</strong>
+      <span>{t('instagram.noPopularHint', { words })}</span>
       <ul className="chips">
         <li>
           <Link to={`/search?q=${encodeURIComponent(words)}`} className="chip">
-            Buscar «{words}» en todas las redes
+            {t('net.searchEverywhere', { query: words })}
           </Link>
         </li>
         <li>
           <Link to="/instagram/popular/inteligencia-artificial" className="chip">
-            Ejemplo: inteligencia artificial
+            {t('instagram.example')}
           </Link>
         </li>
       </ul>
@@ -57,13 +55,15 @@ export const InstagramPopularPage = () => {
   const totalPlays = data.status === 'success' ? data.data.reels.reduce((sum, reel) => sum + (reel.plays ?? 0), 0) : 0
   useRecordVisit(
     NETWORK,
-    data.status === 'success' ? { ...item, sublabel: `${data.data.reels.length} reels · ${formatCount(totalPlays)} reproducciones` } : null,
+    data.status === 'success'
+      ? { ...item, sublabel: t('instagram.reelsPlays', { reels: data.data.reels.length, plays: formatCount(totalPlays) }) }
+      : null,
   )
 
   return (
     <>
       <header className="page-header">
-        <p className="muted">Populares en Instagram</p>
+        <p className="muted">{t('instagram.popularIn')}</p>
         <h1 className="capitalize">{title(keyword)}</h1>
         <div className="page-header-actions profile-actions">
           <FollowButton network={NETWORK} item={item} />
@@ -73,7 +73,7 @@ export const InstagramPopularPage = () => {
             rel="noreferrer noopener"
             className="text-button"
           >
-            <Icon name="external" size={14} /> Ver en Instagram
+            <Icon name="external" size={14} /> {t('net.viewOnNetwork', { network: 'Instagram' })}
           </a>
         </div>
       </header>
@@ -85,7 +85,7 @@ export const InstagramPopularPage = () => {
                 <p>{result.description.text}</p>
                 {result.description.sources.length > 0 && (
                   <p className="muted">
-                    Fuentes:{' '}
+                    {t('instagram.sources')}{' '}
                     {result.description.sources.map((source, index) => (
                       <span key={source}>
                         {index > 0 && ', '}
@@ -99,25 +99,19 @@ export const InstagramPopularPage = () => {
               </section>
             )}
             <h2 className="section-title">
-              Reels más vistos{' '}
-              <span className="muted">
-                · {result.reels.length} reels · {formatCount(totalPlays)} reproducciones
-              </span>
+              {t('instagram.topReels')}{' '}
+              <span className="muted">· {t('instagram.reelsPlays', { reels: result.reels.length, plays: formatCount(totalPlays) })}</span>
             </h2>
             <EntryGrid
               entries={result.reels.map((reel) => instagramEntry(reel))}
               shape="square"
               showAuthor
-              empty="No hay reels para este tema."
+              empty={t('instagram.noReels')}
             />
-            {result.incomplete && (
-              <p className="hint-inline muted">
-                Instagram no ha dado más reels ahora mismo (solo los {result.reels.length} primeros). Vuelve a probar en unos minutos.
-              </p>
-            )}
+            {result.incomplete && <p className="hint-inline muted">{t('instagram.incomplete', { count: result.reels.length })}</p>}
             {result.related.length > 0 && (
               <>
-                <h2 className="section-title">Búsquedas relacionadas</h2>
+                <h2 className="section-title">{t('instagram.relatedSearches')}</h2>
                 <ul className="chips">
                   {result.related.map((related) => (
                     <li key={related.keyword}>

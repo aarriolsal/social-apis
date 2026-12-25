@@ -11,6 +11,7 @@ import { instagramApi } from './api'
 import { formatCount, formatFullCount } from '../../lib/format'
 import { useRecordVisit, type LibraryItem } from '../../lib/library'
 import { NETWORK } from './shared'
+import { t } from '../../lib/i18n'
 
 const libraryItem = (place: InstagramLocation): Omit<LibraryItem, 'at'> => ({
   kind: 'place',
@@ -27,12 +28,15 @@ const LocationHeader = ({ place }: { place: InstagramLocation }) => {
   const address = [place.address, place.zip, place.city].filter(Boolean).join(', ')
   return (
     <section className="profile-header">
-      <p className="muted">Ubicación en Instagram{place.category && ` · ${place.category}`}</p>
+      <p className="muted">
+        {t('instagram.location')}
+        {place.category && ` · ${place.category}`}
+      </p>
       <h1>{place.name}</h1>
       {place.posts_count != null && (
         <p className="profile-stats">
           <span>
-            <strong title={formatFullCount(place.posts_count)}>{formatCount(place.posts_count)}</strong> publicaciones
+            <strong title={formatFullCount(place.posts_count)}>{formatCount(place.posts_count)}</strong> {t('net.postsWord')}
           </span>
         </p>
       )}
@@ -51,7 +55,7 @@ const LocationHeader = ({ place }: { place: InstagramLocation }) => {
           )}
           {place.lat != null && place.lng != null && (
             <a href={mapUrl(place.lat, place.lng)} target="_blank" rel="noreferrer noopener" className="profile-link">
-              <Icon name="external" size={14} /> Ver en el mapa
+              <Icon name="external" size={14} /> {t('instagram.viewOnMap')}
             </a>
           )}
         </p>
@@ -59,7 +63,7 @@ const LocationHeader = ({ place }: { place: InstagramLocation }) => {
       <div className="profile-actions">
         <FollowButton network={NETWORK} item={libraryItem(place)} />
         <a href={place.url} target="_blank" rel="noreferrer noopener" className="text-button">
-          <Icon name="external" size={14} /> Ver en Instagram
+          <Icon name="external" size={14} /> {t('net.viewOnNetwork', { network: 'Instagram' })}
         </a>
       </div>
     </section>
@@ -78,19 +82,17 @@ export const InstagramLocationPage = () => {
         rows={2}
         notFound={
           <div className="error-state" role="status">
-            <strong>No encontrado</strong>
-            <span>Instagram no tiene una ubicación con el ID {id}.</span>
+            <strong>{t('net.notFound')}</strong>
+            <span>{t('instagram.locationNotFound', { id })}</span>
           </div>
         }
       >
         {(data) => (
           <>
             <LocationHeader place={data} />
-            <h2 className="section-title">Publicaciones destacadas</h2>
+            <h2 className="section-title">{t('instagram.featured')}</h2>
             <EntryGrid entries={data.posts.map((post) => instagramEntry(post))} shape="square" showAuthor />
-            {data.posts.length > 0 && (
-              <p className="hint-inline muted">Sin sesión, Instagram solo muestra estas publicaciones de cada lugar.</p>
-            )}
+            {data.posts.length > 0 && <p className="hint-inline muted">{t('instagram.locationNote')}</p>}
           </>
         )}
       </Async>

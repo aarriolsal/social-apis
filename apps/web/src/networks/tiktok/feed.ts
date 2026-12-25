@@ -4,6 +4,7 @@ import { apiGet } from '../../lib/api'
 import { languageName } from '../../lib/media'
 import { tiktokApi } from './api'
 import type { CommentPage, FeedComment, FeedEntry, FeedLoader, FeedSource } from '../../lib/feed'
+import { t } from '../../lib/i18n'
 
 // A video plays through the app (TikTok serves it only with its cookies); photo posts are photos.
 const media = (video: TikTokVideo): GalleryItem[] =>
@@ -47,8 +48,8 @@ export const tiktokEntry = (video: TikTokVideo, fallback?: { key: string; image?
   replies: video.stats.comments,
   views: video.stats.plays,
   extra: [
-    { icon: 'share', label: 'compartidos', value: video.stats.shares },
-    { icon: 'bookmark', label: 'guardados', value: video.stats.saves },
+    { icon: 'share', label: t('counts.shares'), value: video.stats.shares },
+    { icon: 'bookmark', label: t('counts.saves'), value: video.stats.saves },
   ],
   pinned: video.is_pinned,
   format: video.kind === 'photos' ? 'photos' : 'video',

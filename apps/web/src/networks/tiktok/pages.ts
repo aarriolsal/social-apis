@@ -6,6 +6,7 @@ import { tiktokEntry, videoPages } from './feed'
 import { PlaylistGrid } from './Playlist'
 import { StoriesTab, StoryAvatar } from './ProfileStories'
 import { useProfileStories } from './stories'
+import { t } from '../../lib/i18n'
 
 export const tiktokProfile = defineProfile<TikTokProfile>({
   path: tiktokApi.user,
@@ -21,10 +22,10 @@ export const tiktokProfile = defineProfile<TikTokProfile>({
       ...(profile.website ? [{ text: profile.website.replace(/^https?:\/\//, ''), href: profile.website, icon: 'link' as const }] : []),
     ],
     stats: [
-      { value: profile.followers, label: 'seguidores' },
-      { value: profile.following, label: 'siguiendo' },
+      { value: profile.followers, label: t('counts.followers') },
+      { value: profile.following, label: t('counts.followingVerb') },
       { value: profile.likes, label: 'me gusta' },
-      { value: profile.videos, label: 'vídeos' },
+      { value: profile.videos, label: t('counts.videos') },
     ],
     url: profile.url,
     live: profile.live_room_id ? `${profile.url}/live` : null,

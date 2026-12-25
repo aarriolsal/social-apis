@@ -3,6 +3,7 @@ import { apiGet } from '../../lib/api'
 import { threadsApi } from './api'
 import { resolveThreadsInput } from './links'
 import { progressive, type SearchAdapter, type Suggestion } from '../../lib/search'
+import { t } from '../../lib/i18n'
 
 const MAX_PROFILES = 3
 const MAX_TAGS = 3
@@ -16,7 +17,7 @@ const snippet = (text: string) => {
 const searchSuggestion = (query: string): Suggestion => ({
   id: `search:${query}`,
   kind: 'search',
-  label: `Ver todos los resultados de «${query}»`,
+  label: t('net.seeAll', { query }),
   path: `/threads/search?q=${encodeURIComponent(query)}`,
 })
 
@@ -63,7 +64,7 @@ const posts = async (query: string, signal: AbortSignal): Promise<Suggestion[]> 
 const isThreadsLink = (value: string) => /threads\.(com|net)\//.test(value)
 
 export const threadsSearch: SearchAdapter = {
-  placeholder: '@usuario, #tag, enlace de un post o texto…',
+  placeholder: t('threads.placeholder'),
   resolve: resolveThreadsInput,
   resolveLink: (input) => (isThreadsLink(input.trim()) ? resolveThreadsInput(input) : null),
   suggest: async (input, signal, update) => {
@@ -72,7 +73,7 @@ export const threadsSearch: SearchAdapter = {
     // Links go straight to their page.
     if (isThreadsLink(value)) {
       const path = resolveThreadsInput(value)
-      return path ? [{ id: `link:${path}`, kind: 'post', label: 'Abrir enlace', sublabel: value, path }] : []
+      return path ? [{ id: `link:${path}`, kind: 'post', label: t('net.openLink'), sublabel: value, path }] : []
     }
 
     // @name: only profiles; #name: only tags.

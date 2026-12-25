@@ -12,6 +12,7 @@ import { tiktokApi } from './api'
 import { TIKTOK_LINKS } from './shared'
 import { CommentList } from '../../components/library/CommentList'
 import { tiktokComments } from './feed'
+import { t } from '../../lib/i18n'
 
 // Videos left ahead before asking for more.
 const AHEAD = 3
@@ -55,9 +56,9 @@ const FeedVideo = ({ video, near }: { video: TikTokVideo; near: boolean }) => (
         )}
         {video.description && <RichText text={video.description} links={TIKTOK_LINKS} />}
         <p className="tt-feed-stats">
-          <Stat icon="play" value={video.stats.plays} label="reproducciones" />
+          <Stat icon="play" value={video.stats.plays} label={t('counts.plays')} />
           <Stat icon="heart" value={video.stats.likes} label="me gusta" />
-          <Stat icon="reply" value={video.stats.comments} label="comentarios" />
+          <Stat icon="reply" value={video.stats.comments} label={t('counts.comments')} />
           <Stat icon="share" value={video.stats.shares} label="veces compartido" />
           {video.created_at && <span className="muted">{formatRelative(video.created_at)}</span>}
           <Link to={`/tiktok/video/${video.id}`} className="tt-feed-open">

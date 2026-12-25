@@ -6,6 +6,7 @@ import { instagramApi } from './api'
 import { instagramPostEntry, profileGrid, reelPages, userGrid } from './feed'
 import { resolveInstagramLink } from './links'
 import { Highlights, SimilarAccounts } from './ProfileExtras'
+import { t } from '../../lib/i18n'
 
 // Its links (those to Instagram open here), then its Threads and Facebook.
 const profileLinks = (profile: InstagramProfile): ProfileLinkItem[] => [
@@ -29,30 +30,30 @@ export const instagramProfile = defineProfile<InstagramProfile>({
     bio: profile.biography,
     links: profileLinks(profile),
     stats: [
-      { value: profile.followers, label: 'seguidores' },
-      { value: profile.following, label: 'seguidos' },
+      { value: profile.followers, label: t('counts.followers') },
+      { value: profile.following, label: t('counts.following') },
     ],
     url: profile.url,
-    closed: profile.is_private ? 'Esta cuenta es privada.' : null,
+    closed: profile.is_private ? t('instagram.private') : null,
   }),
   useTabs: (profile) => [
     {
       id: 'posts',
-      label: 'Publicaciones',
+      label: t('net.posts'),
       path: instagramApi.user(profile.username),
       // Instagram's grid mixes in the reels: here they have their own tab.
       load: profileGrid(profile, (post) => !post.is_reel),
-      empty: 'Este perfil no tiene publicaciones (aparte de los reels).',
+      empty: t('instagram.noPosts'),
     },
     {
       id: 'reels',
-      label: 'Reels',
+      label: t('instagram.reels'),
       path: instagramApi.userReels(profile.username),
       load: reelPages((cursor) => instagramApi.userReels(profile.username, cursor)),
-      empty: 'Este perfil no tiene reels.',
+      empty: t('instagram.noProfileReels'),
     },
   ],
-  notFound: (username) => `Instagram no tiene un perfil público con el nombre @${username}.`,
+  notFound: (username) => t('instagram.profileNotFound', { username }),
   Extra: Highlights,
   Below: SimilarAccounts,
   paths: (username) => [instagramApi.similar(username)],
@@ -76,21 +77,21 @@ export const instagramPost = definePost<InstagramPost>({
       audio: post.audio ?? undefined,
       chips: post.topics.map((topic) => ({ label: topic.name, to: `/instagram/popular/${encodeURIComponent(topic.id)}` })),
       people: [
-        { label: 'Con', people: post.coauthors.map(person) },
-        { label: 'Etiquetados', people: post.tagged.map(person) },
+        { label: t('instagram.with'), people: post.coauthors.map(person) },
+        { label: t('instagram.tagged'), people: post.tagged.map(person) },
       ],
       url: post.url,
     },
   }),
-  notFound: 'Instagram no tiene este post: puede que se haya borrado o sea de una cuenta privada.',
+  notFound: t('instagram.postNotFound'),
   more: (post) => [
     ...(post.author
       ? [
           {
-            title: `Más de @${post.author.username}`,
+            title: t('net.moreFrom', { username: post.author.username }),
             load: userGrid(post.author.username),
             path: instagramApi.user(post.author.username),
-            empty: `@${post.author.username} no tiene más publicaciones.`,
+            empty: t('instagram.noMore', { username: post.author.username }),
           },
         ]
       : []),
@@ -98,10 +99,10 @@ export const instagramPost = definePost<InstagramPost>({
     ...(post.is_reel
       ? [
           {
-            title: 'Más reels',
+            title: t('instagram.moreReels'),
             load: reelPages((cursor) => instagramApi.related(post.code, cursor)),
             path: instagramApi.related(post.code),
-            empty: 'Instagram no sugiere más reels.',
+            empty: t('instagram.noMoreReels'),
           },
         ]
       : []),

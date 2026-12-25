@@ -3,6 +3,7 @@ import { apiGet } from '../../lib/api'
 import { instagramApi } from './api'
 import { popularSlug, resolveInstagramInput, resolveInstagramLink } from './links'
 import { progressive, type SearchAdapter, type Suggestion } from '../../lib/search'
+import { t } from '../../lib/i18n'
 
 const MAX_PROFILES = 5
 
@@ -25,20 +26,20 @@ const popular = (value: string): Suggestion => {
   return {
     id: `popular:${slug}`,
     kind: 'tag',
-    label: `Populares sobre «${value.replace(/^#/, '')}»`,
-    sublabel: 'Reels más vistos del tema',
+    label: t('instagram.popularAbout', { topic: value.replace(/^#/, '') }),
+    sublabel: t('instagram.topReelsOfTopic'),
     path: `/instagram/popular/${encodeURIComponent(slug)}`,
   }
 }
 
 export const instagramSearch: SearchAdapter = {
-  placeholder: '@usuario, nombre, enlace de Instagram o un tema…',
+  placeholder: t('instagram.placeholder'),
   resolve: resolveInstagramInput,
   resolveLink: (input) => resolveInstagramLink(input),
   suggest: async (input, signal, update) => {
     const value = input.trim()
     const link = resolveInstagramLink(value)
-    if (link) return [{ id: `link:${link}`, kind: 'post', label: 'Abrir enlace', sublabel: value, path: link }]
+    if (link) return [{ id: `link:${link}`, kind: 'post', label: t('net.openLink'), sublabel: value, path: link }]
 
     // @name: only profiles; #topic: only its popular page; text: both.
     if (value.startsWith('#')) return value.length > 1 ? [popular(value)] : []

@@ -3,6 +3,7 @@ import { networkById } from '../networks'
 import { enc } from './api'
 import type { FeedEntry } from './feed'
 import { source } from './sources'
+import { t } from './i18n'
 
 // The archive's endpoints (search over what was kept from every network).
 export const archiveApi = {
@@ -50,7 +51,7 @@ export const storedEntry = (post: StoredPost): FeedEntry => ({
   likes: post.likes,
   replies: post.replies,
   views: post.views,
-  extra: [{ icon: 'repost', label: 'reposts', value: post.reposts }],
+  extra: [{ icon: 'repost', label: t('counts.reposts'), value: post.reposts }],
   loadComments: networkById(post.network)?.comments?.(post.id),
 })
 

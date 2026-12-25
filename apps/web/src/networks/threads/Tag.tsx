@@ -10,32 +10,33 @@ import { useApi } from '../../lib/api'
 import { threadsApi } from './api'
 import { useRecordVisit } from '../../lib/library'
 import { SearchResults } from './SearchResults'
+import { t } from '../../lib/i18n'
 
 type TagTab = 'threads' | 'profiles'
 
 const TABS: Tab<TagTab>[] = [
-  { id: 'threads', label: 'Hilos' },
-  { id: 'profiles', label: 'Perfiles' },
+  { id: 'threads', label: t('threads.threads') },
+  { id: 'profiles', label: t('net.profiles') },
 ]
 
 const TagStats = ({ tag }: { tag: ThreadsTag }) => (
   <dl className="stats">
     {tag.total_threads && (
       <div>
-        <dt>Hilos en total</dt>
+        <dt>{t('threads.totalThreads')}</dt>
         <dd>{tag.total_threads}</dd>
       </div>
     )}
     {tag.recent_threads && (
       <div>
-        <dt>Hilos recientes</dt>
+        <dt>{t('threads.recentThreads')}</dt>
         <dd>{tag.recent_threads}</dd>
       </div>
     )}
     {tag.is_sensitive && (
       <div>
-        <dt>Aviso</dt>
-        <dd>Tag sensible</dd>
+        <dt>{t('net.notice')}</dt>
+        <dd>{t('net.sensitiveTag')}</dd>
       </div>
     )}
   </dl>
@@ -55,7 +56,7 @@ export const ThreadsTagPage = () => {
   return (
     <>
       <header className="page-header">
-        <p className="muted">Tag</p>
+        <p className="muted">{t('net.tag')}</p>
         <h1>#{tag}</h1>
         {data.status === 'success' && <TagStats tag={data.data} />}
         <div className="page-header-actions">
@@ -64,7 +65,7 @@ export const ThreadsTagPage = () => {
       </header>
       <Tabs tabs={TABS} current={tab} onSelect={setTab} />
       {tab === 'threads' ? (
-        <Async state={data}>{(result) => <SearchResults threads={result.threads} empty="Nadie ha usado este tag todavía." />}</Async>
+        <Async state={data}>{(result) => <SearchResults threads={result.threads} empty={t('threads.tagEmpty')} />}</Async>
       ) : (
         <Async state={profiles}>{(result) => <ProfileList profiles={result.profiles} />}</Async>
       )}
