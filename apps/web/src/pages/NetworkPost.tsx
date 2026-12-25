@@ -1,3 +1,4 @@
+import { isPhoneShaped } from '../lib/media'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Avatar, VerifiedBadge } from '../components/Avatar'
@@ -136,46 +137,67 @@ const Metrics = ({ entry }: { entry: FeedEntry }) => (
 const MediaPost = ({ network, view }: { network: Network; view: PostView }) => {
   const { entry, details = {} } = view
   const authorPath = profileOf(network, entry.author.handle)
-  return (
-    <article className={network.grid === 'portrait' ? 'media-post portrait' : 'media-post'}>
-      <header className="post-header">
-        {authorPath ? (
-          <Link to={authorPath} className="post-author">
-            <Avatar src={entry.author.avatar} name={entry.author.name} size={40} />
-            <strong>{entry.author.name}</strong>
-            {entry.author.verified && <VerifiedBadge />}
-            {entry.author.handle && entry.author.handle !== entry.author.name && <span className="muted">@{entry.author.handle}</span>}
-          </Link>
-        ) : (
-          <span className="post-author">
-            <Avatar src={entry.author.avatar} name={entry.author.name} size={40} />
-            <strong>{entry.author.name}</strong>
-          </span>
-        )}
-        {entry.created_at && (
-          <time className="muted" dateTime={entry.created_at} title={formatDate(entry.created_at)}>
-            {formatRelative(entry.created_at)}
-          </time>
-        )}
-        {details.url && (
-          <a href={details.url} target="_blank" rel="noreferrer noopener" className="icon-button" aria-label={`Ver en ${network.name}`}>
-            <Icon name="external" size={16} />
-          </a>
-        )}
-      </header>
-      <div className="media-post-media">
-        <MediaGallery
-          media={entry.media}
-          name={`${network.id}-${entry.author.handle ?? 'post'}-${entry.id}`}
-          aside={<FeedPost entry={entry} aside />}
-        />
-      </div>
+  const header = (
+    <header className="post-header">
+      {authorPath ? (
+        <Link to={authorPath} className="post-author">
+          <Avatar src={entry.author.avatar} name={entry.author.name} size={40} />
+          <strong>{entry.author.name}</strong>
+          {entry.author.verified && <VerifiedBadge />}
+          {entry.author.handle && entry.author.handle !== entry.author.name && <span className="muted">@{entry.author.handle}</span>}
+        </Link>
+      ) : (
+        <span className="post-author">
+          <Avatar src={entry.author.avatar} name={entry.author.name} size={40} />
+          <strong>{entry.author.name}</strong>
+        </span>
+      )}
+      {entry.created_at && (
+        <time className="muted" dateTime={entry.created_at} title={formatDate(entry.created_at)}>
+          {formatRelative(entry.created_at)}
+        </time>
+      )}
+      {details.url && (
+        <a href={details.url} target="_blank" rel="noreferrer noopener" className="icon-button" aria-label={`Ver en ${network.name}`}>
+          <Icon name="external" size={16} />
+        </a>
+      )}
+    </header>
+  )
+  const media = (
+    <div className="media-post-media">
+      <MediaGallery
+        media={entry.media}
+        name={`${network.id}-${entry.author.handle ?? 'post'}-${entry.id}`}
+        aside={<FeedPost entry={entry} aside />}
+      />
+    </div>
+  )
+  const info = (
+    <>
       <Metrics entry={entry} />
       {entry.text && <RichText text={entry.text} links={network.textLinks} />}
       {entry.link && <LinkPreview link={entry.link} />}
       {entry.poll && <Poll poll={entry.poll} />}
       <Attachments entry={entry} />
       <Details network={network} details={details} />
+    </>
+  )
+  if (isPhoneShaped(entry.media))
+    return (
+      <article className="media-post tall">
+        {media}
+        <div className="media-post-info">
+          {header}
+          {info}
+        </div>
+      </article>
+    )
+  return (
+    <article className="media-post">
+      {header}
+      {media}
+      {info}
     </article>
   )
 }

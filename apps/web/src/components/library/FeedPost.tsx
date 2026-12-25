@@ -1,3 +1,4 @@
+import { isPhoneShaped } from '../../lib/media'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { FeedDetail, FeedEntry } from '../../lib/feed'
@@ -85,6 +86,8 @@ export const FeedPost = ({
   const media: GalleryItem[] | null = given.media.length ? given.media : detail.media?.length ? detail.media : null
   const authorPath = profilePath(entry.network, entry.author.handle)
   const opens = useOpenOnClick(entry.path)
+  // A phone-shaped video or photo goes beside the text, not a screen above it.
+  const tall = !aside && media != null && isPhoneShaped(media)
 
   return (
     <article
@@ -144,29 +147,60 @@ export const FeedPost = ({
       </header>
 
       {entry.replyTo && !aside && <ReplyParent replyTo={entry.replyTo} />}
-      {entry.text && <RichText text={entry.text} links={textLinksOf(entry.network)} />}
+      {tall ? (
+        <div className="feed-post-split">
+          <div ref={mediaRef} className="feed-post-media" hidden={aside}>
+            {aside ? null : media ? (
+              <MediaGallery
+                media={media}
+                name={`${entry.network}-${entry.author.handle ?? 'post'}-${entry.id}`}
+                aside={<FeedPost entry={entry} aside />}
+              />
+            ) : entry.cover ? (
+              <Link to={entry.path} className="feed-post-cover">
+                <img src={entry.cover} alt="" loading="lazy" referrerPolicy="no-referrer" />
+              </Link>
+            ) : (
+              entry.link && <LinkPreview link={entry.link} />
+            )}
+          </div>
+          <div className="feed-post-side">
+            {entry.text && <RichText text={entry.text} links={textLinksOf(entry.network)} />}
+            {entry.link && media && !aside && <LinkPreview link={entry.link} />}
+            {entry.poll && <Poll poll={entry.poll} />}
+            {!aside && <Attachments entry={entry} />}
+            {entry.quoted && !aside && <EmbeddedPost entry={entry.quoted} />}
+            {!aside && <ThreadReplies entry={entry} />}
+            {entry.notice && <p className="hint-inline muted">{entry.notice}</p>}
+          </div>
+        </div>
+      ) : (
+        <>
+          {entry.text && <RichText text={entry.text} links={textLinksOf(entry.network)} />}
 
-      <div ref={mediaRef} className="feed-post-media" hidden={aside}>
-        {aside ? null : media ? (
-          <MediaGallery
-            media={media}
-            name={`${entry.network}-${entry.author.handle ?? 'post'}-${entry.id}`}
-            aside={<FeedPost entry={entry} aside />}
-          />
-        ) : entry.cover ? (
-          <Link to={entry.path} className="feed-post-cover">
-            <img src={entry.cover} alt="" loading="lazy" referrerPolicy="no-referrer" />
-          </Link>
-        ) : (
-          entry.link && <LinkPreview link={entry.link} />
-        )}
-      </div>
-      {entry.link && media && !aside && <LinkPreview link={entry.link} />}
-      {entry.poll && <Poll poll={entry.poll} />}
-      {!aside && <Attachments entry={entry} />}
-      {entry.quoted && !aside && <EmbeddedPost entry={entry.quoted} />}
-      {!aside && <ThreadReplies entry={entry} />}
-      {entry.notice && <p className="hint-inline muted">{entry.notice}</p>}
+          <div ref={mediaRef} className="feed-post-media" hidden={aside}>
+            {aside ? null : media ? (
+              <MediaGallery
+                media={media}
+                name={`${entry.network}-${entry.author.handle ?? 'post'}-${entry.id}`}
+                aside={<FeedPost entry={entry} aside />}
+              />
+            ) : entry.cover ? (
+              <Link to={entry.path} className="feed-post-cover">
+                <img src={entry.cover} alt="" loading="lazy" referrerPolicy="no-referrer" />
+              </Link>
+            ) : (
+              entry.link && <LinkPreview link={entry.link} />
+            )}
+          </div>
+          {entry.link && media && !aside && <LinkPreview link={entry.link} />}
+          {entry.poll && <Poll poll={entry.poll} />}
+          {!aside && <Attachments entry={entry} />}
+          {entry.quoted && !aside && <EmbeddedPost entry={entry.quoted} />}
+          {!aside && <ThreadReplies entry={entry} />}
+          {entry.notice && <p className="hint-inline muted">{entry.notice}</p>}
+        </>
+      )}
 
       <footer className="feed-post-actions">
         {entry.reactions?.length ? (

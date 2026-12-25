@@ -1376,6 +1376,51 @@ a.shown-account:hover {
   display: none;
 }
 
+/* A phone-shaped video or photo (a reel, a TikTok) beside the post's text, so neither is a
+   screen away from the other; one under the other when the post is narrow. */
+.feed-post {
+  container-type: inline-size;
+}
+
+.feed-post-split {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.feed-post-split .mosaic {
+  margin-top: 0;
+}
+
+.feed-post-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+@container (max-width: 460px) {
+  .feed-post-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .feed-post-split .feed-post-media {
+    max-width: 300px;
+    width: 100%;
+    margin-inline: auto;
+  }
+}
+
+.media-post.tall .post-header {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.media-post.tall .post-header time {
+  white-space: nowrap;
+}
+
 .feed-post-cover img {
   display: block;
   width: 100%;
@@ -2841,10 +2886,37 @@ button.entry-grid-item {
   margin-left: auto;
 }
 
-/* Tall videos (TikTok) don't take the whole column. */
-.media-post.portrait .media-post-media {
-  width: 100%;
-  max-width: 380px;
+/* An upright photo or video (a reel, a TikTok) beside its author, counts and caption, which
+   would otherwise be a whole screen below it; stacked again when the column is narrow. */
+/* The post's column decides it (not the window): it's narrower beside the comments. */
+.post-layout-main {
+  container-type: inline-size;
+}
+
+.media-post.tall {
+  display: grid;
+  grid-template-columns: minmax(220px, 340px) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.media-post-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+@container (max-width: 560px) {
+  .media-post.tall {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .media-post.tall .media-post-media {
+    width: 100%;
+    max-width: 340px;
+    margin: 0 auto;
+  }
 }
 
 .post-audio {
