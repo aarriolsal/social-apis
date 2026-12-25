@@ -1035,7 +1035,10 @@
     "endpoint_disabled": "An administrator turned this feature off.",
     "forbidden": "Only administrators can do this.",
     "backup_failed": "The backup couldn’t be made, so nothing was deleted.",
-    "confirm_mismatch": "The confirmation text doesn’t match."
+    "confirm_mismatch": "The confirmation text doesn’t match.",
+    "username_taken": "That username already exists.",
+    "last_admin": "There must always be an enabled administrator.",
+    "default_user": "The default user is always an enabled administrator."
   },
   "settings": {
     "look": "Appearance",
@@ -1133,6 +1136,19 @@
         "create": "Backup made",
         "download": "Backup downloaded",
         "delete": "Backup deleted"
+      },
+      "user": {
+        "create": "User created",
+        "update": "User changed",
+        "role": "Role changed",
+        "disable": "User disabled",
+        "enable": "User enabled",
+        "delete": "User deleted",
+        "account": {
+          "connect": "Account connected for a user",
+          "check": "User’s account checked",
+          "disconnect": "User’s account disconnected"
+        }
       }
     },
     "collectionState": "State",
@@ -1191,5 +1207,32 @@
       "withoutBackupWarning": "Without a backup there’ll be no way to get back what’s deleted.",
       "typeToConfirm": "Type “{{word}}” to confirm"
     }
+  },
+  "adminUsers": {
+    "intro": "Who uses the app. With no login yet, every request is the default user’s; the others are ready for when there is one, and from here you can see and manage everything of theirs.",
+    "new": "New user",
+    "create": "Create",
+    "newHint": "They’ll have their own follows, history, accounts and settings.",
+    "usernameHint": "2 to 32 letters, digits, dots, hyphens or underscores. Unique.",
+    "default": "Default",
+    "disabled": "Disabled",
+    "since": "Since {{date}}",
+    "follows_one": "{{formatted}} followed",
+    "follows_other": "{{formatted}} followed",
+    "visits_one": "{{formatted}} in history",
+    "visits_other": "{{formatted}} in history",
+    "all": "All users",
+    "enabled": "Enabled",
+    "enabledHint": "A disabled user keeps everything of theirs but won’t be able to use the app.",
+    "defaultHint": "It’s who uses the app while there’s no login: always an enabled administrator.",
+    "accountsHint": "Their network accounts, as they’d manage them: connect them by pasting their session, check or disconnect them.",
+    "noFollows": "They don’t follow anything.",
+    "noHistory": "Their history is empty.",
+    "noSettings": "They use the default settings.",
+    "andMore_one": "And {{count}} more.",
+    "andMore_other": "And {{count}} more.",
+    "delete": "Delete user",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteHint": "The user, their follows, history, settings and network accounts will be deleted. This can’t be undone."
   }
 }

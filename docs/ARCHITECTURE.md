@@ -197,6 +197,10 @@ de esa red. La recolección usa las del usuario por defecto. Ver
     (todo menos los usuarios) y `VACUUM ANALYZE`. Lo que borra pide escribir el nombre (la tabla
     o la base, comprobado también en el servidor) y hace antes una copia, salvo que se desmarque
     (queda `without_backup` en la auditoría); si la copia falla, no se borra nada (409).
+  - **Usuarios:** crear, cambiar nombre, `@usuario` o rol, desactivar y borrar (con sus seguidos,
+    historial y cuentas). El administrador ve todo lo de cada uno y gestiona sus cuentas:
+    `/api/admin/users/<id>/accounts/…` es `/api/accounts/…` hecho como ese usuario (mismas rutas
+    y servicios; la sesión que se envía nunca se registra).
 
 ## Variables de entorno
 

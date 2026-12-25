@@ -3331,3 +3331,138 @@ form.explorer-card {
   flex-direction: column;
   gap: 6px;
 }
+
+.admin-users,
+.admin-user {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-users-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+
+.admin-users-bar .muted {
+  flex: 1 1 360px;
+}
+
+.admin-user-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-user-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-user-row:hover {
+  border-color: var(--muted);
+}
+
+.admin-user-row.disabled {
+  background: var(--surface-2);
+}
+
+.me-avatar.small {
+  width: 40px;
+  height: 40px;
+  font-size: 1.05rem;
+}
+
+.admin-user-who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-user-who strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-user-counts {
+  font-size: 0.88rem;
+}
+
+.admin-user-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-username {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-username input {
+  flex: 1;
+}
+
+.admin-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+}
+
+.admin-items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+}
+
+.admin-items a {
+  font-weight: 600;
+}
+
+.admin-items time {
+  margin-left: auto;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 720px) {
+  .admin-user-counts {
+    display: none;
+  }
+}
+
+.admin-confirm .segmented {
+  align-self: flex-start;
+}

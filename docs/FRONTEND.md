@@ -32,7 +32,9 @@ src/
     Admin.tsx           «Administración» (/admin, solo administradores, se carga aparte; su enlace va al pie del menú), por pestañas:
                         resumen (AdminOverview.tsx), redes (AdminNetworks.tsx: activar o desactivar redes y endpoints),
                         recolección (AdminCollection.tsx: pausa y ajustes, el formulario de CollectSettings.tsx),
-                        base de datos (AdminDatabase.tsx: tablas, borrados con copia previa, copias de seguridad)
+                        base de datos (AdminDatabase.tsx: tablas, borrados con copia previa, copias de seguridad),
+                        usuarios (AdminUsers.tsx y AdminUser.tsx, ?user=<id>: crear, editar, rol, desactivar, borrar, y ver sus
+                        seguidos, historial, ajustes y cuentas, gestionadas con `NetworkAccounts` sobre la ruta del panel)
                         y auditoría (AdminAudit.tsx); la API está en `lib/admin.ts`
     ProfileAccounts.tsx Sus cuentas de las redes: conectar, comprobar y desconectar (y el login remoto)
     PasteSession.tsx    Diálogo «Pegar sesión»: conectar con las cookies del propio navegador

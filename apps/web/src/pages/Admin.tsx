@@ -12,6 +12,7 @@ import { CollectionTab } from './AdminCollection'
 import { DatabaseTab } from './AdminDatabase'
 import { NetworksTab } from './AdminNetworks'
 import { OverviewTab } from './AdminOverview'
+import { UsersTab } from './AdminUsers'
 
 export type AdminTab = 'overview' | 'networks' | 'collection' | 'database' | 'users' | 'audit'
 
@@ -20,6 +21,7 @@ const TABS: Tab<AdminTab>[] = [
   { id: 'networks', label: t('admin.networks') },
   { id: 'collection', label: t('admin.collection') },
   { id: 'database', label: t('admin.database') },
+  { id: 'users', label: t('admin.users') },
   { id: 'audit', label: t('admin.audit') },
 ]
 
@@ -58,9 +60,10 @@ export const AdminPage = () => {
         {tab === 'networks' && <NetworksTab />}
         {tab === 'collection' && <CollectionTab />}
         {tab === 'database' && <DatabaseTab />}
+        {tab === 'users' && <UsersTab />}
         {tab === 'audit' && <AuditTab />}
       </div>
-      <JsonLinks paths={[adminApi.overview(), adminApi.networks(), adminApi.database(), adminApi.audit()]} />
+      <JsonLinks paths={[adminApi.overview(), adminApi.networks(), adminApi.database(), adminApi.users(), adminApi.audit()]} />
     </div>
   )
 }

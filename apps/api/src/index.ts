@@ -10,7 +10,7 @@ import { Hono } from 'hono'
 import { serveStatic } from 'hono/bun'
 import { accountRoutesFor, ACCOUNT_NETWORKS, adoptAccounts, isAccountNetwork, type AccountNetwork } from '@social-apis/accounts'
 import type { AccountStatus } from '@social-apis/accounts/api-types'
-import { createServer, forward, requestUser, USER_HEADER } from '@social-apis/core/server'
+import { createServer, forward, requestUser, runAsUser, USER_HEADER } from '@social-apis/core/server'
 import { NETWORK_APIS } from '@social-apis/networks'
 import { contentRoutes, startRetention } from './content'
 import { downloadRoutes } from './download'
@@ -135,7 +135,12 @@ const servicesHealth = async () => ({
 app.get('/api/health', async (context) => context.json({ ok: true, ...(await servicesHealth()) }))
 
 // The administration (only administrators).
-app.route('/api/admin', adminRoutes({ apis: NETWORK_APIS, health: servicesHealth }))
+// The accounts' routes at their full path, to make a request as another user (the
+// administration managing theirs): it goes to the same routes and services as theirs would.
+const accountsApp = new Hono().route('/api/accounts', accounts)
+const accountsAs = async (userId: string, request: Request) => runAsUser(userId, () => accountsApp.fetch(request))
+
+app.route('/api/admin', adminRoutes({ apis: NETWORK_APIS, health: servicesHealth, accountsAs }))
 
 app.all('/api/*', (context) => context.json({ error: 'Not Found' }, 404))
 

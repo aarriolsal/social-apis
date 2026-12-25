@@ -17,13 +17,13 @@ type AccountsList = { accounts: AccountStatus[] }
 
 const ORDER = NETWORKS.map((network) => network.id)
 
-const fetchAccounts = async (): Promise<AccountsList> => {
-  const response = await fetch(ACCOUNTS_PATH)
+const fetchAccounts = async (base: string): Promise<AccountsList> => {
+  const response = await fetch(base)
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return response.json()
 }
 
-const AccountRow = ({ account, onChange }: { account: AccountStatus; onChange: () => void }) => {
+const AccountRow = ({ account, base: accountsBase, onChange }: { account: AccountStatus; base: string; onChange: () => void }) => {
   const [confirming, setConfirming] = useState(false)
   const [pasting, setPasting] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
@@ -44,7 +44,7 @@ const AccountRow = ({ account, onChange }: { account: AccountStatus; onChange: (
     }
   }
 
-  const base = `${ACCOUNTS_PATH}/${account.network}`
+  const base = `${accountsBase}/${account.network}`
 
   const status =
     account.status === 'ok'
@@ -118,47 +118,50 @@ const AccountRow = ({ account, onChange }: { account: AccountStatus; onChange: (
       >
         <p>{t('accounts.willDelete')}</p>
       </ConfirmDialog>
-      <PasteSession account={account} open={pasting} onClose={() => setPasting(false)} onDone={onChange} />
+      <PasteSession account={account} base={accountsBase} open={pasting} onClose={() => setPasting(false)} onDone={onChange} />
     </li>
   )
 }
 
 // The networks' accounts, for what needs a session there (searching X, TikTok's videos…):
-// connect, check or disconnect each one, and how it works, folded.
-export const NetworkAccounts = () => {
+// connect, check or disconnect each one, and how it works, folded. `base`: whose (the
+// administration manages another user's at /api/admin/users/<id>/accounts).
+export const NetworkAccounts = ({ base = ACCOUNTS_PATH, own = true }: { base?: string; own?: boolean }) => {
   const [list, setList] = useState<AccountsList | null>(null)
   const accounts = list?.accounts
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(() => {
-    fetchAccounts()
+    fetchAccounts(base)
       .then((loaded) => {
         setList(loaded)
         setError(null)
       })
       .catch((caught: Error) => setError(caught.message))
-  }, [])
+  }, [base])
 
   useEffect(load, [load])
 
   return (
     <>
-      <BrowserExtension />
+      {own && <BrowserExtension />}
       {error && <p className="error-text">{t('accounts.loadFailed', { error })}</p>}
       <ul className="account-list">
         {accounts
           ?.filter((account) => ACCOUNTS[account.network] || account.connected)
           .sort((a, b) => ORDER.indexOf(a.network) - ORDER.indexOf(b.network))
           .map((account) => (
-            <AccountRow key={account.network} account={account} onChange={load} />
+            <AccountRow key={account.network} account={account} base={base} onChange={load} />
           ))}
       </ul>
-      <details className="accounts-help">
-        <summary>{t('accounts.howTitle')}</summary>
-        <p>{t('accounts.how1')}</p>
-        <p>{t('accounts.how2')}</p>
-        <p>{t('accounts.how3')}</p>
-      </details>
+      {own && (
+        <details className="accounts-help">
+          <summary>{t('accounts.howTitle')}</summary>
+          <p>{t('accounts.how1')}</p>
+          <p>{t('accounts.how2')}</p>
+          <p>{t('accounts.how3')}</p>
+        </details>
+      )}
     </>
   )
 }

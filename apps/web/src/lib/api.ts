@@ -30,6 +30,9 @@ const KNOWN_CODES = [
   'forbidden',
   'backup_failed',
   'confirm_mismatch',
+  'username_taken',
+  'last_admin',
+  'default_user',
 ] as const
 
 // What to tell people, in the app's language: the server speaks English (codes and messages).

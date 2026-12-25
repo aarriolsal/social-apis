@@ -5,7 +5,18 @@ import { Hono, type Context } from 'hono'
 import type { NetworkApi } from '@social-apis/core/server'
 import {
   adminSummary,
+  createUser,
   databaseSize,
+  deleteUser,
+  findUser,
+  listLibrary,
+  listUsers,
+  ROLES,
+  updateUser,
+  USERNAME,
+  userTotals,
+  type Role,
+  type UserChange,
   deleteContent,
   emptiableTables,
   emptyTable,
@@ -19,6 +30,7 @@ import {
   type Database,
   type User,
 } from '@social-apis/db'
+import { forgetUserAccounts } from '@social-apis/accounts'
 import { backupFile, BackupError, backupsAvailable, deleteBackup, listBackups, makeBackup } from './backups'
 import { endpointKey, forgetAppConfig, loadAppConfig } from './appConfig'
 import { forgetCurrentUser, requireAdmin } from './auth'
@@ -28,7 +40,8 @@ import { currentSettings } from './worker'
 export type AdminEnv = { Variables: { user: User; db: Database } }
 
 // Runs a change and writes down who did it and whether it worked. `details`: what tells the
-// change apart (never secrets).
+// change apart (never secrets). A result that's a string is a refusal ('last_admin'…): written
+// down as not done, with it.
 export const audited = async <T>(
   context: Context<AdminEnv>,
   { action, target, details }: { action: string; target?: string | null; details?: Record<string, unknown> },
@@ -37,7 +50,8 @@ export const audited = async <T>(
   const entry = { user: context.get('user'), action, target, details }
   try {
     const result = await run()
-    await recordAudit(context.get('db'), { ...entry, ok: true })
+    const refused = typeof result === 'string'
+    await recordAudit(context.get('db'), { ...entry, details: refused ? { ...details, refused: result } : details, ok: !refused })
     return result
   } catch (error) {
     await recordAudit(context.get('db'), {
@@ -53,7 +67,10 @@ const STARTED_AT = new Date().toISOString()
 
 export type ServicesHealth = () => Promise<{ in_process: string[]; services: Record<string, 'ok' | 'down'> }>
 
-export const adminRoutes = ({ apis, health }: { apis: NetworkApi[]; health: ServicesHealth }) => {
+// A request to the accounts' routes (/api/accounts/…) made as another user.
+export type AccountsAs = (userId: string, request: Request) => Promise<Response>
+
+export const adminRoutes = ({ apis, health, accountsAs }: { apis: NetworkApi[]; health: ServicesHealth; accountsAs: AccountsAs }) => {
   const byId = new Map(apis.map((api) => [api.id, api]))
   const routes = new Hono<AdminEnv>()
   routes.use('*', requireAdmin(currentDatabase))
@@ -134,6 +151,137 @@ export const adminRoutes = ({ apis, health }: { apis: NetworkApi[]; health: Serv
     })
     return context.json({ ok: true })
   })
+
+  // ---------------------------------------------------------------- users
+
+  const USER_ERRORS = {
+    username_taken: [409, 'That username is taken'],
+    last_admin: [409, 'There must always be an enabled administrator'],
+    default_user: [409, 'The default user is always an enabled administrator'],
+    not_found: [404, 'Not Found'],
+  } as const
+
+  const text = (value: unknown, max: number) =>
+    typeof value === 'string' && value.trim() && value.trim().length <= max ? value.trim() : null
+
+  // Checks what the web sends to create or change a user; a string is what's wrong.
+  const parseUser = (body: Record<string, unknown> | null, partial: boolean): UserChange | string => {
+    if (!body || typeof body !== 'object') return 'Invalid body'
+    const change: UserChange = {}
+    if ('username' in body || !partial) {
+      const username = text(body.username, 32)
+      if (!username || !USERNAME.test(username)) return 'Invalid username: 2-32 letters, digits, dots, hyphens or underscores'
+      change.username = username
+    }
+    if ('name' in body || !partial) {
+      const name = text(body.name, 80)
+      if (!name) return 'Invalid name'
+      change.name = name
+    }
+    if ('role' in body) {
+      if (!ROLES.includes(body.role as Role)) return 'Invalid role'
+      change.role = body.role as Role
+    }
+    if ('disabled' in body) {
+      if (typeof body.disabled !== 'boolean') return 'Invalid disabled'
+      change.disabled = body.disabled
+    }
+    return change
+  }
+
+  // Everyone, with how much they have.
+  routes.get('/users', async (context) => {
+    const db = context.get('db')
+    const [users, totals] = await Promise.all([listUsers(db), userTotals(db)])
+    return context.json({
+      users: users.map((user) => ({ ...user, follows: totals[user.id]?.follows ?? 0, visits: totals[user.id]?.visits ?? 0 })),
+    })
+  })
+
+  routes.post('/users', async (context) => {
+    const change = parseUser(await context.req.json().catch(() => null), false)
+    if (typeof change === 'string') return context.json({ error: change }, 400)
+    const created = await audited(
+      context,
+      { action: 'user.create', target: change.username, details: { role: change.role ?? 'user' } },
+      () => createUser(context.get('db'), { username: change.username!, name: change.name!, role: change.role }),
+    )
+    if (typeof created === 'string') return context.json({ error: created, message: USER_ERRORS[created][1] }, USER_ERRORS[created][0])
+    return context.json({ user: created }, 201)
+  })
+
+  // One user and everything of theirs: what they follow, their history and their preferences.
+  routes.get('/users/:id', async (context) => {
+    const db = context.get('db')
+    const user = await findUser(db, context.req.param('id')).catch(() => null)
+    if (!user) return context.json({ error: 'Not Found' }, 404)
+    const [favorites, history] = await Promise.all([listLibrary(db, user.id, 'favorites'), listLibrary(db, user.id, 'history')])
+    return context.json({ user, favorites, history })
+  })
+
+  routes.patch('/users/:id', async (context) => {
+    const db = context.get('db')
+    const user = await findUser(db, context.req.param('id')).catch(() => null)
+    if (!user) return context.json({ error: 'Not Found' }, 404)
+    const change = parseUser(await context.req.json().catch(() => null), true)
+    if (typeof change === 'string') return context.json({ error: change }, 400)
+    const action =
+      change.disabled === true ? 'user.disable' : change.disabled === false ? 'user.enable' : change.role ? 'user.role' : 'user.update'
+    const updated = await audited(context, { action, target: user.username, details: { ...change } }, () => updateUser(db, user.id, change))
+    forgetCurrentUser()
+    if (typeof updated === 'string') return context.json({ error: updated, message: USER_ERRORS[updated][1] }, USER_ERRORS[updated][0])
+    return context.json({ user: updated })
+  })
+
+  // Body { confirm: their username }. Their accounts go too.
+  routes.delete('/users/:id', async (context) => {
+    const db = context.get('db')
+    const user = await findUser(db, context.req.param('id')).catch(() => null)
+    if (!user) return context.json({ error: 'Not Found' }, 404)
+    const body = (await context.req.json().catch(() => null)) as { confirm?: unknown } | null
+    if (body?.confirm !== user.username) return context.json({ error: 'confirm_mismatch', message: 'Type the username to confirm' }, 400)
+    const result = await audited(context, { action: 'user.delete', target: user.username }, async () => {
+      const removed = await deleteUser(db, user.id)
+      if (removed !== true) return removed
+      // Each service forgets their session; then whatever is left of them in DATA_DIR.
+      const origin = new URL(context.req.url).origin
+      const list = await accountsAs(user.id, new Request(`${origin}/api/accounts`))
+        .then((answer) => answer.json() as Promise<{ accounts: { network: string; connected: boolean }[] }>)
+        .catch(() => ({ accounts: [] }))
+      for (const account of list.accounts.filter((each) => each.connected))
+        await accountsAs(user.id, new Request(`${origin}/api/accounts/${account.network}`, { method: 'DELETE' })).catch(() => undefined)
+      forgetUserAccounts(user.id)
+      return true
+    })
+    if (result !== true) return context.json({ error: result, message: USER_ERRORS[result][1] }, USER_ERRORS[result][0])
+    return context.json({ ok: true })
+  })
+
+  // A user's accounts, as they'd manage them (/api/accounts/…, run as them). Never logged:
+  // a session sent here is theirs.
+  const userAccounts = async (context: Context<AdminEnv>) => {
+    const user = await findUser(context.get('db'), context.req.param('id') ?? '').catch(() => null)
+    if (!user) return context.json({ error: 'Not Found' }, 404)
+    const url = new URL(context.req.url)
+    const rest = url.pathname.replace(/^\/api\/admin\/users\/[^/]+\/accounts/, '')
+    const request = new Request(`${url.origin}/api/accounts${rest}${url.search}`, context.req.raw)
+    if (context.req.method === 'GET') return accountsAs(user.id, request)
+    const [, network = '', what = ''] = rest.split('/')
+    const action =
+      context.req.method === 'DELETE' ? 'user.account.disconnect' : what === 'session' ? 'user.account.connect' : 'user.account.check'
+    const answer = await accountsAs(user.id, request)
+    // Whether it worked is the answer's (a session the network didn't accept is a 400).
+    await recordAudit(context.get('db'), {
+      user: context.get('user'),
+      action,
+      target: `${user.username} ${network}`,
+      details: answer.ok ? {} : { status: answer.status },
+      ok: answer.ok,
+    })
+    return answer
+  }
+  routes.all('/users/:id/accounts', userAccounts)
+  routes.all('/users/:id/accounts/*', userAccounts)
 
   // ---------------------------------------------------------------- database
 

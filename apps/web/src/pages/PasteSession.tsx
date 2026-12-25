@@ -13,11 +13,14 @@ const mentions = (text: string, name: string) => new RegExp(`(^|[\\s;"\\t])${nam
 // (the `cookie` header, a cookie extension's JSON or cookies.txt) and paste them here.
 export const PasteSession = ({
   account,
+  base = ACCOUNTS_PATH,
   open,
   onClose,
   onDone,
 }: {
   account: AccountStatus
+  // Whose: the user's own, or another's from the administration.
+  base?: string
   open: boolean
   onClose: () => void
   onDone: () => void
@@ -39,7 +42,7 @@ export const PasteSession = ({
     setSaving(true)
     setError(null)
     try {
-      await apiSend('POST', `${ACCOUNTS_PATH}/${account.network}/session`, { cookies: text })
+      await apiSend('POST', `${base}/${account.network}/session`, { cookies: text })
       invalidate('/api/')
       setText('')
       onDone()

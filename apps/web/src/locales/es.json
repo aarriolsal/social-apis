@@ -1035,7 +1035,10 @@
     "endpoint_disabled": "Un administrador ha desactivado esta función.",
     "forbidden": "Solo los administradores pueden hacer esto.",
     "backup_failed": "No se pudo hacer la copia, así que no se ha borrado nada.",
-    "confirm_mismatch": "El texto de confirmación no coincide."
+    "confirm_mismatch": "El texto de confirmación no coincide.",
+    "username_taken": "Ese nombre de usuario ya existe.",
+    "last_admin": "Tiene que haber siempre un administrador activo.",
+    "default_user": "El usuario por defecto es siempre un administrador activo."
   },
   "settings": {
     "look": "Apariencia",
@@ -1133,6 +1136,19 @@
         "create": "Copia hecha",
         "download": "Copia descargada",
         "delete": "Copia borrada"
+      },
+      "user": {
+        "create": "Usuario creado",
+        "update": "Usuario cambiado",
+        "role": "Rol cambiado",
+        "disable": "Usuario desactivado",
+        "enable": "Usuario activado",
+        "delete": "Usuario borrado",
+        "account": {
+          "connect": "Cuenta conectada a un usuario",
+          "check": "Cuenta de un usuario comprobada",
+          "disconnect": "Cuenta de un usuario desconectada"
+        }
       }
     },
     "collectionState": "Estado",
@@ -1191,5 +1207,32 @@
       "withoutBackupWarning": "Sin copia no habrá forma de recuperar lo que se borre.",
       "typeToConfirm": "Escribe «{{word}}» para confirmar"
     }
+  },
+  "adminUsers": {
+    "intro": "Quien usa la app. Sin login todavía, todas las peticiones son del usuario por defecto; los demás quedan preparados para cuando lo haya, y desde aquí puedes ver y gestionar todo lo suyo.",
+    "new": "Nuevo usuario",
+    "create": "Crear",
+    "newHint": "Tendrá sus propios seguidos, historial, cuentas y ajustes.",
+    "usernameHint": "De 2 a 32 letras, números, puntos, guiones o guiones bajos. Es único.",
+    "default": "Por defecto",
+    "disabled": "Desactivado",
+    "since": "Desde el {{date}}",
+    "follows_one": "{{formatted}} seguido",
+    "follows_other": "{{formatted}} seguidos",
+    "visits_one": "{{formatted}} en el historial",
+    "visits_other": "{{formatted}} en el historial",
+    "all": "Todos los usuarios",
+    "enabled": "Activo",
+    "enabledHint": "Un usuario desactivado conserva todo lo suyo pero no podrá usar la app.",
+    "defaultHint": "Es quien usa la app mientras no haya login: siempre es un administrador activo.",
+    "accountsHint": "Sus cuentas de las redes, como las gestionaría él: conectarlas pegando su sesión, comprobarlas o desconectarlas.",
+    "noFollows": "No sigue nada.",
+    "noHistory": "Su historial está vacío.",
+    "noSettings": "Usa los ajustes por defecto.",
+    "andMore_one": "Y {{count}} más.",
+    "andMore_other": "Y {{count}} más.",
+    "delete": "Borrar el usuario",
+    "deleteTitle": "¿Borrar a {{name}}?",
+    "deleteHint": "Se borrarán el usuario, sus seguidos, su historial, sus ajustes y sus cuentas de las redes. No se puede deshacer."
   }
 }

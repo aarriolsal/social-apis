@@ -1,5 +1,8 @@
 // The administration's API (/api/admin): only administrators get answers (403 for others).
 
+import type { AppUser, Role } from './me'
+import type { NetworkLibraryItem } from './library'
+
 export const ADMIN_PATH = '/api/admin'
 
 export const adminApi = {
@@ -7,6 +10,9 @@ export const adminApi = {
   networks: () => `${ADMIN_PATH}/networks`,
   network: (id: string) => `${ADMIN_PATH}/networks/${encodeURIComponent(id)}`,
   endpoints: (id: string) => `${ADMIN_PATH}/networks/${encodeURIComponent(id)}/endpoints`,
+  users: () => `${ADMIN_PATH}/users`,
+  user: (id: string) => `${ADMIN_PATH}/users/${encodeURIComponent(id)}`,
+  userAccounts: (id: string) => `${ADMIN_PATH}/users/${encodeURIComponent(id)}/accounts`,
   database: () => `${ADMIN_PATH}/database`,
   emptyTable: (name: string) => `${ADMIN_PATH}/database/tables/${encodeURIComponent(name)}/empty`,
   purge: () => `${ADMIN_PATH}/database/purge`,
@@ -50,3 +56,15 @@ export type AdminNetwork = {
 export type AdminTable = { name: string; rows: number; approximate: boolean; bytes: number; emptiable: boolean; cascades: string[] }
 export type Backup = { name: string; bytes: number; created_at: string; label: string }
 export type AdminDatabase = { name: string; bytes: number; tables: AdminTable[]; backups_available: boolean; backups: Backup[] }
+
+export type AdminUser = AppUser & { follows: number; visits: number }
+export type AdminUserDetail = {
+  user: AppUser
+  favorites: (NetworkLibraryItem & { at: number })[]
+  history: (NetworkLibraryItem & { at: number })[]
+}
+export type UserInput = { username: string; name: string; role: Role }
+// What the server accepts as a username (packages/db USERNAME).
+export const USERNAME = /^[a-z0-9._-]{2,32}$/i
+
+export const validUser = (value: UserInput) => value.name.trim().length > 0 && USERNAME.test(value.username)
