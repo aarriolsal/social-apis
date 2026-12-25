@@ -37,3 +37,20 @@ export const linkLabel = (url: string) => url.replace(/^https?:\/\/(www\.)?/, ''
 
 // A video's length as a player shows it (1:05).
 export const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds) % 60).padStart(2, '0')}`
+
+const BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
+// A size in bytes, in the biggest unit under 1024 of it («12,3 MB»).
+export const formatBytes = (bytes: number) => {
+  let value = bytes
+  let unit = 0
+  while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+    value /= 1024
+    unit++
+  }
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: BYTE_UNITS[unit],
+    unitDisplay: 'short',
+    maximumFractionDigits: unit ? 1 : 0,
+  }).format(value)
+}

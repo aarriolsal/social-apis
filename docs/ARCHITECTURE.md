@@ -178,6 +178,10 @@ de esa red. La recolección usa las del usuario por defecto. Ver
   `users/<id>/account-<red>.json`). **No van a la base**: son secretos de esa instancia. Las
   conectadas antes de haber cuentas por usuario pasan al usuario por defecto al arrancar.
 - **Copias:** `pg_dump` diario en el volumen `social-apis-backups` (14 últimas).
+- **Administración** (`apps/api/src/admin.ts`, `/api/admin/*`, la página `/admin`): solo para
+  administradores (`requireAdmin`). Todo lo que cambia algo pasa por `audited()`, que lo apunta
+  en `audit_log` (quién, qué, sobre qué, detalles sin secretos y si funcionó). Los ajustes de la
+  app que se cambian desde ahí van en `app_settings`.
 
 ## Variables de entorno
 

@@ -26,8 +26,11 @@ src/
     NetworkPost.tsx     Post de cualquier red: su foto o vídeo grande (media) o la conversación (text), comentarios o respuestas al lado y más debajo
     Search.tsx          Las búsquedas: la general (/search, filtro Todas / cada red) y la de cada red (/<red>/search), con pestañas Destacados, Recientes, Perfiles, Multimedia
     SearchResults.tsx   Lo de la pestaña actual (perfiles o publicaciones), de una red o de todas mezcladas
-    Profile.tsx         «Perfil» (la tarjeta del usuario, abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red) y cuentas;
-                        el usuario (nombre, @usuario y rol) sale de `lib/user.ts`: «admin», administrador, hasta que haya login
+    Profile.tsx         «Perfil» (la tarjeta del usuario, abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red), cuentas y ajustes;
+                        el usuario (nombre, @usuario y rol) sale de `/api/me` (`lib/user.ts`): «admin», administrador, hasta que haya login
+    ProfileSettings.tsx «Ajustes»: tema (claro, oscuro o del sistema), idioma, menú, vídeos (`lib/preferences.ts`)
+    Admin.tsx           «Administración» (/admin, solo administradores, se carga aparte; su enlace va al pie del menú), por pestañas:
+                        resumen (AdminOverview.tsx) y auditoría (AdminAudit.tsx); la API está en `lib/admin.ts`
     ProfileAccounts.tsx Sus cuentas de las redes: conectar, comprobar y desconectar (y el login remoto)
     PasteSession.tsx    Diálogo «Pegar sesión»: conectar con las cookies del propio navegador
     BrowserExtension.tsx La extensión que envía la sesión con un clic: descarga e instalación

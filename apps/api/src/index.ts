@@ -16,6 +16,7 @@ import { contentRoutes, startRetention } from './content'
 import { downloadRoutes } from './download'
 import { jobRoutes } from './jobs'
 import { statsRoutes } from './stats'
+import { adminRoutes } from './admin'
 import { currentUser } from './auth'
 import { connectDatabase, currentDatabase, libraryRoutes } from './library'
 import { defaultUser } from '@social-apis/db'
@@ -107,9 +108,10 @@ startWorker({ apis: NETWORK_APIS, port, database: currentDatabase })
 for (const api of remote) app.all(`/api/${api.id}/*`, (context) => forward(context.req.raw, serviceUrl(api.id)!))
 for (const api of remote) app.all(`/api/${api.id}`, (context) => forward(context.req.raw, serviceUrl(api.id)!))
 
-// This gateway, and whether each service answers.
-app.get('/api/health', async (context) => {
-  const services = Object.fromEntries(
+// Whether each service answers.
+const servicesHealth = async () => ({
+  in_process: local.map((api) => api.id),
+  services: Object.fromEntries(
     await Promise.all(
       remote.map(async (api) => {
         const ok = await fetch(`${serviceUrl(api.id)}/api/health`, { signal: AbortSignal.timeout(3000) })
@@ -118,9 +120,14 @@ app.get('/api/health', async (context) => {
         return [api.id, ok ? 'ok' : 'down'] as const
       }),
     ),
-  )
-  return context.json({ ok: true, in_process: local.map((api) => api.id), services })
+  ),
 })
+
+// This gateway, and whether each service answers.
+app.get('/api/health', async (context) => context.json({ ok: true, ...(await servicesHealth()) }))
+
+// The administration (only administrators).
+app.route('/api/admin', adminRoutes({ health: servicesHealth }))
 
 app.all('/api/*', (context) => context.json({ error: 'Not Found' }, 404))
 

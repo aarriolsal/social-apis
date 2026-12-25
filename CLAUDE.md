@@ -99,8 +99,11 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   web, con o sin la sesión de la cuenta. Si un dato solo se consigue con un navegador (firmas
   que no se pueden reproducir, por ejemplo), se deja sin hacer y se documenta en el README de
   la red.
-- La app **no tiene login** a propósito: no lo reintroduzcas. Lo único que se comprueba es que
-  las peticiones que cambian algo vengan de la propia web (`Origin`), salvo la de la extensión
+- La app **no tiene login todavía**: lo añadirá el usuario más adelante, no lo hagas por tu
+  cuenta. Cada petición es del usuario por defecto (`@admin`, administrador); quién es lo decide
+  solo `currentUser` (`apps/api/src/auth.ts`), y las rutas de administración pasan por
+  `requireAdmin`: el login solo cambiará eso. Lo que se comprueba hoy es que las peticiones que
+  cambian algo vengan de la propia web (`Origin`), salvo la de la extensión
   (`/api/accounts/:red/session`).
 - Cuentas de las redes: el usuario inicia sesión él mismo en su navegador y envía la sesión
   (sus cookies) con la extensión o pegándola. Cada usuario de la app tiene las suyas: se

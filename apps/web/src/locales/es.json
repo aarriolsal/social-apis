@@ -2,10 +2,6 @@
   "format": {
     "now": "ahora"
   },
-  "language": {
-    "label": "Idioma",
-    "change": "Cambiar el idioma a {{name}}"
-  },
   "roles": {
     "admin": "Administrador",
     "user": "Usuario"
@@ -30,7 +26,8 @@
     "connectedAccounts": "Cuentas conectadas",
     "userCard": "{{name}} (@{{username}}, {{role}}): cuentas, seguidos e historial",
     "expand": "Desplegar menú",
-    "collapse": "Plegar menú"
+    "collapse": "Plegar menú",
+    "admin": "Administración"
   },
   "homeTabs": {
     "following": "Siguiendo",
@@ -1058,5 +1055,39 @@
     "subtitles": "Subtítulos",
     "subtitlesNote": "Los que salen solos en los vídeos que los tienen.",
     "subtitlesOff": "Ninguno"
+  },
+  "admin": {
+    "title": "Administración",
+    "intro": "Todo lo de la app: servicios, redes, recolección, base de datos y usuarios. Lo que se cambia aquí queda en la auditoría.",
+    "forbidden": "Solo para administradores",
+    "forbiddenHint": "Tu usuario no tiene permiso para ver esta página.",
+    "overview": "Resumen",
+    "audit": "Auditoría",
+    "open": "Ver",
+    "services": "Servicios",
+    "service": {
+      "ok": "Responde",
+      "down": "No responde",
+      "in_process": "En la pasarela"
+    },
+    "database": "Base de datos",
+    "size": "Tamaño",
+    "tables": "Tablas",
+    "users": "Usuarios",
+    "total": "Total",
+    "admins": "Administradores",
+    "disabled": "Desactivados",
+    "collection": "Recolección",
+    "state": "Estado",
+    "runsOk": "Trabajos bien (24 h)",
+    "runsFailed": "Trabajos con error (24 h)",
+    "lastRun": "Último trabajo",
+    "server": "Servidor",
+    "startedAt": "En marcha desde",
+    "runtime": "Entorno",
+    "noAudit": "Todavía no se ha hecho nada desde la administración.",
+    "done": "Hecho",
+    "failed": "Falló",
+    "more": "Ver más"
   }
 }

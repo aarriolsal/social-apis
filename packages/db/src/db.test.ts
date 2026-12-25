@@ -31,6 +31,7 @@ import {
   updateTarget,
 } from './jobs'
 import { clearHistory, follow, HISTORY_LIMIT, importLibrary, listLibrary, recordVisit, removeVisit, unfollow } from './library'
+import { appSettingsOf, databaseSize, listAudit, recordAudit, setAppSetting } from './admin'
 import { createUser, defaultUser, deleteUser, findUser, updateUser, updateUserSettings, type User } from './users'
 
 const url = process.env.TEST_DATABASE_URL
@@ -42,7 +43,9 @@ describe.skipIf(!url)('database', () => {
 
   beforeAll(async () => {
     ;({ db, close } = await openDatabase(url))
-    await db.execute(sql`TRUNCATE users, profiles, posts, hashtags, crawl_targets, crawl_runs, job_settings CASCADE`)
+    await db.execute(
+      sql`TRUNCATE users, profiles, posts, hashtags, crawl_targets, crawl_runs, job_settings, app_settings, audit_log CASCADE`,
+    )
     userId = (await defaultUser(db)).id
   })
   afterAll(() => close())
@@ -70,6 +73,25 @@ describe.skipIf(!url)('database', () => {
     expect(((await updateUser(db, second.id, { disabled: true })) as User).disabled_at).not.toBeNull()
     expect(await deleteUser(db, second.id)).toBe(true)
     expect(await findUser(db, second.id)).toBeNull()
+  })
+
+  test('the administration writes down what it does, keeps settings and measures the tables', async () => {
+    const admin = await defaultUser(db)
+    await recordAudit(db, { user: admin, action: 'table.empty', target: 'visits', ok: true })
+    await recordAudit(db, { user: admin, action: 'network.disable', target: 'x', details: { reason: 'test' }, ok: false })
+    const entries = await listAudit(db)
+    expect(entries.map((entry) => [entry.action, entry.ok, entry.username])).toEqual([
+      ['network.disable', false, 'admin'],
+      ['table.empty', true, 'admin'],
+    ])
+    expect((await listAudit(db, { before: entries[0].id })).map((entry) => entry.action)).toEqual(['table.empty'])
+    await setAppSetting(db, 'disabled_networks', ['x'], admin.id)
+    await setAppSetting(db, 'disabled_networks', [], admin.id)
+    expect(await appSettingsOf(db)).toEqual({ disabled_networks: [] })
+    const size = await databaseSize(db)
+    expect(size.bytes).toBeGreaterThan(0)
+    expect(size.tables.find((table) => table.name === 'audit_log')?.rows).toBe(2)
+    expect(size.tables.some((table) => table.name.startsWith('__'))).toBe(false)
   })
 
   test('preferences change one by one, and null removes one', async () => {

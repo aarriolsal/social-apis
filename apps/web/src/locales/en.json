@@ -2,10 +2,6 @@
   "format": {
     "now": "now"
   },
-  "language": {
-    "label": "Language",
-    "change": "Change the language to {{name}}"
-  },
   "roles": {
     "admin": "Administrator",
     "user": "User"
@@ -30,7 +26,8 @@
     "connectedAccounts": "Connected accounts",
     "userCard": "{{name}} (@{{username}}, {{role}}): accounts, followed and history",
     "expand": "Expand menu",
-    "collapse": "Collapse menu"
+    "collapse": "Collapse menu",
+    "admin": "Administration"
   },
   "homeTabs": {
     "following": "Following",
@@ -1058,5 +1055,39 @@
     "subtitles": "Subtitles",
     "subtitlesNote": "The ones shown by themselves on videos that have them.",
     "subtitlesOff": "None"
+  },
+  "admin": {
+    "title": "Administration",
+    "intro": "Everything about the app: services, networks, collection, database and users. What’s changed here is kept in the audit log.",
+    "forbidden": "Administrators only",
+    "forbiddenHint": "Your user isn’t allowed to see this page.",
+    "overview": "Overview",
+    "audit": "Audit log",
+    "open": "Open",
+    "services": "Services",
+    "service": {
+      "ok": "Up",
+      "down": "Down",
+      "in_process": "In the gateway"
+    },
+    "database": "Database",
+    "size": "Size",
+    "tables": "Tables",
+    "users": "Users",
+    "total": "Total",
+    "admins": "Administrators",
+    "disabled": "Disabled",
+    "collection": "Collection",
+    "state": "State",
+    "runsOk": "Jobs fine (24 h)",
+    "runsFailed": "Jobs failed (24 h)",
+    "lastRun": "Last job",
+    "server": "Server",
+    "startedAt": "Running since",
+    "runtime": "Runtime",
+    "noAudit": "Nothing has been done from the administration yet.",
+    "done": "Done",
+    "failed": "Failed",
+    "more": "Show more"
   }
 }

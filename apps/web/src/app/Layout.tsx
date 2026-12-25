@@ -2,10 +2,10 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAccounts } from '../lib/accounts'
 import { formatCount } from '../lib/format'
-import { language, LANGUAGES, t } from '../lib/i18n'
+import { t } from '../lib/i18n'
 import { setPreference, usePreferences } from '../lib/preferences'
 import { useUnread } from '../lib/unread'
-import { ROLE_LABEL, useCurrentUser } from '../lib/user'
+import { isAdmin, ROLE_LABEL, useCurrentUser } from '../lib/user'
 import { globalSearchSource, networkSearch } from './globalSource'
 import { NETWORKS, networkOfPath, UPCOMING } from '../networks'
 import { Icon, type IconName } from '../components/Icons'
@@ -63,24 +63,13 @@ const AccountsBadge = () => {
   )
 }
 
-// The app's language: the other one on a click (the page reloads in it).
-const LanguageButton = () => {
-  const current = LANGUAGES.find((item) => item.id === language()) ?? LANGUAGES[0]
-  const next = LANGUAGES.find((item) => item.id !== current.id) ?? LANGUAGES[0]
-  return (
-    <button
-      type="button"
-      className="nav-item nav-button"
-      onClick={() => setPreference('language', next.id)}
-      title={t('language.change', { name: next.label })}
-    >
-      <Icon name="globe" size={18} />
-      <span>
-        {t('language.label')}: {current.label}
-      </span>
-    </button>
-  )
-}
+// The administration, for administrators: at the foot of the menu, under their profile.
+const AdminLink = () => (
+  <NavLink to="/admin" className="nav-item" title={t('layout.admin')}>
+    <Icon name="shield" size={18} />
+    <span>{t('layout.admin')}</span>
+  </NavLink>
+)
 
 // Who is using the app, at the foot of the menu: it opens their profile (accounts, what
 // they follow, history).
@@ -111,6 +100,7 @@ export const Layout = () => {
   const menuOpen = openAt === pathname
   const setMenuOpen = (open: boolean) => setOpenAt(open ? pathname : null)
   // Collapsed (icons only) or not: one of the user's preferences.
+  const user = useCurrentUser()
   const collapsed = usePreferences().sidebar === 'collapsed'
   const toggleCollapsed = () => setPreference('sidebar', collapsed ? 'expanded' : 'collapsed')
   const current = networkOfPath(pathname)
@@ -176,7 +166,7 @@ export const Layout = () => {
 
         <nav className="nav-group sidebar-footer" aria-label={t('layout.app')}>
           <UserCard />
-          <LanguageButton />
+          {isAdmin(user) && <AdminLink />}
           <button
             type="button"
             className="nav-item collapse-button"

@@ -19,6 +19,8 @@ import { NetworkLayout } from './NetworkLayout'
 
 // Its charts' library is loaded only when the page is opened.
 const StatsPage = lazy(() => import('../pages/Stats').then((module) => ({ default: module.StatsPage })))
+// Only administrators open it.
+const AdminPage = lazy(() => import('../pages/Admin').then((module) => ({ default: module.AdminPage })))
 
 // Every page of the app. A network's pages come from its definition (src/networks/<id>):
 // /<id> is its home, /<id>/@username its profile, its post page at `post.route`, and the rest
@@ -45,6 +47,14 @@ export const App = () => (
         <Route path="recoleccion/temas/:query" element={<CollectTopicPage />} />
         <Route path="archivo/:network/:username" element={<ArchiveProfilePage />} />
         <Route path="perfil" element={<ProfilePage />} />
+        <Route
+          path="admin"
+          element={
+            <Suspense fallback={<Loading />}>
+              <AdminPage />
+            </Suspense>
+          }
+        />
         <Route path="accounts" element={<Navigate to="/perfil?tab=accounts" replace />} />
         {NETWORKS.map((network) => (
           <Route key={network.id} path={network.id} element={<NetworkLayout network={network} />}>
