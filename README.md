@@ -10,6 +10,19 @@ Documentación: [arquitectura](docs/ARCHITECTURE.md) · [frontend](docs/FRONTEND
 [propuesta de base de datos](docs/PROPUESTA_BASE_DE_DATOS.md) ·
 README de cada paquete (endpoints y límites).
 
+## Usuarios, perfil y administración
+
+- **Perfil** (cada usuario): lo que sigue, su historial, sus cuentas de las redes (cada usuario
+  tiene las suyas) y sus ajustes: tema (claro, oscuro o del sistema), idioma, menú, vídeos y
+  privacidad (pausar el historial, exportar sus datos, borrar el historial o dejar de seguir todo).
+- **Administración** (solo administradores, al pie del menú): resumen de servicios y datos,
+  redes y endpoints que se pueden desactivar, la recolección, la base de datos (vaciar tablas,
+  borrar contenido o todo, siempre con copia previa, y las copias de seguridad), los usuarios
+  (crear, cambiar su rol, desactivar o borrar, y ver y gestionar todo lo suyo, cuentas
+  incluidas) y la auditoría de todo lo que se cambia ahí.
+- Todavía no hay login: cada petición es del usuario por defecto (`@admin`). Restaurar una copia
+  desde la web tampoco está hecho.
+
 ## Estructura
 
 ```
