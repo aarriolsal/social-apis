@@ -1,17 +1,21 @@
 import { JsonLinks } from '../components/JsonLinks'
 import { Icon } from '../components/Icons'
 import { Tabs } from '../components/Tabs'
-import { adminApi } from '../lib/admin'
+import { useState } from 'react'
+import { ADMIN_PATH, adminApi } from '../lib/admin'
+import { invalidate } from '../lib/api'
 import { t } from '../lib/i18n'
 import { useTab, type Tab } from '../lib/useTab'
 import { isAdmin, useCurrentUser } from '../lib/user'
 import { AuditTab } from './AdminAudit'
+import { NetworksTab } from './AdminNetworks'
 import { OverviewTab } from './AdminOverview'
 
 export type AdminTab = 'overview' | 'networks' | 'collection' | 'database' | 'users' | 'audit'
 
 const TABS: Tab<AdminTab>[] = [
   { id: 'overview', label: t('admin.overview') },
+  { id: 'networks', label: t('admin.networks') },
   { id: 'audit', label: t('admin.audit') },
 ]
 
@@ -19,6 +23,8 @@ const TABS: Tab<AdminTab>[] = [
 // too: /api/admin answers 403 to anyone else).
 export const AdminPage = () => {
   const user = useCurrentUser()
+  // Always fresh on opening it (answers are otherwise kept for the session), before the tabs ask.
+  useState(() => invalidate(ADMIN_PATH))
   const [tab, setTab] = useTab(TABS)
   const open = (next: AdminTab) => {
     if (TABS.some((item) => item.id === next)) setTab(next)
@@ -45,9 +51,10 @@ export const AdminPage = () => {
 
       <div className="profile-tab">
         {tab === 'overview' && <OverviewTab onOpen={open} available={TABS.map((item) => item.id)} />}
+        {tab === 'networks' && <NetworksTab />}
         {tab === 'audit' && <AuditTab />}
       </div>
-      <JsonLinks paths={[adminApi.overview(), adminApi.audit()]} />
+      <JsonLinks paths={[adminApi.overview(), adminApi.networks(), adminApi.audit()]} />
     </div>
   )
 }

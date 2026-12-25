@@ -456,7 +456,9 @@
     "network": "Network",
     "endpoints": "Endpoints",
     "noMatch": "Nothing matches “{{filter}}”.",
-    "choose": "Pick an endpoint."
+    "choose": "Pick an endpoint.",
+    "disabled": "Off",
+    "disabledHint": "An administrator turned this endpoint off: it answers 503."
   },
   "collectPage": {
     "what": "What's collected",
@@ -1029,7 +1031,10 @@
     "limited": "{{network}} is limiting this server: try again later.",
     "upstream": "The network answered with an error ({{detail}}).",
     "invalid": "Invalid data ({{detail}}).",
-    "server": "Server error ({{detail}})."
+    "server": "Server error ({{detail}}).",
+    "network_disabled": "An administrator turned this network off.",
+    "endpoint_disabled": "An administrator turned this feature off.",
+    "forbidden": "Only administrators can do this."
   },
   "settings": {
     "look": "Appearance",
@@ -1088,6 +1093,29 @@
     "noAudit": "Nothing has been done from the administration yet.",
     "done": "Done",
     "failed": "Failed",
-    "more": "Show more"
+    "more": "Show more",
+    "networks": "Networks",
+    "networksIntro": "A network or endpoint that’s off answers 503, the collection skips it and the app stops showing it (the menu, after reloading). Use it to cut off something causing trouble without touching the server.",
+    "endpointsOn": "{{on}} of {{total}} endpoints on",
+    "on": "On",
+    "off": "Off",
+    "networkSwitch": "Turn on {{name}}",
+    "endpointSwitch": "Turn on {{path}}",
+    "showEndpoints": "Show endpoints",
+    "hideEndpoints": "Hide endpoints",
+    "disableNetwork": "Turn off {{name}}?",
+    "disable": "Turn off",
+    "disableNetworkHint": "It will stop answering for every user, disappear from the app and the collection won’t use it until you turn it back on. Nothing is deleted.",
+    "networkOff": "{{name}} is turned off by an administrator",
+    "actions": {
+      "network": {
+        "enable": "Network turned on",
+        "disable": "Network turned off"
+      },
+      "endpoint": {
+        "enable": "Endpoint turned on",
+        "disable": "Endpoint turned off"
+      }
+    }
   }
 }

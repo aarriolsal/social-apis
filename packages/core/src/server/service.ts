@@ -1,7 +1,7 @@
 // The HTTP side shared by every service: a network's own service (packages/<network>/src/
 // server.ts) and the gateway (apps/api), which can also run networks in its own process.
 
-import { Hono, type Context } from 'hono'
+import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import type { NetworkApi } from './api'
 import { AccountError, errorResponse, NetworkError } from './errors'
 import { isUserId, requestUser, runAsUser, USER_HEADER } from './user'
@@ -20,10 +20,13 @@ export const createServer = ({
   apis,
   accounts,
   userOf,
+  guard,
 }: {
   apis: NetworkApi[]
   accounts?: Hono
   userOf?: (context: Context) => Promise<string | null>
+  // Checks before the networks' routes (the gateway's: what an administrator turned off).
+  guard?: MiddlewareHandler
 }) => {
   const app = new Hono()
 
@@ -48,6 +51,7 @@ export const createServer = ({
     const user = userOf ? await userOf(context) : isUserId(sent) ? sent : null
     await runAsUser(user, next)
   })
+  if (guard) app.use('/api/*', guard)
 
   if (accounts) app.route('/api/accounts', accounts)
   for (const api of apis) app.route(`/api/${api.id}`, api.routes)

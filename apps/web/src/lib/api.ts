@@ -19,7 +19,16 @@ export class ApiError extends Error {
 // Responses are kept for the session so switching tabs or going back is instant.
 const cache = new Map<string, unknown>()
 
-const KNOWN_CODES = ['account_required', 'session_expired', 'busy', 'captcha', 'database_unavailable'] as const
+const KNOWN_CODES = [
+  'account_required',
+  'session_expired',
+  'busy',
+  'captcha',
+  'database_unavailable',
+  'network_disabled',
+  'endpoint_disabled',
+  'forbidden',
+] as const
 
 // What to tell people, in the app's language: the server speaks English (codes and messages).
 const describe = (status: number, code: string | null, detail: string) => {

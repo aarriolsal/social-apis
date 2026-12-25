@@ -17,6 +17,7 @@ import { downloadRoutes } from './download'
 import { jobRoutes } from './jobs'
 import { statsRoutes } from './stats'
 import { adminRoutes } from './admin'
+import { disabledGuard, loadAppConfig } from './appConfig'
 import { currentUser } from './auth'
 import { connectDatabase, currentDatabase, libraryRoutes } from './library'
 import { defaultUser } from '@social-apis/db'
@@ -87,7 +88,14 @@ const app = createServer({
     const db = currentDatabase()
     return db ? (await currentUser(db, context)).id : null
   },
+  // What an administrator turned off answers 503, here and before going to its service.
+  guard: disabledGuard(NETWORK_APIS, currentDatabase),
 })
+
+// What the web hides: the networks and endpoints an administrator turned off.
+app.get('/api/config', async (context) =>
+  context.json(await loadAppConfig(currentDatabase()).catch(() => ({ disabled_networks: [], disabled_endpoints: [] }))),
+)
 
 // Users, what they follow and their history (packages/db). The accounts connected before
 // each user had their own become the default user's.
@@ -127,7 +135,7 @@ const servicesHealth = async () => ({
 app.get('/api/health', async (context) => context.json({ ok: true, ...(await servicesHealth()) }))
 
 // The administration (only administrators).
-app.route('/api/admin', adminRoutes({ health: servicesHealth }))
+app.route('/api/admin', adminRoutes({ apis: NETWORK_APIS, health: servicesHealth }))
 
 app.all('/api/*', (context) => context.json({ error: 'Not Found' }, 404))
 

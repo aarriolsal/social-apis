@@ -15,7 +15,7 @@ import { isUserId, requestUser } from '@social-apis/core/server'
 import type { AccountStatus } from './api-types'
 import { parsePastedCookies } from './cookies'
 import { ACCOUNT_NETWORKS, cookieHeader, type AccountNetwork } from './networks'
-import { DATA_DIR, privateDir } from './paths'
+import { dataDir, privateDir } from './paths'
 
 // Shared with the API server, which answers it the same way for every network.
 import { AccountError } from '@social-apis/core/server'
@@ -33,13 +33,13 @@ type AccountMeta = {
 
 // The request's user's folder (or DATA_DIR itself without one).
 const userDir = (user = requestUser()) =>
-  user ? privateDir(join(privateDir(join(privateDir(DATA_DIR), 'users')), user)) : privateDir(DATA_DIR)
+  user ? privateDir(join(privateDir(join(privateDir(dataDir()), 'users')), user)) : privateDir(dataDir())
 
 // One file per network: each network's service (packages/<network>/src/server.ts) writes
 // only its own, so two services never overwrite each other's.
 const metaFile = (network: AccountNetwork, user?: string | null) => join(userDir(user), `account-${network}.json`)
 // Before, all of them were in one file in DATA_DIR: still read without a user.
-const legacyFile = () => join(privateDir(DATA_DIR), 'accounts.json')
+const legacyFile = () => join(privateDir(dataDir()), 'accounts.json')
 
 const readOne = (network: AccountNetwork): AccountMeta | null => {
   try {
@@ -238,5 +238,5 @@ export const adoptAccounts = (user: string) => {
 
 // Forgets every account of a user that's removed.
 export const forgetUserAccounts = (user: string) => {
-  if (isUserId(user)) rmSync(join(privateDir(DATA_DIR), 'users', user), { recursive: true, force: true })
+  if (isUserId(user)) rmSync(join(privateDir(dataDir()), 'users', user), { recursive: true, force: true })
 }

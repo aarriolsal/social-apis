@@ -23,6 +23,7 @@ import {
   type Target,
 } from '@social-apis/db'
 import type { NetworkApi } from '@social-apis/core/server'
+import { loadAppConfig } from './appConfig'
 
 const number = (name: string, fallback: number) => Number(process.env[name]) || fallback
 
@@ -232,7 +233,8 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
   // Posts that followed profiles' lists stopped showing: is their own page still there?
   // One request each, paced like any other of that network.
   const checkGone = async (db: Database) => {
-    const checkable = apis.filter((api) => api.postPath).map((api) => api.id)
+    const disabled = (await loadAppConfig(db)).disabled_networks
+    const checkable = apis.filter((api) => api.postPath && !disabled.includes(api.id)).map((api) => api.id)
     const candidates = await goneCandidates(db, checkable, GONE_PER_ROUND)
     await Promise.all(
       [...Map.groupBy(candidates, (post) => post.network).values()].map(async (posts) => {
@@ -264,7 +266,13 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
       if (settings.paused) return
       // Cheap (one query): what was just followed is picked up within a tick.
       await syncFollowTargets(db, refreshable, settings.followMinutes)
-      const due = await claimDue(db, BATCH, networks)
+      // Not the networks an administrator turned off.
+      const disabled = (await loadAppConfig(db)).disabled_networks
+      const due = await claimDue(
+        db,
+        BATCH,
+        networks.filter((id) => !disabled.includes(id)),
+      )
       // Networks in parallel; within one, one job at a time, paced.
       const groups = Map.groupBy(due, (target) => target.network)
       await Promise.all(

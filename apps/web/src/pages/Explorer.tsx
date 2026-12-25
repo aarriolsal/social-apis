@@ -9,6 +9,7 @@ import { useUpdateParams } from '../lib/useUpdateParams'
 import { NETWORKS, networkById } from '../networks'
 import { t } from '../lib/i18n'
 import { localEndpoint } from '../lib/serverText'
+import { isEndpointDisabled } from '../lib/config'
 
 type Entry = { network: string; basePath: string; endpoint: ApiEndpoint }
 type Result = { url: string; status: number; ms: number; bytes: number; type: string; text: string | null }
@@ -223,6 +224,11 @@ const EndpointConsole = ({ entry }: { entry: Entry }) => {
           <NetworkMark network={network} size={16} /> {network.name} <Icon name="chevron" size={12} /> {endpoint.group}
         </p>
         <h1>{endpoint.summary}</h1>
+        {isEndpointDisabled(entry.network, endpoint.path) && (
+          <p className="account-badge warn explorer-disabled" role="note">
+            {t('explorer.disabledHint')}
+          </p>
+        )}
         <p className="explorer-endpoint">
           <span className="method">{endpoint.method}</span>
           <PathLine entry={entry} />
@@ -287,7 +293,7 @@ export const ExplorerPage = () => {
       .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)))
   }, [])
 
-  const networkId = NETWORKS.some((network) => network.id === params.get('network')) ? params.get('network')! : NETWORKS[0].id
+  const networkId = NETWORKS.some((network) => network.id === params.get('network')) ? params.get('network')! : (NETWORKS[0]?.id ?? '')
   const all = useMemo<Entry[]>(
     () =>
       catalogs
@@ -386,7 +392,12 @@ export const ExplorerPage = () => {
                         style={{ '--network': networkById(entry.network)?.color } as CSSProperties}
                         onClick={() => update({ network: entry.network, endpoint: entryId(entry) })}
                       >
-                        <strong>{entry.endpoint.summary}</strong>
+                        <strong>
+                          {entry.endpoint.summary}
+                          {isEndpointDisabled(entry.network, entry.endpoint.path) && (
+                            <span className="account-badge warn">{t('explorer.disabled')}</span>
+                          )}
+                        </strong>
                         <code>{entry.endpoint.path}</code>
                       </button>
                     ))}

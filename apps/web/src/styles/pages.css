@@ -3095,3 +3095,104 @@ form.explorer-card {
 .admin-more {
   align-self: center;
 }
+
+.admin-networks {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-network {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--network, var(--border));
+  border-radius: var(--radius);
+}
+
+.admin-network.off {
+  border-left-color: var(--border);
+  background: var(--surface-2);
+}
+
+.admin-network-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.admin-network-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+}
+
+.admin-network-count {
+  font-size: 0.88rem;
+}
+
+.admin-network-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+}
+
+.admin-network-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+.admin-error {
+  color: var(--danger-text);
+  font-size: 0.9rem;
+}
+
+.admin-endpoints-group {
+  margin: 4px 0 4px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.admin-endpoints ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-endpoints li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+}
+
+.admin-endpoint-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-endpoint-text code {
+  align-self: flex-start;
+  overflow-wrap: anywhere;
+}
+
+.explorer-disabled {
+  align-self: flex-start;
+  margin: 6px 0 0;
+}
+
+.explorer-item strong .account-badge {
+  margin-left: 6px;
+  vertical-align: middle;
+}

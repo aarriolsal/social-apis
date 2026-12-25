@@ -4,6 +4,7 @@ import { threads } from './threads'
 import { tiktok } from './tiktok'
 import type { NetworkDefinition, NetworkLink } from './types'
 import { x } from './x'
+import { appConfig } from '../lib/config'
 import { language } from '../lib/i18n'
 
 export type { FoundProfile, NetworkDefinition, NetworkLink, SearchContext } from './types'
@@ -21,13 +22,21 @@ export type Network = NetworkDefinition & {
   apiBase: string
 }
 
-export const NETWORKS: Network[] = DEFINITIONS.map((definition) => ({
+const ALL: Network[] = DEFINITIONS.map((definition) => ({
   ...definition,
   path: `/${definition.id}`,
   apiBase: `/api/${definition.id}`,
 }))
 
+// The ones an administrator turned off are left out everywhere (menu, searches, home…).
+const disabled = appConfig().disabled_networks
+export const NETWORKS: Network[] = ALL.filter((network) => !disabled.includes(network.id))
+// Their pages say so instead.
+export const DISABLED_NETWORKS: Network[] = ALL.filter((network) => disabled.includes(network.id))
+
 export const networkById = (id: string) => NETWORKS.find((network) => network.id === id)
+// Also the ones turned off (the administration shows them all).
+export const anyNetworkById = (id: string) => ALL.find((network) => network.id === id)
 
 // The network a path of the app belongs to (/x/@NASA → X), if any.
 export const networkOfPath = (pathname: string) =>

@@ -30,7 +30,8 @@ src/
                         el usuario (nombre, @usuario y rol) sale de `/api/me` (`lib/user.ts`): «admin», administrador, hasta que haya login
     ProfileSettings.tsx «Ajustes»: tema (claro, oscuro o del sistema), idioma, menú, vídeos (`lib/preferences.ts`)
     Admin.tsx           «Administración» (/admin, solo administradores, se carga aparte; su enlace va al pie del menú), por pestañas:
-                        resumen (AdminOverview.tsx) y auditoría (AdminAudit.tsx); la API está en `lib/admin.ts`
+                        resumen (AdminOverview.tsx), redes (AdminNetworks.tsx: activar o desactivar redes y endpoints)
+                        y auditoría (AdminAudit.tsx); la API está en `lib/admin.ts`
     ProfileAccounts.tsx Sus cuentas de las redes: conectar, comprobar y desconectar (y el login remoto)
     PasteSession.tsx    Diálogo «Pegar sesión»: conectar con las cookies del propio navegador
     BrowserExtension.tsx La extensión que envía la sesión con un clic: descarga e instalación
@@ -55,6 +56,7 @@ src/
     Choice.tsx          Elegir opciones: SingleSelect (una, tipo radio) y MultiSelect (varias), con buscador
     FilterTabs.tsx      Diálogo de filtros con pestañas (FilterTabsDialog), GroupChoice, FilterButton, FilterPill y GroupPills
     Checkbox.tsx        Checkbox y Radio propios (el input real oculto bajo una caja dibujada)
+    Switch.tsx          Interruptor de encendido y apagado (`role="switch"`), para activar y desactivar
     Dialog.tsx          Diálogos propios (Dialog y ConfirmDialog): nunca window.alert/confirm/prompt (size wide y flush para pestañas)
     Lightbox.tsx        Visor a pantalla completa: pasar (flechas, teclado, deslizar), contador, Descargar, ✕ y el post a la derecha
     VideoPlayer.tsx     Reproductor propio: play en el centro, se reproduce en el post; posición, tiempo, sonido, pantalla completa; en los posts (playInView) se reproduce sin sonido al verse, el primer clic le da sonido
@@ -83,6 +85,7 @@ src/
                         (periodo, tipo; useFeedFilter)
     library.ts          Seguidos e historial (en la base de datos, o en localStorage sin ella)
     me.ts               Quién usa la app y si hay base de datos (`/api/me`, una sola petición)
+    config.ts           Lo que un administrador desactivó (`/api/config`): se carga antes de montar la app; las redes desactivadas salen de `NETWORKS`
     preferences.ts      Las preferencias del usuario (tema, idioma, menú, vídeos): en el navegador para aplicarlas al cargar y en `/api/me/settings` para que le sigan a cualquier navegador
     charts.ts           Colores de las series (--series-N, orden fijo), formato de días y números
     unread.ts           Lo nuevo de los seguidos desde la última vez (/api/library/unread): insignias y «Nuevo»

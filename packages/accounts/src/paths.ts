@@ -4,7 +4,8 @@ import { join } from 'node:path'
 
 // Where the app keeps what must not be in the repository: the accounts' sessions and
 // metadata.
-export const DATA_DIR = process.env.DATA_DIR ?? join(process.env.XDG_DATA_HOME ?? join(homedir(), '.local', 'share'), 'social-apis')
+// Read each time (not once on import), so a test can point it elsewhere.
+export const dataDir = () => process.env.DATA_DIR ?? join(process.env.XDG_DATA_HOME ?? join(homedir(), '.local', 'share'), 'social-apis')
 
 // A directory only this user can read.
 export const privateDir = (dir: string) => {

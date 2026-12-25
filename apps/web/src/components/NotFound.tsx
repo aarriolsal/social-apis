@@ -1,9 +1,10 @@
 import { Link } from 'react-router'
 import { t } from '../lib/i18n'
 
-export const NotFound = () => (
+// `title`: what to say instead of «not found» (a network turned off, for instance).
+export const NotFound = ({ title }: { title?: string }) => (
   <section className="home">
-    <h1>{t('notFound.title')}</h1>
+    <h1>{title ?? t('notFound.title')}</h1>
     <p className="muted">
       <Link to="/">{t('notFound.home')}</Link>
     </p>

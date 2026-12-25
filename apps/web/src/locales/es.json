@@ -456,7 +456,9 @@
     "network": "Red",
     "endpoints": "Endpoints",
     "noMatch": "Nada coincide con «{{filter}}».",
-    "choose": "Elige un endpoint."
+    "choose": "Elige un endpoint.",
+    "disabled": "Desactivado",
+    "disabledHint": "Un administrador ha desactivado este endpoint: responde 503."
   },
   "collectPage": {
     "what": "Qué se recoge",
@@ -1029,7 +1031,10 @@
     "limited": "{{network}} está limitando a este servidor: vuelve a probar más tarde.",
     "upstream": "La red ha respondido con un error ({{detail}}).",
     "invalid": "Datos no válidos ({{detail}}).",
-    "server": "Error del servidor ({{detail}})."
+    "server": "Error del servidor ({{detail}}).",
+    "network_disabled": "Un administrador ha desactivado esta red.",
+    "endpoint_disabled": "Un administrador ha desactivado esta función.",
+    "forbidden": "Solo los administradores pueden hacer esto."
   },
   "settings": {
     "look": "Apariencia",
@@ -1088,6 +1093,29 @@
     "noAudit": "Todavía no se ha hecho nada desde la administración.",
     "done": "Hecho",
     "failed": "Falló",
-    "more": "Ver más"
+    "more": "Ver más",
+    "networks": "Redes",
+    "networksIntro": "Una red o un endpoint desactivado responde 503, la recolección se lo salta y la app deja de enseñarlo (el menú, al recargar). Sirve para cortar algo que da problemas sin tocar el servidor.",
+    "endpointsOn": "{{on}} de {{total}} endpoints activos",
+    "on": "Activada",
+    "off": "Desactivada",
+    "networkSwitch": "Activar {{name}}",
+    "endpointSwitch": "Activar {{path}}",
+    "showEndpoints": "Ver endpoints",
+    "hideEndpoints": "Ocultar endpoints",
+    "disableNetwork": "¿Desactivar {{name}}?",
+    "disable": "Desactivar",
+    "disableNetworkHint": "Dejará de responder para todos los usuarios, desaparecerá de la app y la recolección no la usará hasta que la vuelvas a activar. No se borra nada.",
+    "networkOff": "{{name}} está desactivada por un administrador",
+    "actions": {
+      "network": {
+        "enable": "Red activada",
+        "disable": "Red desactivada"
+      },
+      "endpoint": {
+        "enable": "Endpoint activado",
+        "disable": "Endpoint desactivado"
+      }
+    }
   }
 }

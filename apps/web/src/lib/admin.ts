@@ -4,6 +4,9 @@ export const ADMIN_PATH = '/api/admin'
 
 export const adminApi = {
   overview: () => `${ADMIN_PATH}/overview`,
+  networks: () => `${ADMIN_PATH}/networks`,
+  network: (id: string) => `${ADMIN_PATH}/networks/${encodeURIComponent(id)}`,
+  endpoints: (id: string) => `${ADMIN_PATH}/networks/${encodeURIComponent(id)}/endpoints`,
   audit: (before?: number) => `${ADMIN_PATH}/audit${before ? `?before=${before}` : ''}`,
 }
 
@@ -27,4 +30,11 @@ export type AuditEntry = {
   target: string | null
   details: Record<string, unknown>
   ok: boolean
+}
+
+export type AdminNetwork = {
+  id: string
+  enabled: boolean
+  service: 'ok' | 'down' | 'in_process'
+  endpoints: { path: string; group: string; summary: string; enabled: boolean }[]
 }

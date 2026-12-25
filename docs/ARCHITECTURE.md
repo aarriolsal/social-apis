@@ -182,6 +182,10 @@ de esa red. La recolección usa las del usuario por defecto. Ver
   administradores (`requireAdmin`). Todo lo que cambia algo pasa por `audited()`, que lo apunta
   en `audit_log` (quién, qué, sobre qué, detalles sin secretos y si funcionó). Los ajustes de la
   app que se cambian desde ahí van en `app_settings`.
+  - **Redes y endpoints desactivados** (`apps/api/src/appConfig.ts`): la pasarela responde 503
+    (`network_disabled`, `endpoint_disabled`) antes de llegar a la red o a su servicio (el
+    catálogo sigue respondiendo), la recolección se los salta y la web los oculta: carga
+    `GET /api/config` antes de montarse (`main.tsx`), así que el menú cambia al recargar.
 
 ## Variables de entorno
 

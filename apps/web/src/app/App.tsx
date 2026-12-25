@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import { NETWORKS } from '../networks'
+import { DISABLED_NETWORKS, NETWORKS } from '../networks'
+import { t } from '../lib/i18n'
 import { ArchivePage } from '../pages/Archive'
 import { CollectPage } from '../pages/Collect'
 import { CollectTopicPage } from '../pages/CollectTopic'
@@ -56,6 +57,9 @@ export const App = () => (
           }
         />
         <Route path="accounts" element={<Navigate to="/perfil?tab=accounts" replace />} />
+        {DISABLED_NETWORKS.map((network) => (
+          <Route key={network.id} path={`${network.id}/*`} element={<NotFound title={t('admin.networkOff', { name: network.name })} />} />
+        ))}
         {NETWORKS.map((network) => (
           <Route key={network.id} path={network.id} element={<NetworkLayout network={network} />}>
             <Route index element={<NetworkHomePage network={network} />} />

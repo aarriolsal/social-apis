@@ -4,15 +4,21 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runAsUser } from '@social-apis/core/server'
 
-// A DATA_DIR of its own, set before the module reads it.
+import { accountsStatus, adoptAccounts, disconnectAccount, forgetUserAccounts, isConnected, sessionOf } from './accounts'
+
+// A DATA_DIR of its own: never the real one.
 const dir = mkdtempSync(join(tmpdir(), 'social-apis-accounts-'))
+const before = process.env.DATA_DIR
 process.env.DATA_DIR = dir
-const { accountsStatus, adoptAccounts, disconnectAccount, forgetUserAccounts, isConnected, sessionOf } = await import('./accounts')
 
 const ANA = '11111111-1111-4111-8111-111111111111'
 const BEA = '22222222-2222-4222-8222-222222222222'
 
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+afterAll(() => {
+  rmSync(dir, { recursive: true, force: true })
+  if (before === undefined) delete process.env.DATA_DIR
+  else process.env.DATA_DIR = before
+})
 
 describe('each user has their own accounts', () => {
   test('the accounts from before become the default user’s', () => {
