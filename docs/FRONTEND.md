@@ -82,7 +82,8 @@ src/
     charts.ts           Colores de las series (--series-N, orden fijo), formato de días y números
     unread.ts           Lo nuevo de los seguidos desde la última vez (/api/library/unread): insignias y «Nuevo»
     search.ts           Tipos de los buscadores (SearchAdapter, Suggestion)
-    format.ts           Números, fechas y tiempos relativos en español
+    format.ts           Números, fechas y tiempos relativos en el idioma de la app
+    i18n.ts             El idioma (español o inglés): `t()` con los textos de `locales/<idioma>.json`; cambiarlo recarga la página (muchos textos se crean al cargar los módulos)
     useTab.ts           Pestañas guardadas en la URL (?tab=)
   styles/             CSS común, en orden de carga: base, components, app, pages
 public/networks/      Icono de cada red (<id>.png)

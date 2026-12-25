@@ -1,0 +1,46 @@
+{
+  "format": {
+    "now": "now"
+  },
+  "language": {
+    "label": "Language",
+    "change": "Change the language to {{name}}"
+  },
+  "roles": {
+    "admin": "Administrator",
+    "user": "User"
+  },
+  "layout": {
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "general": "General",
+    "networks": "Networks",
+    "app": "App",
+    "home": "Home",
+    "stats": "Statistics",
+    "archive": "Archive",
+    "collect": "Collection",
+    "explorer": "API explorer",
+    "upcoming": "Coming soon · {{count}}",
+    "upcomingNetwork": "{{name}}: coming soon",
+    "unread": "{{count}} new posts from what you follow",
+    "unreadShort": "New posts from what you follow",
+    "expiredSession": "A session has expired",
+    "connectedAccounts": "Connected accounts",
+    "userCard": "{{name}} (@{{username}}, {{role}}): accounts, followed and history",
+    "expand": "Expand menu",
+    "collapse": "Collapse menu"
+  },
+  "homeTabs": {
+    "following": "Following",
+    "explore": "Explore",
+    "trends": "Trends",
+    "live": "Live",
+    "networks": "Networks"
+  },
+  "globalSearch": {
+    "placeholder": "Search {{networks}}…",
+    "everywhere": "See results for “{{query}}” in every network"
+  }
+}

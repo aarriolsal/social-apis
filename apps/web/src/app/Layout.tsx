@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAccounts } from '../lib/accounts'
 import { formatCount } from '../lib/format'
+import { language, LANGUAGES, setLanguage, t } from '../lib/i18n'
 import { useUnread } from '../lib/unread'
 import { ROLE_LABEL, useCurrentUser } from '../lib/user'
 import { globalSearchSource, networkSearch } from './globalSource'
@@ -38,7 +39,7 @@ const UnreadBadge = () => {
   const unread = useUnread()
   if (!unread?.total) return null
   return (
-    <small className="nav-badge unread" title={`${unread.total} publicaciones nuevas de lo que sigues`}>
+    <small className="nav-badge unread" title={t('layout.unread', { count: unread.total })}>
       {formatCount(unread.total)}
     </small>
   )
@@ -62,9 +63,31 @@ const AccountsBadge = () => {
   const expired = accounts.some((account) => account.status === 'expired')
   if (!connected && !expired) return null
   return (
-    <small className={expired ? 'nav-badge warning' : 'nav-badge'} title={expired ? 'Hay una sesión caducada' : 'Cuentas conectadas'}>
+    <small
+      className={expired ? 'nav-badge warning' : 'nav-badge'}
+      title={expired ? t('layout.expiredSession') : t('layout.connectedAccounts')}
+    >
       {expired ? '!' : connected}
     </small>
+  )
+}
+
+// The app's language: the other one on a click (the page reloads in it).
+const LanguageButton = () => {
+  const current = LANGUAGES.find((item) => item.id === language()) ?? LANGUAGES[0]
+  const next = LANGUAGES.find((item) => item.id !== current.id) ?? LANGUAGES[0]
+  return (
+    <button
+      type="button"
+      className="nav-item nav-button"
+      onClick={() => setLanguage(next.id)}
+      title={t('language.change', { name: next.label })}
+    >
+      <Icon name="globe" size={18} />
+      <span>
+        {t('language.label')}: {current.label}
+      </span>
+    </button>
   )
 }
 
@@ -76,7 +99,7 @@ const UserCard = () => {
     <NavLink
       to="/perfil"
       className="nav-item user-card"
-      title={`${user.name} (@${user.username}, ${ROLE_LABEL[user.role].toLowerCase()}): cuentas, seguidos e historial`}
+      title={t('layout.userCard', { name: user.name, username: user.username, role: ROLE_LABEL[user.role].toLowerCase() })}
     >
       <span className="user-avatar" aria-hidden="true">
         {user.name.slice(0, 1).toUpperCase()}
@@ -118,7 +141,7 @@ export const Layout = () => {
 
   return (
     <div className={collapsed ? 'app collapsed' : 'app'} style={current ? ({ '--network': current.color } as CSSProperties) : undefined}>
-      <aside className={menuOpen ? 'sidebar open' : 'sidebar'} aria-label="Menú">
+      <aside className={menuOpen ? 'sidebar open' : 'sidebar'} aria-label={t('layout.menu')}>
         <div className="sidebar-head">
           <Link to="/" className="brand" title="Social APIs">
             <span className="brand-mark">S</span>
@@ -126,17 +149,17 @@ export const Layout = () => {
           </Link>
         </div>
 
-        <nav className="nav-group" aria-label="General">
-          <p className="nav-title">General</p>
-          <MainLink to="/" end icon="home" label="Inicio" badge={<UnreadBadge />} />
-          <MainLink to="/estadisticas" icon="chart" label="Estadísticas" />
-          <MainLink to="/archivo" icon="clock" label="Archivo" />
-          <MainLink to="/recoleccion" icon="refresh" label="Recolección" />
-          <MainLink to="/explorer" icon="terminal" label="Explorador de API" />
+        <nav className="nav-group" aria-label={t('layout.general')}>
+          <p className="nav-title">{t('layout.general')}</p>
+          <MainLink to="/" end icon="home" label={t('layout.home')} badge={<UnreadBadge />} />
+          <MainLink to="/estadisticas" icon="chart" label={t('layout.stats')} />
+          <MainLink to="/archivo" icon="clock" label={t('layout.archive')} />
+          <MainLink to="/recoleccion" icon="refresh" label={t('layout.collect')} />
+          <MainLink to="/explorer" icon="terminal" label={t('layout.explorer')} />
         </nav>
 
-        <nav className="nav-group" aria-label="Redes">
-          <p className="nav-title">Redes</p>
+        <nav className="nav-group" aria-label={t('layout.networks')}>
+          <p className="nav-title">{t('layout.networks')}</p>
           {NETWORKS.map((network) => (
             <NavLink
               key={network.id}
@@ -153,34 +176,42 @@ export const Layout = () => {
 
         {/* Networks on their way: not links yet, folded so they don't push the rest down. */}
         <details className="nav-group nav-upcoming">
-          <summary className="nav-title">Próximamente · {UPCOMING.length}</summary>
+          <summary className="nav-title">{t('layout.upcoming', { count: UPCOMING.length })}</summary>
           {UPCOMING.map((network) => (
-            <span key={network.id} className="nav-item nav-network upcoming" title={`${network.name}: próximamente`} aria-disabled="true">
+            <span
+              key={network.id}
+              className="nav-item nav-network upcoming"
+              title={t('layout.upcomingNetwork', { name: network.name })}
+              aria-disabled="true"
+            >
               <NetworkMark network={network} />
               <span>{network.name}</span>
             </span>
           ))}
         </details>
 
-        <nav className="nav-group sidebar-footer" aria-label="Aplicación">
+        <nav className="nav-group sidebar-footer" aria-label={t('layout.app')}>
           <UserCard />
+          <LanguageButton />
           <button
             type="button"
             className="nav-item collapse-button"
             onClick={toggleCollapsed}
             aria-expanded={!collapsed}
-            title={collapsed ? 'Desplegar menú' : 'Plegar menú'}
+            title={collapsed ? t('layout.expand') : t('layout.collapse')}
           >
             <Icon name="sidebar" size={18} />
-            <span>{collapsed ? 'Desplegar menú' : 'Plegar menú'}</span>
+            <span>{collapsed ? t('layout.expand') : t('layout.collapse')}</span>
           </button>
         </nav>
       </aside>
-      {menuOpen && <button type="button" className="sidebar-backdrop" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />}
+      {menuOpen && (
+        <button type="button" className="sidebar-backdrop" aria-label={t('layout.closeMenu')} onClick={() => setMenuOpen(false)} />
+      )}
 
       <div className="content">
         <header className={showSearch ? (current || homeTabs ? 'topbar with-tabs' : 'topbar') : 'topbar bare'}>
-          <button type="button" className="icon-button menu-button" aria-label="Abrir menú" onClick={() => setMenuOpen(true)}>
+          <button type="button" className="icon-button menu-button" aria-label={t('layout.openMenu')} onClick={() => setMenuOpen(true)}>
             <Icon name="menu" size={20} />
           </button>
           {current && <NetworkTabs network={current} />}

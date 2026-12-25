@@ -7,7 +7,9 @@
   gap: 4px;
 }
 
-.collapse-button {
+/* Buttons among the menu's links (language, collapsing it): they look like the links. */
+.collapse-button,
+.nav-button {
   width: 100%;
   border: none;
   background: none;
@@ -18,7 +20,8 @@
   cursor: pointer;
 }
 
-.collapse-button:hover {
+.collapse-button:hover,
+.nav-button:hover {
   color: var(--text);
 }
 

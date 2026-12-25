@@ -1,0 +1,46 @@
+{
+  "format": {
+    "now": "ahora"
+  },
+  "language": {
+    "label": "Idioma",
+    "change": "Cambiar el idioma a {{name}}"
+  },
+  "roles": {
+    "admin": "Administrador",
+    "user": "Usuario"
+  },
+  "layout": {
+    "menu": "Menú",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú",
+    "general": "General",
+    "networks": "Redes",
+    "app": "Aplicación",
+    "home": "Inicio",
+    "stats": "Estadísticas",
+    "archive": "Archivo",
+    "collect": "Recolección",
+    "explorer": "Explorador de API",
+    "upcoming": "Próximamente · {{count}}",
+    "upcomingNetwork": "{{name}}: próximamente",
+    "unread": "{{count}} publicaciones nuevas de lo que sigues",
+    "unreadShort": "Publicaciones nuevas de lo que sigues",
+    "expiredSession": "Hay una sesión caducada",
+    "connectedAccounts": "Cuentas conectadas",
+    "userCard": "{{name}} (@{{username}}, {{role}}): cuentas, seguidos e historial",
+    "expand": "Desplegar menú",
+    "collapse": "Plegar menú"
+  },
+  "homeTabs": {
+    "following": "Siguiendo",
+    "explore": "Explorar",
+    "trends": "Tendencias",
+    "live": "Directos",
+    "networks": "Redes"
+  },
+  "globalSearch": {
+    "placeholder": "Buscar en {{networks}}…",
+    "everywhere": "Ver resultados de «{{query}}» en todas las redes"
+  }
+}

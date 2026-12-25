@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router'
 import { formatCount } from '../lib/format'
+import { t } from '../lib/i18n'
 import { useUnread } from '../lib/unread'
 import { homeTabs } from './homeTabs'
 
@@ -10,7 +11,7 @@ export const HomeTabsBar = () => {
   const current = tabs.find((tab) => tab.id === params.get('tab'))?.id ?? tabs[0].id
   const unread = useUnread()
   return (
-    <nav className="network-bar" aria-label="Inicio">
+    <nav className="network-bar" aria-label={t('layout.home')}>
       {tabs.map((tab, index) => (
         <Link
           key={tab.id}
@@ -23,7 +24,7 @@ export const HomeTabsBar = () => {
         >
           {tab.label}
           {tab.id === 'following' && unread?.total ? (
-            <small className="tab-badge" title="Publicaciones nuevas de lo que sigues">
+            <small className="tab-badge" title={t('layout.unreadShort')}>
               {formatCount(unread.total)}
             </small>
           ) : null}

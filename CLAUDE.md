@@ -78,7 +78,9 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
 
 ## Convenciones
 
-- Interfaz y documentación en español; código, nombres y comentarios en inglés.
+- Interfaz en español e inglés: sus textos van en `apps/web/src/locales/es.json` y `en.json` (las
+  mismas claves en los dos, lo comprueba un test) y se usan con `t()` de `lib/i18n.ts`, nunca
+  escritos en el código. Documentación en español; código, nombres y comentarios en inglés.
 - Comentarios que explican el porqué, no el qué; sin comentarios de cambios («ahora…»).
 - Funciones flecha con exports con nombre. Un `.tsx` de componentes solo exporta componentes.
 - Pestañas y filtros de una vista en la URL (`useTab`, `useUpdateParams`); cada página enseña sus rutas con `JsonLinks`.

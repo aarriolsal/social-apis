@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import type { Network } from '../networks'
 import type { SearchSource, Suggestion, SuggestionGroup } from '../lib/search'
 
@@ -8,7 +9,7 @@ export const globalSearch = (networks: Network[]): SearchSource => {
   const searchable = networks
 
   return {
-    placeholder: `Buscar en ${searchable.map((network) => network.name).join(', ')}…`,
+    placeholder: t('globalSearch.placeholder', { networks: searchable.map((network) => network.name).join(', ') }),
     // A link to a network opens it; anything else goes to the results of all networks.
     resolve: (input) => {
       if (!input.trim()) return null
@@ -28,7 +29,7 @@ export const globalSearch = (networks: Network[]): SearchSource => {
           {
             id: 'global-search',
             kind: 'search',
-            label: `Ver resultados de «${input}» en todas las redes`,
+            label: t('globalSearch.everywhere', { query: input }),
             path: globalSearchPath(input),
           },
         ],

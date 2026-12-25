@@ -1,14 +1,18 @@
-const compact = new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 })
-const full = new Intl.NumberFormat('es')
-const relative = new Intl.RelativeTimeFormat('es', { numeric: 'auto' })
-const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeStyle: 'short' })
+import { language, t } from './i18n'
+
+// In the app's language (it doesn't change without reloading: see i18n.ts).
+const locale = language()
+const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 })
+const full = new Intl.NumberFormat(locale)
+const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' })
 
 export const formatCount = (value: number) => compact.format(value)
 export const formatFullCount = (value: number) => full.format(value)
 export const formatDate = (iso: string) => dateFormat.format(new Date(iso))
 
-const dayFormat = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' })
-// Just the day, short («3 dic»).
+const dayFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' })
+// Just the day, short («3 dic», «Dec 3»).
 export const formatDay = (iso: string) => dayFormat.format(new Date(iso))
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -25,7 +29,7 @@ export const formatRelative = (iso: string) => {
   for (const [unit, size] of UNITS) {
     if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit)
   }
-  return 'ahora'
+  return t('format.now')
 }
 
 // An address without its scheme, «www.» and the last slash: what a link without a title shows.

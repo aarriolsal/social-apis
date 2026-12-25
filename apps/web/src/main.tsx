@@ -1,3 +1,5 @@
+// The language first: other modules make their texts when they load.
+import './lib/i18n'
 // Shared styles first: each network's own (imported by its definition) go after them.
 import './styles/base.css'
 import './styles/components.css'
