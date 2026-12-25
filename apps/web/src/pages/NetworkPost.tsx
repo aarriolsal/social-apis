@@ -1,5 +1,5 @@
 import { isPhoneShaped } from '../lib/media'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Avatar, VerifiedBadge } from '../components/Avatar'
 import { Icon } from '../components/Icons'
@@ -215,8 +215,16 @@ const useParents = (network: Network, data: unknown, given: FeedEntry[] | undefi
 const CardPost = ({ network, view, data }: { network: Network; view: PostView; data: unknown }) => {
   const parents = useParents(network, data, view.parents)
   const { entry, details } = view
+  // With the conversation above it, its column goes down to it (the conversation stays a scroll up).
+  const thread = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const box = thread.current?.closest<HTMLElement>('.post-layout-main')
+    const post = thread.current?.querySelector<HTMLElement>('.feed-post.highlight')
+    if (!box || !post || box.scrollHeight <= box.clientHeight) return
+    box.scrollTop = post.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 8
+  }, [parents.length])
   return (
-    <div className="post-thread">
+    <div ref={thread} className="post-thread">
       {parents.map((parent) => (
         <FeedPost key={parent.id} entry={parent} comments={false} />
       ))}

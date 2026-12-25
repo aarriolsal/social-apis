@@ -2644,11 +2644,20 @@ span.player-big-play {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
   gap: 28px;
-  margin-bottom: 20px;
+  /* As tall as the screen under the top bar, the post and its comments each with its own scroll
+     when longer: the account's posts begin below, on scrolling the page. */
+  height: calc(100vh - 112px);
+  min-height: 420px;
+  margin-bottom: 40px;
 }
 
 .post-layout-main {
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for its scrollbar, off the post's border. */
+  padding-right: 4px;
 }
 
 /* As tall as the post (its own content doesn't count: size containment), at least 420px. */
@@ -2711,6 +2720,12 @@ span.player-big-play {
 @media (max-width: 900px) {
   .post-layout-top {
     grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .post-layout-main {
+    overflow: visible;
+    padding-right: 0;
   }
 
   .post-layout-side {
@@ -2998,7 +3013,6 @@ button.entry-grid-item {
   grid-template-columns: auto minmax(340px, 1fr);
   /* The video as tall as the screen under the top bar: what comes after starts below it. */
   --single-height: calc(100vh - 112px);
-  margin-bottom: 40px;
 }
 
 .tall-media .mosaic {
