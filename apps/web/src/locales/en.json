@@ -1063,7 +1063,22 @@
     "off": "Off",
     "subtitles": "Subtitles",
     "subtitlesNote": "The ones shown by themselves on videos that have them.",
-    "subtitlesOff": "None"
+    "subtitlesOff": "None",
+    "data": "Privacy and data",
+    "keepHistory": "Keep history",
+    "keepHistoryNote": "What you open (profiles, posts, searches) goes to your history. Paused, nothing new is added.",
+    "export": "Export my data",
+    "exportNote": "A JSON file with your user, settings, what you follow and your history. Your accounts’ sessions never leave the app.",
+    "exportButton": "Download",
+    "clearHistory": "Clear history",
+    "clearHistoryNote": "Everything you’ve opened, on every network.",
+    "clearHistoryButton": "Clear history",
+    "clearHistoryConfirm": "Clear all your history?",
+    "unfollowAll": "Unfollow everything",
+    "unfollowAllNote": "Everything you follow on every network (the collection will stop updating them).",
+    "unfollowAllButton": "Unfollow everything",
+    "unfollowAllConfirm": "Unfollow everything?",
+    "cantUndo": "This can’t be undone. To keep it, export your data first."
   },
   "admin": {
     "title": "Administration",

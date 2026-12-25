@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { loadMe } from './me'
+import { preferences } from './preferences'
 import { reloadUnread } from './unread'
 
 // What the user follows («Seguidos», stored as 'favorites') and visited («Historial»).
@@ -196,6 +197,8 @@ const without = (items: NetworkLibraryItem[], network: string, item: Pick<Librar
   items.filter((existing) => !(existing.network === network && sameItem(existing, item)))
 
 export const recordVisit = (network: string, item: Omit<LibraryItem, 'at'>) => {
+  // The user paused their history (Perfil → Ajustes).
+  if (!preferences().history) return
   const visited = { ...item, network, at: Date.now() }
   const followed = state.favorites.some((existing) => existing.network === network && sameItem(existing, item))
   change('history', network, [visited, ...without(state.history, network, item)].slice(0, HISTORY_LIMIT), () =>
@@ -221,6 +224,21 @@ export const clearHistory = (networks: string[]) => {
     void send('DELETE', `/api/library/history?networks=${networks.map(encodeURIComponent).join(',')}`).catch(refresh)
   else if (state.mode === 'local') for (const network of networks) writeLocal(network, 'history', rest)
 }
+
+// Everything: all the history, or everything followed (Perfil → Ajustes).
+export const clearAllHistory = () => clearHistory([...new Set([ALL_NETWORKS, ...state.history.map((item) => item.network)])])
+
+export const unfollowAll = () => {
+  const networks = [...new Set(state.favorites.map((item) => item.network))]
+  if (!networks.length) return
+  setState({ favorites: [] })
+  if (state.mode === 'server')
+    void send('DELETE', `/api/library/favorites?networks=${networks.map(encodeURIComponent).join(',')}`).catch(refresh)
+  else if (state.mode === 'local') for (const network of networks) writeLocal(network, 'favorites', [])
+}
+
+// What this user has, to take with them (Perfil → Ajustes → Exportar).
+export const libraryExport = () => ({ favorites: state.favorites, history: state.history })
 
 const toggleFollow = (network: string, item: Omit<LibraryItem, 'at'>) => {
   const following = state.favorites.some((existing) => existing.network === network && sameItem(existing, item))

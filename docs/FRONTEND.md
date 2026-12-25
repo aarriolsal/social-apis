@@ -28,7 +28,7 @@ src/
     SearchResults.tsx   Lo de la pestaña actual (perfiles o publicaciones), de una red o de todas mezcladas
     Profile.tsx         «Perfil» (la tarjeta del usuario, abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red), cuentas y ajustes;
                         el usuario (nombre, @usuario y rol) sale de `/api/me` (`lib/user.ts`): «admin», administrador, hasta que haya login
-    ProfileSettings.tsx «Ajustes»: tema (claro, oscuro o del sistema), idioma, menú, vídeos (`lib/preferences.ts`)
+    ProfileSettings.tsx «Ajustes»: tema (claro, oscuro o del sistema), idioma, menú, vídeos (`lib/preferences.ts`) y privacidad y datos (pausar el historial, exportar mis datos en JSON, borrar el historial, dejar de seguir todo)
     Admin.tsx           «Administración» (/admin, solo administradores, se carga aparte; su enlace va al pie del menú), por pestañas:
                         resumen (AdminOverview.tsx), redes (AdminNetworks.tsx: activar o desactivar redes y endpoints),
                         recolección (AdminCollection.tsx: pausa y ajustes, el formulario de CollectSettings.tsx),

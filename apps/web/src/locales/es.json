@@ -1063,7 +1063,22 @@
     "off": "Desactivado",
     "subtitles": "Subtítulos",
     "subtitlesNote": "Los que salen solos en los vídeos que los tienen.",
-    "subtitlesOff": "Ninguno"
+    "subtitlesOff": "Ninguno",
+    "data": "Privacidad y datos",
+    "keepHistory": "Guardar el historial",
+    "keepHistoryNote": "Lo que abres (perfiles, posts, búsquedas) se apunta en tu historial. Pausado, no se apunta nada nuevo.",
+    "export": "Exportar mis datos",
+    "exportNote": "Un fichero JSON con tu usuario, tus ajustes, lo que sigues y tu historial. Las sesiones de tus cuentas nunca salen de la app.",
+    "exportButton": "Descargar",
+    "clearHistory": "Borrar el historial",
+    "clearHistoryNote": "Todo lo que has abierto, en todas las redes.",
+    "clearHistoryButton": "Borrar el historial",
+    "clearHistoryConfirm": "¿Borrar todo tu historial?",
+    "unfollowAll": "Dejar de seguir todo",
+    "unfollowAllNote": "Todos tus seguidos de todas las redes (la recolección dejará de actualizarlos).",
+    "unfollowAllButton": "Dejar de seguir todo",
+    "unfollowAllConfirm": "¿Dejar de seguir todo?",
+    "cantUndo": "No se puede deshacer. Si quieres conservarlo, exporta antes tus datos."
   },
   "admin": {
     "title": "Administración",

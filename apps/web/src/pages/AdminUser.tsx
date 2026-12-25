@@ -24,6 +24,7 @@ const SETTING_NAMES: Record<string, string> = {
   sidebar: t('settings.sidebar'),
   autoplay: t('settings.autoplay'),
   subtitles: t('settings.subtitles'),
+  history: t('settings.keepHistory'),
 }
 
 // What they follow, or what they opened: the latest, each linking to its page.

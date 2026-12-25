@@ -129,6 +129,10 @@ export const removeVisit = (db: Database, userId: string, item: Pick<LibraryItem
 export const clearHistory = (db: Database, userId: string, networks: string[]) =>
   db.delete(visits).where(and(eq(visits.userId, userId), inArray(visits.network, networks)))
 
+// Stops following everything of some networks.
+export const clearFollows = (db: Database, userId: string, networks: string[]) =>
+  db.delete(follows).where(and(eq(follows.userId, userId), inArray(follows.network, networks)))
+
 // Brings in what a browser had stored (localStorage) before there was a database. Items
 // already there stay; the dates come from the browser.
 export const importLibrary = async (

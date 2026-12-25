@@ -1,8 +1,12 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { ConfirmDialog } from '../components/Dialog'
+import { Switch } from '../components/Switch'
 import { Checkbox } from '../components/Checkbox'
 import { Icon, type IconName } from '../components/Icons'
 import { language, LANGUAGES, t, type LanguageChoice } from '../lib/i18n'
+import { clearAllHistory, libraryExport, unfollowAll } from '../lib/library'
 import { languageName } from '../lib/media'
+import { useCurrentUser } from '../lib/user'
 import { setPreference, THEMES, usePreferences, type Preferences, type Theme } from '../lib/preferences'
 
 const THEME_ICON: Record<Theme, IconName> = { system: 'monitor', light: 'sun', dark: 'moon' }
@@ -54,6 +58,67 @@ const subtitleOptions = (current: string) =>
     ...LANGUAGES.map((item) => item.id),
     ...(current === 'off' || LANGUAGES.some((item) => item.id === current) ? [] : [current]),
   ].map((id) => ({ id, label: id === 'off' ? t('settings.subtitlesOff') : capitalize(languageName(id)) }))
+
+// Everything of the user's, as a JSON file: who they are, their preferences, what they follow
+// and their history (never their accounts' sessions).
+const download = (user: ReturnType<typeof useCurrentUser>, preferences: Preferences) => {
+  const data = {
+    exported_at: new Date().toISOString(),
+    user: { username: user.username, name: user.name, role: user.role, created_at: user.created_at || null },
+    preferences,
+    ...libraryExport(),
+  }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `social-apis-${user.username}-${data.exported_at.slice(0, 10)}.json`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+type Clearing = 'history' | 'follows'
+
+const PrivacyAndData = ({ preferences }: { preferences: Preferences }) => {
+  const user = useCurrentUser()
+  const [clearing, setClearing] = useState<Clearing | null>(null)
+  return (
+    <section className="profile-card" aria-labelledby="settings-data">
+      <h2 id="settings-data">{t('settings.data')}</h2>
+      <Setting title={t('settings.keepHistory')} note={t('settings.keepHistoryNote')}>
+        <Switch
+          checked={preferences.history}
+          onChange={() => setPreference('history', !preferences.history)}
+          label={t('settings.keepHistory')}
+        />
+      </Setting>
+      <Setting title={t('settings.export')} note={t('settings.exportNote')}>
+        <button type="button" className="secondary-button" onClick={() => download(user, preferences)}>
+          <Icon name="download" size={16} /> {t('settings.exportButton')}
+        </button>
+      </Setting>
+      <Setting title={t('settings.clearHistory')} note={t('settings.clearHistoryNote')}>
+        <button type="button" className="secondary-button danger" onClick={() => setClearing('history')}>
+          {t('settings.clearHistoryButton')}
+        </button>
+      </Setting>
+      <Setting title={t('settings.unfollowAll')} note={t('settings.unfollowAllNote')}>
+        <button type="button" className="secondary-button danger" onClick={() => setClearing('follows')}>
+          {t('settings.unfollowAllButton')}
+        </button>
+      </Setting>
+      <ConfirmDialog
+        open={clearing !== null}
+        title={clearing === 'follows' ? t('settings.unfollowAllConfirm') : t('settings.clearHistoryConfirm')}
+        confirmLabel={clearing === 'follows' ? t('settings.unfollowAllButton') : t('settings.clearHistoryButton')}
+        danger
+        onConfirm={() => (clearing === 'follows' ? unfollowAll() : clearAllHistory())}
+        onCancel={() => setClearing(null)}
+      >
+        <p>{t('settings.cantUndo')}</p>
+      </ConfirmDialog>
+    </section>
+  )
+}
 
 // «Ajustes» of the profile: how the app looks and behaves for this user (in every browser
 // when there is a database).
@@ -126,6 +191,8 @@ export const ProfileSettings = () => {
           />
         </Setting>
       </section>
+
+      <PrivacyAndData preferences={preferences} />
     </div>
   )
 }

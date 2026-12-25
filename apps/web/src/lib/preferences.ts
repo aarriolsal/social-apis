@@ -16,6 +16,8 @@ export type Preferences = {
   autoplay: boolean
   // Subtitles shown by themselves: 'off', or a language (the last chosen in a video).
   subtitles: string
+  // Whether what's opened goes to the history.
+  history: boolean
 }
 
 export const THEMES: Theme[] = ['system', 'light', 'dark']
@@ -25,6 +27,7 @@ const KEYS = {
   sidebar: 'social-apis:sidebar-collapsed',
   autoplay: 'social-apis:autoplay',
   subtitles: 'social-apis:subtitles',
+  history: 'social-apis:history',
 }
 
 const get = (key: string) => {
@@ -51,6 +54,7 @@ const read = (): Preferences => {
     sidebar: get(KEYS.sidebar) === '1' ? 'collapsed' : 'expanded',
     autoplay: get(KEYS.autoplay) !== '0',
     subtitles: get(KEYS.subtitles) ?? 'off',
+    history: get(KEYS.history) !== '0',
   }
 }
 
@@ -60,6 +64,7 @@ const store = (preferences: Partial<Preferences>) => {
   if (preferences.sidebar) put(KEYS.sidebar, preferences.sidebar === 'collapsed' ? '1' : '0')
   if (preferences.autoplay !== undefined) put(KEYS.autoplay, preferences.autoplay ? null : '0')
   if (preferences.subtitles) put(KEYS.subtitles, preferences.subtitles)
+  if (preferences.history !== undefined) put(KEYS.history, preferences.history ? null : '0')
   if (preferences.language) setLanguage(preferences.language)
 }
 

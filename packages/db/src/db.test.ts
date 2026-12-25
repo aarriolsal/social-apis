@@ -30,7 +30,17 @@ import {
   indexCandidates,
   updateTarget,
 } from './jobs'
-import { clearHistory, follow, HISTORY_LIMIT, importLibrary, listLibrary, recordVisit, removeVisit, unfollow } from './library'
+import {
+  clearFollows,
+  clearHistory,
+  follow,
+  HISTORY_LIMIT,
+  importLibrary,
+  listLibrary,
+  recordVisit,
+  removeVisit,
+  unfollow,
+} from './library'
 import {
   appSettingsOf,
   databaseSize,
@@ -151,6 +161,17 @@ describe.skipIf(!url)('database', () => {
     await removeVisit(db, userId, { network: 'tiktok', kind: 'profile', key: 'NASA' })
     await clearHistory(db, userId, ['x'])
     expect(await listLibrary(db, userId, 'history')).toEqual([])
+  })
+
+  test('follows: unfollowing everything of some networks leaves the others', async () => {
+    const item = (network: string, key: string) => ({ network, kind: 'profile', key, label: key, path: `/${network}/${key}` })
+    await follow(db, userId, item('x', 'a'))
+    await follow(db, userId, item('x', 'b'))
+    await follow(db, userId, item('threads', 'c'))
+    await clearFollows(db, userId, ['x'])
+    expect((await listLibrary(db, userId, 'favorites')).map((each) => each.key)).toEqual(['c'])
+    await clearFollows(db, userId, ['threads'])
+    expect(await listLibrary(db, userId, 'favorites')).toEqual([])
   })
 
   test('history: a search keeps the account it was made with (the last one)', async () => {

@@ -5,8 +5,9 @@
 // the browser, as before there was a database.
 
 import { Hono, type Context } from 'hono'
-import { currentUser } from './auth'
+import { currentUser, forgetCurrentUser } from './auth'
 import {
+  clearFollows,
   clearHistory,
   databaseConfigured,
   follow,
@@ -101,6 +102,7 @@ const PREFERENCES: Record<string, (value: unknown) => boolean> = {
   language: (value) => ['system', 'es', 'en'].includes(value as string),
   sidebar: (value) => ['expanded', 'collapsed'].includes(value as string),
   autoplay: (value) => typeof value === 'boolean',
+  history: (value) => typeof value === 'boolean',
   subtitles: (value) => typeof value === 'string' && /^(off|[a-z]{2,3}(-[a-z0-9]{2,8})?)$/i.test(value),
 }
 
@@ -112,7 +114,10 @@ libraryRoutes.patch('/me/settings', async (context) => {
   const wrong = entries.filter(([key, value]) => !PREFERENCES[key] || (value !== null && !PREFERENCES[key](value))).map(([key]) => key)
   if (!entries.length || wrong.length) return context.json({ error: `Invalid settings: ${wrong.join(', ') || 'none given'}` }, 400)
   const user = await userOf(database, context)
-  return context.json({ settings: await updateUserSettings(database, user.id, body) })
+  const settings = await updateUserSettings(database, user.id, body)
+  // /api/me answers with them right away.
+  forgetCurrentUser()
+  return context.json({ settings })
 })
 
 // Everything the user follows and visited, newest first.
@@ -160,11 +165,15 @@ libraryRoutes.put('/library/favorites', async (context) => {
   return context.json({ ok: true })
 })
 
+// One item (?network=&kind=&key=), or everything of some networks (?networks=a,b).
 libraryRoutes.delete('/library/favorites', async (context) => {
   if (!database) return unavailable(context)
+  const userId = (await userOf(database, context)).id
   const ref = itemRef(context)
-  if (!ref) return context.json({ error: 'Missing network, kind or key' }, 400)
-  await unfollow(database, (await userOf(database, context)).id, ref)
+  const networks = context.req.query('networks')?.split(',').filter(Boolean)
+  if (ref) await unfollow(database, userId, ref)
+  else if (networks?.length) await clearFollows(database, userId, networks)
+  else return context.json({ error: 'Give network, kind and key, or networks' }, 400)
   return context.json({ ok: true })
 })
 
