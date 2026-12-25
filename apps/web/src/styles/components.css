@@ -1151,6 +1151,8 @@ button.chip {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 20px;
+  /* Its whole width even inside a flex column, where auto margins would shrink it to its content. */
+  width: 100%;
   max-width: 1400px;
   margin: 0 auto;
   align-items: start;
