@@ -130,19 +130,9 @@ const ControlButton = ({ control }: { control: PlayerControl }) =>
     </button>
   )
 
-// The player's controls: its position on a row of its own, as wide as the player, and under it
-// play, the time and the buttons, those that don't fit in the «⋯» menu (see splitControls).
-export const PlayerControls = ({
-  track,
-  play,
-  time,
-  controls,
-}: {
-  track: ReactNode
-  play: ReactNode
-  time: ReactNode
-  controls: PlayerControl[]
-}) => {
+// The player's controls: its position and times on a row of its own, as wide as the player, and
+// under it play and the buttons, those that don't fit in the «⋯» menu (see splitControls).
+export const PlayerControls = ({ track, play, controls }: { track: ReactNode; play: ReactNode; controls: PlayerControl[] }) => {
   const row = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState<number | null>(null)
   useEffect(() => {
@@ -153,14 +143,13 @@ export const PlayerControls = ({
     return () => observer.disconnect()
   }, [])
   // Until it's measured, as if everything fit (it's measured before it's painted).
-  const split = width === null ? { inline: controls, menu: [], time: true } : splitControls(controls, width, CONTROL_SIZES)
+  const split = width === null ? { inline: controls, menu: [] } : splitControls(controls, width, CONTROL_SIZES)
 
   return (
     <div className="player-controls" onClick={(event) => event.stopPropagation()}>
       {track}
       <div ref={row} className="player-controls-row">
         {play}
-        {split.time && time}
         <span className="player-controls-gap" />
         {split.inline.map((control) => (
           <ControlButton key={control.id} control={control} />

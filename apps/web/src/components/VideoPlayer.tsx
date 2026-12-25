@@ -233,6 +233,9 @@ export const VideoPlayer = ({
   const fileName = src ? downloadName(src, 'video', 0, true) : ''
   const file = live ? null : (download ?? (src ? { href: downloadHref(src, fileName), name: fileName } : null))
 
+  // The time under the mouse on the position bar (and where, to show it there).
+  const [hover, setHover] = useState<{ left: number; at: number } | null>(null)
+
   const seek = (to: number) => {
     if (live) return
     if (video.current) video.current.currentTime = Math.max(0, Math.min(duration || 0, to))
@@ -388,34 +391,50 @@ export const VideoPlayer = ({
       {!gif && started && (
         <PlayerControls
           track={
-            <div className={live ? 'player-track player-track-live' : 'player-track'}>
-              <span className="player-buffered" style={{ width: `${duration ? (buffered / duration) * 100 : 0}%` }} />
-              <input
-                type="range"
-                min={0}
-                max={duration || 0}
-                step={0.1}
-                value={current}
-                onChange={(event) => seek(Number(event.target.value))}
-                aria-label="Posición"
-                disabled={live}
-                style={{ '--progress': `${duration ? (current / duration) * 100 : 0}%` } as CSSProperties}
-              />
-            </div>
+            live ? (
+              <div className="player-progress">
+                <span className="player-live">● EN DIRECTO</span>
+              </div>
+            ) : (
+              <div className="player-progress">
+                <span className="player-time">{time(current)}</span>
+                <div
+                  className="player-track"
+                  onPointerMove={(event) => {
+                    if (event.pointerType !== 'mouse' || !duration) return
+                    const rect = event.currentTarget.getBoundingClientRect()
+                    const at = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1)
+                    setHover({ left: at * rect.width, at: at * duration })
+                  }}
+                  onPointerLeave={() => setHover(null)}
+                >
+                  <span className="player-buffered" style={{ width: `${duration ? (buffered / duration) * 100 : 0}%` }} />
+                  <input
+                    type="range"
+                    min={0}
+                    max={duration || 0}
+                    step={0.1}
+                    value={current}
+                    onChange={(event) => seek(Number(event.target.value))}
+                    aria-label="Posición"
+                    aria-valuetext={`${time(current)} de ${time(duration)}`}
+                    style={{ '--progress': `${duration ? (current / duration) * 100 : 0}%` } as CSSProperties}
+                  />
+                  {/* Where a click would take it. */}
+                  {hover && (
+                    <span className="player-hover-time" style={{ left: `${hover.left}px` }} aria-hidden="true">
+                      {time(hover.at)}
+                    </span>
+                  )}
+                </div>
+                <span className="player-time">{time(duration)}</span>
+              </div>
+            )
           }
           play={
             <button type="button" onClick={toggle} aria-label={playing ? 'Pausa' : 'Reproducir'}>
               <Icon name={playing ? 'pause' : 'play'} size={18} filled={!playing} />
             </button>
-          }
-          time={
-            live ? (
-              <span className="player-live">● EN DIRECTO</span>
-            ) : (
-              <span className="player-time">
-                {time(current)} / {time(duration)}
-              </span>
-            )
           }
           controls={controls}
         />

@@ -9,11 +9,10 @@ const controls = [
   { id: 'fullscreen', important: false },
 ]
 const ids = (list: { id: string }[]) => list.map((control) => control.id)
-const sizes = { button: 30, time: 80, fixed: 50 }
+const sizes = { button: 30, fixed: 50 }
 
-test('controls: all in the row while they fit, the time first to go', () => {
-  expect(splitControls(controls, 50 + 80 + 5 * 30, sizes)).toEqual({ inline: controls, menu: [], time: true })
-  expect(splitControls(controls, 50 + 5 * 30 + 10, sizes)).toEqual({ inline: controls, menu: [], time: false })
+test('controls: all in the row while they fit', () => {
+  expect(splitControls(controls, 50 + 5 * 30, sizes)).toEqual({ inline: controls, menu: [] })
 })
 
 test('controls: when they do not fit, the not important ones go to the menu, in order', () => {
