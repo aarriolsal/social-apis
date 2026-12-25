@@ -273,3 +273,22 @@ describe('mapHome', () => {
     expect(page.next_cursor).toBe('next')
   })
 })
+
+test('timelineTweets: leaves out «Discover more» under the replies', () => {
+  const tweet = (id: string) => ({
+    __typename: 'TimelineTweet',
+    tweet_results: { result: { __typename: 'Tweet', rest_id: id, legacy: { full_text: id, created_at: 'Wed Oct 10 20:19:24 +0000 2018' }, core: {} } },
+  })
+  const { posts } = timelineTweets({
+    instructions: [
+      {
+        __typename: 'TimelineAddEntries',
+        entries: [
+          { entry_id: 'conversationthread-1', content: { items: [{ item: { itemContent: tweet('1') } }] } },
+          { entry_id: 'tweetdetailrelatedtweets-2', content: { items: [{ item: { itemContent: tweet('2') } }] } },
+        ],
+      },
+    ],
+  } as never)
+  expect(posts.map((post) => post.id)).toEqual(['1'])
+})

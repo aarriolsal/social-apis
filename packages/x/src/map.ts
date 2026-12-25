@@ -231,6 +231,10 @@ const tweetOfItem = (content: unknown) => {
 const instructionsOf = (timeline: XTimeline | null | undefined): XTimelineInstruction[] => timeline?.instructions ?? []
 
 // Tweets of a timeline, in order, and the pinned one apart.
+// What X mixes into a timeline that isn't of it: «Discover more» under a post's replies (other
+// accounts' posts) and ads.
+const NOT_OURS = /^(tweetdetailrelatedtweets|promoted-tweet|promotedtweet)/
+
 export const timelineTweets = (timeline: XTimeline | null | undefined) => {
   let pinned: XPost | null = null
   const posts: XPost[] = []
@@ -241,6 +245,7 @@ export const timelineTweets = (timeline: XTimeline | null | undefined) => {
   for (const instruction of instructionsOf(timeline)) {
     if (instruction.__typename === 'TimelinePinEntry' && instruction.entry) pinned = tweetOfItem(instruction.entry.content)
     for (const entry of instruction.entries ?? []) {
+      if (NOT_OURS.test(entry.entry_id ?? '')) continue
       const items = (entry.content as { items?: { item?: unknown }[] }).items
       // Modules (conversations, a media grid) hold several tweets.
       for (const content of items ? items.map((item) => item.item) : [entry.content]) add(content)
@@ -357,6 +362,7 @@ export const timelineUsers = (timeline: XTimeline | null | undefined) => {
   const users: ReturnType<typeof mapUserSummary>[] = []
   for (const instruction of instructionsOf(timeline)) {
     for (const entry of instruction.entries ?? []) {
+      if (NOT_OURS.test(entry.entry_id ?? '')) continue
       const items = (entry.content as { items?: { item?: unknown }[] }).items
       for (const content of items ? items.map((item) => item.item) : [entry.content]) {
         const user = (content as { itemContent?: { user_results?: { result?: XUserResult | null } } } | undefined)?.itemContent

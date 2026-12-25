@@ -2712,9 +2712,32 @@ span.player-big-play {
   font-size: 0.88rem;
 }
 
-.post-layout-scroll .mosaic {
+/* A photo or video alone, whole but smaller (not cut); several, in their usual mosaic. */
+.post-layout-scroll {
+  --single-height: 260px;
+}
+
+.post-layout-scroll .mosaic:not(.mosaic-single) {
   max-height: 260px;
   overflow: hidden;
+}
+
+/* A post's replies as a list, as the networks show them: one after another with a line between,
+   not each in its own card (and without its network's mark: they're all of it). */
+.post-layout-scroll .feed-post {
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+}
+
+.post-layout-scroll .feed-post:last-of-type {
+  border-bottom: 0;
+}
+
+.post-layout-scroll .feed-post-open {
+  display: none;
 }
 
 @media (max-width: 900px) {
