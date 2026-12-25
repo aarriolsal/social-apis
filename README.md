@@ -63,16 +63,17 @@ bun run dev        # API en http://localhost:3001 y web en http://localhost:5173
 
 La web reenvía `/api` a la API (ver `apps/web/vite.config.ts`). Otros scripts:
 
-| Script                                | Qué hace                                                    |
-| ------------------------------------- | ----------------------------------------------------------- |
-| `bun run dev:api` / `bun run dev:web` | Arranca solo una de las dos partes                          |
-| `bun run typecheck`                   | Comprueba los tipos de todos los paquetes                   |
-| `bun test`                            | Tests de los paquetes                                       |
-| `cd apps/web && bun run lint`         | Lint de la web (oxlint)                                     |
-| `bun run build`                       | Compila la web en `apps/web/dist`                           |
-| `bun run start`                       | Arranca la API, que sirve también la web compilada          |
-| `bun run nats:setup`                  | Credenciales del bus para cada servicio (ver «Bus»)         |
-| `bun run garage:setup`                | Garage: su nodo, cubos y claves (ver «Copias de seguridad») |
+| Script                                | Qué hace                                                               |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| `bun run dev:api` / `bun run dev:web` | Arranca solo una de las dos partes                                     |
+| `bun run typecheck`                   | Comprueba los tipos de todos los paquetes                              |
+| `bun test`                            | Tests de los paquetes                                                  |
+| `cd apps/web && bun run lint`         | Lint de la web (oxlint)                                                |
+| `bun run build`                       | Compila la web en `apps/web/dist`                                      |
+| `bun run start`                       | Arranca la API, que sirve también la web compilada                     |
+| `bun run nats:setup`                  | Credenciales del bus para cada servicio (ver «Bus»)                    |
+| `bun run garage:setup`                | Garage: su nodo, cubos y claves (ver «Copias de seguridad»)            |
+| `bun run db:setup`                    | Una base y un usuario de PostgreSQL por servicio (ver «Base de datos») |
 
 Variables de entorno de la API: `PORT` (3001 por defecto), `DEBUG=1` para ver las consultas a cada red y `WEB_DIST` para cambiar la carpeta de la web compilada.
 
@@ -120,7 +121,7 @@ docker rm -f social-apis-nats-test
 
 ## Base de datos
 
-PostgreSQL 18 (servicio `db` de `docker-compose.yml`) guarda los **usuarios**, lo que cada uno
+PostgreSQL 18 (servicio `db` de `docker-compose.yml`) guarda lo que cada usuario
 **sigue** (perfiles, hashtags, lugares, comunidades, búsquedas) y su **historial**, y además el
 **contenido que pasa por la app** (perfiles, publicaciones, hashtags, menciones, enlaces y la
 evolución de sus cifras), en el que se busca desde la página **Archivo** (`/archivo`). Las dos
@@ -137,7 +138,22 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
 - **Conexión:** `DATABASE_URL=postgres://social_apis@127.0.0.1:5432/social_apis` y
   `DATABASE_PASSWORD_FILE=~/.local/share/social-apis/db-password`. Sin `DATABASE_URL`, la app
   funciona como antes: seguidos e historial en el navegador.
-- **Migraciones:** se aplican solas al arrancar la pasarela.
+- **Migraciones:** se aplican solas al arrancar la pasarela (y las del servicio de usuarios, al
+  arrancar él).
+- **Una base por servicio:** los usuarios y los roles están en la del servicio `users`
+  (`social_apis_users`, con su propio usuario de PostgreSQL, que no puede entrar en la principal).
+  `bun run db:setup` crea las bases y usuarios de los servicios (y sus `_test`) con su contraseña
+  en `~/.local/share/social-apis/db/<servicio>-password` (600; nunca se imprime). Sus tests:
+
+  ```sh
+  TEST_USERS_DATABASE_URL=postgres://social_apis_users@127.0.0.1:5432/social_apis_users_test \
+    TEST_USERS_DATABASE_PASSWORD_FILE=~/.local/share/social-apis/db/users-password bun test apps/users
+  ```
+
+  Los usuarios que había en la base principal se trajeron una vez con
+  `apps/users/src/import.ts` (conserva los ids); las tablas de antes quedan como `legacy_users`
+  y `legacy_roles`.
+
 - **Copias:** ver «Copias de seguridad», más abajo.
 - **Del navegador a la base:** la primera vez que la web encuentra la base, importa lo que ese
   navegador tenía guardado (y lo deja ahí como copia).
@@ -164,7 +180,9 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
   marcado con su origen: el Archivo lo filtra («Origen: Tendencias», `origin=trend`).
 - **Usuarios:** sin login todavía; todo es del usuario por defecto (`@admin`, administrador).
   Los usuarios tienen rol y `@usuario`, preparados para cuando haya login; los permisos de cada
-  rol ya se aplican a cada petición.
+  rol ya se aplican a cada petición. Son del servicio `users`; al borrar uno, la pasarela recibe
+  el evento y borra sus seguidos, su historial y sus cuentas (aunque estuviera parada: lo recibe
+  al volver).
 
 ## Copias de seguridad
 

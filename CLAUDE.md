@@ -27,6 +27,7 @@ bun run start:services          # un proceso por red (el puerto de su defineApi)
 bun run new-network <id> --type media|text   # una red nueva, ya registrada en todos los sitios
 bun run nats:setup              # credenciales del bus (NATS) de cada servicio y nats.conf
 bun run garage:setup            # Garage: secreto, nodo, cubos y una clave por servicio
+bun run db:setup                # una base y un usuario de PostgreSQL por servicio (users…)
 # los de integración del bus, contra un NATS de pruebas (ver README, «Bus»):
 TEST_NATS_URL=nats://127.0.0.1:4223 TEST_NATS_SECRETS_DIR=/tmp/nats-test bun test packages/service-kit apps/watchdog
 ```
@@ -62,7 +63,11 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   cada subida); qué puede cada servicio en cada cubo, solo en `STORAGE_ACCESS`. Las copias de la
   base (`apps/backup`) van siempre cifradas con age: en el servidor solo la clave pública; nunca
   una copia sin cifrar ni la clave privada en el servidor o en el repo.
-- **Base de datos** (`packages/db`, PostgreSQL + Drizzle): usuarios, seguidos e historial (la
+- **Usuarios y roles**: del servicio `users` (`apps/users`, su propia base `social_apis_users`
+  y su propio usuario de PostgreSQL); la pasarela le pregunta por el bus (`apps/api/src/users.ts`)
+  y cada cambio es un evento (outbox + JetStream, `consumeEvents`). Lo que otro servicio guarde
+  de un usuario va por id, sin clave ajena, y se limpia con el evento `user-deleted`.
+- **Base de datos** (`packages/db`, PostgreSQL + Drizzle): seguidos e historial (la
   pasarela) y el archivo del contenido que pasa por la app (cada servicio lo guarda: endpoints
   con `store`, funciones en `store.ts` de cada red, `startRecorder()` en `server.ts`). Los
   trabajos en segundo plano (`apps/api/src/worker.ts`, `JOBS_WORKER=1`; página «Recolección»)

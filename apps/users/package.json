@@ -1,0 +1,24 @@
+{
+  "name": "@social-apis/users",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "bun test",
+    "generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@social-apis/contracts": "workspace:*",
+    "@social-apis/core": "workspace:*",
+    "@social-apis/service-kit": "workspace:*",
+    "drizzle-orm": "^0.45.0"
+  },
+  "devDependencies": {
+    "@nats-io/transport-node": "3.5.0",
+    "bun-types": "latest",
+    "drizzle-kit": "^0.31.0",
+    "typescript": "~7.1.2"
+  }
+}

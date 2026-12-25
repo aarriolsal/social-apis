@@ -6,6 +6,7 @@
 
 import { Hono, type Context } from 'hono'
 import { currentUser, forgetCurrentUser } from './auth'
+import { updateUserSettings } from './users'
 import {
   clearFollows,
   clearHistory,
@@ -21,7 +22,6 @@ import {
   seenTimes,
   unfollow,
   unreadFollows,
-  updateUserSettings,
   type Database,
   type LibraryItem,
 } from '@social-apis/db'
@@ -115,7 +115,7 @@ libraryRoutes.patch('/me/settings', async (context) => {
   const wrong = entries.filter(([key, value]) => !PREFERENCES[key] || (value !== null && !PREFERENCES[key](value))).map(([key]) => key)
   if (!entries.length || wrong.length) return context.json({ error: `Invalid settings: ${wrong.join(', ') || 'none given'}` }, 400)
   const user = await userOf(database, context)
-  const settings = await updateUserSettings(database, user.id, body)
+  const settings = await updateUserSettings(user.id, body)
   // /api/me answers with them right away.
   forgetCurrentUser()
   return context.json({ settings })

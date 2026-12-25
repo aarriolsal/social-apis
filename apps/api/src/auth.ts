@@ -5,25 +5,33 @@
 
 import type { Context, MiddlewareHandler } from 'hono'
 import { allows, opensAdministration, type Permission } from '@social-apis/core'
-import { defaultUser, findRole, type Database, type User } from '@social-apis/db'
+import { ServiceUnavailableError } from '@social-apis/core/server'
+import { USERS_SERVICE, type ResolvedUser } from '@social-apis/contracts'
+import type { Database } from '@social-apis/db'
+import { resolveUser, usersAvailable } from './users'
 
-// The user with their role's name and what it allows (nothing while disabled).
-export type CurrentUser = User & { role_name: string; permissions: Permission[] }
+// The user with their role's name and what it allows (nothing while disabled), as the users
+// service says.
+export type CurrentUser = ResolvedUser & { permissions: Permission[] }
 
-// Asked on every request (also to pass it on to the networks' services): kept a moment.
+// Asked on every request (also to pass it on to the networks' services): kept a moment, and
+// forgotten at once when the users service says something changed (userEvents.ts).
 const KEEP_MS = 5000
+// If the users service doesn't answer, the last answer still serves this long.
+const STALE_MS = 10 * 60 * 1000
 let kept: { user: CurrentUser; at: number } | null = null
 
-export const withPermissions = async (db: Database, user: User): Promise<CurrentUser> => {
-  const role = await findRole(db, user.role)
-  return { ...user, role_name: role?.name ?? user.role, permissions: user.disabled_at ? [] : (role?.permissions ?? []) }
-}
-
-export const currentUser = async (db: Database, _context: Context): Promise<CurrentUser> => {
+export const currentUser = async (_db: Database, _context: Context): Promise<CurrentUser> => {
   if (kept && Date.now() - kept.at < KEEP_MS) return kept.user
-  const user = await withPermissions(db, await defaultUser(db))
-  kept = { user, at: Date.now() }
-  return user
+  try {
+    const user = (await resolveUser(null)) as CurrentUser | null
+    if (!user) throw new ServiceUnavailableError(USERS_SERVICE, 'The users service has no default user')
+    kept = { user, at: Date.now() }
+    return user
+  } catch (error) {
+    if (kept && Date.now() - kept.at < STALE_MS) return kept.user
+    throw error
+  }
 }
 
 // After a change to the users or the roles (the default one's name, a role's permissions…).
@@ -43,6 +51,8 @@ export const requirePermission =
   async (context, next) => {
     const db = database()
     if (!db) return context.json({ error: 'database_unavailable', message: 'The database is not answering yet' }, 503)
+    if (!usersAvailable())
+      return context.json({ error: 'service_unavailable', service: USERS_SERVICE, message: 'There are no users here (no bus)' }, 503)
     const user = await currentUser(db, context)
     const allowed = permissions.length
       ? permissions.some((permission) => allows(user.permissions, permission))

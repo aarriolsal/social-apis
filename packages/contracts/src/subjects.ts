@@ -11,6 +11,7 @@ export const GATEWAY = 'gateway'
 export const WATCHDOG = 'watchdog'
 export const BACKUP_SERVICE = 'backup'
 export const AUTH_SERVICE = 'auth'
+export const USERS_SERVICE = 'users'
 
 const checked = (service: string) => {
   if (!isServiceName(service)) throw new Error(`Not a service name: ${service}`)
@@ -39,6 +40,13 @@ export const subjects = {
   // Its public keys: asked for, and published whenever they change.
   authKeysRequest: 'rpc.auth.keys',
   authKeys: 'svc.auth.keys',
+  // To the users service: one subject per action (contracts/users.ts).
+  usersRequest: (action: string) => `rpc.users.${action}`,
+  usersRequests: 'rpc.users.*',
+  // What happened to the users (kept by JetStream, stream EVENTS).
+  userEvent: (kind: string) => `evt.users.${kind}.v1`,
+  userEvents: 'evt.users.>',
+  events: 'evt.>',
   // Where each service gets its answers: its own, so no one reads another's.
   inbox: (service: string) => `_INBOX.${checked(service)}`,
 } as const

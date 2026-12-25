@@ -35,6 +35,7 @@ import {
   clearHistory,
   follow,
   HISTORY_LIMIT,
+  forgetUserData,
   importLibrary,
   listLibrary,
   recordVisit,
@@ -53,9 +54,10 @@ import {
   setAppSetting,
   tableCascades,
 } from './admin'
-import { createRole, deleteRole, findRole, listRoles, roleUsers, updateRole, type RoleInfo } from './roles'
-import { DEFAULT_USER_PERMISSIONS, allPermissions } from '@social-apis/core'
-import { createUser, defaultUser, deleteUser, findUser, updateUser, updateUserSettings, type User } from './users'
+
+// The users are the users service's (apps/users): here only their ids.
+const ADMIN = { id: '0b8e3a52-3f1e-4c55-9d43-8f8d5d1b2c3a', username: 'admin' }
+const OTHER = '1c8e3a52-3f1e-4c55-9d43-8f8d5d1b2c3a'
 
 const url = process.env.TEST_DATABASE_URL
 
@@ -66,80 +68,19 @@ describe.skipIf(!url)('database', () => {
 
   beforeAll(async () => {
     ;({ db, close } = await openDatabase(url))
-    // Every table but the roles, whatever an earlier run (or a restored copy) left in them.
+    // Every table, whatever an earlier run (or a restored copy) left in them.
     const tables = await db.execute<{ name: string }>(
-      sql`SELECT quote_ident(tablename) AS name FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'roles'`,
+      sql`SELECT quote_ident(tablename) AS name FROM pg_tables WHERE schemaname = 'public' AND tablename NOT LIKE 'legacy_%'`,
     )
     await db.execute(sql.raw(`TRUNCATE ${[...tables].map((table) => table.name).join(', ')} CASCADE`))
-    // The roles of earlier runs: only the built-in ones, as the migration leaves them.
-    await db.execute(sql`DELETE FROM roles WHERE NOT built_in`)
-    await updateRole(db, 'user', { permissions: DEFAULT_USER_PERMISSIONS })
-    userId = (await defaultUser(db)).id
+    userId = ADMIN.id
   })
   afterAll(() => close())
 
   const profile = { network: 'x', kind: 'profile', key: 'NASA', label: '@NASA', path: '/x/@NASA' }
 
-  test('there is one default user', async () => {
-    expect((await defaultUser(db)).id).toBe(userId)
-  })
-
-  test('the default user is an administrator, and stays one', async () => {
-    const admin = await defaultUser(db)
-    expect([admin.username, admin.role]).toEqual(['admin', 'admin'])
-    expect(await updateUser(db, admin.id, { role: 'user' })).toBe('default_user')
-    expect(await updateUser(db, admin.id, { disabled: true })).toBe('default_user')
-    expect(await deleteUser(db, admin.id)).toBe('default_user')
-  })
-
-  test('usernames are unique ignoring case, and admins can be added and removed', async () => {
-    expect(await createUser(db, { username: 'ADMIN', name: 'Otro' })).toBe('username_taken')
-    const second = (await createUser(db, { username: 'ana', name: 'Ana', role: 'admin' })) as User
-    expect(second.role).toBe('admin')
-    expect(await updateUser(db, second.id, { username: 'Admin' })).toBe('username_taken')
-    expect(((await updateUser(db, second.id, { role: 'user', name: 'Ana B' })) as User).name).toBe('Ana B')
-    expect(((await updateUser(db, second.id, { disabled: true })) as User).disabled_at).not.toBeNull()
-    expect(await deleteUser(db, second.id)).toBe(true)
-    expect(await findUser(db, second.id)).toBeNull()
-  })
-
-  test('roles: built-in ones, the administrator with everything and unchangeable', async () => {
-    const [admin, user] = await listRoles(db)
-    expect([admin.id, user.id]).toEqual(['admin', 'user'])
-    expect(admin.locked && admin.built_in).toBe(true)
-    expect(admin.permissions).toEqual(allPermissions())
-    expect(user.permissions).toEqual(DEFAULT_USER_PERMISSIONS)
-    expect(await updateRole(db, 'admin', { permissions: [] })).toBe('locked_role')
-    expect(await deleteRole(db, 'user')).toBe('built_in_role')
-    expect(await updateRole(db, 'nope', { name: 'x' })).toBe('not_found')
-  })
-
-  test('roles: created with what they imply, changed, given to users, removed when unused', async () => {
-    const created = (await createRole(db, {
-      id: 'auditor',
-      name: 'Auditor',
-      permissions: ['admin.database.destructive', 'network.x'],
-    })) as RoleInfo
-    expect(created.permissions).toEqual(['network.x', 'admin.database', 'admin.database.destructive'])
-    expect(await createRole(db, { id: 'auditor', name: 'Otro', permissions: [] })).toBe('role_taken')
-    const changed = (await updateRole(db, 'auditor', { name: 'Auditoría', permissions: ['admin.audit'] })) as RoleInfo
-    expect([changed.name, changed.permissions]).toEqual(['Auditoría', ['admin.audit']])
-
-    expect(await createUser(db, { username: 'luis', name: 'Luis', role: 'nope' })).toBe('role_not_found')
-    const luis = (await createUser(db, { username: 'luis', name: 'Luis', role: 'auditor' })) as User
-    expect(luis.role).toBe('auditor')
-    expect(await updateUser(db, luis.id, { role: 'nope' })).toBe('role_not_found')
-    expect((await roleUsers(db)).auditor).toBe(1)
-    expect(await deleteRole(db, 'auditor')).toBe('role_in_use')
-
-    await updateUser(db, luis.id, { role: 'user' })
-    expect(await deleteRole(db, 'auditor')).toBe(true)
-    expect(await findRole(db, 'auditor')).toBeNull()
-    await deleteUser(db, luis.id)
-  })
-
   test('the administration writes down what it does, keeps settings and measures the tables', async () => {
-    const admin = await defaultUser(db)
+    const admin = ADMIN
     await recordAudit(db, { user: admin, action: 'table.empty', target: 'visits', ok: true })
     await recordAudit(db, { user: admin, action: 'network.disable', target: 'x', details: { reason: 'test' }, ok: false })
     const entries = await listAudit(db)
@@ -157,22 +98,17 @@ describe.skipIf(!url)('database', () => {
     expect(size.tables.some((table) => table.name.startsWith('__'))).toBe(false)
   })
 
-  test('tables can be emptied, never the users', async () => {
+  test('tables can be emptied, never the old users and roles', async () => {
     const emptiable = await emptiableTables(db)
     expect(emptiable).toContain('posts')
-    expect(emptiable).not.toContain('users')
+    expect(emptiable).not.toContain('legacy_users')
+    expect(emptiable).not.toContain('legacy_roles')
     expect((await tableCascades(db)).profiles).toContain('posts')
-    expect(await emptyTable(db, 'users')).toBeNull()
+    expect(await emptyTable(db, 'legacy_users')).toBeNull()
     expect(await emptyTable(db, 'nope; DROP TABLE users')).toBeNull()
     await follow(db, userId, profile)
     expect((await emptyTable(db, 'follows'))?.table).toBe('follows')
     expect(await listLibrary(db, userId, 'favorites')).toEqual([])
-  })
-
-  test('preferences change one by one, and null removes one', async () => {
-    expect(await updateUserSettings(db, userId, { theme: 'dark', autoplay: false })).toEqual({ theme: 'dark', autoplay: false })
-    expect(await updateUserSettings(db, userId, { theme: null, language: 'en' })).toEqual({ autoplay: false, language: 'en' })
-    expect((await findUser(db, userId))?.settings).toEqual({ autoplay: false, language: 'en' })
   })
 
   test('follows once per item, ignoring case, and unfollows', async () => {
@@ -184,11 +120,15 @@ describe.skipIf(!url)('database', () => {
     expect(await listLibrary(db, userId, 'favorites')).toEqual([])
   })
 
-  test('each user has their own', async () => {
-    const other = (await createUser(db, { username: 'otra', name: 'Otra' })) as User
-    await follow(db, other.id, profile)
+  test('each user has their own, and a deleted user’s go', async () => {
+    await follow(db, OTHER, profile)
+    await recordVisit(db, OTHER, { ...profile, at: 1_000 })
     expect(await listLibrary(db, userId, 'favorites')).toEqual([])
-    expect((await listLibrary(db, other.id, 'favorites')).length).toBe(1)
+    expect((await listLibrary(db, OTHER, 'favorites')).length).toBe(1)
+    await forgetUserData(db, OTHER)
+    await forgetUserData(db, OTHER)
+    expect(await listLibrary(db, OTHER, 'favorites')).toEqual([])
+    expect(await listLibrary(db, OTHER, 'history')).toEqual([])
   })
 
   test('history: newest first, filtered by network, removable', async () => {
@@ -218,9 +158,16 @@ describe.skipIf(!url)('database', () => {
 
   test('history: a search keeps the account it was made with (the last one)', async () => {
     const search = { network: 'x', kind: 'search', key: 'navidad', label: '«navidad»', path: '/x/search?q=navidad' }
-    await recordVisit(db, userId, { ...search, account: 'first' })
-    await recordVisit(db, userId, { ...search, account: 'second' })
-    await recordVisit(db, userId, { network: 'threads', kind: 'search', key: 'hola', label: '«hola»', path: '/threads/search?q=hola' })
+    await recordVisit(db, userId, { ...search, account: 'first', at: 1_000 })
+    await recordVisit(db, userId, { ...search, account: 'second', at: 2_000 })
+    await recordVisit(db, userId, {
+      network: 'threads',
+      kind: 'search',
+      key: 'hola',
+      label: '«hola»',
+      path: '/threads/search?q=hola',
+      at: 3_000,
+    })
     const history = await listLibrary(db, userId, 'history')
     expect(history.map((item) => [item.key, item.account])).toEqual([
       ['hola', null],
@@ -481,13 +428,13 @@ describe.skipIf(!url)('database', () => {
     })
   })
 
-  test('deleting the content keeps what users follow; resetting keeps only the users', async () => {
+  test('deleting the content keeps what users follow; resetting keeps only the old users and roles', async () => {
     await follow(db, userId, profile)
     await deleteContent(db)
     expect((await listLibrary(db, userId, 'favorites')).length).toBeGreaterThan(0)
     const emptied = await resetDatabase(db)
     expect(emptied).toContain('follows')
     expect(await listLibrary(db, userId, 'favorites')).toEqual([])
-    expect((await defaultUser(db)).id).toBe(userId)
+    expect(emptied).not.toContain('legacy_users')
   })
 })

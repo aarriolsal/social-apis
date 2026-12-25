@@ -5,24 +5,12 @@
 import { Hono, type Context } from 'hono'
 import type { NetworkApi } from '@social-apis/core/server'
 import { isPermission, ROLE_ID } from '@social-apis/core'
+import { USERNAME, type RoleChange, type UserChange } from '@social-apis/contracts'
 import {
-  createRole,
-  deleteRole,
-  listRoles,
-  roleUsers,
-  updateRole,
-  type RoleChange,
   adminSummary,
-  createUser,
   databaseSize,
-  deleteUser,
-  findUser,
   listLibrary,
-  listUsers,
-  updateUser,
-  USERNAME,
   userTotals,
-  type UserChange,
   deleteContent,
   emptiableTables,
   emptyTable,
@@ -42,6 +30,18 @@ import type { ServicesStatus } from './services'
 import { forgetCurrentUser, refuse, requirePermission, type AuthEnv } from './auth'
 import { currentDatabase } from './library'
 import { currentSettings } from './worker'
+import {
+  createRole,
+  createUser,
+  deleteRole,
+  deleteUser,
+  findUser,
+  listRoles,
+  listUsers,
+  resetUserSettings,
+  updateRole,
+  updateUser,
+} from './users'
 
 export type AdminEnv = AuthEnv
 
@@ -97,13 +97,25 @@ export const adminRoutes = ({
   // How the app is: its services, the database, the users and the jobs.
   routes.get('/overview', async (context) => {
     const db = context.get('db')
-    const [services, size, summary, jobs] = await Promise.all([status(), databaseSize(db), adminSummary(db), currentSettings(db)])
+    const [services, size, summary, jobs, users] = await Promise.all([
+      status(),
+      databaseSize(db),
+      adminSummary(db),
+      currentSettings(db),
+      listUsers().catch(() => null),
+    ])
     return context.json({
       started_at: STARTED_AT,
       runtime: `Bun ${Bun.version}`,
       services,
       database: { bytes: size.bytes, tables: size.tables.length },
       ...summary,
+      // The users service not answering doesn't keep the rest from showing.
+      users: users && {
+        total: users.length,
+        admins: users.filter((user) => user.role === 'admin' && !user.disabled_at).length,
+        disabled: users.filter((user) => user.disabled_at).length,
+      },
       jobs: { enabled: jobs.enabled, paused: jobs.paused },
     })
   })
@@ -212,7 +224,7 @@ export const adminRoutes = ({
   // Everyone, with how much they have.
   routes.get('/users', async (context) => {
     const db = context.get('db')
-    const [users, totals] = await Promise.all([listUsers(db), userTotals(db)])
+    const [users, totals] = await Promise.all([listUsers(), userTotals(db)])
     return context.json({
       users: users.map((user) => ({ ...user, follows: totals[user.id]?.follows ?? 0, visits: totals[user.id]?.visits ?? 0 })),
     })
@@ -225,7 +237,7 @@ export const adminRoutes = ({
     const created = await audited(
       context,
       { action: 'user.create', target: change.username, details: { role: change.role ?? 'user' } },
-      () => createUser(context.get('db'), { username: change.username!, name: change.name!, role: change.role }),
+      () => createUser({ username: change.username!, name: change.name!, ...(change.role ? { role: change.role } : {}) }),
     )
     if (typeof created === 'string') return context.json({ error: created, message: USER_ERRORS[created][1] }, USER_ERRORS[created][0])
     return context.json({ user: created }, 201)
@@ -234,22 +246,21 @@ export const adminRoutes = ({
   // One user and everything of theirs: what they follow, their history and their preferences.
   routes.get('/users/:id', async (context) => {
     const db = context.get('db')
-    const user = await findUser(db, context.req.param('id')).catch(() => null)
+    const user = await findUser(context.req.param('id'))
     if (!user) return context.json({ error: 'Not Found' }, 404)
     const [favorites, history] = await Promise.all([listLibrary(db, user.id, 'favorites'), listLibrary(db, user.id, 'history')])
     return context.json({ user, favorites, history })
   })
 
   routes.patch('/users/:id', async (context) => {
-    const db = context.get('db')
-    const user = await findUser(db, context.req.param('id')).catch(() => null)
+    const user = await findUser(context.req.param('id'))
     if (!user) return context.json({ error: 'Not Found' }, 404)
     const change = parseUser(await context.req.json().catch(() => null), true)
     if (typeof change === 'string') return context.json({ error: change }, 400)
     if (!mayChangeUser(context.get('user'), user, change.role)) return refuse(context)
     const action =
       change.disabled === true ? 'user.disable' : change.disabled === false ? 'user.enable' : change.role ? 'user.role' : 'user.update'
-    const updated = await audited(context, { action, target: user.username, details: { ...change } }, () => updateUser(db, user.id, change))
+    const updated = await audited(context, { action, target: user.username, details: { ...change } }, () => updateUser(user.id, change))
     forgetCurrentUser()
     if (typeof updated === 'string') return context.json({ error: updated, message: USER_ERRORS[updated][1] }, USER_ERRORS[updated][0])
     return context.json({ user: updated })
@@ -257,16 +268,16 @@ export const adminRoutes = ({
 
   // Body { confirm: their username }. Their accounts go too.
   routes.delete('/users/:id', async (context) => {
-    const db = context.get('db')
-    const user = await findUser(db, context.req.param('id')).catch(() => null)
+    const user = await findUser(context.req.param('id'))
     if (!user) return context.json({ error: 'Not Found' }, 404)
     const body = (await context.req.json().catch(() => null)) as { confirm?: unknown } | null
     if (body?.confirm !== user.username) return context.json({ error: 'confirm_mismatch', message: 'Type the username to confirm' }, 400)
     if (!mayChangeUser(context.get('user'), user)) return refuse(context)
     const result = await audited(context, { action: 'user.delete', target: user.username }, async () => {
-      const removed = await deleteUser(db, user.id)
+      const removed = await deleteUser(user.id)
       if (removed !== true) return removed
-      // Each service forgets their session; then whatever is left of them in DATA_DIR.
+      // Each service forgets their session; then whatever is left of them in DATA_DIR. (What
+      // they follow and their history go with the users service's event, userEvents.ts.)
       const origin = new URL(context.req.url).origin
       const list = await accountsAs(user.id, new Request(`${origin}/api/accounts`))
         .then((answer) => answer.json() as Promise<{ accounts: { network: string; connected: boolean }[] }>)
@@ -283,7 +294,8 @@ export const adminRoutes = ({
   // A user's accounts, as they'd manage them (/api/accounts/…, run as them). Never logged:
   // a session sent here is theirs.
   const userAccounts = async (context: Context<AdminEnv>) => {
-    const user = await findUser(context.get('db'), context.req.param('id') ?? '').catch(() => null)
+    const id = context.req.param('id') ?? ''
+    const user = /^[0-9a-f-]{36}$/i.test(id) ? await findUser(id) : null
     if (!user) return context.json({ error: 'Not Found' }, 404)
     if (context.req.method !== 'GET' && !mayChangeUser(context.get('user'), user)) return refuse(context)
     const url = new URL(context.req.url)
@@ -350,19 +362,17 @@ export const adminRoutes = ({
 
   // Every role, with how many users have it.
   routes.get('/roles', async (context) => {
-    const db = context.get('db')
-    const [list, counts] = await Promise.all([listRoles(db), roleUsers(db)])
-    return context.json({ roles: list.map((role) => ({ ...role, users: counts[role.id] ?? 0 })) })
+    return context.json({ roles: await listRoles() })
   })
 
   routes.post('/roles', async (context) => {
     const change = parseRole(await context.req.json().catch(() => null), false)
     if (typeof change === 'string') return context.json({ error: change }, 400)
     const created = await audited(context, { action: 'role.create', target: change.id, details: { permissions: change.permissions } }, () =>
-      createRole(context.get('db'), {
+      createRole({
         id: change.id!,
         name: change.name!,
-        description: change.description,
+        ...(change.description === undefined ? {} : { description: change.description }),
         permissions: change.permissions!,
       }),
     )
@@ -375,9 +385,7 @@ export const adminRoutes = ({
     const change = parseRole(await context.req.json().catch(() => null), true)
     if (typeof change === 'string') return context.json({ error: change }, 400)
     if (!mayChangeRole(context.get('user'), id)) return refuse(context)
-    const updated = await audited(context, { action: 'role.update', target: id, details: { ...change } }, () =>
-      updateRole(context.get('db'), id, change),
-    )
+    const updated = await audited(context, { action: 'role.update', target: id, details: { ...change } }, () => updateRole(id, change))
     // Who has it may now do more or less.
     forgetCurrentUser()
     if (typeof updated === 'string') return roleRefused(context, updated)
@@ -387,7 +395,7 @@ export const adminRoutes = ({
   routes.delete('/roles/:id', async (context) => {
     const id = context.req.param('id')
     if (!mayChangeRole(context.get('user'), id)) return refuse(context)
-    const result = await audited(context, { action: 'role.delete', target: id }, () => deleteRole(context.get('db'), id))
+    const result = await audited(context, { action: 'role.delete', target: id }, () => deleteRole(id))
     if (result !== true) return roleRefused(context, result)
     return context.json({ ok: true })
   })
@@ -471,7 +479,11 @@ export const adminRoutes = ({
     const body = await bodyOf(context)
     if (body.confirm !== (await databaseSize(db)).name)
       return context.json({ error: 'confirm_mismatch', message: 'Type the database name to confirm' }, 400)
-    return destructive(context, body, { action: 'database.reset' }, () => resetDatabase(db))
+    return destructive(context, body, { action: 'database.reset' }, async () => {
+      const emptied = await resetDatabase(db)
+      await resetUserSettings()
+      return emptied
+    })
   })
 
   routes.post('/database/vacuum', async (context) => {

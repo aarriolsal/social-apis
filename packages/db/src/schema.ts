@@ -18,51 +18,9 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-// What each kind of user may do: the permissions of @social-apis/core (`permissions.ts`).
-// `admin` and `user` are built in (always there); `admin` has every permission whatever
-// `permissions` says, and can't be changed.
-export const roles = pgTable('roles', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  description: text('description').notNull().default(''),
-  permissions: text('permissions')
-    .array()
-    .notNull()
-    .default(sql`'{}'::text[]`),
-  builtIn: boolean('built_in').notNull().default(false),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-})
-
-// People using the app. Until there is a login, every request is the default user's (an
-// administrator); with one, each request's user comes from its session and nothing here
-// changes. The administrators manage the app (/admin) and see every user's data.
-export const users = pgTable(
-  'users',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    // Unique (ignoring case): what they'll type to sign in, shown as @username.
-    username: text('username').notNull(),
-    name: text('name').notNull(),
-    // Its role (roles.id): a role in use can't be removed.
-    role: text('role')
-      .notNull()
-      .default('user')
-      .references(() => roles.id, { onUpdate: 'cascade', onDelete: 'restrict' }),
-    isDefault: boolean('is_default').notNull().default(false),
-    // A disabled user keeps their data but can't use the app.
-    disabledAt: timestamp('disabled_at', { withTimezone: true }),
-    // Preferences of the person (not of a device), e.g. the trends' language.
-    settings: jsonb('settings').$type<Record<string, unknown>>().notNull().default({}),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    uniqueIndex('users_one_default')
-      .on(table.isDefault)
-      .where(sql`${table.isDefault}`),
-    uniqueIndex('users_username').on(sql`lower(${table.username})`),
-  ],
-)
+// The users and the roles are the users service's (apps/users, its own database). What's
+// kept here per user (what they follow, their history) has their id with no foreign key: when
+// a user is deleted the gateway gets the event and removes it (apps/api/src/userEvents.ts).
 
 // What an item of a network is: a profile, a post, a hashtag, a search, a place, a
 // community… `key` identifies it within its network and kind (username, code, tag…).
@@ -82,9 +40,7 @@ export const follows = pgTable(
   'follows',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull(),
     ...item,
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     // When the user last saw what it published (its page, or «Siguiendo»): what came after is new.
@@ -101,9 +57,7 @@ export const visits = pgTable(
   'visits',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull(),
     ...item,
     // The network account (its @name) a search was made with, if one was connected.
     account: text('account'),
@@ -351,7 +305,7 @@ export const appSettings = pgTable('app_settings', {
   key: text('key').primaryKey(),
   value: jsonb('value').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedBy: uuid('updated_by'),
 })
 
 // What the administrators did, and whether it worked: who (kept by name too, in case the
@@ -361,7 +315,7 @@ export const auditLog = pgTable(
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
     at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
-    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    userId: uuid('user_id'),
     username: text('username').notNull(),
     action: text('action').notNull(),
     target: text('target'),

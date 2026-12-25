@@ -46,7 +46,8 @@ export type AdminOverview = {
   runtime: string
   services: ServicesStatus
   database: { bytes: number; tables: number }
-  users: { total: number; admins: number; disabled: number }
+  // null: the users service didn't answer.
+  users: { total: number; admins: number; disabled: number } | null
   runs: { ok: number; failed: number; last: string | null }
   jobs: { enabled: boolean; paused: boolean }
 }

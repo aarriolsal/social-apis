@@ -11,6 +11,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@nats-io/jetstream": "3.5.0",
     "@nats-io/transport-node": "3.5.0",
     "@social-apis/contracts": "workspace:*",
     "jose": "6.3.1"

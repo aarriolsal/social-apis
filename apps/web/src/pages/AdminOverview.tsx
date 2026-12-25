@@ -32,10 +32,16 @@ const Fact = ({ label, value }: { label: string; value: ReactNode }) => (
 )
 
 // The services' names: a network's own, or the app's (gateway, watchdog).
-const APP_SERVICES = ['gateway', 'watchdog', 'auth', 'backup']
+const APP_SERVICES = ['gateway', 'watchdog', 'auth', 'users', 'backup']
 const serviceName = (id: string) => networkById(id)?.name ?? (APP_SERVICES.includes(id) ? t(`servicesPanel.name.${id}` as never) : id)
 
-const SERVICE_ICONS: Record<string, IconName> = { gateway: 'globe', watchdog: 'monitor', auth: 'shield', backup: 'database' }
+const SERVICE_ICONS: Record<string, IconName> = {
+  gateway: 'globe',
+  watchdog: 'monitor',
+  auth: 'shield',
+  users: 'users',
+  backup: 'database',
+}
 
 const ServiceMark = ({ id }: { id: string }) => {
   const network = networkById(id)
@@ -158,11 +164,15 @@ export const OverviewTab = ({ onOpen, available }: { onOpen: (tab: AdminTab) => 
             </dl>
           </Card>
           <Card title={t('admin.users')} onOpen={opens('users')}>
-            <dl className="admin-facts">
-              <Fact label={t('admin.total')} value={formatFullCount(overview.users.total)} />
-              <Fact label={t('admin.admins')} value={formatFullCount(overview.users.admins)} />
-              <Fact label={t('admin.disabled')} value={formatFullCount(overview.users.disabled)} />
-            </dl>
+            {overview.users ? (
+              <dl className="admin-facts">
+                <Fact label={t('admin.total')} value={formatFullCount(overview.users.total)} />
+                <Fact label={t('admin.admins')} value={formatFullCount(overview.users.admins)} />
+                <Fact label={t('admin.disabled')} value={formatFullCount(overview.users.disabled)} />
+              </dl>
+            ) : (
+              <p className="muted">{t('admin.usersUnavailable')}</p>
+            )}
           </Card>
           <Card title={t('admin.collection')} onOpen={opens('collection')}>
             <dl className="admin-facts">

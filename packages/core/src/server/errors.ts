@@ -37,6 +37,18 @@ export class AccountError extends Error {
   }
 }
 
+// Another of the app's services that this answer needs didn't answer (the users service…):
+// a 503 that says which, whatever route it happened in.
+export class ServiceUnavailableError extends Error {
+  constructor(
+    readonly service: string,
+    message: string,
+  ) {
+    super(message)
+    this.name = 'ServiceUnavailableError'
+  }
+}
+
 // Status and JSON body for a NetworkError or AccountError: { error, message, retry_after? }.
 export const errorResponse = (error: NetworkError | AccountError) => {
   if (error instanceof AccountError)

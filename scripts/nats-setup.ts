@@ -9,7 +9,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { AUTH_SERVICE, BACKUP_SERVICE, GATEWAY, WATCHDOG } from '@social-apis/contracts'
+import { AUTH_SERVICE, BACKUP_SERVICE, GATEWAY, USERS_SERVICE, WATCHDOG } from '@social-apis/contracts'
 import { NETWORK_APIS } from '@social-apis/networks'
 import { createServiceKey, natsConfig, publicKeyOf } from '@social-apis/service-kit'
 
@@ -17,7 +17,7 @@ const dir = process.env.NATS_SECRETS_DIR ?? join(homedir(), '.local/share/social
 mkdirSync(dir, { recursive: true, mode: 0o700 })
 chmodSync(dir, 0o700)
 
-const services = [GATEWAY, WATCHDOG, BACKUP_SERVICE, AUTH_SERVICE, ...NETWORK_APIS.map((api) => api.id)]
+const services = [GATEWAY, WATCHDOG, BACKUP_SERVICE, AUTH_SERVICE, USERS_SERVICE, ...NETWORK_APIS.map((api) => api.id)]
 
 const keys = services.map((service) => {
   const path = join(dir, `${service}.nk`)

@@ -21,11 +21,12 @@ import { accessGuard } from './access'
 import { disabledGuard, loadAppConfig } from './appConfig'
 import { currentUser } from './auth'
 import { connectDatabase, currentDatabase, libraryRoutes } from './library'
-import { defaultUser } from '@social-apis/db'
 import { startWorker } from './worker'
 import { GATEWAY, parseWatchdogStatus, subjects } from '@social-apis/contracts'
 import { servicesStatus } from './services'
 import { connectBackups } from './backups'
+import { connectUsers, resolveUser, usersAvailable } from './users'
+import { startUserEvents } from './userEvents'
 import { bearer, createTokenSource, startService, TokenError } from '@social-apis/service-kit'
 
 const port = +(process.env.PORT ?? 3001)
@@ -33,6 +34,9 @@ const port = +(process.env.PORT ?? 3001)
 const service = startService({ name: GATEWAY })
 // The database's copies: asked to the backup service over this bus.
 connectBackups(service.bus)
+// The users and roles: the users service's, asked over the bus; what it tells, heard here.
+connectUsers(service.bus)
+if (service.bus) startUserEvents(service.bus)
 // Built frontend (apps/web/dist), served by this same server in production.
 const webDist = resolve(process.env.WEB_DIST ?? resolve(import.meta.dir, '../../web/dist'))
 
@@ -114,7 +118,7 @@ const app = createServer({
   accounts,
   userOf: async (context) => {
     const db = currentDatabase()
-    return db ? (await currentUser(db, context)).id : null
+    return db && usersAvailable() ? (await currentUser(db, context)).id : null
   },
   // What the user's role doesn't allow answers 403 (access.ts); what an administrator turned
   // off, 503. Both here, before going to a network's service.
@@ -134,7 +138,13 @@ app.get('/api/config', async (context) =>
 
 // Users, what they follow and their history (packages/db). The accounts connected before
 // each user had their own become the default user's.
-connectDatabase((db) => defaultUser(db).then((user) => adoptAccounts(user.id)))
+const adoptOnce = (): Promise<void> =>
+  resolveUser(null).then(
+    (user) => void (user && adoptAccounts(user.id)),
+    // The users service may not be up yet.
+    () => void setTimeout(() => void adoptOnce(), 10_000),
+  )
+connectDatabase(() => (usersAvailable() ? adoptOnce() : undefined))
 app.route('/api', libraryRoutes)
 // Search over what was kept from every network.
 app.route('/api/content', contentRoutes)

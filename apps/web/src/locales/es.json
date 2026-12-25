@@ -1043,7 +1043,8 @@
     "locked_role": "El rol Administrador tiene siempre todos los permisos.",
     "built_in_role": "Los roles de serie no se pueden borrar.",
     "role_in_use": "Hay usuarios con este rol: dales otro antes de borrarlo.",
-    "backup_unavailable": "El servicio de copias no ha podido hacerlo. Mira su estado en Administración → Resumen."
+    "backup_unavailable": "El servicio de copias no ha podido hacerlo. Mira su estado en Administración → Resumen.",
+    "service_unavailable": "El servicio de usuarios no responde. Mira su estado en Administración → Resumen."
   },
   "settings": {
     "look": "Apariencia",
@@ -1234,7 +1235,8 @@
       "backupsError": "Ahora no se pueden ver las copias: {{error}}",
       "restoreHint": "Se descargan cifradas (.dump.age). Para restaurar una, con tu clave privada: age --decrypt -i clave.txt copia.dump.age | pg_restore --clean -d social_apis"
     },
-    "roles": "Roles"
+    "roles": "Roles",
+    "usersUnavailable": "El servicio de usuarios no responde ahora."
   },
   "adminUsers": {
     "intro": "Quien usa la app. Sin login todavía, todas las peticiones son del usuario por defecto; los demás quedan preparados para cuando lo haya, y desde aquí puedes ver y gestionar todo lo suyo.",
@@ -1364,7 +1366,8 @@
       "gateway": "Pasarela",
       "watchdog": "Vigilante",
       "backup": "Copias de seguridad",
-      "auth": "Identidad (auth)"
+      "auth": "Identidad (auth)",
+      "users": "Usuarios"
     },
     "state": {
       "ok": "En marcha",
@@ -1392,7 +1395,8 @@
       "database": "base de datos",
       "storage": "almacén",
       "encryption": "cifrado",
-      "keys": "claves de firma"
+      "keys": "claves de firma",
+      "events": "eventos"
     },
     "watchdogOff": "Sin bus de mensajes: solo se comprueba si cada servicio responde.",
     "watchdogDown": "El vigilante no responde: el estado se comprueba preguntando a cada servicio.",

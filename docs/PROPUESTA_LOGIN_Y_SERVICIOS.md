@@ -4,7 +4,14 @@ Estado: **aprobada** (25-12-2026). Hechas: fase 0 (este documento), fase 1 (NATS
 `contracts` y vigilante: ver «El bus (NATS) y el vigilante» en `ARCHITECTURE.md`) y fase 2 (Garage
 y copias cifradas: «Copias» y «Almacén» en `ARCHITECTURE.md`, «Copias de seguridad» en el README).
 Fase 3 (tokens entre servicios y servicio `auth`): «Tokens entre servicios» en `ARCHITECTURE.md`.
+Fase 4 (servicio `users` con su base, eventos con outbox y JetStream): «Usuarios» y «Datos» en
+`ARCHITECTURE.md`.
 El resto, pendiente.
+Cambios respecto a lo propuesto en la fase 4: la pasarela pide a `users` por el bus (no por HTTP);
+cada cambio se escribe en una tabla `outbox` en la misma transacción y se manda desde ahí (para
+no perder ninguno); por ahora los escucha la pasarela (seguidos, historial y cuentas del borrado);
+`user-disabled` va dentro de `user-updated`; las reglas de quién puede pedir cada cambio siguen en
+la pasarela.
 Cambios respecto a lo propuesto en la fase 3: los servicios piden tokens por el bus y quién pide lo
 dice su credencial de NATS (cada uno solo puede publicar en su tema), en vez de un par de claves
 por servicio y `private_key_jwt`; las claves públicas también van por el bus, no por HTTP (JWKS);

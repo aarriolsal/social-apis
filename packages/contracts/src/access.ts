@@ -2,7 +2,8 @@
 // generated from this (scripts/nats-setup.ts), so a service can't speak for another, read
 // another's answers or listen to what isn't for it. Anything not listed is refused.
 
-import { AUTH_SERVICE, BACKUP_SERVICE, GATEWAY, subjects, WATCHDOG } from './subjects'
+import { AUTH_SERVICE, BACKUP_SERVICE, GATEWAY, subjects, USERS_SERVICE, WATCHDOG } from './subjects'
+import { EVENTS_STREAM } from './users'
 
 export type BusAccess = {
   publish: string[]
@@ -26,10 +27,40 @@ export const TOKEN_REQUESTERS: readonly string[] = [GATEWAY]
 export const mayHaveToken = (requester: string, audience: string) =>
   TOKEN_REQUESTERS.includes(requester) && audience !== requester && audience !== AUTH_SERVICE && audience !== GATEWAY
 
+// JetStream (the events that must not be lost): its API is subjects too, so the same rules
+// apply. Whoever uses the stream may make sure it exists (always with the same configuration,
+// contracts' EVENTS_STREAM_CONFIG); a consumer may only create and read its own consumer,
+// named after it, and acknowledge what it got; a producer publishes only its own events.
+const streamUser = [`$JS.API.INFO`, `$JS.API.STREAM.INFO.${EVENTS_STREAM}`, `$JS.API.STREAM.CREATE.${EVENTS_STREAM}`]
+export const eventConsumer = (service: string) => [
+  ...streamUser,
+  `$JS.API.CONSUMER.CREATE.${EVENTS_STREAM}.${service}`,
+  `$JS.API.CONSUMER.CREATE.${EVENTS_STREAM}.${service}.>`,
+  `$JS.API.CONSUMER.DURABLE.CREATE.${EVENTS_STREAM}.${service}`,
+  `$JS.API.CONSUMER.INFO.${EVENTS_STREAM}.${service}`,
+  `$JS.API.CONSUMER.MSG.NEXT.${EVENTS_STREAM}.${service}`,
+  `$JS.ACK.${EVENTS_STREAM}.${service}.>`,
+]
+const merge = (...lists: string[][]) => [...new Set(lists.flat())]
+
 export const busAccess = (service: string): BusAccess => {
   const own = basics(service)
   if (service === GATEWAY)
-    return { ...own, publish: [...own.publish, subjects.watchdogRequests, subjects.backupRequests, subjects.authToken(GATEWAY)] }
+    return {
+      ...own,
+      publish: merge(
+        own.publish,
+        [subjects.watchdogRequests, subjects.backupRequests, subjects.authToken(GATEWAY), subjects.usersRequests],
+        eventConsumer(GATEWAY),
+      ),
+    }
+  if (service === USERS_SERVICE)
+    return {
+      ...own,
+      publish: merge(own.publish, [subjects.userEvents], streamUser),
+      subscribe: [...own.subscribe, subjects.usersRequests],
+      respond: true,
+    }
   if (service === AUTH_SERVICE)
     return { ...own, subscribe: [...own.subscribe, subjects.authTokenRequests, subjects.authKeysRequest], respond: true }
   if (service === BACKUP_SERVICE) return { ...own, subscribe: [...own.subscribe, subjects.backupRequests], respond: true }

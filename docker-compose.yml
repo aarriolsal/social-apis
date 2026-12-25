@@ -116,6 +116,33 @@ services:
       timeout: 5s
       retries: 3
 
+  # The users service (apps/users): who each user is and what each role allows, in its own
+  # database (social_apis_users, with its own PostgreSQL user: bun run db:setup), answered over
+  # the bus; every change is an event kept by JetStream.
+  users:
+    image: social-apis
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    command: ['bun', 'run', 'apps/users/src/index.ts']
+    environment:
+      <<: *bus
+      DATABASE_URL: postgres://social_apis_users@db:5432/social_apis_users
+      DATABASE_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - source: nats_users
+        target: nats_nkey
+      - source: users_db_password
+        target: db_password
+    healthcheck:
+      test: ['CMD', 'bun', '-e', "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   # An S3-compatible store for heavy files (the database's copies…): one node, only on the
   # compose network. Buckets and each service's key: bun run garage:setup.
   garage:
@@ -255,6 +282,11 @@ secrets:
     file: ${HOME}/.local/share/social-apis/nats/watchdog.nk
   nats_auth:
     file: ${HOME}/.local/share/social-apis/nats/auth.nk
+  nats_users:
+    file: ${HOME}/.local/share/social-apis/nats/users.nk
+  # Each service's own database password (bun run db:setup).
+  users_db_password:
+    file: ${HOME}/.local/share/social-apis/db/users-password
   nats_threads:
     file: ${HOME}/.local/share/social-apis/nats/threads.nk
   nats_instagram:

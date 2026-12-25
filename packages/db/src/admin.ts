@@ -93,24 +93,21 @@ export const databaseSize = async (db: Database): Promise<{ name: string; bytes:
 
 // ---------------------------------------------------------------- summary
 
-// The users by kind, and how the jobs went in the last day.
+// How the jobs went in the last day (the users are the users service's).
 export const adminSummary = async (db: Database) => {
-  const [users] = await db.execute<{ total: string; admins: string; disabled: string }>(sql`
-    SELECT count(*) AS total, count(*) FILTER (WHERE role = 'admin' AND disabled_at IS NULL) AS admins,
-      count(*) FILTER (WHERE disabled_at IS NOT NULL) AS disabled FROM users`)
   const [runs] = await db.execute<{ ok: string; failed: string; last: Date | string | null }>(sql`
     SELECT count(*) FILTER (WHERE ok) AS ok, count(*) FILTER (WHERE NOT ok) AS failed, max(started_at) AS last
     FROM crawl_runs WHERE started_at > now() - interval '24 hours'`)
   return {
-    users: { total: Number(users.total), admins: Number(users.admins), disabled: Number(users.disabled) },
     runs: { ok: Number(runs.ok), failed: Number(runs.failed), last: runs.last ? new Date(runs.last).toISOString() : null },
   }
 }
 
 // ---------------------------------------------------------------- emptying
 
-// Never emptied from the administration: everything personal hangs from the users.
-const KEPT_TABLES = ['users']
+// Never emptied from the administration: the users and roles as they were before the users
+// service (kept to go back if needed).
+const KEPT_TABLES = ['legacy_users', 'legacy_roles']
 // What the networks brought (not what users follow, their history or the jobs).
 const CONTENT_TABLES = ['posts', 'profiles', 'hashtags', 'metric_snapshots']
 
@@ -166,8 +163,9 @@ export const deleteContent = async (db: Database) => {
   )
 }
 
-// Everything but the users (and so their accounts, which aren't in the database): what they
-// follow, their history, the content, the jobs, the settings and the audit log.
+// Everything here but the old users and roles: what users follow, their history, the content,
+// the jobs, the settings and the audit log. (The users themselves are the users service's,
+// and their accounts aren't in a database.)
 export const resetDatabase = async (db: Database) => {
   const tables = await emptiableTables(db)
   if (tables.length)
@@ -177,7 +175,6 @@ export const resetDatabase = async (db: Database) => {
         sql`, `,
       )} RESTART IDENTITY CASCADE`,
     )
-  await db.execute(sql`UPDATE users SET settings = '{}'::jsonb`)
   return tables
 }
 

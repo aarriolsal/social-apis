@@ -9,7 +9,7 @@ apps/
   web/            Frontend React (Vite)               → docs/FRONTEND.md
 packages/
   core/           Tipos comunes (ApiCatalog, códigos de posts) y core/server: defineApi, errores, cachés y servidor de un servicio
-  db/             PostgreSQL (Drizzle): usuarios, seguidos e historial; lo usa la pasarela
+  db/             PostgreSQL (Drizzle): seguidos, historial, archivo y trabajos; lo usa la pasarela
   accounts/       Cuentas: la sesión que envía la extensión, su comprobación y sus rutas
   threads/        Cliente de Threads   ┐
   instagram/      Cliente de Instagram │ cada uno: cliente, tipos crudos, mapeos,
@@ -197,9 +197,16 @@ de esa red. La recolección usa las del usuario por defecto. Ver
 
 ## Datos
 
-- **PostgreSQL** (`packages/db`, servicio `db` de compose): usuarios, lo que cada uno sigue y su
-  historial (rutas `/api/me`, `/api/library/…` de la pasarela), y el **contenido
-  que pasa por la app**. Las dos instancias comparten la base.
+- **PostgreSQL** (servicio `db` de compose), **una base y un usuario por dueño de los datos**:
+  - `social_apis` (`packages/db`, la pasarela): lo que cada usuario sigue y su historial (rutas
+    `/api/me`, `/api/library/…`), el **contenido que pasa por la app** y los trabajos. Guarda el
+    id de cada usuario sin clave ajena: cuando se borra uno, la pasarela lo limpia al recibir el
+    evento (`apps/api/src/userEvents.ts`). Las tablas `legacy_users` y `legacy_roles` son las de
+    antes del servicio de usuarios, guardadas para poder volver atrás (no se vacían desde la
+    administración).
+  - `social_apis_users` (`apps/users`, el servicio de usuarios), con su propio usuario de
+    PostgreSQL, `social_apis_users`, que solo puede entrar en su base (`bun run db:setup` los
+    crea, con su `_test`, y quita a los demás el permiso de entrar en la principal).
 - **Archivo:** cada endpoint con `store` (en `api.ts` de cada red, con las funciones de
   `store.ts`) dice qué perfiles y publicaciones hay en su respuesta, en un formato común
   (`ProfileRecord`, `PostRecord` de `core/server`). `defineApi` los pasa, después de responder
@@ -237,11 +244,30 @@ de esa red. La recolección usa las del usuario por defecto. Ver
   última vez lo que publica (`follows.seen_at`: al abrir su página o «Siguiendo»); lo
   publicado después es nuevo (`/api/library/unread`: el número junto a «Inicio», en la
   pestaña «Siguiendo», en cada seguido y la marca «Nuevo» en cada publicación).
-- **Usuarios sin login:** todo lo personal lleva `user_id`. Cada usuario tiene un `@usuario`
-  único, un rol y puede estar desactivado. Cada petición es del usuario por defecto (`@admin`,
-  administrador, que no puede dejar de serlo); lo decide `currentUser` en `apps/api/src/auth.ts`,
-  que le añade los permisos de su rol (ninguno si está desactivado). Con login, solo cambiará
-  `currentUser`, no las rutas ni las tablas.
+- **Usuarios** (servicio `users`, `apps/users`): dueño de quién es cada usuario y de qué
+  permite cada rol, en su propia base. Cada usuario tiene un `@usuario` único, un rol, sus
+  preferencias y puede estar desactivado. La pasarela le pregunta por el bus
+  (`rpc.users.<acción>`, solo ella puede; `apps/api/src/users.ts`) y él guarda las reglas de los
+  datos: siempre hay un administrador activo (con la fila bloqueada, así dos cambios a la vez no
+  dejan ninguno), el usuario por defecto lo sigue siendo, un rol con usuarios no se borra, el de
+  administrador no cambia. Quién puede pedir cada cambio (sus permisos, no darse más de lo que
+  tiene) lo sigue comprobando la pasarela antes de pedirlo.
+  - Cada petición es del usuario por defecto (`@admin`) hasta que haya login; lo decide
+    `currentUser` en `apps/api/src/auth.ts` preguntando a `users` (`resolve`: el usuario con los
+    permisos de su rol, ninguno si está desactivado). Se guarda 5 s y se olvida al momento con
+    cualquier evento de usuarios; si `users` no responde, la última respuesta sirve 10 minutos y
+    después, 503 `service_unavailable`.
+  - **Eventos** (`evt.users.user-created|user-updated|user-deleted|role-changed.v1`): cada
+    cambio escribe el suyo en la tabla `outbox` en la misma transacción, y `outbox.ts` los manda
+    en orden hasta que JetStream tiene cada uno (con su id, así uno repetido se guarda una vez):
+    un cambio nunca se queda sin su evento aunque el bus no estuviera. JetStream los guarda una
+    semana en el _stream_ `EVENTS` (`evt.>`); cada servicio que los escucha tiene su consumidor
+    duradero con su nombre (`consumeEvents` de `service-kit`), así que uno parado recibe al
+    volver lo que se perdió, y un evento que falla vuelve a los 10 s. Los permisos de NATS solo
+    dejan a cada uno usar su consumidor (ni leer el de otro, ni borrar el _stream_).
+  - Hoy escucha la pasarela: con `user-deleted` borra sus seguidos, su historial y sus cuentas
+    (`DATA_DIR/users/<id>`); con cualquiera, vuelve a preguntar quién es quién.
+  - Sin bus (desarrollo sin NATS) no hay usuarios: todo abierto, como sin base de datos.
 - **Roles y permisos:**
   - Los **permisos** están en código, en `packages/core/src/permissions.ts` (el servidor y la web
     usan la misma lista): uno por red (`network.<id>`, y `network.*` para todas, también las que
@@ -250,7 +276,7 @@ de esa red. La recolección usa las del usuario por defecto. Ver
     (`admin.overview`, `admin.networks`, `admin.collection`, `admin.database`,
     `admin.database.destructive`, `admin.users`, `admin.roles`, `admin.audit`). Algunos llevan
     otros (`implies`: borrar en la base de datos necesita verla).
-  - Los **roles** están en la tabla `roles` (`packages/db/src/roles.ts`): `admin` (siempre todos
+  - Los **roles** están en la tabla `roles` del servicio de usuarios (`apps/users/src/store.ts`): `admin` (siempre todos
     los permisos; no se puede cambiar ni borrar, así siempre hay quien gestione el resto),
     `user` (el de los usuarios nuevos; se puede cambiar, no borrar) y los que se creen. Un rol
     que tiene algún usuario no se puede borrar (`users.role` es clave ajena).

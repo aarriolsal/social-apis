@@ -10,6 +10,7 @@ import type { Context, Next } from 'hono'
 import { ADMIN_ROLE, ALL_NETWORKS_PERMISSION, allows, networkPermission, PERMISSIONS, type Permission } from '@social-apis/core'
 import type { Database } from '@social-apis/db'
 import { currentUser } from './auth'
+import { usersAvailable } from './users'
 
 export type AccessRequest = { method: string; path: string; query: URLSearchParams }
 type Rule = { name: string; allow: (request: AccessRequest, networks: readonly string[]) => Permission[] | undefined }
@@ -110,10 +111,11 @@ export const mayAccess = (permissions: readonly string[], request: AccessRequest
 }
 
 // Before every route of the API: 403 when the user's role doesn't allow it. Without a
-// database there are no users nor roles: everything is open, as the app was before them.
+// database or without the users service (no bus: development) there are no users nor roles:
+// everything is open, as the app was before them.
 export const accessGuard = (networks: readonly string[], database: () => Database | null) => async (context: Context, next: Next) => {
   const db = database()
-  if (!db) return next()
+  if (!db || !usersAvailable()) return next()
   const url = new URL(context.req.url)
   const request = { method: context.req.method, path: context.req.path, query: url.searchParams }
   if (!requiredPermissions(request, networks)) return next()

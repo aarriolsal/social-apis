@@ -1043,7 +1043,8 @@
     "locked_role": "The Administrator role always has every permission.",
     "built_in_role": "Built-in roles can’t be deleted.",
     "role_in_use": "Some users have this role: give them another one before deleting it.",
-    "backup_unavailable": "The backup service couldn’t do it. Check its state in Administration → Overview."
+    "backup_unavailable": "The backup service couldn’t do it. Check its state in Administration → Overview.",
+    "service_unavailable": "The users service isn’t answering. Check its state in Administration → Overview."
   },
   "settings": {
     "look": "Appearance",
@@ -1234,7 +1235,8 @@
       "backupsError": "The backups can’t be shown right now: {{error}}",
       "restoreHint": "They download encrypted (.dump.age). To restore one, with your private key: age --decrypt -i key.txt backup.dump.age | pg_restore --clean -d social_apis"
     },
-    "roles": "Roles"
+    "roles": "Roles",
+    "usersUnavailable": "The users service isn’t answering right now."
   },
   "adminUsers": {
     "intro": "Who uses the app. With no login yet, every request is the default user’s; the others are ready for when there is one, and from here you can see and manage everything of theirs.",
@@ -1364,7 +1366,8 @@
       "gateway": "Gateway",
       "watchdog": "Watchdog",
       "backup": "Backups",
-      "auth": "Identity (auth)"
+      "auth": "Identity (auth)",
+      "users": "Users"
     },
     "state": {
       "ok": "Running",
@@ -1392,7 +1395,8 @@
       "database": "database",
       "storage": "storage",
       "encryption": "encryption",
-      "keys": "signing keys"
+      "keys": "signing keys",
+      "events": "events"
     },
     "watchdogOff": "No message bus: only whether each service answers is checked.",
     "watchdogDown": "The watchdog isn’t answering: each service is asked directly.",

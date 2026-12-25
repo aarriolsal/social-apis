@@ -6,6 +6,8 @@ import { allPermissions, DEFAULT_USER_PERMISSIONS, type Permission } from '@soci
 // The request's user has these permissions (auth.ts resolves them from their role).
 let permissions: string[] = []
 mock.module('./auth', () => ({ currentUser: async () => ({ id: '1', permissions }) }))
+let usersThere = true
+mock.module('./users', () => ({ usersAvailable: () => usersThere }))
 const { accessGuard, mayAccess, mayChangeRole, mayChangeUser, requiredPermissions, RULES } = await import('./access')
 
 const NETWORKS = ['threads', 'instagram', 'x', 'tiktok', 'telegram']
@@ -168,6 +170,13 @@ describe('accessGuard', () => {
     expect((await app({}).request('/api/stats')).status).toBe(403)
     expect(await (await app({}).request('/api/stats')).json()).toMatchObject({ error: 'forbidden' })
     expect((await app({}).request('/api/me')).status).toBe(200)
+  })
+
+  test('without users (no bus: development), everything is open', async () => {
+    permissions = []
+    usersThere = false
+    expect((await app({}).request('/api/stats')).status).toBe(200)
+    usersThere = true
   })
 
   test('without a database there are no roles: everything is open', async () => {

@@ -20,6 +20,8 @@ export type Bus = {
   connected: () => boolean
   // Called on connecting and on every reconnection (to say «here I am» at once).
   onConnect: (handler: () => void) => void
+  // The connection, once there is one (for JetStream, events.ts).
+  connection: () => Promise<NatsConnection>
   // Sends what's pending and closes.
   close: () => Promise<void>
 }
@@ -139,6 +141,7 @@ export const connectBus = ({
     },
     connected: () => open() !== null,
     onConnect: (handler) => void connectHandlers.push(handler),
+    connection: () => ready,
     close: async () => {
       const current = open()
       if (current) await current.drain().catch(() => current.close())

@@ -4,7 +4,7 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { bearerToken, createTokenVerifier, startService, type TokenVerifier } from '@social-apis/service-kit'
 import type { NetworkApi } from './api'
-import { AccountError, errorResponse, NetworkError } from './errors'
+import { AccountError, errorResponse, NetworkError, ServiceUnavailableError } from './errors'
 import { runAsUser } from './user'
 
 const IS_DEBUG = Boolean(process.env.DEBUG)
@@ -89,6 +89,10 @@ export const createServer = ({
       return context.json(body, status)
     }
     if (error instanceof DOMException && error.name === 'TimeoutError') return context.json({ error: 'Upstream request timed out' }, 504)
+    if (error instanceof ServiceUnavailableError) {
+      console.error(`${error.service}: ${error.message}`)
+      return context.json({ error: 'service_unavailable', service: error.service, message: error.message }, 503)
+    }
     console.error(error)
     return context.json({ error: 'Internal Server Error' }, 500)
   })

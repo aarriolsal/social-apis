@@ -1,6 +1,6 @@
 // What each user follows and visited: the app's «Seguidos» and «Historial».
 
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { Database } from './client'
 import { follows, visits } from './schema'
 
@@ -46,7 +46,8 @@ export const listLibrary = async (db: Database, userId: string, collection: Coll
     .select()
     .from(table)
     .where(and(eq(table.userId, userId), networks?.length ? inArray(table.network, networks) : undefined))
-    .orderBy(desc(when))
+    // Two in the same millisecond: the one added later first, always the same.
+    .orderBy(desc(when), desc(table.id))
   return rows.map((row) => ({
     network: row.network,
     kind: row.kind,
@@ -150,4 +151,23 @@ export const importLibrary = async (
     }
   })
   return { favorites: favorites.length, history: history.length }
+}
+
+// How much each user has (for the administration's list).
+export const userTotals = async (db: Database) => {
+  const [followed, visited] = await Promise.all([
+    db.select({ userId: follows.userId, total: count() }).from(follows).groupBy(follows.userId),
+    db.select({ userId: visits.userId, total: count() }).from(visits).groupBy(visits.userId),
+  ])
+  const totals: Record<string, { follows: number; visits: number }> = {}
+  for (const row of followed) totals[row.userId] = { follows: row.total, visits: 0 }
+  for (const row of visited) totals[row.userId] = { follows: totals[row.userId]?.follows ?? 0, visits: row.total }
+  return totals
+}
+
+// Everything kept here of a user who was deleted (the users service's event): what they
+// follow and their history. Safe to run again.
+export const forgetUserData = async (db: Database, userId: string) => {
+  await db.delete(follows).where(eq(follows.userId, userId))
+  await db.delete(visits).where(eq(visits.userId, userId))
 }

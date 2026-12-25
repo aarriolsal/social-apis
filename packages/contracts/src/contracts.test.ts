@@ -113,7 +113,18 @@ describe('who may do what on the bus', () => {
 
   test('the gateway may also ask the watchdog', () => {
     const access = busAccess('gateway')
-    expect(access.publish).toEqual(['svc.gateway.>', 'rpc.auth.keys', 'rpc.watchdog.>', 'rpc.backup.>', 'rpc.auth.token.gateway'])
+    expect(access.publish.slice(0, 6)).toEqual([
+      'svc.gateway.>',
+      'rpc.auth.keys',
+      'rpc.watchdog.>',
+      'rpc.backup.>',
+      'rpc.auth.token.gateway',
+      'rpc.users.*',
+    ])
+    // JetStream: only its own consumer.
+    for (const subject of access.publish.filter((each) => each.startsWith('$JS.API.CONSUMER') || each.startsWith('$JS.ACK')))
+      expect(subject).toMatch(/\.EVENTS\.gateway(\.>)?$/)
+    expect(access.publish.some((subject) => /STREAM\.(DELETE|PURGE|UPDATE)/.test(subject))).toBe(false)
     expect(access.respond).toBe(false)
   })
 
@@ -142,8 +153,17 @@ describe('who may do what on the bus', () => {
     expect(access.respond).toBe(true)
   })
 
+  test('only the users service publishes user events and answers its requests', () => {
+    const users = busAccess('users')
+    expect(users.publish).toContain('evt.users.>')
+    expect(users.subscribe).toContain('rpc.users.*')
+    expect(users.respond).toBe(true)
+    for (const service of ['x', 'gateway', 'watchdog', 'backup', 'auth'])
+      expect(busAccess(service).publish.some((subject) => subject.startsWith('evt.'))).toBe(false)
+  })
+
   test('nobody may publish everywhere or read every inbox', () => {
-    for (const service of ['x', 'gateway', 'watchdog', 'telegram', 'auth', 'backup']) {
+    for (const service of ['x', 'gateway', 'watchdog', 'telegram', 'auth', 'backup', 'users']) {
       const { publish, subscribe } = busAccess(service)
       for (const subject of [...publish, ...subscribe]) {
         expect(subject).not.toBe('>')

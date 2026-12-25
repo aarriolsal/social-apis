@@ -53,6 +53,7 @@ describe('services status', () => {
       'gateway:ok',
       'watchdog:ok',
       'auth:unknown',
+      'users:unknown',
       'backup:unknown',
       'x:degraded',
       'tiktok:unknown',
@@ -103,6 +104,6 @@ describe('services status', () => {
       http: {},
       status: status([{ service: 'mailer', state: 'ok', since, instances: [instance()] }]),
     })
-    expect(result.services.map((row) => row.id)).toEqual(['gateway', 'watchdog', 'auth', 'backup', 'mailer'])
+    expect(result.services.map((row) => row.id)).toEqual(['gateway', 'watchdog', 'auth', 'users', 'backup', 'mailer'])
   })
 })
