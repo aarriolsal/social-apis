@@ -3194,11 +3194,6 @@ button.entry-grid-item {
   background: color-mix(in srgb, var(--post-network, var(--network, var(--accent))) 12%, var(--surface));
 }
 
-/* Under a text post, more posts read in a column, not across the whole page. */
-.post-layout-more .entry-list {
-  max-width: 760px;
-}
-
 /* The conversation a post answers, from its start: its posts joined by a line. */
 .reply-chain {
   display: flex;
