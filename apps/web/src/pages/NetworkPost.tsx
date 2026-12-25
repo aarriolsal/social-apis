@@ -134,73 +134,65 @@ const Metrics = ({ entry }: { entry: FeedEntry }) => (
 )
 
 // A media network's post: its photos or video big, then who, its counts and its caption.
-const MediaPost = ({ network, view }: { network: Network; view: PostView }) => {
+// An upright video or photo's description (a reel, a TikTok): beside it, above its comments.
+const MediaIntro = ({ network, view }: { network: Network; view: PostView }) => {
   const { entry, details = {} } = view
   const authorPath = profileOf(network, entry.author.handle)
-  const header = (
-    <header className="post-header">
-      {authorPath ? (
-        <Link to={authorPath} className="post-author">
-          <Avatar src={entry.author.avatar} name={entry.author.name} size={40} />
-          <strong>{entry.author.name}</strong>
-          {entry.author.verified && <VerifiedBadge />}
-          {entry.author.handle && entry.author.handle !== entry.author.name && <span className="muted">@{entry.author.handle}</span>}
-        </Link>
-      ) : (
-        <span className="post-author">
-          <Avatar src={entry.author.avatar} name={entry.author.name} size={40} />
-          <strong>{entry.author.name}</strong>
-        </span>
-      )}
-      {entry.created_at && (
-        <time className="muted" dateTime={entry.created_at} title={formatDate(entry.created_at)}>
-          {formatRelative(entry.created_at)}
-        </time>
-      )}
-      {details.url && (
-        <a href={details.url} target="_blank" rel="noreferrer noopener" className="icon-button" aria-label={`Ver en ${network.name}`}>
-          <Icon name="external" size={16} />
-        </a>
-      )}
-    </header>
-  )
-  const media = (
-    <div className="media-post-media">
-      <MediaGallery
-        media={entry.media}
-        name={`${network.id}-${entry.author.handle ?? 'post'}-${entry.id}`}
-        aside={<FeedPost entry={entry} aside />}
-      />
-    </div>
-  )
-  const info = (
+  const author = (
     <>
-      <Metrics entry={entry} />
+      <Avatar src={entry.author.avatar} name={entry.author.name} size={40} />
+      <span className="media-intro-who">
+        <strong>
+          {entry.author.name}
+          {entry.author.verified && <VerifiedBadge />}
+        </strong>
+        <span className="muted">
+          {entry.author.handle && entry.author.handle !== entry.author.name && `@${entry.author.handle} · `}
+          {entry.created_at && (
+            <time dateTime={entry.created_at} title={formatDate(entry.created_at)}>
+              {formatRelative(entry.created_at)}
+            </time>
+          )}
+        </span>
+      </span>
+    </>
+  )
+  return (
+    <div className="media-intro">
+      <header className="post-header">
+        {authorPath ? (
+          <Link to={authorPath} className="post-author">
+            {author}
+          </Link>
+        ) : (
+          <span className="post-author">{author}</span>
+        )}
+        {details.url && (
+          <a href={details.url} target="_blank" rel="noreferrer noopener" className="icon-button" aria-label={`Ver en ${network.name}`}>
+            <Icon name="external" size={16} />
+          </a>
+        )}
+      </header>
       {entry.text && <RichText text={entry.text} links={network.textLinks} />}
       {entry.link && <LinkPreview link={entry.link} />}
       {entry.poll && <Poll poll={entry.poll} />}
       <Attachments entry={entry} />
       <Details network={network} details={details} />
-    </>
-  )
-  if (isPhoneShaped(entry.media))
-    return (
-      <article className="media-post tall">
-        {media}
-        <div className="media-post-info">
-          {header}
-          {info}
-        </div>
-      </article>
-    )
-  return (
-    <article className="media-post">
-      {header}
-      {media}
-      {info}
-    </article>
+      <Metrics entry={entry} />
+    </div>
   )
 }
+
+// An upright video or photo on its own on the left (its description goes with the comments).
+const TallMedia = ({ network, entry }: { network: Network; entry: FeedEntry }) => (
+  <div className="tall-media">
+    <MediaGallery
+      media={entry.media}
+      name={`${network.id}-${entry.author.handle ?? 'post'}-${entry.id}`}
+      aside={<FeedPost entry={entry} aside />}
+    />
+  </div>
+)
 
 // The posts it answers (when they come from another endpoint), loaded after it.
 const useParents = (network: Network, data: unknown, given: FeedEntry[] | undefined) => {
@@ -218,8 +210,9 @@ const useParents = (network: Network, data: unknown, given: FeedEntry[] | undefi
   return given ?? parents
 }
 
-// A text network's post: the conversation above it, joined by a line, and it highlighted.
-const TextPost = ({ network, view, data }: { network: Network; view: PostView; data: unknown }) => {
+// A post as a card, like in the lists (any network): the conversation above it when it answers
+// one, joined by a line, and it highlighted.
+const CardPost = ({ network, view, data }: { network: Network; view: PostView; data: unknown }) => {
   const parents = useParents(network, data, view.parents)
   const { entry, details } = view
   return (
@@ -304,14 +297,16 @@ const PostContent = ({ network, data, view }: { network: Network; data: unknown;
     empty: 'Sin comentarios.',
   }
   const sections = more?.(data) ?? []
+  const tall = isPhoneShaped(view.entry.media)
   return (
     <PostLayout
       post={
         <>
-          {network.type === 'media' ? <MediaPost network={network} view={view} /> : <TextPost network={network} view={view} data={data} />}
+          {tall ? <TallMedia network={network} entry={view.entry} /> : <CardPost network={network} view={view} data={data} />}
           {Extra && <Extra post={data} />}
         </>
       }
+      intro={tall && <MediaIntro network={network} view={view} />}
       commentsTitle={replies.title ?? (replies.load && 'posts' in replies.load ? 'Respuestas' : 'Comentarios')}
       comments={<Replies network={network} replies={replies} />}
       moreTitle={sections[0]?.title}

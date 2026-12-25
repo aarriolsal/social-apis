@@ -10,22 +10,32 @@ export const PostLayout = ({
   commentsTitle = 'Comentarios',
   more,
   moreTitle,
+  intro,
 }: {
   post: ReactNode
   comments: ReactNode
   commentsTitle?: string
   more?: ReactNode
   moreTitle?: string
+  // What goes above the comments in their panel (an upright video's description: the video then
+  // has the left side to itself, as when it's opened full screen).
+  intro?: ReactNode
 }) => (
   <div className="post-layout">
     {/* The comments go down with the post and stop where the account's posts begin. */}
-    <div className="post-layout-top">
+    <div className={intro ? 'post-layout-top with-intro' : 'post-layout-top'}>
       <div className="post-layout-main">{post}</div>
       <div className="post-layout-side">
         <aside className="post-layout-comments" aria-label={commentsTitle}>
-          <h2 className="post-layout-comments-title">{commentsTitle}</h2>
+          {!intro && <h2 className="post-layout-comments-title">{commentsTitle}</h2>}
           {/* LoadMore watches this box, not the page, for the next comments. */}
           <div className="post-layout-scroll" data-scroll-root>
+            {intro && (
+              <>
+                <div className="post-layout-intro">{intro}</div>
+                <h2 className="post-layout-comments-title">{commentsTitle}</h2>
+              </>
+            )}
             {comments}
           </div>
         </aside>

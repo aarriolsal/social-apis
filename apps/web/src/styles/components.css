@@ -1412,15 +1412,6 @@ a.shown-account:hover {
   }
 }
 
-.media-post.tall .post-header {
-  flex-wrap: wrap;
-  row-gap: 2px;
-}
-
-.media-post.tall .post-header time {
-  white-space: nowrap;
-}
-
 .feed-post-cover img {
   display: block;
   width: 100%;
@@ -2866,55 +2857,74 @@ button.entry-grid-item {
   margin-bottom: 12px;
 }
 
-/* A post's page (pages/NetworkPost.tsx): a media network's post, its photos or video big; a
-   text network's, under the posts it answers, joined by a line. */
-.media-post {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-bottom: 18px;
+/* A post's page (pages/NetworkPost.tsx): an upright video or photo (a reel, a TikTok) alone on
+   the left, as tall as the screen allows, and its description above the comments on the right
+   (as when it's opened full screen); any other post as a card, like in the lists. */
+.post-layout-top.with-intro {
+  grid-template-columns: minmax(260px, 420px) minmax(0, 1fr);
+}
+
+.tall-media .mosaic {
+  margin-top: 0;
+}
+
+.tall-media .mosaic-single .player,
+.tall-media .mosaic-single .mosaic-tile > img {
+  max-height: calc(100vh - 120px);
+}
+
+.post-layout-intro {
+  padding: 12px 0 14px;
   border-bottom: 1px solid var(--border);
 }
 
-.media-post .post-header {
+.post-layout-intro + .post-layout-comments-title {
+  padding: 12px 0 4px;
+  border-bottom: 0;
+}
+
+.media-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.media-intro .post-header {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.media-post .post-header .icon-button {
+.media-intro .post-header .icon-button {
   margin-left: auto;
 }
 
-/* An upright photo or video (a reel, a TikTok) beside its author, counts and caption, which
-   would otherwise be a whole screen below it; stacked again when the column is narrow. */
-/* The post's column decides it (not the window): it's narrower beside the comments. */
-.post-layout-main {
-  container-type: inline-size;
-}
-
-.media-post.tall {
-  display: grid;
-  grid-template-columns: minmax(220px, 340px) minmax(0, 1fr);
-  align-items: start;
-  gap: 20px;
-}
-
-.media-post-info {
+.media-intro-who {
   display: flex;
   flex-direction: column;
-  gap: 12px;
   min-width: 0;
 }
 
-@container (max-width: 560px) {
-  .media-post.tall {
+.media-intro-who strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Its description reads whole (the panel's rule for replies hides authors' handles). */
+.post-layout-scroll .media-intro .post-author > .muted,
+.post-layout-scroll .media-intro-who .muted {
+  display: inline;
+}
+
+@media (max-width: 900px) {
+  .post-layout-top.with-intro {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .media-post.tall .media-post-media {
+  .tall-media {
+    max-width: 380px;
     width: 100%;
-    max-width: 340px;
     margin: 0 auto;
   }
 }
