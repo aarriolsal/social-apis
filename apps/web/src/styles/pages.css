@@ -2938,7 +2938,7 @@ form.explorer-card {
 }
 
 .theme-preview.light {
-  background: #f5f5f5;
+  background: #f1f0ed;
   color: #101010;
 }
 
@@ -2948,7 +2948,7 @@ form.explorer-card {
 }
 
 .theme-preview.system {
-  background: linear-gradient(135deg, #f5f5f5 50%, #1c1c1c 50%);
+  background: linear-gradient(135deg, #f1f0ed 50%, #1c1c1c 50%);
   color: #101010;
 }
 

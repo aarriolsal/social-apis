@@ -2,14 +2,15 @@
    Loaded first; everything else builds on these variables. */
 
 :root {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #f5f5f5;
-  --border: #e6e6e6;
-  --text: #101010;
-  --muted: #6f6f6f;
-  --muted-base: #6f6f6f;
-  --accent: #0a66ff;
+  /* Light, but not pure white: a warm grey page with off-white cards, easier on the eyes. */
+  --bg: #f1f0ed;
+  --surface: #f9f9f7;
+  --surface-2: #e9e8e4;
+  --border: #dcdad5;
+  --text: #161616;
+  --muted: #5f5f5f;
+  --muted-base: #5f5f5f;
+  --accent: #0a5ae0;
   /* Charts (the «Estadísticas» page): categorical series in a fixed order, validated for
      colour blindness against each theme's surface; grid and axis hairlines. */
   --series-1: #257de0;
@@ -21,11 +22,11 @@
   --series-7: #6a4ce2;
   --series-8: #ec4647;
   --series-critical: #dc3c3d;
-  --chart-grid: #e7e7e7;
-  --chart-axis: #c2c2c2;
+  --chart-grid: #e0dfdb;
+  --chart-axis: #bdbbb6;
   --verified: #0095f6;
-  --line: #d9d9d9;
-  --highlight: #f2f7ff;
+  --line: #d3d1cc;
+  --highlight: #e8eefa;
   --scroll-thumb: rgb(0 0 0 / 18%);
   --scroll-thumb-hover: rgb(0 0 0 / 38%);
   --danger: #b42318;
