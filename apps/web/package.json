@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build && bun ../extension/pack.ts dist/social-apis-extension.zip",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "test": "bun test src"
   },
   "dependencies": {
     "react": "^19.3.1",

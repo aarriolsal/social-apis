@@ -1714,10 +1714,11 @@ span.player-big-play {
   right: 0;
   bottom: 0;
   z-index: 2;
+  /* Its position on a row of its own, the buttons under it (PlayerControls). */
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 18px 10px 8px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 18px 10px 6px;
   background: linear-gradient(transparent, rgb(0 0 0 / 0.7));
   color: #fff;
   opacity: 0;
@@ -1730,7 +1731,19 @@ span.player-big-play {
   opacity: 1;
 }
 
+.player-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.player-controls-gap {
+  flex: 1;
+}
+
 .player-controls :is(button, a) {
+  flex: none;
   display: grid;
   place-items: center;
   width: 30px;
@@ -1779,7 +1792,7 @@ span.player-big-play {
 .player:not(.playing) .player-cue,
 .player:hover .player-cue,
 .player:focus-within .player-cue {
-  bottom: 58px;
+  bottom: 78px;
 }
 
 .player-cue span {
@@ -1798,6 +1811,55 @@ span.player-big-play {
   font-size: 1.6rem;
 }
 
+/* «⋯»: the buttons that don't fit, in a list above the controls (placed against them, so it's
+   never wider than the player). */
+.player-menu-wrap {
+  flex: none;
+}
+
+.player-menu {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 4px);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: min(180px, calc(100% - 16px));
+  max-width: calc(100% - 16px);
+  max-height: 60vh;
+  padding: 4px;
+  overflow-y: auto;
+  border-radius: 8px;
+  background: rgb(24 24 24 / 0.96);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.4);
+}
+
+.player-controls .player-menu :is(button, a) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.player-menu :is(button, a) > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-controls .player-menu :is(button, a):is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / 0.14);
+  outline: none;
+}
+
 .player-time {
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
@@ -1806,7 +1868,7 @@ span.player-big-play {
 
 .player-track {
   position: relative;
-  flex: 1;
+  margin: 0 4px;
   display: flex;
   align-items: center;
   height: 18px;

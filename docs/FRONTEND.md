@@ -55,6 +55,7 @@ src/
     Dialog.tsx          Diálogos propios (Dialog y ConfirmDialog): nunca window.alert/confirm/prompt (size wide y flush para pestañas)
     Lightbox.tsx        Visor a pantalla completa: pasar (flechas, teclado, deslizar), contador, Descargar, ✕ y el post a la derecha
     VideoPlayer.tsx     Reproductor propio: play en el centro, se reproduce en el post; posición, tiempo, sonido, pantalla completa; en los posts (playInView) se reproduce sin sonido al verse, el primer clic le da sonido
+    PlayerControls.tsx  Sus controles: la posición en su fila y debajo los botones (`PlayerControl`, cada uno `important` o no); los no importantes pasan solos al menú «⋯» cuando no caben (`lib/playerControls.ts`)
                         (también directos HLS, y vídeos cuya dirección se pide al pulsar play: `load` en GalleryItem)
     LoadMore.tsx        Final de una lista que sigue sola: al acercarse, carga la siguiente página; sin más, no enseña nada
     PostLayout.tsx      Página de un post en todas las redes: post | comentarios (columna fija con scroll propio) y debajo más de la cuenta

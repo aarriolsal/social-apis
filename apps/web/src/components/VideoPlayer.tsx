@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Icon } from './Icons'
+import { PlayerControls, type PlayerControl } from './PlayerControls'
 import { downloadHref, downloadName } from '../lib/download'
 import type { SubtitleTrack } from '../lib/media'
 
@@ -264,6 +265,61 @@ export const VideoPlayer = ({
     action()
   }
 
+  // Its buttons, most important first: those not `important` go to «⋯» when they don't fit.
+  const controls: PlayerControl[] = [
+    {
+      id: 'sound',
+      label: muted ? 'Activar sonido' : 'Silenciar',
+      icon: muted ? 'mute' : 'volume',
+      important: true,
+      onSelect: () => {
+        setPreview(false)
+        setMuted((value) => !value)
+      },
+    },
+    ...(tracks.length > 0
+      ? [
+          {
+            id: 'subtitles',
+            label: shown === null ? 'Subtítulos' : `Subtítulos: ${tracks[shown].label}`,
+            title:
+              shown === null
+                ? `Subtítulos (${tracks.map((track) => track.label).join(', ')})`
+                : `Subtítulos: ${tracks[shown].label}${tracks.length > 1 ? ' (clic: el siguiente idioma)' : ''}`,
+            icon: 'subtitles' as const,
+            important: false,
+            pressed: shown !== null,
+            className: shown === null ? 'player-cc' : 'player-cc active',
+            onSelect: nextSubtitles,
+          },
+        ]
+      : []),
+    ...(file
+      ? [{ id: 'download', label: 'Descargar', icon: 'download' as const, important: false, href: file.href, download: file.name }]
+      : []),
+    ...(onExpand && !full
+      ? [
+          {
+            id: 'expand',
+            label: 'Ver en grande',
+            icon: 'expand' as const,
+            important: true,
+            onSelect: () => {
+              video.current?.pause()
+              onExpand(video.current?.currentTime ?? 0)
+            },
+          },
+        ]
+      : []),
+    {
+      id: 'fullscreen',
+      label: full ? 'Salir de pantalla completa' : 'Pantalla completa',
+      icon: 'fullscreen',
+      important: false,
+      onSelect: fullscreen,
+    },
+  ]
+
   if (failed)
     return (
       <div className="player player-failed" style={{ aspectRatio: ratio }}>
@@ -330,79 +386,39 @@ export const VideoPlayer = ({
         </button>
       )}
       {!gif && started && (
-        <div className="player-controls" onClick={(event) => event.stopPropagation()}>
-          <button type="button" onClick={toggle} aria-label={playing ? 'Pausa' : 'Reproducir'}>
-            <Icon name={playing ? 'pause' : 'play'} size={18} filled={!playing} />
-          </button>
-          {live ? (
-            <span className="player-live">● EN DIRECTO</span>
-          ) : (
-            <span className="player-time">
-              {time(current)} / {time(duration)}
-            </span>
-          )}
-          <div className={live ? 'player-track player-track-live' : 'player-track'}>
-            <span className="player-buffered" style={{ width: `${duration ? (buffered / duration) * 100 : 0}%` }} />
-            <input
-              type="range"
-              min={0}
-              max={duration || 0}
-              step={0.1}
-              value={current}
-              onChange={(event) => seek(Number(event.target.value))}
-              aria-label="Posición"
-              disabled={live}
-              style={{ '--progress': `${duration ? (current / duration) * 100 : 0}%` } as CSSProperties}
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setPreview(false)
-              setMuted((value) => !value)
-            }}
-            aria-label={muted ? 'Activar sonido' : 'Silenciar'}
-          >
-            <Icon name={muted ? 'mute' : 'volume'} size={18} />
-          </button>
-          {tracks.length > 0 && (
-            <button
-              type="button"
-              className={shown === null ? 'player-cc' : 'player-cc active'}
-              onClick={nextSubtitles}
-              aria-pressed={shown !== null}
-              aria-label={shown === null ? 'Activar subtítulos' : `Subtítulos: ${tracks[shown].label}`}
-              title={
-                shown === null
-                  ? `Subtítulos (${tracks.map((track) => track.label).join(', ')})`
-                  : `Subtítulos: ${tracks[shown].label}${tracks.length > 1 ? ' (clic: el siguiente idioma)' : ''}`
-              }
-            >
-              <Icon name="subtitles" size={20} />
+        <PlayerControls
+          track={
+            <div className={live ? 'player-track player-track-live' : 'player-track'}>
+              <span className="player-buffered" style={{ width: `${duration ? (buffered / duration) * 100 : 0}%` }} />
+              <input
+                type="range"
+                min={0}
+                max={duration || 0}
+                step={0.1}
+                value={current}
+                onChange={(event) => seek(Number(event.target.value))}
+                aria-label="Posición"
+                disabled={live}
+                style={{ '--progress': `${duration ? (current / duration) * 100 : 0}%` } as CSSProperties}
+              />
+            </div>
+          }
+          play={
+            <button type="button" onClick={toggle} aria-label={playing ? 'Pausa' : 'Reproducir'}>
+              <Icon name={playing ? 'pause' : 'play'} size={18} filled={!playing} />
             </button>
-          )}
-          {file && (
-            <a href={file.href} download={file.name} aria-label="Descargar" title="Descargar">
-              <Icon name="download" size={18} />
-            </a>
-          )}
-          {onExpand && !full && (
-            <button
-              type="button"
-              onClick={() => {
-                video.current?.pause()
-                onExpand(video.current?.currentTime ?? 0)
-              }}
-              aria-label="Ver en grande"
-              title="Ver en grande"
-            >
-              <Icon name="expand" size={18} />
-            </button>
-          )}
-          <button type="button" onClick={fullscreen} aria-label="Pantalla completa" title="Pantalla completa">
-            <Icon name="fullscreen" size={18} />
-          </button>
-        </div>
+          }
+          time={
+            live ? (
+              <span className="player-live">● EN DIRECTO</span>
+            ) : (
+              <span className="player-time">
+                {time(current)} / {time(duration)}
+              </span>
+            )
+          }
+          controls={controls}
+        />
       )}
     </div>
   )

@@ -42,6 +42,8 @@ const paths = {
   expand: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
   // A screen with lines of text under a picture (subtitles).
   subtitles: 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 12h3M13 12h4M7 16h6M16 16h1',
+  // Three dots in a row (more options).
+  more: 'M6.2 12a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 0 1 2.4 0zM13.2 12a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 0 1 2.4 0zM20.2 12a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 0 1 2.4 0z',
   // Lucide's pin.
   pin: 'M12 17v5M9 10.8V5h6v5.8l2.4 2.6a1 1 0 0 1 .6.9V16H6v-1.7a1 1 0 0 1 .6-.9zM8 3h8',
 } as const
