@@ -25,6 +25,7 @@ export function Tabs<T extends string>({
           onClick={() => onSelect(tab.id)}
         >
           {tab.label}
+          {tab.count !== undefined && <span className="tab-count">{tab.count}</span>}
         </button>
       ))}
     </div>

@@ -148,41 +148,6 @@
   gap: 24px;
 }
 
-.profile-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.profile-stats button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.profile-stats button:hover {
-  background: var(--surface-2);
-}
-
-.profile-stats strong {
-  font-size: 1.6rem;
-  line-height: 1.1;
-}
-
-.profile-stats span {
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
 .profile-networks {
   width: 100%;
   border-collapse: collapse;
@@ -337,14 +302,6 @@ a.net-account-name:hover {
 @media (max-width: 720px) {
   .profile-fields {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .profile-stats button {
-    padding: 12px;
-  }
-
-  .profile-stats strong {
-    font-size: 1.3rem;
   }
 
   .profile-networks th,

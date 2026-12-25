@@ -249,6 +249,20 @@
   border-bottom-color: var(--text);
 }
 
+.tab-count {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.tab.active .tab-count {
+  color: var(--text);
+}
+
 .repost-note {
   display: flex;
   align-items: center;

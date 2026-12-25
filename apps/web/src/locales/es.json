@@ -595,9 +595,6 @@
     "name": "Nombre",
     "username": "Usuario",
     "role": "Rol",
-    "inHistory": "En el historial",
-    "connectedAccounts_one": "Cuenta conectada",
-    "connectedAccounts_other": "Cuentas conectadas",
     "account": "Cuenta",
     "accountsIntro": "Solo para lo que pide sesión, como buscar en X o TikTok. Inicia sesión en tu navegador y envíala con la extensión.",
     "settings": "Ajustes"

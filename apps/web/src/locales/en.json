@@ -595,9 +595,6 @@
     "name": "Name",
     "username": "Username",
     "role": "Role",
-    "inHistory": "In the history",
-    "connectedAccounts_one": "Connected account",
-    "connectedAccounts_other": "Connected accounts",
     "account": "Account",
     "accountsIntro": "Only for what needs a session, like searching on X or TikTok. Log in in your browser and send it with the extension.",
     "settings": "Settings"

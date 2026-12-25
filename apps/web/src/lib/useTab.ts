@@ -1,6 +1,7 @@
 import { useUpdateParams } from './useUpdateParams'
 
-export type Tab<T extends string> = { id: T; label: string }
+// `count`: how many it has, shown beside its name (a string for e.g. «1/4»).
+export type Tab<T extends string> = { id: T; label: string; count?: number | string }
 
 // Tabs stored in the URL (?tab=..., or ?<param>=...) so a view can be shared or reloaded.
 export function useTab<T extends string>(tabs: Tab<T>[], param = 'tab') {

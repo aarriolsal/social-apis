@@ -26,6 +26,22 @@ const TABS: Tab<ProfileTab>[] = [
 const ALL = NETWORKS.map((network) => network.id)
 const ALL_WITH_GENERAL = [...ALL, ALL_NETWORKS]
 
+// The tabs with how many each has: followed, in the history, and accounts connected of those
+// that can have one.
+const useCountedTabs = (): Tab<ProfileTab>[] => {
+  const following = useAllLibrary(ALL, 'favorites').length
+  const history = useAllLibrary(ALL_WITH_GENERAL, 'history').length
+  const accounts = useAccounts()
+  const usable = NETWORKS.filter((network) => network.account).map((network) => network.id)
+  const connected = accounts?.filter((account) => account.status === 'ok').length
+  const counts: Partial<Record<ProfileTab, number | string>> = {
+    following,
+    history,
+    accounts: connected === undefined ? undefined : `${connected}/${usable.length}`,
+  }
+  return TABS.map((tab) => (counts[tab.id] === undefined ? tab : { ...tab, count: counts[tab.id] }))
+}
+
 // A network's account, as a tag: connected (with its @name), expired, not connected, or not
 // needed (networks that work without a session).
 const AccountTag = ({ account, needed }: { account: AccountStatus | undefined; needed: boolean }) => {
@@ -70,13 +86,12 @@ const NetworkFilter = ({ only, onChoose }: { only: string | null; onChoose: (id:
   </div>
 )
 
-// «Tu perfil»: the user's details, the totals (each opens its tab) and, per network, what's there.
-const Overview = ({ onOpen }: { onOpen: (tab: ProfileTab) => void }) => {
+// «Tu perfil»: the user's details and, per network, what's there (the totals are in the tabs).
+const Overview = () => {
   const user = useCurrentUser()
   const following = useAllLibrary(ALL, 'favorites')
   const history = useAllLibrary(ALL_WITH_GENERAL, 'history')
   const accounts = useAccounts()
-  const connected = accounts?.filter((account) => account.status === 'ok').length
   const count = (items: { network: string }[], id: string) => items.filter((item) => item.network === id).length
 
   return (
@@ -100,21 +115,6 @@ const Overview = ({ onOpen }: { onOpen: (tab: ProfileTab) => void }) => {
           </div>
         </dl>
       </section>
-
-      <div className="profile-stats">
-        <button type="button" onClick={() => onOpen('following')}>
-          <strong>{following.length}</strong>
-          <span>{t('profile.following')}</span>
-        </button>
-        <button type="button" onClick={() => onOpen('history')}>
-          <strong>{history.length}</strong>
-          <span>{t('profile.inHistory')}</span>
-        </button>
-        <button type="button" onClick={() => onOpen('accounts')}>
-          <strong>{connected ?? '–'}</strong>
-          <span>{t('profile.connectedAccounts', { count: connected ?? 0 })}</span>
-        </button>
-      </div>
 
       <table className="profile-networks">
         <thead>
@@ -178,6 +178,7 @@ const HistoryTab = () => {
 // networks' accounts.
 export const ProfilePage = () => {
   const [tab, setTab] = useTab(TABS)
+  const tabs = useCountedTabs()
   const user = useCurrentUser()
 
   return (
@@ -195,10 +196,10 @@ export const ProfilePage = () => {
         </div>
       </header>
 
-      <Tabs tabs={TABS} current={tab} onSelect={setTab} />
+      <Tabs tabs={tabs} current={tab} onSelect={setTab} />
 
       <div className="profile-tab">
-        {tab === 'me' && <Overview onOpen={setTab} />}
+        {tab === 'me' && <Overview />}
         {tab === 'following' && <FollowingTab />}
         {tab === 'history' && <HistoryTab />}
         {tab === 'accounts' && (
