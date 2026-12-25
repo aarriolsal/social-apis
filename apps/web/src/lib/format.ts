@@ -24,11 +24,14 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['minute', 60],
 ]
 
-export const formatRelative = (iso: string) => {
+// `seconds`: under a minute, in seconds («hace 35 s») instead of «ahora» (heartbeats, where
+// half a minute matters).
+export const formatRelative = (iso: string, { seconds: inSeconds = false } = {}) => {
   const seconds = (new Date(iso).getTime() - Date.now()) / 1000
   for (const [unit, size] of UNITS) {
     if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit)
   }
+  if (inSeconds && Math.abs(seconds) >= 5) return relative.format(Math.round(seconds), 'second')
   return t('format.now')
 }
 

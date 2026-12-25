@@ -2,6 +2,7 @@
 // server.ts) and the gateway (apps/api), which can also run networks in its own process.
 
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
+import { startService } from '@social-apis/service-kit'
 import type { NetworkApi } from './api'
 import { AccountError, errorResponse, NetworkError } from './errors'
 import { isUserId, requestUser, runAsUser, USER_HEADER } from './user'
@@ -73,15 +74,14 @@ export const createServer = ({
 }
 
 // Runs one network as its own service: its API under /api/<id>, its accounts (if it has
-// any) under /api/accounts, and /api/health. `onStop`: closes what it holds.
+// any) under /api/accounts, and /api/health; on the bus (if there's one) it beats with its
+// id as name. `onStop`: closes what it holds.
 export const serveNetwork = ({ api, accounts, onStop }: { api: NetworkApi; accounts?: Hono; onStop?: () => Promise<unknown> }) => {
   const app = createServer({ apis: [api], accounts })
   app.get('/api/health', (context) => context.json({ ok: true, service: api.id }))
   app.all('*', (context) => context.json({ error: 'Not Found' }, 404))
 
-  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-    process.on(signal, () => void (onStop?.() ?? Promise.resolve()).finally(() => process.exit(0)))
-  }
+  startService({ name: api.id, onStop })
   const listen = Number(process.env.PORT ?? api.port)
   console.log(`${api.id} service listening on http://localhost:${listen}`)
   // Bun.serve options: a slow network's answer can take longer than Bun's default 10 s.

@@ -1,6 +1,9 @@
 # Propuesta: login, servicios comunicados por NATS y almacenamiento en Garage
 
-Estado: **aprobada** (25-12-2026). Fase 0 (este documento) hecha; el resto, pendiente.
+Estado: **aprobada** (25-12-2026). Hechas: fase 0 (este documento) y fase 1 (NATS, `service-kit`,
+`contracts` y vigilante: ver «El bus (NATS) y el vigilante» en `ARCHITECTURE.md`). El resto, pendiente.
+Cambio respecto a lo propuesto en la fase 1: JetStream queda activado en el servidor, pero sus
+_streams_ (`EVENTS`, `JOBS`) se crearán con la fase que los use (4), con sus permisos.
 
 ## Decisiones
 

@@ -146,9 +146,15 @@ edit('apps/web/src/networks/index.ts', (text) =>
 )
 if (upcomingLine) edit(upcomingPath, (text) => text.replace(`${upcomingLine}\n`, ''))
 
-// Its service in docker-compose.yml, after the others.
+// Its service in docker-compose.yml, after the others, with its own credential for the bus
+// (created by `bun run nats:setup`).
 edit('docker-compose.yml', (text) =>
-  text.replace(/\n(volumes:\n)/, `\n  ${id}:\n    <<: *service\n    command: ['bun', 'run', 'packages/${id}/src/server.ts']\n\n$1`),
+  text
+    .replace(
+      /\n(volumes:\n)/,
+      `\n  ${id}:\n    <<: *service\n    command: ['bun', 'run', 'packages/${id}/src/server.ts']\n    secrets:\n      - db_password\n      - source: nats_${id}\n        target: nats_nkey\n\n$1`,
+    )
+    .replace(/\n*$/, `\n  nats_${id}:\n    file: \${HOME}/.local/share/social-apis/nats/${id}.nk\n`),
 )
 
 // With an account: its cookies (to fill in) and the extension's permission to read them.
@@ -200,5 +206,5 @@ ${existsSync(at(icon)) ? '' : `  - Su icono en ${icon} (128×128, de su propia w
     account ? `\n  - Su sesión en packages/accounts/src/networks.ts: sessionCookies, userIdCookie y check.` : ''
   }
 
-Luego: bun run typecheck && bun test, y docker compose up -d --build
+Luego: bun run typecheck && bun test, bun run nats:setup (su credencial del bus) y docker compose up -d --build
 `)

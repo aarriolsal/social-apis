@@ -1354,5 +1354,51 @@
       "label": "Audit",
       "note": "See everything changed in the administration."
     }
+  },
+  "servicesPanel": {
+    "title": "Services",
+    "name": {
+      "gateway": "Gateway",
+      "watchdog": "Watchdog"
+    },
+    "state": {
+      "ok": "Running",
+      "degraded": "Failing",
+      "late": "Late",
+      "down": "Down",
+      "stopped": "Stopped",
+      "in_process": "In the gateway",
+      "unknown": "No news"
+    },
+    "stateHint": {
+      "degraded": "It answers, but something it needs is failing (or only some of its copies work).",
+      "late": "A heartbeat is missing: it may be slow.",
+      "down": "No sign of it for over 30 seconds.",
+      "stopped": "It was stopped on purpose.",
+      "unknown": "No sign of it since the watchdog started."
+    },
+    "beat": "Heartbeat {{time}}",
+    "upSince": "Up since {{time}}",
+    "memory": "{{size}} of memory",
+    "copies_one": "{{count}} copy",
+    "copies_other": "{{count}} copies",
+    "failing": "Failing: {{checks}}",
+    "check": {
+      "database": "database"
+    },
+    "watchdogOff": "No message bus: only whether each service answers is checked.",
+    "watchdogDown": "The watchdog isn’t answering: each service is asked directly.",
+    "activity": "Activity",
+    "noActivity": "Nothing new since the watchdog started.",
+    "event": {
+      "up": "{{service}} connected",
+      "restarted": "{{service}} restarted",
+      "degraded": "{{service}} is failing",
+      "late": "{{service}} is late",
+      "down": "{{service}} went down",
+      "recovered": "{{service}} works again",
+      "stopped": "{{service}} stopped"
+    },
+    "refreshHint": "Updated every 10 seconds."
   }
 }

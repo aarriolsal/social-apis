@@ -10,9 +10,11 @@
   },
   "dependencies": {
     "@social-apis/accounts": "workspace:*",
+    "@social-apis/contracts": "workspace:*",
     "@social-apis/core": "workspace:*",
     "@social-apis/db": "workspace:*",
     "@social-apis/networks": "workspace:*",
+    "@social-apis/service-kit": "workspace:*",
     "hono": "^3.3.0"
   },
   "devDependencies": {

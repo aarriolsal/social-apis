@@ -140,6 +140,29 @@ export const useApi = <T>(path: string | null, attempt = 0): ApiState<T> => {
   return state
 }
 
+// Like useApi, but asked again every `everyMs` (fresh, not from the cache) while the page is
+// visible; meanwhile the last answer stays on screen, so nothing flickers.
+export const useLiveApi = <T>(path: string | null, everyMs: number): ApiState<T> => {
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    if (!path) return
+    // Opened again later: fresh, not what was seen last time.
+    invalidate(path)
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      invalidate(path)
+      setAttempt((count) => count + 1)
+    }, everyMs)
+    return () => clearInterval(timer)
+  }, [path, everyMs])
+  const state = useApi<T>(path, attempt)
+  const [last, setLast] = useState<{ path: string; data: T } | null>(null)
+  // Kept as soon as it arrives (state adjusted while rendering, as React suggests).
+  if (state.status === 'success' && path && (last?.path !== path || last.data !== state.data)) setLast({ path, data: state.data })
+  if (state.status === 'loading' && path && last?.path === path) return { status: 'success', data: last.data }
+  return state
+}
+
 // Encodes a value for a path or query string of the API.
 export const enc = encodeURIComponent
 

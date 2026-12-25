@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@social-apis/core": "workspace:*",
+    "@social-apis/service-kit": "workspace:*",
     "drizzle-orm": "^0.45.0"
   },
   "devDependencies": {

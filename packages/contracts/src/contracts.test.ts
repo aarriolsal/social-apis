@@ -1,0 +1,133 @@
+import { describe, expect, test } from 'bun:test'
+import {
+  busAccess,
+  heartbeatService,
+  parseHeartbeat,
+  parseJson,
+  parseWatchdogStatus,
+  subjects,
+  type Heartbeat,
+  type WatchdogStatus,
+} from '.'
+
+const beat: Heartbeat = {
+  v: 1,
+  service: 'x',
+  instance: 'a1b2c3',
+  state: 'running',
+  version: 'dev',
+  started_at: '2026-12-25T10:00:00.000Z',
+  at: '2026-12-25T10:05:00.000Z',
+  interval_ms: 10_000,
+  memory: { rss: 120_000_000, heap: 40_000_000 },
+  checks: { database: true },
+}
+
+describe('subjects', () => {
+  test('are built from valid service names only', () => {
+    expect(subjects.heartbeat('x')).toBe('svc.x.heartbeat')
+    expect(subjects.inbox('gateway')).toBe('_INBOX.gateway')
+    // A dot or a wildcard would reach other services' subjects.
+    for (const name of ['x.y', '*', '>', 'X', '', '-x', '1x', 'gate way']) expect(() => subjects.heartbeat(name)).toThrow()
+  })
+
+  test('a heartbeat subject says whose it is', () => {
+    expect(heartbeatService('svc.tiktok.heartbeat')).toBe('tiktok')
+    expect(heartbeatService('svc.tiktok.other')).toBeNull()
+    expect(heartbeatService('svc.A.heartbeat')).toBeNull()
+  })
+})
+
+describe('heartbeat', () => {
+  test('a valid one is read as it is', () => {
+    expect(parseHeartbeat(parseJson(JSON.stringify(beat)))).toEqual(beat)
+  })
+
+  test('extra fields are dropped', () => {
+    expect(parseHeartbeat({ ...beat, secret: 'x' })).toEqual(beat)
+  })
+
+  test('anything off is refused', () => {
+    const broken: unknown[] = [
+      null,
+      'text',
+      [],
+      { ...beat, v: 2 },
+      { ...beat, service: 'x.y' },
+      { ...beat, instance: '' },
+      { ...beat, state: 'dancing' },
+      { ...beat, at: 'yesterday' },
+      { ...beat, interval_ms: 5 },
+      { ...beat, memory: { rss: -1, heap: 0 } },
+      { ...beat, checks: { database: 'yes' } },
+      { ...beat, checks: { 'Bad Name': true } },
+      { ...beat, checks: Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`c${i}`, true])) },
+    ]
+    for (const value of broken) expect(parseHeartbeat(value)).toBeNull()
+  })
+
+  test('a body that is not JSON is null', () => {
+    expect(parseJson('{oops')).toBeNull()
+    expect(parseJson(new TextEncoder().encode('{"a":1}'))).toEqual({ a: 1 })
+  })
+})
+
+describe('watchdog status', () => {
+  const status: WatchdogStatus = {
+    v: 1,
+    at: beat.at,
+    started_at: beat.started_at,
+    services: [
+      {
+        service: 'x',
+        state: 'ok',
+        since: beat.started_at,
+        instances: [
+          { instance: 'a1', state: 'ok', version: 'dev', started_at: beat.started_at, last_seen: beat.at, memory: beat.memory, checks: {} },
+        ],
+      },
+    ],
+    events: [{ at: beat.at, service: 'x', instance: 'a1', kind: 'degraded', failing: ['database'] }],
+  }
+
+  test('a valid one is read', () => {
+    expect(parseWatchdogStatus(JSON.parse(JSON.stringify(status)))).toEqual(status)
+  })
+
+  test('anything off is refused', () => {
+    expect(parseWatchdogStatus({ ...status, v: 9 })).toBeNull()
+    expect(parseWatchdogStatus({ ...status, services: [{ ...status.services[0], state: 'fine' }] })).toBeNull()
+    expect(parseWatchdogStatus({ ...status, events: [{ ...status.events[0], kind: 'exploded' }] })).toBeNull()
+  })
+})
+
+describe('who may do what on the bus', () => {
+  test('a network: only its own subjects and its own inbox', () => {
+    expect(busAccess('x')).toEqual({ publish: ['svc.x.>'], subscribe: ['_INBOX.x.>', 'svc.watchdog.started'], respond: false })
+  })
+
+  test('the gateway may also ask the watchdog', () => {
+    const access = busAccess('gateway')
+    expect(access.publish).toEqual(['svc.gateway.>', 'rpc.watchdog.>'])
+    expect(access.respond).toBe(false)
+  })
+
+  test('the watchdog listens to every heartbeat and answers', () => {
+    const access = busAccess('watchdog')
+    expect(access.subscribe).toContain('svc.*.heartbeat')
+    expect(access.subscribe).toContain('rpc.watchdog.>')
+    expect(access.publish).toEqual(['svc.watchdog.>'])
+    expect(access.respond).toBe(true)
+  })
+
+  test('nobody may publish everywhere or read every inbox', () => {
+    for (const service of ['x', 'gateway', 'watchdog', 'telegram']) {
+      const { publish, subscribe } = busAccess(service)
+      for (const subject of [...publish, ...subscribe]) {
+        expect(subject).not.toBe('>')
+        expect(subject).not.toBe('_INBOX.>')
+        expect(subject.startsWith('svc.*') && publish.includes(subject)).toBe(false)
+      }
+    }
+  })
+})

@@ -1,0 +1,147 @@
+// The connection to the bus (NATS), with this service's own credential: an NKey whose seed is
+// a secret file (NATS_NKEY_FILE). The server only knows its public key and checks it with a
+// challenge, so the seed never travels. Without NATS_URL there's no bus and the service works
+// as before (development, the tests); every caller must cope with `null`.
+
+import { readFileSync } from 'node:fs'
+import { connect, nkeyAuthenticator, type NatsConnection } from '@nats-io/transport-node'
+import { parseJson, subjects } from '@social-apis/contracts'
+
+export type BusMessage = { subject: string; data: unknown; respond: (answer: unknown) => void }
+
+export type Bus = {
+  service: string
+  // Sends now if connected; otherwise drops it (what goes this way can be lost: heartbeats).
+  publish: (subject: string, data: unknown) => void
+  // Asks and waits for one answer; fails if nobody answers in time.
+  request: (subject: string, data: unknown, timeoutMs: number) => Promise<unknown>
+  // Listens (also across reconnections) until the returned function is called.
+  subscribe: (subject: string, handler: (message: BusMessage) => void) => () => void
+  connected: () => boolean
+  // Called on connecting and on every reconnection (to say «here I am» at once).
+  onConnect: (handler: () => void) => void
+  // Sends what's pending and closes.
+  close: () => Promise<void>
+}
+
+const encode = (data: unknown) => new TextEncoder().encode(JSON.stringify(data))
+
+// A user seed: «SU» and 56 more base32 characters.
+const SEED = /^SU[A-Z2-7]{56}$/
+
+export const readSeed = (path: string) => {
+  const seed = readFileSync(path, 'utf8').trim()
+  if (!SEED.test(seed)) throw new Error(`${path} is not an NKey user seed`)
+  return new TextEncoder().encode(seed)
+}
+
+export const connectBus = ({
+  service,
+  url = process.env.NATS_URL,
+  seedFile = process.env.NATS_NKEY_FILE,
+  retryMs = 30_000,
+}: {
+  service: string
+  url?: string
+  seedFile?: string
+  // A subscription the server refused (permissions not updated yet) is tried again after this.
+  retryMs?: number
+}): Bus | null => {
+  if (!url) return null
+  let seed: Uint8Array
+  try {
+    if (!seedFile) throw new Error('NATS_NKEY_FILE is not set')
+    seed = readSeed(seedFile)
+  } catch (error) {
+    // Never the seed itself: only that it couldn't be read.
+    console.error(`Bus: no credential for ${service} (${error instanceof Error ? error.message : error}); running without it`)
+    return null
+  }
+
+  let connection: NatsConnection | null = null
+  const connectHandlers: (() => void)[] = []
+  const connected = () => {
+    for (const handler of connectHandlers) handler()
+  }
+  const ready = connect({
+    servers: url,
+    name: service,
+    authenticator: nkeyAuthenticator(seed),
+    // Answers only to its own inbox, the one its permissions let it read.
+    inboxPrefix: subjects.inbox(service),
+    // Started before NATS, or NATS restarted: keeps trying, for ever.
+    waitOnFirstConnect: true,
+    maxReconnectAttempts: -1,
+    reconnectTimeWait: 2000,
+  }).then(async (opened) => {
+    connection = opened
+    console.log(`Bus: ${service} connected to ${opened.getServer()}`)
+    // After the subscriptions asked for before connecting are in place (they start once this
+    // resolves), so what's sent on connecting can already be heard, by this service too.
+    setTimeout(connected, 0)
+    void (async () => {
+      for await (const status of opened.status()) {
+        if (status.type === 'disconnect' || status.type === 'reconnect' || status.type === 'error') {
+          console.log(`Bus: ${status.type}${'error' in status && status.error ? ` (${status.error.message})` : ''}`)
+        }
+        if (status.type === 'reconnect') connected()
+      }
+    })()
+    return opened
+  })
+  ready.catch((error: unknown) => console.error(`Bus: ${error instanceof Error ? error.message : error}`))
+
+  const open = () => (connection && !connection.isClosed() ? connection : null)
+
+  return {
+    service,
+    publish: (subject, data) => {
+      const current = open()
+      if (current && !current.isDraining()) current.publish(subject, encode(data))
+    },
+    request: async (subject, data, timeoutMs) => {
+      const current = open()
+      if (!current) throw new Error('Bus not connected')
+      const answer = await current.request(subject, encode(data), { timeout: timeoutMs })
+      return parseJson(answer.data)
+    },
+    subscribe: (subject, handler) => {
+      let stopped = false
+      let unsubscribe = () => {}
+      let retry: Timer | undefined
+      const start = (opened: NatsConnection) => {
+        if (stopped || opened.isClosed()) return
+        const subscription = opened.subscribe(subject, {
+          callback: (error, message) => {
+            if (error) {
+              // Refused (its permissions): the subscription is over; try again in a while, in
+              // case the server's configuration is being updated.
+              console.error(`Bus: ${subject}: ${error.message}; trying again in ${retryMs / 1000} s`)
+              clearTimeout(retry)
+              retry = setTimeout(() => start(opened), retryMs)
+              return
+            }
+            handler({
+              subject: message.subject,
+              data: parseJson(message.data),
+              respond: (answer) => void message.respond(encode(answer)),
+            })
+          },
+        })
+        unsubscribe = () => subscription.unsubscribe()
+      }
+      void ready.then(start)
+      return () => {
+        stopped = true
+        clearTimeout(retry)
+        unsubscribe()
+      }
+    },
+    connected: () => open() !== null,
+    onConnect: (handler) => void connectHandlers.push(handler),
+    close: async () => {
+      const current = open()
+      if (current) await current.drain().catch(() => current.close())
+    },
+  }
+}

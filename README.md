@@ -33,8 +33,11 @@ README de cada paquete (endpoints y límites).
 apps/
   api/        Servidor Hono (Bun). Monta cada red bajo /api/<red> y, en producción, sirve el frontend.
   web/        Frontend Vite + React. Cada red en src/networks/<red>, el resto se construye a partir de ellas.
+  watchdog/   El vigilante: escucha el latido de cada servicio por el bus y dice cómo está cada uno.
 packages/
   accounts/   Cuentas: la sesión que envía la extensión (o se pega), su comprobación y sus rutas.
+  contracts/  Lo que los servicios se dicen por el bus: temas, formato de cada mensaje y quién puede qué.
+  service-kit/ Lo que hace todo servicio: conectarse al bus con su credencial, latir y apagarse limpio.
   core/       Tipos y utilidades comunes (catálogo de endpoints, códigos de posts) y core/server (API, errores, servicios).
   db/         Base de datos PostgreSQL (Drizzle): usuarios, seguidos e historial, con sus migraciones.
   networks/   La lista de redes del servidor (NETWORK_APIS) y el test que comprueba que cada una está en todos los sitios.
@@ -58,14 +61,15 @@ bun run dev        # API en http://localhost:3001 y web en http://localhost:5173
 
 La web reenvía `/api` a la API (ver `apps/web/vite.config.ts`). Otros scripts:
 
-| Script                                | Qué hace                                           |
-| ------------------------------------- | -------------------------------------------------- |
-| `bun run dev:api` / `bun run dev:web` | Arranca solo una de las dos partes                 |
-| `bun run typecheck`                   | Comprueba los tipos de todos los paquetes          |
-| `bun test`                            | Tests de los paquetes                              |
-| `cd apps/web && bun run lint`         | Lint de la web (oxlint)                            |
-| `bun run build`                       | Compila la web en `apps/web/dist`                  |
-| `bun run start`                       | Arranca la API, que sirve también la web compilada |
+| Script                                | Qué hace                                            |
+| ------------------------------------- | --------------------------------------------------- |
+| `bun run dev:api` / `bun run dev:web` | Arranca solo una de las dos partes                  |
+| `bun run typecheck`                   | Comprueba los tipos de todos los paquetes           |
+| `bun test`                            | Tests de los paquetes                               |
+| `cd apps/web && bun run lint`         | Lint de la web (oxlint)                             |
+| `bun run build`                       | Compila la web en `apps/web/dist`                   |
+| `bun run start`                       | Arranca la API, que sirve también la web compilada  |
+| `bun run nats:setup`                  | Credenciales del bus para cada servicio (ver «Bus») |
 
 Variables de entorno de la API: `PORT` (3001 por defecto), `DEBUG=1` para ver las consultas a cada red y `WEB_DIST` para cambiar la carpeta de la web compilada.
 
@@ -87,6 +91,29 @@ La pasarela decide red a red: con `<RED>_SERVICE_URL` (p. ej. `X_SERVICE_URL=htt
 con `NETWORK_SERVICE_URL` para todas (`http://{id}:3000` en Docker), reenvía a ese servicio; sin
 ellas, monta la red en su propio proceso. Ver
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+### Bus
+
+En Docker los servicios se comunican también por un bus de mensajes (NATS): cada uno late cada
+10 s y el **vigilante** (`apps/watchdog`) lo cuenta en Administración → Resumen (en marcha, con
+fallos, con retraso, caído o detenido, y la actividad reciente). Cada servicio entra con su
+propia credencial y solo puede publicar y escuchar lo suyo. Una vez, y después de añadir un
+servicio:
+
+```sh
+bun run nats:setup                   # credenciales en ~/.local/share/social-apis/nats y nats.conf
+docker compose kill -s HUP nats      # si NATS ya está en marcha: recarga sin cortar a nadie
+```
+
+Los tests de integración del bus van contra un NATS de pruebas aparte:
+
+```sh
+NATS_SECRETS_DIR=/tmp/nats-test bun run nats:setup
+docker run -d --name social-apis-nats-test -p 127.0.0.1:4223:4222 \
+  -v /tmp/nats-test/nats.conf:/etc/nats/nats.conf:ro nats:2.12-alpine -c /etc/nats/nats.conf
+TEST_NATS_URL=nats://127.0.0.1:4223 TEST_NATS_SECRETS_DIR=/tmp/nats-test bun test packages/service-kit apps/watchdog
+docker rm -f social-apis-nats-test
+```
 
 ## Base de datos
 

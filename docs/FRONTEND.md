@@ -30,7 +30,7 @@ src/
                         el usuario (nombre, @usuario y rol) sale de `/api/me` (`lib/user.ts`): «admin», administrador, hasta que haya login
     ProfileSettings.tsx «Ajustes»: tema (claro, oscuro o del sistema), idioma, menú, vídeos (`lib/preferences.ts`) y privacidad y datos (pausar el historial, exportar mis datos en JSON, borrar el historial, dejar de seguir todo)
     Admin.tsx           «Administración» (/admin, se carga aparte; su enlace va al pie del menú), con las pestañas que permite el rol:
-                        resumen (AdminOverview.tsx), redes (AdminNetworks.tsx: activar o desactivar redes y endpoints),
+                        resumen (AdminOverview.tsx: el estado de cada servicio según el vigilante y su actividad, refrescado cada 10 s con `useLiveApi`), redes (AdminNetworks.tsx: activar o desactivar redes y endpoints),
                         recolección (AdminCollection.tsx: pausa y ajustes, el formulario de CollectSettings.tsx),
                         base de datos (AdminDatabase.tsx: tablas, borrados con copia previa, copias de seguridad),
                         usuarios (AdminUsers.tsx y AdminUser.tsx, ?user=<id>: crear, editar, rol, desactivar, borrar, y ver sus
@@ -79,7 +79,7 @@ src/
                         PagedEntries: posts por páginas en rejilla o lista (EntryList); CommentList:
                         comentarios de cualquier red, por páginas
   lib/                Lógica sin interfaz
-    api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi; los errores (`ApiError`) traen su mensaje traducido y el del servidor en `detail`
+    api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi (y useLiveApi: la pide de nuevo cada N s sin parpadeo); los errores (`ApiError`) traen su mensaje traducido y el del servidor en `detail`
     sources.ts          Source / useSources / usePagedSources / interleave: listas de varias redes a la vez
     useUpdateParams.ts  Cambiar parámetros de la URL sin perder los demás (filtros, pestañas)
     periods.ts          Los periodos de las tendencias (Hoy, Esta semana, Este mes) y desde qué día cuenta cada uno

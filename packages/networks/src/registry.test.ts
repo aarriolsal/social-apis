@@ -57,6 +57,9 @@ describe.each(NETWORK_APIS)('$id', (api) => {
   test('its service in docker-compose.yml', () => {
     expect(compose).toContain(`\n  ${id}:\n`)
     expect(compose).toContain(`packages/${id}/src/server.ts`)
+    // Its own credential for the bus, and only its own.
+    expect(compose).toContain(`      - source: nats_${id}\n        target: nats_nkey\n`)
+    expect(compose).toContain(`  nats_${id}:\n    file: \${HOME}/.local/share/social-apis/nats/${id}.nk\n`)
   })
 })
 

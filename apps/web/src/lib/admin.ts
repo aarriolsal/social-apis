@@ -1,5 +1,6 @@
 // The administration's API (/api/admin): only administrators get answers (403 for others).
 
+import type { ServiceState, WatchdogEvent } from '@social-apis/contracts'
 import type { AppUser, Role } from './me'
 import type { NetworkLibraryItem } from './library'
 
@@ -26,11 +27,24 @@ export const adminApi = {
   audit: (before?: number) => `${ADMIN_PATH}/audit${before ? `?before=${before}` : ''}`,
 }
 
+// How every service is (apps/api/src/services.ts): what the watchdog says over the bus.
+export type ServiceRow = {
+  id: string
+  state: ServiceState | 'in_process' | 'unknown'
+  since: string | null
+  last_seen: string | null
+  started_at: string | null
+  version: string | null
+  memory: number | null
+  instances: number
+  failing: string[]
+}
+export type ServicesStatus = { watchdog: 'ok' | 'down' | 'off'; services: ServiceRow[]; events: WatchdogEvent[] }
+
 export type AdminOverview = {
   started_at: string
   runtime: string
-  in_process: string[]
-  services: Record<string, 'ok' | 'down'>
+  services: ServicesStatus
   database: { bytes: number; tables: number }
   users: { total: number; admins: number; disabled: number }
   runs: { ok: number; failed: number; last: string | null }

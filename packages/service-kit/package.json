@@ -1,0 +1,21 @@
+{
+  "name": "@social-apis/service-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@nats-io/transport-node": "3.5.0",
+    "@social-apis/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "bun-types": "latest",
+    "typescript": "~7.1.2"
+  }
+}

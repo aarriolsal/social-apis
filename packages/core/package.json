@@ -16,6 +16,7 @@
     "typescript": "~7.1.2"
   },
   "dependencies": {
+    "@social-apis/service-kit": "workspace:*",
     "hono": "^3.3.0"
   }
 }

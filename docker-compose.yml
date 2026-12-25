@@ -14,6 +14,12 @@ x-database: &database
   DATABASE_URL: postgres://social_apis@db:5432/social_apis
   DATABASE_PASSWORD_FILE: /run/secrets/db_password
 
+# The bus (NATS): every service joins it with its own credential, mounted as nats_nkey (each
+# service gets only its own: `secrets` below). Created by `bun run nats:setup`.
+x-bus: &bus
+  NATS_URL: nats://nats:4222
+  NATS_NKEY_FILE: /run/secrets/nats_nkey
+
 x-service: &service
   build: .
   image: social-apis
@@ -21,10 +27,10 @@ x-service: &service
   depends_on:
     db:
       condition: service_healthy
-  secrets:
-    - db_password
+    nats:
+      condition: service_healthy
   environment:
-    <<: *database
+    <<: [*database, *bus]
   volumes:
     - social-apis-data:/data
   healthcheck:
@@ -52,6 +58,41 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # The bus between services (heartbeats, events, jobs). Only on the compose network: each
+  # service's user and permissions are in its configuration (bun run nats:setup).
+  nats:
+    image: nats:2.12-alpine
+    restart: unless-stopped
+    command: ['-c', '/etc/nats/nats.conf']
+    volumes:
+      - ${HOME}/.local/share/social-apis/nats/nats.conf:/etc/nats/nats.conf:ro
+      - social-apis-nats:/data
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8222/healthz']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Listens to every service's heartbeat and tells the administration how each one is. It
+  # only watches: restarting is Docker's job (restart, healthcheck).
+  watchdog:
+    image: social-apis
+    restart: unless-stopped
+    depends_on:
+      nats:
+        condition: service_healthy
+    command: ['bun', 'run', 'apps/watchdog/src/index.ts']
+    environment:
+      <<: *bus
+    secrets:
+      - source: nats_watchdog
+        target: nats_nkey
+    healthcheck:
+      test: ['CMD', 'bun', '-e', "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   # A compressed dump of the database every day, keeping the last 14.
   db-backup:
@@ -114,8 +155,12 @@ services:
     <<: *service
     ports:
       - '3010:3000'
+    secrets:
+      - db_password
+      - source: nats_gateway
+        target: nats_nkey
     environment:
-      <<: *database
+      <<: [*database, *bus]
       # The background jobs run here (one worker is enough).
       JOBS_WORKER: '1'
       # Each network's service: the one below with its id as name.
@@ -130,22 +175,42 @@ services:
   threads:
     <<: *service
     command: ['bun', 'run', 'packages/threads/src/server.ts']
+    secrets:
+      - db_password
+      - source: nats_threads
+        target: nats_nkey
 
   instagram:
     <<: *service
     command: ['bun', 'run', 'packages/instagram/src/server.ts']
+    secrets:
+      - db_password
+      - source: nats_instagram
+        target: nats_nkey
 
   x:
     <<: *service
     command: ['bun', 'run', 'packages/x/src/server.ts']
+    secrets:
+      - db_password
+      - source: nats_x
+        target: nats_nkey
 
   tiktok:
     <<: *service
     command: ['bun', 'run', 'packages/tiktok/src/server.ts']
+    secrets:
+      - db_password
+      - source: nats_tiktok
+        target: nats_nkey
 
   telegram:
     <<: *service
     command: ['bun', 'run', 'packages/telegram/src/server.ts']
+    secrets:
+      - db_password
+      - source: nats_telegram
+        target: nats_nkey
 
 volumes:
   social-apis-data:
@@ -154,8 +219,25 @@ volumes:
     name: social-apis-pg
   social-apis-backups:
     name: social-apis-backups
+  social-apis-nats:
+    name: social-apis-nats
 
 secrets:
   # Created once, readable only by its owner: see README («Base de datos»).
   db_password:
     file: ${HOME}/.local/share/social-apis/db-password
+  # Each service's credential for the bus (bun run nats:setup).
+  nats_gateway:
+    file: ${HOME}/.local/share/social-apis/nats/gateway.nk
+  nats_watchdog:
+    file: ${HOME}/.local/share/social-apis/nats/watchdog.nk
+  nats_threads:
+    file: ${HOME}/.local/share/social-apis/nats/threads.nk
+  nats_instagram:
+    file: ${HOME}/.local/share/social-apis/nats/instagram.nk
+  nats_x:
+    file: ${HOME}/.local/share/social-apis/nats/x.nk
+  nats_tiktok:
+    file: ${HOME}/.local/share/social-apis/nats/tiktok.nk
+  nats_telegram:
+    file: ${HOME}/.local/share/social-apis/nats/telegram.nk

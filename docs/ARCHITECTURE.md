@@ -53,6 +53,46 @@ unavailable` y el resto sigue. `GET /api/health` de la pasarela dice el estado d
   Solo la pasarela se publica (3010); los servicios hablan por la red interna de compose.
   `docker compose up -d --build <servicio>` actualiza uno sin tocar los demás.
 
+### El bus (NATS) y el vigilante
+
+Las peticiones van por HTTP; lo que los servicios se dicen entre ellos va por un **bus de
+mensajes**, NATS (contenedor `nats`, solo en la red interna). Plan completo en
+[PROPUESTA_LOGIN_Y_SERVICIOS.md](PROPUESTA_LOGIN_Y_SERVICIOS.md).
+
+- **Contratos** (`packages/contracts`): los temas (`svc.<servicio>.heartbeat`,
+  `rpc.watchdog.status`…), el formato de cada mensaje, versionado y comprobado campo a campo al
+  llegar (lo que no encaja se descarta), y qué puede publicar y escuchar cada servicio
+  (`busAccess`).
+- **Credenciales:** cada servicio entra con la suya, una NKey: la semilla es un _Docker secret_
+  solo de ese servicio (`/run/secrets/nats_nkey`) y el servidor solo conoce la parte pública,
+  que comprueba con un desafío (la semilla no viaja). `bun run nats:setup` las crea en
+  `~/.local/share/social-apis/nats/` (permisos 600; las que ya existen no se tocan) y genera
+  `nats.conf` con los permisos de `busAccess`. Lo que no está permitido lo rechaza **el propio
+  servidor**: un servicio no puede latir en nombre de otro, leer las respuestas de otro ni
+  escuchar lo que no es suyo. Tras cambiar permisos: `docker compose kill -s HUP nats` (recarga
+  sin cortar conexiones); una suscripción rechazada se reintenta cada 30 s.
+- **`packages/service-kit`**, lo que hace cualquier servicio alrededor de su trabajo
+  (`startService`; `serveNetwork` y la pasarela ya lo usan): se conecta con su credencial
+  (reintentando para siempre si NATS no está), late cada 10 s y se apaga limpio (un último
+  latido `stopping`, lo pendiente enviado). Sin `NATS_URL` no hay bus y todo funciona como
+  antes (desarrollo, tests).
+- **Latido:** servicio, copia (el nombre de su contenedor: varias réplicas se distinguen),
+  versión, cuándo arrancó, memoria y sus **comprobaciones**: quien abre algo de lo que depende
+  la registra (`registerCheck`; la base de datos hace un `SELECT 1`), y mientras abre cuenta
+  como «aún no se sabe», no como fallo. Late también nada más conectarse y cuando el vigilante
+  anuncia que acaba de arrancar.
+- **Vigilante** (`apps/watchdog`): escucha todos los latidos y sabe el estado de cada servicio
+  y de cada copia: en marcha, con fallos (falla una comprobación, o solo algunas copias van),
+  con retraso (le faltan dos latidos), caído (tres: 30 s) o detenido a propósito. Usa su propia
+  hora al recibir cada latido, así que un reloj desajustado no hace parecer muerto a nadie.
+  Contesta `rpc.watchdog.status` con eso y los últimos 100 cambios (en memoria: se pierden si
+  se reinicia). **No reinicia nada**: eso es de Docker (`restart`, healthcheck); darle el socket
+  de Docker sería darle el servidor. Su `/health` solo responde bien mientras oye el bus.
+- **La pasarela** pregunta al vigilante para Administración → Resumen y lo cruza con los
+  servicios que debería haber (`apps/api/src/services.ts`): uno que nunca latió sale «sin
+  noticias». Sin bus, o si el vigilante no contesta, lo dice y comprueba cada servicio por HTTP
+  como antes. Si NATS cae, la app sigue funcionando y todos se reconectan solos al volver.
+
 ## Flujo de una petición
 
 ```
@@ -240,6 +280,10 @@ de esa red. La recolección usa las del usuario por defecto. Ver
 | `API_URL`                                         | Solo en desarrollo: adónde reenvía Vite `/api`                                                                                                              |
 | `DATABASE_URL`, `DATABASE_PASSWORD_FILE`          | En la pasarela: la base de datos (sin contraseña en la URL) y el fichero con la contraseña                                                                  |
 | `TEST_DATABASE_URL`                               | Tests de `packages/db` contra una base de pruebas (se vacía)                                                                                                |
+| `NATS_URL`, `NATS_NKEY_FILE`                      | El bus (`nats://nats:4222` en Docker) y la semilla de la credencial de este servicio. Sin `NATS_URL`, sin bus                                               |
+| `INSTANCE_ID`                                     | Nombre de esta copia del servicio en sus latidos (por defecto, el del equipo o contenedor)                                                                  |
+| `APP_VERSION`                                     | Versión que dicen sus latidos (`dev` si no se da)                                                                                                           |
+| `TEST_NATS_URL`, `TEST_NATS_SECRETS_DIR`          | Tests de integración del bus contra un NATS de pruebas (ver el README, «Bus»)                                                                               |
 | (ruta) `/api/download?url=&name=`                 | En la pasarela: una foto o vídeo de un post como descarga, solo de los servidores de imágenes de las redes (twimg, cdninstagram, fbcdn, telesco.pe, TikTok) |
 | `CONTENT_RETENTION_DAYS`                          | En la pasarela: días sin verse tras los que se borra contenido guardado (365)                                                                               |
 | `JOBS_WORKER`                                     | `1`: esta pasarela hace los trabajos en segundo plano                                                                                                       |

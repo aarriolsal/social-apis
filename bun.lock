@@ -5,7 +5,9 @@
     "": {
       "name": "social-apis",
       "devDependencies": {
+        "@social-apis/contracts": "workspace:*",
         "@social-apis/networks": "workspace:*",
+        "@social-apis/service-kit": "workspace:*",
         "prettier": "^3.6.0",
       },
     },
@@ -14,10 +16,24 @@
       "version": "1.0.0",
       "dependencies": {
         "@social-apis/accounts": "workspace:*",
+        "@social-apis/contracts": "workspace:*",
         "@social-apis/core": "workspace:*",
         "@social-apis/db": "workspace:*",
         "@social-apis/networks": "workspace:*",
+        "@social-apis/service-kit": "workspace:*",
         "hono": "^3.3.0",
+      },
+      "devDependencies": {
+        "bun-types": "latest",
+        "typescript": "~7.1.2",
+      },
+    },
+    "apps/watchdog": {
+      "name": "@social-apis/watchdog",
+      "version": "1.0.0",
+      "dependencies": {
+        "@social-apis/contracts": "workspace:*",
+        "@social-apis/service-kit": "workspace:*",
       },
       "devDependencies": {
         "bun-types": "latest",
@@ -37,6 +53,7 @@
       },
       "devDependencies": {
         "@social-apis/accounts": "workspace:*",
+        "@social-apis/contracts": "workspace:*",
         "@social-apis/core": "workspace:*",
         "@social-apis/db": "workspace:*",
         "@social-apis/instagram": "workspace:*",
@@ -65,10 +82,19 @@
         "typescript": "~7.1.2",
       },
     },
+    "packages/contracts": {
+      "name": "@social-apis/contracts",
+      "version": "1.0.0",
+      "devDependencies": {
+        "bun-types": "latest",
+        "typescript": "~7.1.2",
+      },
+    },
     "packages/core": {
       "name": "@social-apis/core",
       "version": "1.0.0",
       "dependencies": {
+        "@social-apis/service-kit": "workspace:*",
         "hono": "^3.3.0",
       },
       "devDependencies": {
@@ -81,6 +107,7 @@
       "version": "1.0.0",
       "dependencies": {
         "@social-apis/core": "workspace:*",
+        "@social-apis/service-kit": "workspace:*",
         "drizzle-orm": "^0.45.0",
       },
       "devDependencies": {
@@ -115,6 +142,18 @@
         "@social-apis/threads": "workspace:*",
         "@social-apis/tiktok": "workspace:*",
         "@social-apis/x": "workspace:*",
+      },
+      "devDependencies": {
+        "bun-types": "latest",
+        "typescript": "~7.1.2",
+      },
+    },
+    "packages/service-kit": {
+      "name": "@social-apis/service-kit",
+      "version": "1.0.0",
+      "dependencies": {
+        "@nats-io/transport-node": "3.5.0",
+        "@social-apis/contracts": "workspace:*",
       },
       "devDependencies": {
         "bun-types": "latest",
@@ -237,6 +276,14 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.25.12", "", { "os": "win32", "cpu": "x64" }, "sha512-alJC0uCZpTFrSL0CCDjcgleBXPnCrEAhTBILpeAp7M/OFgoqtAetfBzX0xM00MUsVVPpVjlPuMbREqnZCXaTnA=="],
 
+    "@nats-io/nats-core": ["@nats-io/nats-core@3.5.0", "", { "dependencies": { "@nats-io/nkeys": "2.1.0", "@nats-io/nuid": "3.1.0" } }, "sha512-iHsKhlzINdpL27pxvbHhBLRs4mnAKDfYrXMReBDNqvhKb/yVxz+Vz2rXujBAUiMsfOXFzixUK4Uu/qNnDRjZvA=="],
+
+    "@nats-io/nkeys": ["@nats-io/nkeys@2.1.0", "", { "dependencies": { "tweetnacl": "^1.0.3" } }, "sha512-vLMgwfPouG2Utp3hHUfdmMVEGEQ202tLES/pOAOfTJR5hwWGymm2mKuo3UMYv9kNw7awpcTBfEAljFqZcFm1lA=="],
+
+    "@nats-io/nuid": ["@nats-io/nuid@3.1.0", "", {}, "sha512-NC+JksVZl0zwpwsO6aIvsivqcqzgI2db0gCris/bSdZx56CdyniphijTfcjieUpR4HwZEiiid67NEviQ16sveA=="],
+
+    "@nats-io/transport-node": ["@nats-io/transport-node@3.5.0", "", { "dependencies": { "@nats-io/nats-core": "3.5.0", "@nats-io/nkeys": "2.1.0", "@nats-io/nuid": "3.1.0" } }, "sha512-5Ebt62tnQsrrb3p+aHJt0+zRHAkxbUhhD+8HnHNBTYRgXJ2X2LgvOD19EiiAISdW7yR4IQSmsdvpfX+I5oG5ew=="],
+
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 
     "@oxlint/binding-android-arm-eabi": ["@oxlint/binding-android-arm-eabi@1.98.0", "", { "os": "android", "cpu": "arm" }, "sha512-Zwg7fBmib5IeNHHP1GeJg8jnuAdANJP4d2qLsVYzGXhhxgrm71xaxqhrpbhgaSGWblAqJ4/GOdTgjWRBKxM8Tw=="],
@@ -319,6 +366,8 @@
 
     "@social-apis/api": ["@social-apis/api@workspace:apps/api"],
 
+    "@social-apis/contracts": ["@social-apis/contracts@workspace:packages/contracts"],
+
     "@social-apis/core": ["@social-apis/core@workspace:packages/core"],
 
     "@social-apis/db": ["@social-apis/db@workspace:packages/db"],
@@ -327,11 +376,15 @@
 
     "@social-apis/networks": ["@social-apis/networks@workspace:packages/networks"],
 
+    "@social-apis/service-kit": ["@social-apis/service-kit@workspace:packages/service-kit"],
+
     "@social-apis/telegram": ["@social-apis/telegram@workspace:packages/telegram"],
 
     "@social-apis/threads": ["@social-apis/threads@workspace:packages/threads"],
 
     "@social-apis/tiktok": ["@social-apis/tiktok@workspace:packages/tiktok"],
+
+    "@social-apis/watchdog": ["@social-apis/watchdog@workspace:apps/watchdog"],
 
     "@social-apis/web": ["@social-apis/web@workspace:apps/web"],
 
@@ -566,6 +619,8 @@
     "tinyglobby": ["tinyglobby@0.2.17", "", { "dependencies": { "fdir": "^6.5.0", "picomatch": "^4.0.4" } }, "sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g=="],
 
     "tsx": ["tsx@4.23.16", "", { "dependencies": { "esbuild": "~0.28.0" }, "optionalDependencies": { "fsevents": "~2.3.3" }, "bin": { "tsx": "dist/cli.mjs" } }, "sha512-AdAQF29QXfohymtFo7DAJVTfkiWrfPNVxlfs0vrS9Sly/FZfPBJRG308k51LNHY6lxPCdjIlxKwCGVY2kyqmKA=="],
+
+    "tweetnacl": ["tweetnacl@1.0.3", "", {}, "sha512-6rt+RN7aOi1nGMyC4Xa5DdYiukl2UWCbcJft7YhxReBGQD7OAM8Pbxw6YMo4r2diNEA8FEmu32YOn9rhaiE5yw=="],
 
     "typescript": ["typescript@7.1.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.1.2", "@typescript/typescript-android-arm64": "7.1.2", "@typescript/typescript-darwin-arm64": "7.1.2", "@typescript/typescript-darwin-x64": "7.1.2", "@typescript/typescript-freebsd-arm64": "7.1.2", "@typescript/typescript-freebsd-x64": "7.1.2", "@typescript/typescript-linux-arm": "7.1.2", "@typescript/typescript-linux-arm64": "7.1.2", "@typescript/typescript-linux-loong64": "7.1.2", "@typescript/typescript-linux-mips64el": "7.1.2", "@typescript/typescript-linux-ppc64": "7.1.2", "@typescript/typescript-linux-riscv64": "7.1.2", "@typescript/typescript-linux-s390x": "7.1.2", "@typescript/typescript-linux-x64": "7.1.2", "@typescript/typescript-netbsd-arm64": "7.1.2", "@typescript/typescript-netbsd-x64": "7.1.2", "@typescript/typescript-openbsd-arm64": "7.1.2", "@typescript/typescript-openbsd-x64": "7.1.2", "@typescript/typescript-sunos-x64": "7.1.2", "@typescript/typescript-win32-arm64": "7.1.2", "@typescript/typescript-win32-x64": "7.1.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog=="],
 

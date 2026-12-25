@@ -211,10 +211,12 @@ bun test                          # incluye el registro: falla si falta algo (ic
 (cd apps/web && bun run lint)
 bun run format:check
 bun run build
+bun run nats:setup                # su credencial del bus
+docker compose kill -s HUP nats   # NATS conoce la credencial nueva sin reiniciar
 docker compose up -d --build      # y abrir http://localhost:3010/mastodon
 ```
 
 `packages/networks/src/registry.test.ts` comprueba que cada red está en todos los sitios: su
 paquete y servicio, su carpeta y definición en la web, su icono, fuera de «Próximamente», su
-servicio en `docker-compose.yml` y, si tiene cuenta, que su servicio la gestiona y la extensión
+servicio en `docker-compose.yml` (con su propia credencial del bus) y, si tiene cuenta, que su servicio la gestiona y la extensión
 puede leer sus cookies.

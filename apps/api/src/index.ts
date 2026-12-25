@@ -23,8 +23,13 @@ import { currentUser } from './auth'
 import { connectDatabase, currentDatabase, libraryRoutes } from './library'
 import { defaultUser } from '@social-apis/db'
 import { startWorker } from './worker'
+import { GATEWAY, parseWatchdogStatus, subjects } from '@social-apis/contracts'
+import { servicesStatus } from './services'
+import { startService } from '@social-apis/service-kit'
 
 const port = +(process.env.PORT ?? 3001)
+// On the bus (if there's one): beats, and later asks the watchdog how every service is.
+const service = startService({ name: GATEWAY })
 // Built frontend (apps/web/dist), served by this same server in production.
 const webDist = resolve(process.env.WEB_DIST ?? resolve(import.meta.dir, '../../web/dist'))
 
@@ -139,6 +144,26 @@ const servicesHealth = async () => ({
   ),
 })
 
+// How every service is: the watchdog's account over the bus, set against the services there
+// should be (services.ts); the HTTP check if there's no bus or the watchdog doesn't answer.
+const askWatchdog = async () => {
+  if (!service.bus?.connected()) return null
+  return service.bus
+    .request(subjects.watchdogStatus, null, 1500)
+    .then(parseWatchdogStatus)
+    .catch(() => null)
+}
+const fullStatus = async () => {
+  const [status, health] = await Promise.all([askWatchdog(), servicesHealth()])
+  return servicesStatus({
+    remote: remote.map((api) => api.id),
+    inProcess: local.map((api) => api.id),
+    bus: service.bus !== null,
+    status,
+    http: health.services,
+  })
+}
+
 // This gateway, and whether each service answers.
 app.get('/api/health', async (context) => context.json({ ok: true, ...(await servicesHealth()) }))
 
@@ -148,7 +173,7 @@ app.get('/api/health', async (context) => context.json({ ok: true, ...(await ser
 const accountsApp = new Hono().route('/api/accounts', accounts)
 const accountsAs = async (userId: string, request: Request) => runAsUser(userId, () => accountsApp.fetch(request))
 
-app.route('/api/admin', adminRoutes({ apis: NETWORK_APIS, health: servicesHealth, accountsAs }))
+app.route('/api/admin', adminRoutes({ apis: NETWORK_APIS, health: servicesHealth, status: fullStatus, accountsAs }))
 
 app.all('/api/*', (context) => context.json({ error: 'Not Found' }, 404))
 

@@ -38,6 +38,7 @@ import { forgetUserAccounts } from '@social-apis/accounts'
 import { backupFile, BackupError, backupsAvailable, deleteBackup, listBackups, makeBackup } from './backups'
 import { endpointKey, forgetAppConfig, loadAppConfig } from './appConfig'
 import { mayChangeRole, mayChangeUser } from './access'
+import type { ServicesStatus } from './services'
 import { forgetCurrentUser, refuse, requirePermission, type AuthEnv } from './auth'
 import { currentDatabase } from './library'
 import { currentSettings } from './worker'
@@ -75,7 +76,18 @@ export type ServicesHealth = () => Promise<{ in_process: string[]; services: Rec
 // A request to the accounts' routes (/api/accounts/…) made as another user.
 export type AccountsAs = (userId: string, request: Request) => Promise<Response>
 
-export const adminRoutes = ({ apis, health, accountsAs }: { apis: NetworkApi[]; health: ServicesHealth; accountsAs: AccountsAs }) => {
+export const adminRoutes = ({
+  apis,
+  health,
+  status,
+  accountsAs,
+}: {
+  apis: NetworkApi[]
+  health: ServicesHealth
+  // How every service is, from the watchdog (services.ts).
+  status: () => Promise<ServicesStatus>
+  accountsAs: AccountsAs
+}) => {
   const byId = new Map(apis.map((api) => [api.id, api]))
   const routes = new Hono<AdminEnv>()
   // The user and the database for every route (403 for who may not enter at all; each part's
@@ -85,11 +97,11 @@ export const adminRoutes = ({ apis, health, accountsAs }: { apis: NetworkApi[]; 
   // How the app is: its services, the database, the users and the jobs.
   routes.get('/overview', async (context) => {
     const db = context.get('db')
-    const [services, size, summary, jobs] = await Promise.all([health(), databaseSize(db), adminSummary(db), currentSettings(db)])
+    const [services, size, summary, jobs] = await Promise.all([status(), databaseSize(db), adminSummary(db), currentSettings(db)])
     return context.json({
       started_at: STARTED_AT,
       runtime: `Bun ${Bun.version}`,
-      ...services,
+      services,
       database: { bytes: size.bytes, tables: size.tables.length },
       ...summary,
       jobs: { enabled: jobs.enabled, paused: jobs.paused },

@@ -1354,5 +1354,51 @@
       "label": "Auditoría",
       "note": "Ver todo lo que se ha cambiado en la administración."
     }
+  },
+  "servicesPanel": {
+    "title": "Servicios",
+    "name": {
+      "gateway": "Pasarela",
+      "watchdog": "Vigilante"
+    },
+    "state": {
+      "ok": "En marcha",
+      "degraded": "Con fallos",
+      "late": "Con retraso",
+      "down": "Caído",
+      "stopped": "Detenido",
+      "in_process": "En la pasarela",
+      "unknown": "Sin noticias"
+    },
+    "stateHint": {
+      "degraded": "Responde, pero algo de lo que necesita falla (o solo algunas de sus copias funcionan).",
+      "late": "Le falta un latido: puede que vaya lento.",
+      "down": "Lleva más de 30 segundos sin dar señales.",
+      "stopped": "Se paró a propósito.",
+      "unknown": "No ha dado señales desde que arrancó el vigilante."
+    },
+    "beat": "Latido {{time}}",
+    "upSince": "En marcha desde {{time}}",
+    "memory": "{{size}} de memoria",
+    "copies_one": "{{count}} copia",
+    "copies_other": "{{count}} copias",
+    "failing": "Falla: {{checks}}",
+    "check": {
+      "database": "base de datos"
+    },
+    "watchdogOff": "Sin bus de mensajes: solo se comprueba si cada servicio responde.",
+    "watchdogDown": "El vigilante no responde: el estado se comprueba preguntando a cada servicio.",
+    "activity": "Actividad",
+    "noActivity": "Nada nuevo desde que arrancó el vigilante.",
+    "event": {
+      "up": "{{service}} se ha conectado",
+      "restarted": "{{service}} se ha reiniciado",
+      "degraded": "{{service}} tiene fallos",
+      "late": "{{service}} va con retraso",
+      "down": "{{service}} se ha caído",
+      "recovered": "{{service}} vuelve a funcionar",
+      "stopped": "{{service}} se ha detenido"
+    },
+    "refreshHint": "Se actualiza cada 10 segundos."
   }
 }
