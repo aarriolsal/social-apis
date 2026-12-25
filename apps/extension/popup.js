@@ -104,6 +104,8 @@ const row = (app, account, session, reload) => {
       const { cookies } = await sessionOf(account)
       const response = await fetch(`${app}/api/accounts/${account.network}/session`, {
         method: 'POST',
+        // The app's session (its cookie, signed in there): the session is sent as that user.
+        credentials: 'include',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ cookies: JSON.stringify(cookies) }),
       })
@@ -148,7 +150,8 @@ const start = async () => {
 
   const reload = async () => {
     try {
-      const response = await fetch(`${app}/api/accounts`)
+      const response = await fetch(`${app}/api/accounts`, { credentials: 'include' })
+      if (response.status === 401) throw new Error('inicia sesión en la app en este navegador y vuelve a abrir esto')
       if (!response.ok) throw new Error(await errorText(response))
       const { accounts } = await response.json()
       const rows = await Promise.all(accounts.map(async (account) => row(app, account, await sessionOf(account), reload)))

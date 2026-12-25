@@ -19,7 +19,9 @@ import { statsRoutes } from './stats'
 import { adminRoutes } from './admin'
 import { accessGuard } from './access'
 import { disabledGuard, loadAppConfig } from './appConfig'
-import { currentUser } from './auth'
+import { forgetSessionsOf, internalRequest, requestUserId, sessionGuard } from './auth'
+import { authRoutes } from './authRoutes'
+import { connectLogin, onSessionsRevoked } from './login'
 import { connectDatabase, currentDatabase, libraryRoutes } from './library'
 import { startWorker } from './worker'
 import { GATEWAY, parseWatchdogStatus, subjects } from '@social-apis/contracts'
@@ -37,6 +39,10 @@ connectBackups(service.bus)
 // The users and roles: the users service's, asked over the bus; what it tells, heard here.
 connectUsers(service.bus)
 if (service.bus) startUserEvents(service.bus)
+// The sign-in: the auth service's, over the bus; when it ends someone's sessions, the ones
+// kept here go at once.
+connectLogin(service.bus)
+onSessionsRevoked(forgetSessionsOf)
 // Built frontend (apps/web/dist), served by this same server in production.
 const webDist = resolve(process.env.WEB_DIST ?? resolve(import.meta.dir, '../../web/dist'))
 
@@ -116,13 +122,11 @@ accounts.route('/', localAccountRoutes)
 const app = createServer({
   apis: local,
   accounts,
-  userOf: async (context) => {
-    const db = currentDatabase()
-    return db && usersAvailable() ? (await currentUser(db, context)).id : null
-  },
-  // What the user's role doesn't allow answers 403 (access.ts); what an administrator turned
-  // off, 503. Both here, before going to a network's service.
+  userOf: (context) => requestUserId(currentDatabase(), context),
+  // Without a session, 401 (auth.ts); what the user's role doesn't allow, 403 (access.ts);
+  // what an administrator turned off, 503. All here, before going to a network's service.
   guards: [
+    sessionGuard,
     accessGuard(
       NETWORK_APIS.map((api) => api.id),
       currentDatabase,
@@ -130,6 +134,9 @@ const app = createServer({
     disabledGuard(NETWORK_APIS, currentDatabase),
   ],
 })
+
+// Signing in and out, one's password and second factor, reset links (open without a session).
+app.route('/api/auth', authRoutes)
 
 // What the web hides: the networks and endpoints an administrator turned off.
 app.get('/api/config', async (context) =>
@@ -155,7 +162,12 @@ app.route('/api/jobs', jobRoutes(NETWORK_APIS))
 app.route('/api/stats', statsRoutes)
 // Photos and videos of posts as downloads (only from the networks' media servers).
 app.route('/api/download', downloadRoutes(NETWORK_APIS))
-startWorker({ apis: NETWORK_APIS, port, database: currentDatabase })
+// Its requests are made here, as the default user (auth.ts `internalRequest`).
+startWorker({
+  apis: NETWORK_APIS,
+  fetch: async (path) => app.fetch(internalRequest(`http://localhost${path}`, AbortSignal.timeout(120_000))),
+  database: currentDatabase,
+})
 
 // Networks running apart: everything under /api/<network> goes to their service.
 for (const api of remote) app.all(`/api/${api.id}/*`, (context) => toService(api.id, context.req.raw))

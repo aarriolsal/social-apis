@@ -72,8 +72,8 @@ invalid_token` (también con la antigua cabecera `x-social-apis-user`, que ya no
     redes aparte responden 503 hasta que vuelve. Sin `auth`, igual. En desarrollo sin NATS
     (`bun run start:services`) los servicios van sin tokens (`SERVICE_TOKENS=off`, que solo vale
     sin `NATS_URL`); un servicio con `NATS_URL` y sin bus rechaza todo en vez de dejarlo pasar.
-  - Hasta que haya login (fase 5), el usuario del token lo decide la pasarela, como hasta ahora;
-    con el login, `auth` lo sacará de la sesión.
+  - El usuario del token (`sub`) es el de la sesión de la petición: la pasarela lo sabe por la
+    cookie (ver «Iniciar sesión»).
 - **Fallos aislados:** si un servicio cae o se reinicia, sus rutas responden `503 Service
 unavailable` y el resto sigue. `GET /api/health` de la pasarela dice el estado de cada uno.
 - **Producción:** `docker-compose.yml`, con un contenedor por servicio desde la misma imagen.
@@ -136,11 +136,52 @@ navegador ──GET /api/x/users/NASA──▶ pasarela (apps/api) ──▶ ser
                                         (o la respuesta cruda con ?raw=1)
 ```
 
-- **Sin login.** La app no tiene usuarios ni contraseña: quien llega al servidor puede usarla.
-  Por eso no debe exponerse a Internet ni a redes en las que no se confía. Lo único que se
-  comprueba es que las peticiones que cambian algo (conectar o quitar cuentas) vengan de la
-  propia web (cabecera `Origin`), para que otra página abierta en el navegador no pueda
-  hacerlas.
+- **Iniciar sesión** (servicio `auth`, `apps/auth/src/login.ts`, con su propia base
+  `social_apis_auth`). Sin sesión, la API solo responde `/api/health` y `/api/auth/…`, y la web
+  solo enseña la página de entrada (`SignInApp`, que se carga antes que la app).
+  - **El navegador solo tiene una cookie** `__Host-session`, `HttpOnly`, `Secure` y
+    `SameSite=Strict`, con un valor aleatorio de 256 bits. `auth` guarda solo su SHA-256. La
+    sesión se cierra tras un día sin usarse y en todo caso a los 30 días (7 si es administrador).
+    También al cerrar sesión, al cambiar la contraseña (las demás), al usar un enlace de reseteo,
+    al quitarle el segundo factor y al desactivarlo o borrarlo (con el evento de `users`).
+  - **Contraseñas:** al menos 12 caracteres, sin reglas de símbolos (NIST 800-63B). Se rechazan
+    las comunes (`apps/auth/data/common-passwords.txt`, de SecLists) y las que contienen el
+    `@usuario`. Se guardan con Argon2id (`Bun.password`). Un usuario que no existe tarda lo
+    mismo y recibe la misma respuesta que una contraseña mal puesta.
+  - **Límites** (en la base de `auth`, así que valen aunque se reinicie): 20 intentos por minuto
+    desde una dirección. Tras 5 fallos de un usuario en 15 minutos, una espera que empieza en
+    30 s y se dobla con cada fallo, hasta 15 minutos (`429` con `Retry-After`).
+    La dirección es la que ve la pasarela: detrás del reenvío de puertos de Docker todas llegan
+    desde la del puente, así que hoy ese límite es de 20 intentos por minuto en total (el de
+    cada usuario no cambia). Con un proxy delante habrá que fiarse de su `X-Forwarded-For`.
+  - **Segundo factor** (TOTP, RFC 6238, cualquier aplicación de autenticación), obligatorio para
+    los administradores. Uno que no lo tiene entra con una sesión que solo sirve para
+    configurarlo (`403 totp_required` para todo lo demás). Se da también a quien pase a ser
+    administrador. El secreto se cifra con AES-256-GCM, atado a su usuario, con una clave que no
+    está en la base (`bun run auth:setup`, secreto `auth_totp_key`). Un código no vale dos
+    veces: se guarda el último paso de 30 s usado. Vienen 10 códigos de recuperación de un solo
+    uso (solo su hash). Entre la contraseña y el código, el paso pendiente va en otra cookie
+    `HttpOnly` de 5 minutos, que se anula tras 5 códigos mal puestos.
+  - **Enlaces de reseteo:** los crea un administrador (Administración → Usuarios → Acceso) para
+    un usuario nuevo o uno que olvidó la contraseña. Valen 24 horas y una sola vez, y al usarlo
+    se cierran todas las sesiones de ese usuario. El token va en el fragmento (`/reset#…`),
+    así que no llega a ningún log. **El primer administrador**, y uno que se haya quedado fuera,
+    lo saca en el servidor: `docker compose exec auth bun run apps/auth/src/reset.ts <usuario>
+[--remove-totp]`.
+  - **La pasarela** pregunta a `auth` por el bus (`rpc.auth.user.<acción>`, solo ella puede) y
+    guarda cada sesión 30 s. Cuando `auth` cierra las de alguien lo publica
+    (`svc.auth.sessions-revoked`) y la pasarela las olvida al momento. Si `auth` no responde,
+    lo último que dijo de una sesión vale 10 minutos (mientras está caído tampoco se puede cerrar
+    ninguna). Lo decide todo `currentUser` (`apps/api/src/auth.ts`), y `sessionGuard` responde
+    `401` antes de ninguna ruta.
+  - **La recolección** sigue siendo del usuario por defecto: sus peticiones se hacen dentro del
+    proceso (`internalRequest`), así que ninguna de fuera puede hacerse pasar por ellas.
+  - Todo inicio de sesión, fallo, cierre, cambio de contraseña o de segundo factor y enlace va a
+    la auditoría, nunca con contraseñas ni códigos.
+  - `Secure` funciona en `http://localhost`; para entrar desde otra máquina hace falta HTTPS
+    (un proxy delante de la pasarela).
+  - Se sigue comprobando que las peticiones que cambian algo vengan de la propia web (cabecera
+    `Origin`).
 - **Una API por red, todas iguales.** Cada paquete declara sus endpoints en `src/api.ts` con
   `defineApi` (`@social-apis/core/server`): ruta, parámetros validados, cómo cargar y cómo
   mapear. De ahí salen el router y el catálogo, y el mismo comportamiento en todas: `?raw=1`
@@ -252,9 +293,9 @@ de esa red. La recolección usa las del usuario por defecto. Ver
   dejan ninguno), el usuario por defecto lo sigue siendo, un rol con usuarios no se borra, el de
   administrador no cambia. Quién puede pedir cada cambio (sus permisos, no darse más de lo que
   tiene) lo sigue comprobando la pasarela antes de pedirlo.
-  - Cada petición es del usuario por defecto (`@admin`) hasta que haya login; lo decide
-    `currentUser` en `apps/api/src/auth.ts` preguntando a `users` (`resolve`: el usuario con los
-    permisos de su rol, ninguno si está desactivado). Se guarda 5 s y se olvida al momento con
+  - Cada petición es del usuario de su sesión (ver «Iniciar sesión»); lo decide `currentUser` en
+    `apps/api/src/auth.ts` preguntando a `users` (`resolve`: el usuario con los permisos de su
+    rol, ninguno si está desactivado). Se guarda 5 s y se olvida al momento con
     cualquier evento de usuarios; si `users` no responde, la última respuesta sirve 10 minutos y
     después, 503 `service_unavailable`.
   - **Eventos** (`evt.users.user-created|user-updated|user-deleted|role-changed.v1`): cada

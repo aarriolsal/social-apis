@@ -37,6 +37,12 @@ export const subjects = {
   // To the auth service: a token for another service (each asks only on its own subject).
   authToken: (service: string) => `rpc.auth.token.${checked(service)}`,
   authTokenRequests: 'rpc.auth.token.*',
+  // The login: passwords, sessions, the second factor (contracts/login.ts), only the gateway.
+  loginRequest: (action: string) => `rpc.auth.user.${action}`,
+  loginRequests: 'rpc.auth.user.*',
+  // Someone's sessions ended (signed out everywhere, disabled, new password): whoever keeps
+  // sessions in memory forgets theirs. Not kept: a gateway that starts remembers none.
+  sessionsRevoked: 'svc.auth.sessions-revoked',
   // Its public keys: asked for, and published whenever they change.
   authKeysRequest: 'rpc.auth.keys',
   authKeys: 'svc.auth.keys',

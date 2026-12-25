@@ -8,6 +8,8 @@ import { clearAllHistory, libraryExport, unfollowAll } from '../lib/library'
 import { languageName } from '../lib/media'
 import { useCurrentUser } from '../lib/user'
 import { setPreference, THEMES, usePreferences, type Preferences, type Theme } from '../lib/preferences'
+import { hasLogin } from '../lib/session'
+import { ProfileSecurity } from './ProfileSecurity'
 
 const THEME_ICON: Record<Theme, IconName> = { system: 'monitor', light: 'sun', dark: 'moon' }
 
@@ -191,6 +193,8 @@ export const ProfileSettings = () => {
           />
         </Setting>
       </section>
+
+      {hasLogin() && <ProfileSecurity />}
 
       <PrivacyAndData preferences={preferences} />
     </div>

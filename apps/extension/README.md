@@ -16,6 +16,9 @@ servicio de esa red, que la usa en sus peticiones (la app no abre ningún navega
   **Perfil → Cuentas** dice entonces «Instalada». Tras actualizarla, ábrela una vez.
 - El servidor acepta el origen `chrome-extension://`/`moz-extension://` solo en esa ruta
   (`packages/core/src/server/service.ts`).
+- Va con la sesión de la app de ese mismo navegador (`credentials: 'include'`, con su cookie):
+  hay que haber entrado en la app en él, y la sesión de la red se guarda para ese usuario. Sin
+  sesión en la app, la ventana lo dice.
 - `pack.ts` la empaqueta en `apps/web/dist/social-apis-extension.zip` al compilar la web; la
   app la ofrece en **Perfil → Cuentas**.
 

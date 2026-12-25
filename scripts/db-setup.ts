@@ -13,8 +13,8 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'n
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-// The services with a database of their own (auth joins with the login).
-export const DATABASE_SERVICES = ['users'] as const
+// The services with a database of their own.
+export const DATABASE_SERVICES = ['users', 'auth'] as const
 // The main database (the gateway's): nobody else may connect to it.
 const MAIN = ['social_apis', 'social_apis_test']
 

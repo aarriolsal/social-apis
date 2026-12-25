@@ -10,6 +10,7 @@ type Handlers = { [A in UsersAction]: (request: UsersRequests[A]) => Promise<unk
 
 const handlers = (store: Store): Handlers => ({
   resolve: ({ id }) => store.resolve(id),
+  lookup: ({ username }) => store.lookup(username),
   list: () => store.listUsers(),
   get: ({ id }) => store.findUser(id),
   create: (request) => store.createUser(request),
@@ -43,7 +44,7 @@ export const answer = async (store: Store, action: UsersAction, data: unknown, c
   try {
     const result = await (handlers(store)[action] as (request: unknown) => Promise<unknown>)(request)
     if (typeof result === 'string' && REFUSALS.has(result)) return { ok: false, error: result }
-    if (!['resolve', 'list', 'get', 'roles'].includes(action)) changed()
+    if (!['resolve', 'lookup', 'list', 'get', 'roles'].includes(action)) changed()
     return { ok: true, result }
   } catch (error) {
     console.error(`users ${action}: ${error instanceof Error ? error.message : error}`)

@@ -77,6 +77,13 @@ run('the users service’s data', () => {
     expect(admins).toHaveLength(1)
   })
 
+  test('a user by username, ignoring case', async () => {
+    const admin = await store.defaultUser()
+    expect((await store.lookup('ADMIN'))?.id).toBe(admin.id)
+    expect(await store.lookup('nadie')).toBeNull()
+    expect(await store.lookup("admin' OR '1'='1")).toBeNull()
+  })
+
   test('who a request is: with the role’s permissions, none while disabled, unknown is null', async () => {
     const admin = await store.resolve(null)
     expect(admin?.permissions).toEqual(allPermissions())

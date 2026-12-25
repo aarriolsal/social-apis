@@ -96,20 +96,33 @@ services:
 
   # The auth service (apps/auth): signs the short tokens the gateway shows to the networks'
   # services (Ed25519 keys only in its memory, new every day and on every start) and gives out
-  # the public keys that check them. Everything over the bus: nothing published, no HTTP but
-  # its health.
+  # the public keys that check them; and the sign-in: passwords, sessions, second factors and
+  # reset links, in its own database (social_apis_auth: bun run db:setup), with the TOTP
+  # secrets encrypted with a key that isn't in it (bun run auth:setup). Everything over the
+  # bus: nothing published, no HTTP but its health.
   auth:
     image: social-apis
     restart: unless-stopped
     depends_on:
+      db:
+        condition: service_healthy
       nats:
         condition: service_healthy
     command: ['bun', 'run', 'apps/auth/src/index.ts']
     environment:
       <<: *bus
+      DATABASE_URL: postgres://social_apis_auth@db:5432/social_apis_auth
+      DATABASE_PASSWORD_FILE: /run/secrets/db_password
+      TOTP_KEY_FILE: /run/secrets/totp_key
+      # Where the reset links made on the server (reset.ts) point.
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3010}
     secrets:
       - source: nats_auth
         target: nats_nkey
+      - source: auth_db_password
+        target: db_password
+      - source: auth_totp_key
+        target: totp_key
     healthcheck:
       test: ['CMD', 'bun', '-e', "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 30s
@@ -287,6 +300,11 @@ secrets:
   # Each service's own database password (bun run db:setup).
   users_db_password:
     file: ${HOME}/.local/share/social-apis/db/users-password
+  auth_db_password:
+    file: ${HOME}/.local/share/social-apis/db/auth-password
+  # The key the second factors are encrypted with (bun run auth:setup).
+  auth_totp_key:
+    file: ${HOME}/.local/share/social-apis/auth/totp-key
   nats_threads:
     file: ${HOME}/.local/share/social-apis/nats/threads.nk
   nats_instagram:

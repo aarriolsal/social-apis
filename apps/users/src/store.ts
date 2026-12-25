@@ -106,6 +106,16 @@ export const createStore = (db: UsersDatabase) => {
     return { ...user, role_name: role?.name ?? user.role, permissions: user.disabled_at ? [] : (role?.permissions ?? []) }
   }
 
+  // By username, ignoring case (to sign in).
+  const lookup = async (username: string) => {
+    const [row] = await db
+      .select()
+      .from(users)
+      .where(sql`lower(${users.username}) = lower(${username})`)
+      .limit(1)
+    return row ? toUser(row) : null
+  }
+
   const listUsers = async () => (await db.select().from(users).orderBy(asc(users.createdAt))).map(toUser)
 
   const createUser = async ({
@@ -247,6 +257,7 @@ export const createStore = (db: UsersDatabase) => {
 
   return {
     resolve,
+    lookup,
     defaultUser,
     findUser: (id: string) => findUser(id),
     findRole: (id: string) => findRole(id),

@@ -120,16 +120,24 @@ export const jobPaths = (api: NetworkApi | undefined, target: Target) => {
   return api.refresh[target.kind]?.(target.key) ?? null
 }
 
-export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port: number; database: () => Database | null }) => {
+export const startWorker = ({
+  apis,
+  fetch,
+  database,
+}: {
+  apis: NetworkApi[]
+  // A path of the gateway's API, answered inside the process (given up after 2 minutes).
+  fetch: (path: string) => Promise<Response>
+  database: () => Database | null
+}) => {
   if (!DEFAULT_SETTINGS.enabled) return
-  const base = `http://127.0.0.1:${port}`
   const byId = new Map(apis.map((api) => [api.id, api]))
   const refreshable = Object.fromEntries(apis.map((api) => [api.id, Object.keys(api.refresh)]).filter(([, kinds]) => kinds.length))
   const networks = apis.filter((api) => Object.keys(api.refresh).length || Object.keys(api.collect).length).map((api) => api.id)
   let settings = DEFAULT_SETTINGS
 
   const get = async (path: string): Promise<Fetched> => {
-    const response = await fetch(base + path, { signal: AbortSignal.timeout(120_000) })
+    const response = await fetch(path)
     return { status: response.status, body: await response.json().catch(() => null) }
   }
 

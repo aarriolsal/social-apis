@@ -50,9 +50,10 @@ export const busAccess = (service: string): BusAccess => {
       ...own,
       publish: merge(
         own.publish,
-        [subjects.watchdogRequests, subjects.backupRequests, subjects.authToken(GATEWAY), subjects.usersRequests],
+        [subjects.watchdogRequests, subjects.backupRequests, subjects.authToken(GATEWAY), subjects.usersRequests, subjects.loginRequests],
         eventConsumer(GATEWAY),
       ),
+      subscribe: [...own.subscribe, subjects.sessionsRevoked],
     }
   if (service === USERS_SERVICE)
     return {
@@ -62,7 +63,14 @@ export const busAccess = (service: string): BusAccess => {
       respond: true,
     }
   if (service === AUTH_SERVICE)
-    return { ...own, subscribe: [...own.subscribe, subjects.authTokenRequests, subjects.authKeysRequest], respond: true }
+    return {
+      ...own,
+      // Who someone is (by username, to sign in; by id) and what happens to the users (a
+      // deleted or disabled one's sessions go).
+      publish: merge(own.publish, [subjects.usersRequest('lookup'), subjects.usersRequest('resolve')], eventConsumer(AUTH_SERVICE)),
+      subscribe: [...own.subscribe, subjects.authTokenRequests, subjects.authKeysRequest, subjects.loginRequests],
+      respond: true,
+    }
   if (service === BACKUP_SERVICE) return { ...own, subscribe: [...own.subscribe, subjects.backupRequests], respond: true }
   if (service === WATCHDOG)
     return { ...own, subscribe: [...own.subscribe, subjects.anyHeartbeat, subjects.watchdogRequests], respond: true }

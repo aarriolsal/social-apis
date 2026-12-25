@@ -177,6 +177,9 @@ export const UsersTab = () => {
                       </span>
                       {user.is_default && <span className="account-badge outline">{t('adminUsers.default')}</span>}
                       {user.disabled_at && <span className="account-badge warn">{t('adminUsers.disabled')}</span>}
+                      {user.credentials && !user.credentials.password && (
+                        <span className="account-badge outline">{t('adminUsers.noPasswordBadge')}</span>
+                      )}
                     </strong>
                     <small className="muted">
                       @{user.username} · {t('adminUsers.since', { date: formatDay(user.created_at) })}

@@ -24,8 +24,9 @@ README de cada paquete (endpoints y límites).
   borrar contenido o todo, siempre con copia previa, y las copias de seguridad), los usuarios
   (crear, cambiar su rol, desactivar o borrar, y ver y gestionar todo lo suyo, cuentas
   incluidas), los roles y la auditoría de todo lo que se cambia ahí.
-- Todavía no hay login: cada petición es del usuario por defecto (`@admin`). Restaurar una copia
-  desde la web tampoco está hecho.
+- Para entrar hace falta usuario y contraseña, y un segundo factor (una aplicación de
+  autenticación) para los administradores. Las contraseñas las elige cada uno con un enlace que
+  le da un administrador. Restaurar una copia desde la web no está hecho.
 
 ## Estructura
 
@@ -73,6 +74,7 @@ La web reenvía `/api` a la API (ver `apps/web/vite.config.ts`). Otros scripts:
 | `bun run start`                       | Arranca la API, que sirve también la web compilada                     |
 | `bun run nats:setup`                  | Credenciales del bus para cada servicio (ver «Bus»)                    |
 | `bun run garage:setup`                | Garage: su nodo, cubos y claves (ver «Copias de seguridad»)            |
+| `bun run auth:setup`                  | La clave que cifra los segundos factores (ver «Acceso y cuentas»)      |
 | `bun run db:setup`                    | Una base y un usuario de PostgreSQL por servicio (ver «Base de datos») |
 
 Variables de entorno de la API: `PORT` (3001 por defecto), `DEBUG=1` para ver las consultas a cada red y `WEB_DIST` para cambiar la carpeta de la web compilada.
@@ -178,9 +180,8 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
   **ajustes** (intervalos, tamaño del índice, ritmo) y una pausa general, que cambia quien tenga
   ese permiso (Administración → Recolección). Lo traído queda
   marcado con su origen: el Archivo lo filtra («Origen: Tendencias», `origin=trend`).
-- **Usuarios:** sin login todavía; todo es del usuario por defecto (`@admin`, administrador).
-  Los usuarios tienen rol y `@usuario`, preparados para cuando haya login; los permisos de cada
-  rol ya se aplican a cada petición. Son del servicio `users`; al borrar uno, la pasarela recibe
+- **Usuarios:** cada uno entra con su `@usuario` y su contraseña (ver «Acceso y cuentas»), y los
+  permisos de su rol se aplican a cada petición. Son del servicio `users`; al borrar uno, la pasarela recibe
   el evento y borra sus seguidos, su historial y sus cuentas (aunque estuviera parada: lo recibe
   al volver).
 
@@ -269,10 +270,20 @@ solos de la definición. Paso a paso en [docs/ADDING_A_NETWORK.md](docs/ADDING_A
 
 ## Acceso y cuentas
 
-- **Sin login.** La aplicación no pide contraseña: cualquiera que llegue al puerto del servidor
-  puede usarla, también las cuentas conectadas (para buscar con ellas). Ábrela solo en
-  `localhost` o en una red de confianza; no la publiques en Internet. Solo se rechazan las
-  peticiones que cambian algo (conectar o quitar cuentas) si vienen de otra web.
+- **Iniciar sesión.** Sin sesión solo se ve la página de entrada. Los administradores necesitan
+  además un segundo factor (TOTP), que configuran la primera vez que entran. Detalles en
+  `docs/ARCHITECTURE.md`, «Iniciar sesión».
+  - **El primer administrador:** `bun run auth:setup` (la clave que cifra los segundos factores,
+    una vez) y, con todo en marcha, `docker compose exec auth bun run apps/auth/src/reset.ts
+admin`. Esto imprime un enlace de un solo uso (24 h) para elegir la contraseña de `@admin`.
+    Al entrar se configura el segundo factor y se guardan los 10 códigos de recuperación.
+  - **Más usuarios:** Administración → Usuarios → el usuario → Acceso → «Enlace para elegirla»,
+    que se le pasa por un canal de confianza. Si alguien pierde el móvil, «Quitar segundo
+    factor».
+  - **Un administrador que se quedó fuera** (sin móvil ni códigos): en el servidor,
+    `docker compose exec auth bun run apps/auth/src/reset.ts <usuario> --remove-totp`.
+  - La cookie de sesión es `Secure`: funciona en `http://localhost`, pero desde otra máquina
+    hace falta HTTPS (un proxy delante del 3010). No la publiques en Internet sin él.
 - **Cuentas de las redes** (en «Perfil»): inicias sesión en tu navegador y la extensión envía la
   sesión (o la pegas). Ver [`packages/accounts`](packages/accounts/README.md).
 - `DATA_DIR` (por defecto `~/.local/share/social-apis`) guarda las cuentas y sus sesiones. No

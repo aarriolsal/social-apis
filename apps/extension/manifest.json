@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Social APIs: enviar sesión",
   "short_name": "Social APIs",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Envía a tu app Social APIs la sesión iniciada en este navegador de X, Instagram, Threads o TikTok.",
   "action": {
     "default_title": "Social APIs: enviar sesión",

@@ -1,0 +1,155 @@
+// The login, between the gateway and the auth service (rpc.auth.user.<action>, only the
+// gateway may ask): passwords, sessions, the second factor (TOTP) and reset links (the first
+// administrator's password too: `bun run auth:reset`, on the server). The browser only ever has an opaque session token in an HttpOnly cookie; the
+// auth service keeps its SHA-256. Version 1.
+
+import { isCount, isDate, isObject, isText, type Json } from './validate'
+import { isUserId } from './auth'
+
+export const LOGIN_VERSION = 1
+
+export const LOGIN_ACTIONS = [
+  'status',
+  'login',
+  'login-totp',
+  'session',
+  'logout',
+  'password',
+  'totp-begin',
+  'totp-confirm',
+  'totp-remove',
+  'reset-create',
+  'reset-check',
+  'reset-use',
+  'users-status',
+] as const
+export type LoginAction = (typeof LOGIN_ACTIONS)[number]
+
+// Why something was refused (the gateway answers each with its HTTP status and the web says it
+// in the user's language). The same `invalid_credentials` whether the user exists or not.
+export const LOGIN_ERRORS = [
+  'invalid_request',
+  'invalid_credentials',
+  'too_many_attempts',
+  'invalid_code',
+  'expired',
+  'invalid_token',
+  'totp_exists',
+  'totp_missing',
+  'too_short',
+  'too_long',
+  'too_common',
+  'like_username',
+  'not_found',
+  'unavailable',
+] as const
+export type LoginError = (typeof LOGIN_ERRORS)[number]
+
+// What the browser's session is: who, how they proved it (`pwd`, `otp`), and whether they must
+// set up their second factor before anything else (an administrator without one).
+export type SessionInfo = {
+  id: string
+  user_id: string
+  amr: string[]
+  needs_totp: boolean
+  created_at: string
+  expires_at: string
+}
+// A new session: its token goes in the cookie, once.
+export type NewSession = { token: string; user_id: string; expires_at: string; needs_totp: boolean }
+export type LoginResult = { kind: 'session'; session: NewSession } | { kind: 'totp'; pending: string }
+// Whether nobody has a password yet (the sign-in page says how to make the first one).
+export type AuthStatus = { setup_needed: boolean }
+export type CredentialStatus = { password: boolean; totp: boolean }
+
+const TOKEN = /^[A-Za-z0-9_-]{43}$/
+const isToken = (value: unknown): value is string => typeof value === 'string' && TOKEN.test(value)
+const isPassword = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 1024
+const isUsernameText = (value: unknown): value is string => isText(value, 64)
+const isCode = (value: unknown): value is string => typeof value === 'string' && /^[0-9 ]{6,8}$/.test(value)
+const isRecovery = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9-]{10,24}$/i.test(value)
+// Where the request came from, only to limit attempts and list sessions (never to decide).
+const isIp = (value: unknown): value is string => typeof value === 'string' && value.length <= 64
+const isAgent = (value: unknown): value is string => typeof value === 'string' && value.length <= 300
+
+export type LoginRequests = {
+  status: Record<string, never>
+  login: { username: string; password: string; ip: string; agent: string }
+  'login-totp': { pending: string; code?: string; recovery?: string; ip: string; agent: string }
+  session: { token: string }
+  logout: { token: string }
+  password: { token: string; current: string; next: string }
+  'totp-begin': { token: string }
+  'totp-confirm': { token: string; code: string }
+  'totp-remove': { user_id: string }
+  'reset-create': { user_id: string; by: string }
+  'reset-check': { token: string }
+  'reset-use': { token: string; password: string }
+  'users-status': { ids: string[] }
+}
+
+const parsers: { [A in LoginAction]: (value: Json) => LoginRequests[A] | null } = {
+  status: (value) => (Object.keys(value).length === 0 ? {} : null),
+  login: (value) =>
+    isUsernameText(value.username) && isPassword(value.password) && isIp(value.ip) && isAgent(value.agent)
+      ? { username: value.username, password: value.password, ip: value.ip, agent: value.agent }
+      : null,
+  'login-totp': (value) => {
+    // Exactly one: a code from the app, or one of the recovery codes.
+    const code = value.code === undefined ? undefined : isCode(value.code) ? value.code : null
+    const recovery = value.recovery === undefined ? undefined : isRecovery(value.recovery) ? value.recovery : null
+    if (code === null || recovery === null || (code === undefined) === (recovery === undefined)) return null
+    if (!isToken(value.pending) || !isIp(value.ip) || !isAgent(value.agent)) return null
+    return { pending: value.pending, ...(code ? { code } : {}), ...(recovery ? { recovery } : {}), ip: value.ip, agent: value.agent }
+  },
+  session: (value) => (isToken(value.token) ? { token: value.token } : null),
+  logout: (value) => (isToken(value.token) ? { token: value.token } : null),
+  password: (value) =>
+    isToken(value.token) && isPassword(value.current) && isPassword(value.next)
+      ? { token: value.token, current: value.current, next: value.next }
+      : null,
+  'totp-begin': (value) => (isToken(value.token) ? { token: value.token } : null),
+  'totp-confirm': (value) => (isToken(value.token) && isCode(value.code) ? { token: value.token, code: value.code } : null),
+  'totp-remove': (value) => (isUserId(value.user_id) ? { user_id: value.user_id } : null),
+  'reset-create': (value) => (isUserId(value.user_id) && isUserId(value.by) ? { user_id: value.user_id, by: value.by } : null),
+  'reset-check': (value) => (isToken(value.token) ? { token: value.token } : null),
+  'reset-use': (value) => (isToken(value.token) && isPassword(value.password) ? { token: value.token, password: value.password } : null),
+  'users-status': (value) =>
+    Array.isArray(value.ids) && value.ids.length <= 1000 && value.ids.every(isUserId) ? { ids: value.ids as string[] } : null,
+}
+
+export const parseLoginRequest = <A extends LoginAction>(action: A, value: unknown): LoginRequests[A] | null => {
+  if (!isObject(value) || value.v !== LOGIN_VERSION) return null
+  const { v: _version, ...rest } = value
+  return parsers[action](rest)
+}
+
+export type LoginReply<T> = { ok: true; result: T } | { ok: false; error: LoginError; retry_after?: number }
+
+export const parseLoginReply = (value: unknown): LoginReply<unknown> | null => {
+  if (!isObject(value)) return null
+  if (value.ok === true && 'result' in value) return { ok: true, result: value.result }
+  if (value.ok === false && LOGIN_ERRORS.includes(value.error as LoginError))
+    return {
+      ok: false,
+      error: value.error as LoginError,
+      ...(isCount(value.retry_after) ? { retry_after: value.retry_after as number } : {}),
+    }
+  return null
+}
+
+export const isSessionInfo = (value: unknown): value is SessionInfo =>
+  isObject(value) &&
+  isText(value.id, 64) &&
+  isUserId(value.user_id) &&
+  Array.isArray(value.amr) &&
+  value.amr.every((item) => item === 'pwd' || item === 'otp') &&
+  typeof value.needs_totp === 'boolean' &&
+  isDate(value.created_at) &&
+  isDate(value.expires_at)
+
+export const isNewSession = (value: unknown): value is NewSession =>
+  isObject(value) && isToken(value.token) && isUserId(value.user_id) && isDate(value.expires_at) && typeof value.needs_totp === 'boolean'
+
+export const isLoginResult = (value: unknown): value is LoginResult =>
+  isObject(value) && ((value.kind === 'session' && isNewSession(value.session)) || (value.kind === 'totp' && isToken(value.pending)))

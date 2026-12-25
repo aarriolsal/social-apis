@@ -5,7 +5,7 @@
 import { Hono, type Context } from 'hono'
 import type { NetworkApi } from '@social-apis/core/server'
 import { isPermission, ROLE_ID } from '@social-apis/core'
-import { USERNAME, type RoleChange, type UserChange } from '@social-apis/contracts'
+import { USERNAME, type CredentialStatus, type RoleChange, type UserChange } from '@social-apis/contracts'
 import {
   adminSummary,
   databaseSize,
@@ -42,6 +42,7 @@ import {
   updateRole,
   updateUser,
 } from './users'
+import { askLogin, isRefusal, loginAvailable } from './login'
 
 export type AdminEnv = AuthEnv
 
@@ -221,13 +222,64 @@ export const adminRoutes = ({
     return change
   }
 
-  // Everyone, with how much they have.
+  const credentialsOf = async (ids: string[]) => {
+    if (!loginAvailable()) return null
+    const found = await askLogin<Record<string, CredentialStatus>>(
+      'users-status',
+      { ids },
+      (value) => typeof value === 'object' && value !== null,
+    ).catch(() => null)
+    return found && !isRefusal(found) ? found : null
+  }
+
+  // Everyone, with how much they have and whether they have a password and a second factor
+  // (unknown, null, if the auth service doesn't answer).
   routes.get('/users', async (context) => {
     const db = context.get('db')
     const [users, totals] = await Promise.all([listUsers(), userTotals(db)])
+    const known = await credentialsOf(users.map((user) => user.id))
     return context.json({
-      users: users.map((user) => ({ ...user, follows: totals[user.id]?.follows ?? 0, visits: totals[user.id]?.visits ?? 0 })),
+      users: users.map((user) => ({
+        ...user,
+        follows: totals[user.id]?.follows ?? 0,
+        visits: totals[user.id]?.visits ?? 0,
+        credentials: known?.[user.id] ?? null,
+      })),
     })
+  })
+
+  // A one-time link (24 hours) for them to choose a password: a new user, or one who forgot
+  // it. Shown once to the administrator, who passes it on; the earlier ones stop working.
+  routes.post('/users/:id/reset-link', async (context) => {
+    const user = await findUser(context.req.param('id'))
+    if (!user) return context.json({ error: 'Not Found' }, 404)
+    if (!mayChangeUser(context.get('user'), user)) return refuse(context)
+    if (user.disabled_at) return context.json({ error: 'user_disabled', message: 'Enable them first' }, 409)
+    const link = await audited(context, { action: 'user.reset_link', target: user.username }, () =>
+      askLogin<{ token: string; expires_at: string }>(
+        'reset-create',
+        { user_id: user.id, by: context.get('user').id },
+        (value) => typeof value === 'object' && value !== null && 'token' in value,
+      ).then((result) => (isRefusal(result) ? result.refused : result)),
+    )
+    if (typeof link === 'string') return context.json({ error: link }, 400)
+    context.header('cache-control', 'no-store')
+    // In the fragment: never sent to the server, so never in a log or a Referer.
+    return context.json({ url: `${new URL(context.req.url).origin}/reset#${link.token}`, expires_at: link.expires_at })
+  })
+
+  // Their second factor goes (they lost their phone) and their sessions end; an administrator
+  // sets it up again on signing in.
+  routes.post('/users/:id/remove-totp', async (context) => {
+    const user = await findUser(context.req.param('id'))
+    if (!user) return context.json({ error: 'Not Found' }, 404)
+    if (!mayChangeUser(context.get('user'), user)) return refuse(context)
+    await audited(context, { action: 'user.totp_remove', target: user.username }, () =>
+      askLogin('totp-remove', { user_id: user.id }, (value) => value === true).then((result) =>
+        isRefusal(result) ? result.refused : result,
+      ),
+    )
+    return context.json({ ok: true })
   })
 
   routes.post('/users', async (context) => {
@@ -248,8 +300,12 @@ export const adminRoutes = ({
     const db = context.get('db')
     const user = await findUser(context.req.param('id'))
     if (!user) return context.json({ error: 'Not Found' }, 404)
-    const [favorites, history] = await Promise.all([listLibrary(db, user.id, 'favorites'), listLibrary(db, user.id, 'history')])
-    return context.json({ user, favorites, history })
+    const [favorites, history, credentials] = await Promise.all([
+      listLibrary(db, user.id, 'favorites'),
+      listLibrary(db, user.id, 'history'),
+      credentialsOf([user.id]),
+    ])
+    return context.json({ user, favorites, history, credentials: credentials?.[user.id] ?? null })
   })
 
   routes.patch('/users/:id', async (context) => {

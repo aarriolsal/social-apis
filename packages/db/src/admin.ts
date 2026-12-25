@@ -20,7 +20,13 @@ export type AuditEntry = {
 
 export const recordAudit = async (
   db: Database,
-  entry: { user: { id: string; username: string }; action: string; target?: string | null; details?: Record<string, unknown>; ok: boolean },
+  entry: {
+    user: { id: string | null; username: string }
+    action: string
+    target?: string | null
+    details?: Record<string, unknown>
+    ok: boolean
+  },
 ) => {
   await db.insert(auditLog).values({
     userId: entry.user.id,

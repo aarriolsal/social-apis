@@ -19,7 +19,8 @@
     "new-network": "bun run scripts/new-network.ts",
     "nats:setup": "bun run scripts/nats-setup.ts",
     "garage:setup": "bun run scripts/garage-setup.ts",
-    "db:setup": "bun run scripts/db-setup.ts"
+    "db:setup": "bun run scripts/db-setup.ts",
+    "auth:setup": "bun run scripts/auth-setup.ts"
   },
   "devDependencies": {
     "prettier": "^3.6.0",

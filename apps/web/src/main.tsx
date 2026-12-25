@@ -9,14 +9,27 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { loadAccess } from './lib/access'
 import { loadConfig } from './lib/config'
+import { loadSession } from './lib/session'
 
-// What an administrator turned off and what the user's role allows, before the networks'
-// list is made (when App loads).
-await Promise.all([loadConfig(), loadAccess()])
-const { App } = await import('./app/App')
+const root = createRoot(document.getElementById('root')!)
+const session = await loadSession()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// Without a session (or to set up the second factor, or with a reset link): only the sign-in.
+if (window.location.pathname === '/reset' || (session.login && (!session.signed_in || session.needs_totp))) {
+  const { SignInApp } = await import('./app/SignInApp')
+  root.render(
+    <StrictMode>
+      <SignInApp session={session} />
+    </StrictMode>,
+  )
+} else {
+  // What an administrator turned off and what the user's role allows, before the networks'
+  // list is made (when App loads).
+  await Promise.all([loadConfig(), loadAccess()])
+  const { App } = await import('./app/App')
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+}

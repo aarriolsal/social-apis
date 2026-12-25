@@ -52,6 +52,9 @@ const describe = (status: number, code: string | null, detail: string) => {
 const parse = async <T>(response: Response): Promise<T> => {
   const body = await response.json().catch(() => null)
   if (!response.ok) {
+    // The session ended (signed out elsewhere, expired): to the sign-in page.
+    if ((response.status === 401 && body?.error === 'unauthenticated') || (response.status === 403 && body?.error === 'totp_required'))
+      window.location.reload()
     // `error` is a code for some answers (account_required...); `message` explains it.
     const detail: string = body?.message ?? body?.error ?? `HTTP ${response.status}`
     const code = typeof body?.error === 'string' ? body.error : null

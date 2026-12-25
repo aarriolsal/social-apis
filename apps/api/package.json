@@ -16,9 +16,11 @@
     "@social-apis/networks": "workspace:*",
     "@social-apis/service-kit": "workspace:*",
     "@social-apis/storage": "workspace:*",
-    "hono": "^3.3.0"
+    "hono": "^3.3.0",
+    "qrcode": "1.5.4"
   },
   "devDependencies": {
+    "@types/qrcode": "^1.5.6",
     "bun-types": "latest",
     "typescript": "~7.1.2"
   }

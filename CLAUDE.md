@@ -27,7 +27,11 @@ bun run start:services          # un proceso por red (el puerto de su defineApi)
 bun run new-network <id> --type media|text   # una red nueva, ya registrada en todos los sitios
 bun run nats:setup              # credenciales del bus (NATS) de cada servicio y nats.conf
 bun run garage:setup            # Garage: secreto, nodo, cubos y una clave por servicio
-bun run db:setup                # una base y un usuario de PostgreSQL por servicio (users…)
+bun run db:setup                # una base y un usuario de PostgreSQL por servicio (users, auth)
+bun run auth:setup              # la clave que cifra los segundos factores (TOTP)
+# los del servicio de usuarios y los del login necesitan su base de pruebas:
+TEST_USERS_DATABASE_URL=postgres://social_apis_users@127.0.0.1:5432/social_apis_users_test TEST_USERS_DATABASE_PASSWORD_FILE=~/.local/share/social-apis/db/users-password bun test apps/users
+TEST_AUTH_DATABASE_URL=postgres://social_apis_auth@127.0.0.1:5432/social_apis_auth_test TEST_AUTH_DATABASE_PASSWORD_FILE=~/.local/share/social-apis/db/auth-password bun test apps/auth
 # los de integración del bus, contra un NATS de pruebas (ver README, «Bus»):
 TEST_NATS_URL=nats://127.0.0.1:4223 TEST_NATS_SECRETS_DIR=/tmp/nats-test bun test packages/service-kit apps/watchdog
 ```
@@ -121,11 +125,16 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   web, con o sin la sesión de la cuenta. Si un dato solo se consigue con un navegador (firmas
   que no se pueden reproducir, por ejemplo), se deja sin hacer y se documenta en el README de
   la red.
-- La app **no tiene login todavía**: lo añadirá el usuario más adelante, no lo hagas por tu
-  cuenta. Cada petición es del usuario por defecto (`@admin`, administrador); quién es lo decide
-  solo `currentUser` (`apps/api/src/auth.ts`): el login solo cambiará eso. Lo que se comprueba
-  hoy es que las peticiones que cambian algo vengan de la propia web (`Origin`), salvo la de la
-  extensión (`/api/accounts/:red/session`).
+- **Login** (servicio `auth`, `apps/auth`, con su propia base): sin sesión, la API solo responde
+  `/api/health` y `/api/auth/…`. Quién es cada petición lo decide solo `currentUser`
+  (`apps/api/src/auth.ts`), a partir de la cookie `HttpOnly` de la sesión; la web nunca ve un
+  token. Contraseñas con Argon2id, segundo factor (TOTP) obligatorio para administradores, con
+  el secreto cifrado y la clave fuera de la base. Nada de contraseñas, códigos ni tokens en logs,
+  respuestas (salvo el token nuevo, una vez, en la cookie), auditoría ni URLs que lleguen al
+  servidor. Las contraseñas se eligen solo con un enlace de un administrador o, para el primero,
+  con `apps/auth/src/reset.ts` en el servidor; no hay registro abierto. Se sigue comprobando que
+  las peticiones que cambian algo vengan de la propia web (`Origin`), salvo la de la extensión
+  (`/api/accounts/:red/session`, que va con la cookie de la app).
 - **Roles y permisos:** los permisos se nombran solo en `packages/core/src/permissions.ts`; qué
   permiso necesita cada ruta de la API, solo en la tabla de `apps/api/src/access.ts` (un test
   falla si una ruta de administración, estadísticas, recolección o archivo no tiene regla). Una

@@ -15,6 +15,8 @@ export const adminApi = {
   roles: () => `${ADMIN_PATH}/roles`,
   role: (id: string) => `${ADMIN_PATH}/roles/${encodeURIComponent(id)}`,
   user: (id: string) => `${ADMIN_PATH}/users/${encodeURIComponent(id)}`,
+  resetLink: (id: string) => `${ADMIN_PATH}/users/${encodeURIComponent(id)}/reset-link`,
+  removeTotp: (id: string) => `${ADMIN_PATH}/users/${encodeURIComponent(id)}/remove-totp`,
   userAccounts: (id: string) => `${ADMIN_PATH}/users/${encodeURIComponent(id)}/accounts`,
   database: () => `${ADMIN_PATH}/database`,
   emptyTable: (name: string) => `${ADMIN_PATH}/database/tables/${encodeURIComponent(name)}/empty`,
@@ -82,9 +84,13 @@ export type AdminDatabase = {
   backups_error: string | null
 }
 
-export type AdminUser = AppUser & { follows: number; visits: number }
+// Whether they have a password and a second factor (null: there's no login, or the auth
+// service didn't answer).
+export type Credentials = { password: boolean; totp: boolean } | null
+export type AdminUser = AppUser & { follows: number; visits: number; credentials: Credentials }
 export type AdminUserDetail = {
   user: AppUser
+  credentials: Credentials
   favorites: (NetworkLibraryItem & { at: number })[]
   history: (NetworkLibraryItem & { at: number })[]
 }

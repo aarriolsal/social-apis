@@ -6,7 +6,16 @@ y copias cifradas: «Copias» y «Almacén» en `ARCHITECTURE.md`, «Copias de s
 Fase 3 (tokens entre servicios y servicio `auth`): «Tokens entre servicios» en `ARCHITECTURE.md`.
 Fase 4 (servicio `users` con su base, eventos con outbox y JetStream): «Usuarios» y «Datos» en
 `ARCHITECTURE.md`.
+Fase 5 (login: contraseñas, sesiones, TOTP obligatorio para administradores, enlaces de
+reseteo, primer administrador): «Iniciar sesión» en `ARCHITECTURE.md`.
 El resto, pendiente.
+Cambios respecto a lo propuesto en la fase 5: el primer administrador no usa un token de
+configuración aparte: el mismo `reset.ts`, en el servidor, le da un enlace de reseteo (y sirve
+para un administrador que se quedó fuera). El token entre servicios no lleva `role`, `perms`,
+`sid` ni `amr`: los permisos se siguen comprobando en la pasarela, que es quien los aplica. La
+pasarela guarda cada sesión 30 s y `auth` publica cuándo cierra las de alguien. La recolección
+sigue siendo del usuario por defecto, con peticiones internas que no se pueden hacer desde
+fuera. La extensión va con la cookie de la app hasta que se empareje (fase 6).
 Cambios respecto a lo propuesto en la fase 4: la pasarela pide a `users` por el bus (no por HTTP);
 cada cambio se escribe en una tabla `outbox` en la misma transacción y se manda desde ahí (para
 no perder ninguno); por ahora los escucha la pasarela (seguidos, historial y cuentas del borrado);

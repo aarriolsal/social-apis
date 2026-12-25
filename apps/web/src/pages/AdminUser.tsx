@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Dialog } from '../components/Dialog'
+import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icons'
 import { NetworkMark } from '../components/NetworkMark'
 import { Async, Empty } from '../components/States'
 import { Switch } from '../components/Switch'
-import { ADMIN_PATH, adminApi, validUser, type AdminUserDetail, type UserInput } from '../lib/admin'
+import { ADMIN_PATH, adminApi, validUser, type AdminUserDetail, type Credentials, type UserInput } from '../lib/admin'
 import { apiGet, apiSend, invalidate, useApi, type ApiError } from '../lib/api'
 import { formatDate, formatRelative } from '../lib/format'
 import { t } from '../lib/i18n'
@@ -109,6 +109,91 @@ const Edit = ({ user, onSaved }: { user: AppUser; onSaved: (user: AppUser) => vo
   )
 }
 
+// How they sign in: whether they have a password and a second factor; a link for them to
+// choose a password (shown once, here), and taking away a second factor they lost.
+const Access = ({ user, credentials, onChanged }: { user: AppUser; credentials: Credentials; onChanged: () => void }) => {
+  const [link, setLink] = useState<{ url: string; expires_at: string } | null>(null)
+  const [removing, setRemoving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const makeLink = () =>
+    apiSend<{ url: string; expires_at: string }>('POST', adminApi.resetLink(user.id))
+      .then((made) => {
+        setError(null)
+        setLink(made)
+      })
+      .catch((caught: ApiError) => setError(caught.message))
+  const removeTotp = () =>
+    apiSend('POST', adminApi.removeTotp(user.id))
+      .then(onChanged)
+      .catch((caught: ApiError) => setError(caught.message))
+  if (!credentials) return null
+  return (
+    <section className="admin-card">
+      <header>
+        <h2>{t('adminUsers.access')}</h2>
+      </header>
+      <div className="settings-row">
+        <div className="settings-text">
+          <strong>{t('auth.password')}</strong>
+          <small className="muted">{credentials.password ? t('adminUsers.hasPassword') : t('adminUsers.noPassword')}</small>
+        </div>
+        <button type="button" className="secondary-button" disabled={Boolean(user.disabled_at)} onClick={() => void makeLink()}>
+          {credentials.password ? t('adminUsers.resetLink') : t('adminUsers.firstLink')}
+        </button>
+      </div>
+      <div className="settings-row">
+        <div className="settings-text">
+          <strong>{t('adminUsers.secondFactor')}</strong>
+          <small className="muted">
+            {credentials.totp ? t('adminUsers.hasTotp') : user.role === 'admin' ? t('adminUsers.totpPending') : t('adminUsers.noTotp')}
+          </small>
+        </div>
+        {credentials.totp && (
+          <button type="button" className="secondary-button danger" onClick={() => setRemoving(true)}>
+            {t('adminUsers.removeTotp')}
+          </button>
+        )}
+      </div>
+      {error && (
+        <p className="admin-error" role="alert">
+          {error}
+        </p>
+      )}
+      <Dialog
+        open={link !== null}
+        onClose={() => {
+          setLink(null)
+          onChanged()
+        }}
+        title={t('adminUsers.linkTitle', { username: user.username })}
+        size="small"
+      >
+        {link && (
+          <div className="auth-steps">
+            <p>{t('adminUsers.linkHint', { date: formatDate(link.expires_at) })}</p>
+            <code className="auth-secret">{link.url}</code>
+            <div className="auth-actions">
+              <button type="button" className="primary-button" onClick={() => void navigator.clipboard?.writeText(link.url)}>
+                {t('auth.copyCodes')}
+              </button>
+            </div>
+          </div>
+        )}
+      </Dialog>
+      <ConfirmDialog
+        open={removing}
+        title={t('adminUsers.removeTotpTitle', { username: user.username })}
+        confirmLabel={t('adminUsers.removeTotp')}
+        danger
+        onConfirm={() => void removeTotp()}
+        onCancel={() => setRemoving(false)}
+      >
+        <p>{t('adminUsers.removeTotpHint')}</p>
+      </ConfirmDialog>
+    </section>
+  )
+}
+
 const Delete = ({ user, onDeleted }: { user: AppUser; onDeleted: () => void }) => {
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState('')
@@ -188,7 +273,7 @@ export const UserDetail = ({ id, onBack }: { id: string; onBack: () => void }) =
       </button>
       <Async state={first} rows={3}>
         {(loaded) => {
-          const { user, favorites, history } = fresh ?? loaded
+          const { user, favorites, history, credentials } = fresh ?? loaded
           const settings = Object.entries(user.settings)
           return (
             <>
@@ -210,6 +295,7 @@ export const UserDetail = ({ id, onBack }: { id: string; onBack: () => void }) =
                 </div>
               </header>
               <Edit key={`${user.username} ${user.name} ${user.role} ${user.disabled_at}`} user={user} onSaved={reload} />
+              <Access user={user} credentials={credentials} onChanged={reload} />
               <section className="admin-card">
                 <header>
                   <h2>{t('profile.accounts')}</h2>

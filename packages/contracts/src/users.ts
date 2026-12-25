@@ -51,6 +51,7 @@ const PERMISSION = /^[a-z][a-z0-9.*_-]{0,63}$/
 // What can be asked, each with its own subject (rpc.users.<action>).
 export const USERS_ACTIONS = [
   'resolve',
+  'lookup',
   'list',
   'get',
   'create',
@@ -71,6 +72,8 @@ export type RoleChange = { name?: string; description?: string; permissions?: st
 export type UsersRequests = {
   // Who a request is: a user by id, or the default user (null) while there's no login.
   resolve: { id: string | null }
+  // A user by their username (the login: the auth service asks it).
+  lookup: { username: string }
   list: Record<string, never>
   get: { id: string }
   create: { username: string; name: string; role?: string }
@@ -150,6 +153,7 @@ const nothing = (value: Json) => (Object.keys(value).length === 0 ? {} : null)
 // Each request read field by field (anything off: null, and the users service refuses it).
 const parsers: { [A in UsersAction]: (value: Json) => UsersRequests[A] | null } = {
   resolve: (value) => (value.id === null ? { id: null } : isUserId(value.id) ? { id: value.id } : null),
+  lookup: (value) => (typeof value.username === 'string' && value.username.length <= 64 ? { username: value.username } : null),
   list: (value) => nothing(value) as Record<string, never> | null,
   get: (value) => (isUserId(value.id) ? { id: value.id } : null),
   create: (value) =>

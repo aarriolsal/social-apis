@@ -27,7 +27,11 @@ src/
     Search.tsx          Las búsquedas: la general (/search, filtro Todas / cada red) y la de cada red (/<red>/search), con pestañas Destacados, Recientes, Perfiles, Multimedia
     SearchResults.tsx   Lo de la pestaña actual (perfiles o publicaciones), de una red o de todas mezcladas
     Profile.tsx         «Perfil» (la tarjeta del usuario, abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red), cuentas y ajustes;
-                        el usuario (nombre, @usuario y rol) sale de `/api/me` (`lib/user.ts`): «admin», administrador, hasta que haya login
+                        el usuario (nombre, @usuario y rol) sale de `/api/me` (`lib/user.ts`), el de la sesión
+    SignIn.tsx          La página de entrada (antes de la app, `app/SignInApp.tsx`, que `main.tsx` carga sin sesión): contraseña, segundo paso (código o de recuperación),
+                        y para un administrador sin segundo factor, configurarlo (TotpSetup.tsx: el QR, el código y los códigos de recuperación)
+    ResetPassword.tsx   /reset#<token>: elegir la contraseña con el enlace de un administrador (el token sale de la barra al leerlo)
+    ProfileSecurity.tsx «Seguridad» de los ajustes: cambiar la contraseña y cerrar sesión (`lib/session.ts`; la sesión es una cookie HttpOnly que la web nunca ve)
     ProfileSettings.tsx «Ajustes»: tema (claro, oscuro o del sistema), idioma, menú, vídeos (`lib/preferences.ts`) y privacidad y datos (pausar el historial, exportar mis datos en JSON, borrar el historial, dejar de seguir todo)
     Admin.tsx           «Administración» (/admin, se carga aparte; su enlace va al pie del menú), con las pestañas que permite el rol:
                         resumen (AdminOverview.tsx: el estado de cada servicio según el vigilante y su actividad, refrescado cada 10 s con `useLiveApi`), redes (AdminNetworks.tsx: activar o desactivar redes y endpoints),
