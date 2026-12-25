@@ -2871,14 +2871,71 @@ button.entry-grid-item {
   margin-top: 0;
 }
 
-.post-layout-intro {
-  padding: 12px 0 14px;
-  border-bottom: 1px solid var(--border);
+/* Its description and its comments, two cards with their own scroll; the separator between
+   them moves (PostLayout's --intro-height). Until it's moved, the description is as tall as it
+   needs, up to half. */
+.post-layout-split {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
-.post-layout-intro + .post-layout-comments-title {
-  padding: 12px 0 4px;
-  border-bottom: 0;
+.post-layout-intro {
+  flex: 0 1 auto;
+  max-height: 50%;
+  min-height: 0;
+  padding: 14px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.post-layout-split[data-sized] .post-layout-intro {
+  flex: 0 0 var(--intro-height);
+  max-height: none;
+}
+
+.post-layout-split .post-layout-comments {
+  position: static;
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+/* A bar with a grip in its middle, to drag up and down. */
+.post-layout-divider {
+  position: relative;
+  flex: none;
+  height: 14px;
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.post-layout-divider::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  transform: translateX(-50%);
+  transition: background 0.15s;
+}
+
+.post-layout-divider:hover::after,
+.post-layout-divider:active::after,
+.post-layout-divider:focus-visible::after {
+  background: var(--muted);
+}
+
+.post-layout-divider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 6px;
 }
 
 .media-intro {
@@ -2909,16 +2966,26 @@ button.entry-grid-item {
   gap: 4px;
 }
 
-/* Its description reads whole (the panel's rule for replies hides authors' handles). */
-.post-layout-scroll .media-intro .post-author > .muted,
-.post-layout-scroll .media-intro-who .muted {
-  display: inline;
-}
-
 @media (max-width: 900px) {
   .post-layout-top.with-intro {
     grid-template-columns: minmax(0, 1fr);
     --single-height: 640px;
+  }
+
+  /* One under the other on a narrow screen: the description whole, nothing to move. */
+  .post-layout-split .post-layout-intro,
+  .post-layout-split[data-sized] .post-layout-intro {
+    flex: none;
+    max-height: none;
+  }
+
+  .post-layout-divider {
+    display: none;
+  }
+
+  .post-layout-split .post-layout-comments {
+    margin-top: 14px;
+    max-height: 70vh;
   }
 }
 
@@ -2982,6 +3049,7 @@ button.entry-grid-item {
 
 .reply-chain-more,
 .comment-replies-toggle {
+  display: block;
   align-self: flex-start;
   padding: 2px 0;
   border: 0;
