@@ -14,6 +14,7 @@ import { useRecordVisit, type LibraryItem } from '../../lib/library'
 import { EntryList } from '../../components/library/PagedEntries'
 import { xEntry } from './feed'
 import { formatJoined, NETWORK } from './shared'
+import { t } from '../../lib/i18n'
 
 const communityItem = (community: XCommunity): Omit<LibraryItem, 'at'> => ({
   kind: 'community',
@@ -27,13 +28,16 @@ const communityItem = (community: XCommunity): Omit<LibraryItem, 'at'> => ({
 const CommunityHeader = ({ community }: { community: XCommunity }) => (
   <section className="profile-header">
     {community.banner_url && <img className="profile-banner" src={community.banner_url} alt="" referrerPolicy="no-referrer" />}
-    <p className="muted">Comunidad de X{community.topic && ` · ${community.topic}`}</p>
+    <p className="muted">
+      {t('x.community')}
+      {community.topic && ` · ${community.topic}`}
+    </p>
     <h1>{community.name}</h1>
     {community.description && <p className="pre-line">{community.description}</p>}
     <p className="profile-stats">
       {community.members != null && (
         <span>
-          <strong title={formatFullCount(community.members)}>{formatCount(community.members)}</strong> miembros
+          <strong title={formatFullCount(community.members)}>{formatCount(community.members)}</strong> {t('x.members')}
         </span>
       )}
       {community.member_sample.length > 0 && (
@@ -45,21 +49,21 @@ const CommunityHeader = ({ community }: { community: XCommunity }) => (
       )}
       {community.creator && (
         <span>
-          Creada por <Link to={`/x/@${community.creator.username}`}>@{community.creator.username}</Link>
-          {community.created_at && ` en ${formatJoined(community.created_at)}`}
+          {t('x.createdBy')} <Link to={`/x/@${community.creator.username}`}>@{community.creator.username}</Link>
+          {community.created_at && t('x.createdIn', { date: formatJoined(community.created_at) })}
         </span>
       )}
-      <span className="muted">{community.is_open ? 'Abierta' : 'Con solicitud'}</span>
+      <span className="muted">{community.is_open ? t('x.open') : t('x.onRequest')}</span>
     </p>
     <div className="profile-actions">
       <FollowButton network={NETWORK} item={communityItem(community)} />
       <a href={community.url} target="_blank" rel="noreferrer noopener" className="text-button">
-        <Icon name="external" size={14} /> Ver en X
+        <Icon name="external" size={14} /> {t('net.viewOnNetwork', { network: 'X' })}
       </a>
     </div>
     {community.rules.length > 0 && (
       <details className="community-rules">
-        <summary>{community.rules.length} normas</summary>
+        <summary>{t('x.rules', { count: community.rules.length })}</summary>
         <ol>
           {community.rules.map((rule) => (
             <li key={rule.name}>
@@ -79,8 +83,8 @@ const CommunityPosts = ({ id }: { id: string }) => {
     <Async state={posts} rows={3}>
       {(data) => (
         <>
-          <EntryList entries={data.posts.map((post) => xEntry(post))} empty="Sin publicaciones visibles." />
-          <p className="hint-inline muted">Sin sesión, X solo enseña los 20 posts destacados de cada comunidad.</p>
+          <EntryList entries={data.posts.map((post) => xEntry(post))} empty={t('x.noVisible')} />
+          <p className="hint-inline muted">{t('x.communityNote')}</p>
         </>
       )}
     </Async>
@@ -93,8 +97,8 @@ const CommunityMedia = ({ id }: { id: string }) => {
     <Async state={media} rows={3}>
       {(data) => (
         <>
-          <EntryList entries={data.posts.map((post) => xEntry(post))} empty="Sin fotos ni vídeos visibles." />
-          <p className="hint-inline muted">Sin sesión, X enseña hasta 30 de las últimas publicaciones con fotos o vídeos.</p>
+          <EntryList entries={data.posts.map((post) => xEntry(post))} empty={t('x.noMediaVisible')} />
+          <p className="hint-inline muted">{t('x.communityMediaNote')}</p>
         </>
       )}
     </Async>
@@ -103,8 +107,8 @@ const CommunityMedia = ({ id }: { id: string }) => {
 
 type CommunityTab = 'posts' | 'media'
 const COMMUNITY_TABS: Tab<CommunityTab>[] = [
-  { id: 'posts', label: 'Destacados' },
-  { id: 'media', label: 'Multimedia' },
+  { id: 'posts', label: t('x.highlights') },
+  { id: 'media', label: t('net.media') },
 ]
 
 const CommunityContent = ({ id }: { id: string }) => {
@@ -129,8 +133,8 @@ export const XCommunityPage = () => {
         rows={2}
         notFound={
           <div className="error-state" role="status">
-            <strong>No encontrada</strong>
-            <span>X no tiene una comunidad con el ID {id}.</span>
+            <strong>{t('x.communityNotFoundTitle')}</strong>
+            <span>{t('x.communityNotFound', { id })}</span>
           </div>
         }
       >

@@ -14,19 +14,20 @@ import { X_LINKS } from './shared'
 import { XSportsPage } from './Sports'
 import { XTrendingPage } from './Trending'
 import { GLOBAL_LANGUAGE, trendingPosts, trendingSource, useXTrendGroups, xTrendSources } from './trends'
+import { t } from '../../lib/i18n'
 
 export const x: NetworkDefinition = {
   id: 'x',
   name: 'X / Twitter',
   color: '#1d9bf0',
-  tagline: 'Perfiles, posts, artículos, comunidades, tendencias por país, directos y deportes sin sesión; búsqueda con cuenta.',
+  tagline: t('x.tagline'),
   type: 'text',
   profile: xProfile,
   post: xPost,
   sections: [
-    { to: '/x/explore', label: 'Explorar' },
-    { to: '/x/trending', label: 'Tendencias' },
-    { to: '/x/sports', label: 'Deportes' },
+    { to: '/x/explore', label: t('net.explore') },
+    { to: '/x/trending', label: t('net.trends') },
+    { to: '/x/sports', label: t('x.sports') },
   ],
   routes: [
     { path: 'explore', element: <XExplorePage /> },
@@ -39,8 +40,8 @@ export const x: NetworkDefinition = {
   examples: [
     { to: '/x/@midudev', label: '@midudev' },
     { to: '/x/@NASA', label: '@NASA' },
-    { to: '/x/status/1585341984679469056', label: 'Un post' },
-    { to: '/x/communities/1493446837214187523', label: 'Comunidad: Build in Public' },
+    { to: '/x/status/1585341984679469056', label: t('x.aPost') },
+    { to: '/x/communities/1493446837214187523', label: t('x.communityExample', { name: 'Build in Public' }) },
   ],
   search: xSearch,
   textLinks: X_LINKS,
@@ -78,17 +79,16 @@ export const x: NetworkDefinition = {
           next: (data: XSearch) => (data.next_cursor ? xApi.search(query, kind, data.next_cursor) : null),
         })
       return source(xApi.trending('week', 'es', { topic: query }), trendingPosts, {
-        note: `sin cuenta salen sus posts en tendencia esta semana sobre «${query}».`,
+        note: t('x.trendingAbout', { query }),
       })
     },
-    postsLabel: 'Posts',
+    postsLabel: t('x.posts'),
   },
   useExplore: useXExplore,
   trends: (period) => trendingSource(period, GLOBAL_LANGUAGE, {}),
-  trendFilters: { unfiltered: 'Global Trending: lo más popular hoy en X', useGroups: useXTrendGroups, sources: xTrendSources },
+  trendFilters: { unfiltered: t('x.globalTrending'), useGroups: useXTrendGroups, sources: xTrendSources },
   account: {
-    unlocks:
-      'Búsqueda y sus sugerencias, pestañas del perfil (respuestas, reposts, multimedia), todas las respuestas de un post y tendencias por tema.',
+    unlocks: t('x.unlocks'),
     login: 'https://x.com/i/flow/login',
   },
 }

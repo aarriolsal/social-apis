@@ -4,14 +4,14 @@ import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
 import { xApi } from './api'
 import { useTab, type Tab } from '../../lib/useTab'
-import { language } from '../../lib/i18n'
+import { language, t } from '../../lib/i18n'
 
 type View = 'nba' | 'nfl' | 'nfl-standings'
 
 const VIEWS: Tab<View>[] = [
   { id: 'nba', label: 'NBA' },
   { id: 'nfl', label: 'NFL' },
-  { id: 'nfl-standings', label: 'Clasificación NFL' },
+  { id: 'nfl-standings', label: t('x.nflStandings') },
 ]
 
 const PATHS: Record<View, string> = { nba: xApi.nbaGames(), nfl: xApi.nflGames(), 'nfl-standings': xApi.nflStandings() }
@@ -40,7 +40,13 @@ const GameCard = ({ game }: { game: XGame }) => {
   return (
     <li className="game-card">
       <span className={game.status === 'live' ? 'game-status live' : 'game-status'}>
-        {game.status === 'live' ? '● En juego' : done ? 'Final' : game.starts_at ? time.format(new Date(game.starts_at)) : 'Por jugar'}
+        {game.status === 'live'
+          ? t('x.inPlay')
+          : done
+            ? t('x.final')
+            : game.starts_at
+              ? time.format(new Date(game.starts_at))
+              : t('x.toPlay')}
       </span>
       <Team team={game.away} winner={awayWins} />
       <Team team={game.home} winner={homeWins} />
@@ -49,10 +55,10 @@ const GameCard = ({ game }: { game: XGame }) => {
 }
 
 const Games = ({ data }: { data: XGames }) => {
-  if (!data.games.length) return <p className="hint">No hay partidos estos días.</p>
+  if (!data.games.length) return <p className="hint">{t('x.noGames')}</p>
   const days = new Map<string, XGame[]>()
   for (const game of [...data.games].sort((a, b) => (a.starts_at ?? '').localeCompare(b.starts_at ?? ''))) {
-    const key = game.starts_at ? day.format(new Date(game.starts_at)) : 'Sin fecha'
+    const key = game.starts_at ? day.format(new Date(game.starts_at)) : t('x.noDate')
     days.set(key, [...(days.get(key) ?? []), game])
   }
   return (
@@ -83,21 +89,21 @@ const Standings = ({ data }: { data: XStandings }) => {
             <caption>{division}</caption>
             <thead>
               <tr>
-                <th scope="col">Equipo</th>
-                <th scope="col" title="Victorias">
-                  G
+                <th scope="col">{t('x.team')}</th>
+                <th scope="col" title={t('x.wins')}>
+                  {t('x.winsShort')}
                 </th>
-                <th scope="col" title="Derrotas">
-                  P
+                <th scope="col" title={t('x.losses')}>
+                  {t('x.lossesShort')}
                 </th>
-                <th scope="col" title="Empates">
-                  E
+                <th scope="col" title={t('x.ties')}>
+                  {t('x.tiesShort')}
                 </th>
-                <th scope="col" title="Porcentaje de victorias">
+                <th scope="col" title={t('x.winPct')}>
                   %
                 </th>
-                <th scope="col" title="Puntos a favor y en contra">
-                  PF-PC
+                <th scope="col" title={t('x.points')}>
+                  {t('x.pointsShort')}
                 </th>
               </tr>
             </thead>
@@ -156,7 +162,7 @@ export const XSportsPage = () => {
   return (
     <>
       <div className="tab-toolbar">
-        <div className="chips" role="tablist" aria-label="Liga">
+        <div className="chips" role="tablist" aria-label={t('x.league')}>
           {VIEWS.map((item) => (
             <button
               key={item.id}
@@ -170,7 +176,7 @@ export const XSportsPage = () => {
             </button>
           ))}
         </div>
-        <span className="muted">Los datos deportivos que X enseña sin cuenta</span>
+        <span className="muted">{t('x.sportsIntro')}</span>
       </div>
       {view === 'nfl-standings' ? <StandingsView /> : <GamesView key={view} path={PATHS[view]} />}
       <JsonLinks paths={[PATHS[view]]} />

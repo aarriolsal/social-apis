@@ -4,6 +4,7 @@ import type { FeedEntry } from '../../lib/feed'
 import { source, type Source } from '../../lib/sources'
 import { xApi } from './api'
 import { xEntry } from './feed'
+import { t } from '../../lib/i18n'
 
 const page = (cursor?: string | null) =>
   source(xApi.home('for-you', cursor), (data: XHome) => data.posts.map((post) => xEntry(post)), {
@@ -15,5 +16,5 @@ const page = (cursor?: string | null) =>
 export const useXExplore = (): Source<FeedEntry[]> => {
   const connected = useConnected('x')
   if (connected == null) return null
-  return connected ? page() : { unavailable: 'conecta tu cuenta de X para ver su «Para ti»' }
+  return connected ? page() : { unavailable: t('x.connectForYou') }
 }

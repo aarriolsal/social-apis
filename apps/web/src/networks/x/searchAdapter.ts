@@ -3,11 +3,12 @@ import { apiGet } from '../../lib/api'
 import { xApi } from './api'
 import { resolveXInput, resolveXLink } from './links'
 import type { SearchAdapter, Suggestion } from '../../lib/search'
+import { t } from '../../lib/i18n'
 
 const searchFor = (query: string, sublabel: string): Suggestion => ({
   id: `search:${query}`,
   kind: 'search',
-  label: `Buscar «${query}» en X`,
+  label: t('net.searchIn', { query, network: 'X' }),
   sublabel,
   path: `/x/search?q=${encodeURIComponent(query)}`,
 })
@@ -39,21 +40,21 @@ const profiles = async (query: string, signal: AbortSignal): Promise<Suggestion[
 }
 
 export const xSearch: SearchAdapter = {
-  placeholder: '@usuario, texto para buscar o enlace de x.com…',
+  placeholder: t('x.placeholder'),
   resolve: resolveXInput,
   resolveLink: (input) => resolveXLink(input),
   suggest: async (input, signal) => {
     const value = input.trim()
     const link = resolveXLink(value)
-    if (link) return [{ id: `link:${link}`, kind: 'post', label: 'Abrir enlace', sublabel: value, path: link }]
+    if (link) return [{ id: `link:${link}`, kind: 'post', label: t('net.openLink'), sublabel: value, path: link }]
     if (/^\d{10,25}$/.test(value))
-      return [{ id: `post:${value}`, kind: 'post', label: 'Abrir post', sublabel: value, path: `/x/status/${value}` }]
+      return [{ id: `post:${value}`, kind: 'post', label: t('x.openPost'), sublabel: value, path: `/x/status/${value}` }]
     if (value.replace(/^[@#]/, '').length < 2) return []
     // Searching needs an X account (Accounts page); without one the page says so.
-    const search = searchFor(value, 'Posts y personas (con tu cuenta)')
+    const search = searchFor(value, t('x.withAccount'))
     const suggested = await suggestions(value.replace(/^@/, ''), signal)
     if (suggested) {
-      const searches = suggested.queries.filter((query) => query !== value).map((query) => searchFor(query, 'Búsqueda sugerida por X'))
+      const searches = suggested.queries.filter((query) => query !== value).map((query) => searchFor(query, t('x.suggested')))
       const people = suggested.users.map(profileOf)
       return value.startsWith('@') ? [...people, search, ...searches] : [search, ...searches, ...people]
     }

@@ -10,6 +10,7 @@ import { TREND_PERIODS } from '../../lib/periods'
 import { PeriodChips } from '../../components/PeriodChips'
 import { NETWORK } from './shared'
 import { GLOBAL_LANGUAGE, trendingSource, useXTrendGroups, X_TREND_GROUPS, xTrendSources } from './trends'
+import { t } from '../../lib/i18n'
 
 // Who the messages name (a network doesn't import the list of networks).
 const X = { id: NETWORK, name: 'X' }
@@ -57,11 +58,11 @@ export const XTrendingPage = () => {
                 type="search"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder="Tema: fútbol, #Navidad…"
-                aria-label="Tema"
+                placeholder={t('x.topicPlaceholder')}
+                aria-label={t('x.topic')}
               />
               <button type="submit" className="text-button" disabled={!draft.trim()}>
-                Ver
+                {t('x.see')}
               </button>
             </form>
           )}
@@ -79,13 +80,13 @@ export const XTrendingPage = () => {
       <FilterTabsDialog
         open={dialog}
         onClose={() => setDialog(false)}
-        title="Filtrar tendencias de X"
-        done="Ver tendencias"
+        title={t('x.filterTrends')}
+        done={t('home.seeTrends')}
         tabs={groups.map((group) => ({
           id: group.id,
           label: group.label,
           count: params.getAll(group.id).length,
-          note: `${group.note ? `${group.note} ` : ''}Sin elegir nada: Global Trending, lo más popular en X.`,
+          note: `${group.note ? `${group.note} ` : ''}${t('x.unfilteredNote')}`,
           content: <GroupChoice group={group} values={params.getAll(group.id)} onChange={(values) => setValues(group.id, values)} />,
         }))}
         onClear={() =>
@@ -100,8 +101,8 @@ export const XTrendingPage = () => {
         more={paged.more}
         loading={status.loading}
         failed={status.failed}
-        what="las tendencias"
-        empty={count ? 'No hay posts en tendencia con estos filtros en este periodo.' : 'X no tiene tendencias para este periodo.'}
+        what={t('what.trends')}
+        empty={count ? t('x.noTrendingFiltered') : t('x.noTrending')}
         paths={sourcePaths(sources)}
       />
     </>

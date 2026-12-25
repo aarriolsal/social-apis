@@ -7,6 +7,7 @@ import { xApi } from './api'
 import { formatDate } from '../../lib/format'
 import { resolveXLink } from './links'
 import { MediaGallery } from '../../components/MediaGallery'
+import { t } from '../../lib/i18n'
 
 const Spans = ({ block }: { block: XArticleBlock }) => (
   <>
@@ -95,7 +96,7 @@ const Block = ({ kind, blocks }: { kind: string; blocks: XArticleBlock[] }) => {
       return block.post_id ? (
         <p>
           <Link to={`/x/status/${block.post_id}`} className="text-button">
-            Ver el post citado
+            {t('x.seeQuoted')}
           </Link>
         </p>
       ) : null
@@ -123,11 +124,14 @@ export const ArticleView = ({ postId }: { postId: string }) => {
               />
             </div>
           )}
-          <p className="muted">Artículo{data.published_at && ` · ${formatDate(data.published_at)}`}</p>
+          <p className="muted">
+            {t('x.article')}
+            {data.published_at && ` · ${formatDate(data.published_at)}`}
+          </p>
           <h1>{data.title}</h1>
           {data.author && (
             <p className="muted">
-              Por <Link to={`/x/@${data.author.username}`}>{data.author.name}</Link>
+              {t('x.by')} <Link to={`/x/@${data.author.username}`}>{data.author.name}</Link>
             </p>
           )}
           <div className="x-article-body">

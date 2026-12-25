@@ -8,21 +8,25 @@ import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
 import { xApi } from './api'
 import { formatDate, formatFullCount } from '../../lib/format'
+import { t } from '../../lib/i18n'
 
 const BROADCAST_STATES: Record<string, string> = {
-  RUNNING: 'En directo',
-  ENDED: 'Terminado',
-  NOT_STARTED: 'Programado',
-  TIMED_OUT: 'Terminado',
+  RUNNING: t('x.state.live'),
+  ENDED: t('x.state.ended'),
+  NOT_STARTED: t('x.state.scheduled'),
+  TIMED_OUT: t('x.state.ended'),
 }
-const SPACE_STATES: Record<string, string> = { Running: 'En directo', Ended: 'Terminado', NotStarted: 'Programado', Canceled: 'Cancelado' }
+const SPACE_STATES: Record<string, string> = {
+  Running: t('x.state.live'),
+  Ended: t('x.state.ended'),
+  NotStarted: t('x.state.scheduled'),
+  Canceled: t('x.state.canceled'),
+}
 
-const NotFound = ({ what, id }: { what: string; id: string }) => (
+const NotFound = ({ text }: { text: string }) => (
   <div className="error-state" role="status">
-    <strong>No encontrado</strong>
-    <span>
-      X no tiene {what} con el ID {id}.
-    </span>
+    <strong>{t('net.notFound')}</strong>
+    <span>{text}</span>
   </div>
 )
 
@@ -50,11 +54,7 @@ const BroadcastView = ({ broadcast }: { broadcast: XBroadcast }) => {
       ) : (
         <div className="live-player live-player-off">
           {broadcast.cover_url && <img src={broadcast.cover_url} alt="" />}
-          <p>
-            {!broadcast.stream_url || (!broadcast.is_live && !broadcast.has_replay)
-              ? 'Este directo no tiene grabación.'
-              : 'Este navegador no reproduce directos de X (necesita HLS: Chrome, Edge o Safari).'}
-          </p>
+          <p>{!broadcast.stream_url || (!broadcast.is_live && !broadcast.has_replay) ? t('x.noRecording') : t('x.noHls')}</p>
         </div>
       )}
       <header className="live-head">
@@ -64,7 +64,7 @@ const BroadcastView = ({ broadcast }: { broadcast: XBroadcast }) => {
             {state}
           </span>
         )}
-        <h1>{broadcast.title || 'Directo de X'}</h1>
+        <h1>{broadcast.title || t('x.broadcastTitle')}</h1>
         <p className="muted">
           {broadcast.host ? (
             <Link to={`/x/@${broadcast.host.username}`} className="live-host-link">
@@ -75,19 +75,19 @@ const BroadcastView = ({ broadcast }: { broadcast: XBroadcast }) => {
         </p>
         <p className="muted">
           {broadcast.is_live
-            ? broadcast.watching != null && `${formatFullCount(broadcast.watching)} espectadores`
-            : broadcast.watched != null && `${formatFullCount(broadcast.watched)} visualizaciones`}
-          {broadcast.started_at && ` · ${broadcast.is_live ? 'Empezó' : 'Emitido'} el ${formatDate(broadcast.started_at)}`}
-          {!broadcast.started_at && broadcast.scheduled_at && ` · Programado para el ${formatDate(broadcast.scheduled_at)}`}
+            ? broadcast.watching != null && t('x.watching', { count: formatFullCount(broadcast.watching) })
+            : broadcast.watched != null && t('x.watched', { count: formatFullCount(broadcast.watched) })}
+          {broadcast.started_at && t(broadcast.is_live ? 'x.startedOn' : 'x.airedOn', { date: formatDate(broadcast.started_at) })}
+          {!broadcast.started_at && broadcast.scheduled_at && t('x.scheduledFor', { date: formatDate(broadcast.scheduled_at) })}
         </p>
         <div className="profile-actions">
           {broadcast.post_id && (
             <Link to={`/x/status/${broadcast.post_id}`} className="text-button">
-              <Icon name="reply" size={14} /> Ver el post y sus respuestas
+              <Icon name="reply" size={14} /> {t('x.seePost')}
             </Link>
           )}
           <a href={broadcast.url} target="_blank" rel="noreferrer noopener" className="text-button">
-            <Icon name="external" size={14} /> Ver en X
+            <Icon name="external" size={14} /> {t('net.viewOnNetwork', { network: 'X' })}
           </a>
         </div>
       </header>
@@ -101,7 +101,7 @@ export const XBroadcastPage = () => {
   const broadcast = useApi<XBroadcast>(xApi.broadcast(id))
   return (
     <>
-      <Async state={broadcast} rows={2} notFound={<NotFound what="un directo" id={id} />}>
+      <Async state={broadcast} rows={2} notFound={<NotFound text={t('x.broadcastNotFound', { id })} />}>
         {(data) => <BroadcastView broadcast={data} />}
       </Async>
       <JsonLinks paths={[xApi.broadcast(id)]} />
@@ -122,8 +122,8 @@ const SpaceView = ({ space }: { space: XSpace }) => {
             {state}
           </span>
         )}
-        <p className="muted">Space · audio en directo</p>
-        <h1>{space.title || 'Space de X'}</h1>
+        <p className="muted">{t('x.spaceKind')}</p>
+        <h1>{space.title || t('x.spaceTitle')}</h1>
         {space.host && (
           <p>
             <Link to={`/x/@${space.host.username}`} className="live-host-link">
@@ -134,26 +134,26 @@ const SpaceView = ({ space }: { space: XSpace }) => {
         )}
         <p className="muted">
           {live
-            ? space.live_listeners != null && `${formatFullCount(space.live_listeners)} escuchando`
+            ? space.live_listeners != null && t('x.listening', { count: formatFullCount(space.live_listeners) })
             : [
-                space.live_listeners != null && `${formatFullCount(space.live_listeners)} oyentes en directo`,
+                space.live_listeners != null && t('x.liveListeners', { count: formatFullCount(space.live_listeners) }),
                 space.replay_listens != null &&
                   space.replay_listens > 0 &&
-                  `${formatFullCount(space.replay_listens)} escuchas de la grabación`,
+                  t('x.replayListens', { count: formatFullCount(space.replay_listens) }),
               ]
                 .filter(Boolean)
                 .join(' · ')}
         </p>
         <p className="muted">
-          {space.started_at && `${live ? 'Empezó' : 'Fue'} el ${formatDate(space.started_at)}`}
-          {!space.started_at && space.scheduled_at && `Programado para el ${formatDate(space.scheduled_at)}`}
-          {space.ended_at && ` · terminó el ${formatDate(space.ended_at)}`}
+          {space.started_at && t(live ? 'x.spaceStarted' : 'x.spaceWas', { date: formatDate(space.started_at) })}
+          {!space.started_at && space.scheduled_at && t('x.spaceScheduled', { date: formatDate(space.scheduled_at) })}
+          {space.ended_at && t('x.spaceEnded', { date: formatDate(space.ended_at) })}
         </p>
       </header>
 
       {people.length > 0 && (
         <section>
-          <h2 className="section-title">Anfitriones y ponentes</h2>
+          <h2 className="section-title">{t('x.hosts')}</h2>
           <ul className="space-people">
             {people.map((person, index) => (
               <li key={person.id ?? index} title={person.name ?? undefined}>
@@ -161,16 +161,17 @@ const SpaceView = ({ space }: { space: XSpace }) => {
               </li>
             ))}
           </ul>
-          <p className="hint-inline muted">Sin sesión, X solo enseña la foto de quien participa, no su nombre.</p>
+          <p className="hint-inline muted">{t('x.hostsNote')}</p>
         </section>
       )}
 
       <div className="profile-actions">
         <a href={space.url} target="_blank" rel="noreferrer noopener" className="primary-button">
-          <Icon name="external" size={14} /> {live ? 'Escuchar en X' : space.has_replay ? 'Escuchar la grabación en X' : 'Ver en X'}
+          <Icon name="external" size={14} />{' '}
+          {live ? t('x.listen') : space.has_replay ? t('x.listenReplay') : t('net.viewOnNetwork', { network: 'X' })}
         </a>
       </div>
-      <p className="hint-inline muted">X no da el audio de los Spaces sin sesión: se escucha en X.</p>
+      <p className="hint-inline muted">{t('x.noAudio')}</p>
     </article>
   )
 }
@@ -181,7 +182,7 @@ export const XSpacePage = () => {
   const space = useApi<XSpace>(xApi.space(id))
   return (
     <>
-      <Async state={space} rows={2} notFound={<NotFound what="un Space" id={id} />}>
+      <Async state={space} rows={2} notFound={<NotFound text={t('x.spaceNotFound', { id })} />}>
         {(data) => <SpaceView space={data} />}
       </Async>
       <JsonLinks paths={[xApi.space(id)]} />

@@ -1,24 +1,22 @@
 import type { XTrending, XTrendingCategories, XTrendingPlaces, XTrends } from '@social-apis/x/api-types'
 import { useConnected } from '../../lib/accounts'
 import { useApi } from '../../lib/api'
+import { languageName } from '../../lib/media'
 import type { TrendPeriod } from '../../lib/periods'
 import { source } from '../../lib/sources'
 import type { TrendFilterGroup } from '../types'
 import { xApi } from './api'
 import { xEntry } from './feed'
+import { t } from '../../lib/i18n'
 
 export const trendingPosts = (data: XTrending) => data.posts.map((post) => xEntry(post))
 
 // X picks the posts by language (and the region of its speakers) when no country is chosen.
-export const TRENDING_LANGUAGES = [
-  { id: 'es', label: 'Español' },
-  { id: 'en', label: 'Inglés' },
-  { id: 'pt', label: 'Portugués' },
-  { id: 'fr', label: 'Francés' },
-  { id: 'de', label: 'Alemán' },
-  { id: 'it', label: 'Italiano' },
-  { id: 'ja', label: 'Japonés' },
-]
+export const TRENDING_LANGUAGES = ['es', 'en', 'pt', 'fr', 'de', 'it', 'ja'].map((id) => {
+  // In the app's language, capitalised as a menu option.
+  const name = languageName(id)
+  return { id, label: name.slice(0, 1).toUpperCase() + name.slice(1) }
+})
 
 // X always picks the posts by a language: x.com's Global Trending is English's (its own
 // language) unless another is chosen.
@@ -41,26 +39,29 @@ export const useXTrendGroups = (chosen: Record<string, string[]> = {}): TrendFil
   const categoryName = categories.status === 'success' ? categories.data.categories.find((item) => item.id === category)?.name : null
   const topicsNote =
     connected === false
-      ? 'Conecta tu cuenta de X en «Cuentas» para elegir entre los temas en tendencia ahora.'
+      ? t('x.connectForTopics')
       : trends.status === 'error'
-        ? `No se pudieron cargar: ${trends.error.message}`
+        ? t('comments.failed', { error: trends.error.message })
         : trends.status === 'success'
-          ? `Lo que está en tendencia ahora ${placeName ? `en ${placeName}` : 'en todo el mundo'}${categoryName ? `, en ${categoryName}` : ''}: cambian con el país y la categoría.`
-          : 'Cargando los temas de ahora…'
+          ? t('x.trendingNow', {
+              where: placeName ? t('x.inPlace', { place: placeName }) : t('x.worldwide'),
+              category: categoryName ? t('x.inCategory', { category: categoryName }) : '',
+            })
+          : t('x.loadingTopics')
   return [
     {
       id: 'place',
-      label: 'País',
+      label: t('x.country'),
       multiple: false,
-      none: '🌍 Global',
+      none: t('x.global'),
       options: places.status === 'success' ? places.data.places.map((item) => ({ value: item.code, label: item.name })) : [],
-      note: 'Un país: lo de allí, en cualquier idioma.',
+      note: t('x.countryNote'),
     },
     {
       id: 'lang',
-      label: 'Idioma',
+      label: t('x.language'),
       multiple: false,
-      none: 'Inglés',
+      none: TRENDING_LANGUAGES.find((item) => item.id === GLOBAL_LANGUAGE)!.label,
       options: TRENDING_LANGUAGES.filter((language) => language.id !== GLOBAL_LANGUAGE).map((language) => ({
         value: language.id,
         label: language.label,
@@ -68,13 +69,13 @@ export const useXTrendGroups = (chosen: Record<string, string[]> = {}): TrendFil
     },
     {
       id: 'category',
-      label: 'Categoría',
+      label: t('x.category'),
       multiple: false,
       options: categories.status === 'success' ? categories.data.categories.map((item) => ({ value: item.id, label: item.name })) : [],
     },
     {
       id: 'topic',
-      label: 'Temas del momento',
+      label: t('x.topicsNow'),
       multiple: true,
       pills: true,
       options: trends.status === 'success' ? trends.data.topics.map((topic) => ({ value: topic, label: topic })) : [],

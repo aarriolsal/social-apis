@@ -1,3 +1,4 @@
+import { Trans } from 'react-i18next'
 import { Link } from 'react-router'
 import { FeedFilters } from '../../components/library/FeedFilters'
 import { PagedFeed } from '../../components/library/PagedFeed'
@@ -5,6 +6,7 @@ import { useFeedFilter } from '../../lib/filters'
 import { sourcePaths, summarizeStates, uniqueEntries, usePagedSources } from '../../lib/sources'
 import { useXExplore } from './exploreFeed'
 import { NETWORK } from './shared'
+import { t } from '../../lib/i18n'
 
 const NETWORK_IDS = [NETWORK]
 // Who the messages name (a network doesn't import the list of networks).
@@ -22,10 +24,9 @@ export const XExplorePage = () => {
   if (status.unavailable.length)
     return (
       <div className="error-state" role="status">
-        <strong>Hace falta tu cuenta de X</strong>
+        <strong>{t('x.needsAccountTitle')}</strong>
         <span>
-          «Explorar» es el «Para ti» de x.com, lo que X recomienda a tu cuenta. <Link to="/perfil?tab=accounts">Conecta tu cuenta</Link>{' '}
-          para verlo.
+          <Trans i18nKey="x.exploreNeeds" components={{ link: <Link to="/perfil?tab=accounts" /> }} />
         </span>
       </div>
     )
@@ -40,8 +41,8 @@ export const XExplorePage = () => {
         more={paged.more}
         loading={status.loading}
         failed={status.failed}
-        what="el «Para ti»"
-        empty={filters.count ? 'Nada de lo cargado cumple estos filtros.' : 'X no recomienda nada ahora.'}
+        what={t('x.forYou')}
+        empty={filters.count ? t('home.exploreNoneFiltered') : t('x.noRecommendations')}
         paths={sourcePaths([explore])}
       />
     </section>

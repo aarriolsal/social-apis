@@ -65,7 +65,7 @@ export const xEntry = (post: XPostBody, fallback?: { label: string; image?: stri
   link: post.article
     ? {
         url: `https://x.com/i/status/${post.id}`,
-        title: `Artículo: ${post.article.title}`,
+        title: t('x.articleTitle', { title: post.article.title }),
         domain: 'x.com',
         image: post.article.cover_url,
         to: `/x/status/${post.id}`,

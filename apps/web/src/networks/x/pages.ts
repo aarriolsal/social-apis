@@ -9,8 +9,11 @@ import { authorPosts, xEntry, xPages } from './feed'
 import { formatJoined } from './shared'
 import { t } from '../../lib/i18n'
 
-const VERIFIED_TYPE: Record<string, string> = { Business: 'Organización verificada', Government: 'Cuenta gubernamental' }
-const NEEDS_ACCOUNT = 'X solo enseña esta pestaña con sesión: conecta tu cuenta de X en «Cuentas».'
+const VERIFIED_TYPE: Record<string, string> = {
+  Business: t('x.verified.Business'),
+  Government: t('x.verified.Government'),
+}
+const NEEDS_ACCOUNT = t('x.needsAccount')
 
 export const xProfile = defineProfile<XProfile>({
   path: xApi.user,
@@ -21,7 +24,7 @@ export const xProfile = defineProfile<XProfile>({
     verified: profile.is_verified,
     notes: [
       ...(profile.verified_type ? [VERIFIED_TYPE[profile.verified_type] ?? profile.verified_type] : []),
-      ...(profile.is_protected ? ['🔒 Posts protegidos'] : []),
+      ...(profile.is_protected ? [t('x.protected')] : []),
     ],
     banner: profile.banner_url,
     bio: profile.bio,
@@ -29,7 +32,7 @@ export const xProfile = defineProfile<XProfile>({
       ...(profile.category ? [{ text: profile.category }] : []),
       ...(profile.location ? [{ text: `📍 ${profile.location}` }] : []),
       ...(profile.website ? [{ text: profile.website.label, href: profile.website.url, icon: 'link' as const }] : []),
-      ...(profile.created_at ? [{ text: `Se unió en ${formatJoined(profile.created_at)}`, muted: true }] : []),
+      ...(profile.created_at ? [{ text: t('x.joined', { date: formatJoined(profile.created_at) }), muted: true }] : []),
     ],
     stats: [
       { value: profile.followers, label: t('counts.followers') },
@@ -37,7 +40,7 @@ export const xProfile = defineProfile<XProfile>({
       { value: profile.posts_count, label: t('counts.posts') },
     ],
     url: profile.url,
-    closed: profile.is_protected ? 'Los posts de esta cuenta están protegidos.' : null,
+    closed: profile.is_protected ? t('x.protectedPosts') : null,
   }),
   // With the account, its tabs as x.com shows them logged in (all its posts, replies, reposts,
   // photos and videos, page after page); without, the 5 posts X shows (and what's kept of it).
@@ -54,7 +57,7 @@ export const xProfile = defineProfile<XProfile>({
     return [
       {
         id: 'recent',
-        label: 'Últimos',
+        label: t('x.latest'),
         path: connected ? xApi.userTimeline(username, 'posts') : xApi.userPosts(username),
         load:
           connected === null
@@ -62,41 +65,39 @@ export const xProfile = defineProfile<XProfile>({
             : connected
               ? xPages((cursor) => xApi.userTimeline(username, 'posts', cursor))
               : xPages(() => xApi.userPosts(username)),
-        empty: 'Sin publicaciones visibles.',
-        note: connected
-          ? undefined
-          : 'Sin sesión, X solo enseña los 5 últimos posts originales de cada perfil (sin respuestas ni reposts).',
+        empty: t('x.noVisible'),
+        note: connected ? undefined : t('x.fiveNote'),
         // Its posts are kept every time it's refreshed while followed: they add up over time.
         kept: connected === false,
       },
-      accountTab('replies', 'Respuestas', 'No ha respondido a nadie.'),
-      accountTab('reposts', 'Reposts', 'No ha hecho reposts.'),
-      accountTab('media', 'Multimedia', 'No ha publicado fotos ni vídeos.'),
+      accountTab('replies', t('net.replies'), t('x.noReplies')),
+      accountTab('reposts', t('net.reposts'), t('x.noReposts')),
+      accountTab('media', t('net.media'), t('x.noMedia')),
       {
         id: 'top',
-        label: 'Más populares',
+        label: t('x.popular'),
         path: xApi.userPosts(username, 'top'),
         load: xPages(() => xApi.userPosts(username, 'top')),
-        empty: 'Sin publicaciones visibles.',
-        note: 'X solo enseña los 5 posts con más me gusta de cada perfil.',
+        empty: t('x.noVisible'),
+        note: t('x.popularNote'),
       },
       {
         id: 'highlights',
-        label: 'Destacados',
+        label: t('x.highlights'),
         path: xApi.userHighlights(username),
         load: xPages((cursor) => xApi.userHighlights(username, cursor)),
-        empty: 'Este perfil no tiene posts destacados.',
+        empty: t('x.noHighlights'),
       },
     ]
   },
-  notFound: (username) => `X no tiene una cuenta pública @${username}: puede que no exista o esté suspendida.`,
+  notFound: (username) => t('x.profileNotFound', { username }),
 })
 
 type ReplySort = 'relevance' | 'recent' | 'likes'
 const REPLY_SORTS: Tab<ReplySort>[] = [
-  { id: 'relevance', label: 'Relevantes' },
-  { id: 'recent', label: 'Recientes' },
-  { id: 'likes', label: 'Más gustadas' },
+  { id: 'relevance', label: t('x.relevant') },
+  { id: 'recent', label: t('x.recent') },
+  { id: 'likes', label: t('x.mostLiked') },
 ]
 
 export const xPost = definePost<XPostPage>({
@@ -108,7 +109,7 @@ export const xPost = definePost<XPostPage>({
     parents: post.parents.map((parent) => xEntry(parent)),
     details: { url: post.url },
   }),
-  notFound: 'X no tiene este post: puede que se haya borrado o sea de una cuenta protegida.',
+  notFound: t('x.postNotFound'),
   // With the account, all of them page by page in the order chosen (as x.com's «Relevantes /
   // Recientes / Más gustados»); without, the few X shows.
   useReplies: (post) => {
@@ -120,7 +121,7 @@ export const xPost = definePost<XPostPage>({
         key: `${post.id}:${sort}`,
         load: { posts: xPages((cursor) => xApi.postReplies(post.id, sort, cursor), { hide: post.id }) },
         sorts: { tabs: REPLY_SORTS, current: sort, select: (id) => setSort(id as ReplySort) },
-        empty: 'No hay respuestas visibles.',
+        empty: t('x.noVisibleReplies'),
       }
     return {
       key: `${post.id}:visible`,
@@ -132,10 +133,10 @@ export const xPost = definePost<XPostPage>({
           })),
         }),
       },
-      empty: 'X no muestra respuestas sin sesión.',
+      empty: t('x.noRepliesLoggedOut'),
       note:
         post.replies > post.reply_list.length
-          ? `Sin sesión, X muestra ${post.reply_list.length} de ${formatFullCount(post.replies)} respuestas.`
+          ? t('x.someReplies', { shown: post.reply_list.length, total: formatFullCount(post.replies) })
           : undefined,
     }
   },
@@ -143,10 +144,10 @@ export const xPost = definePost<XPostPage>({
     post.author
       ? [
           {
-            title: `Más de @${post.author.username}`,
+            title: t('net.moreFrom', { username: post.author.username }),
             load: authorPosts(post.author.username),
             path: xApi.userTimeline(post.author.username, 'posts'),
-            empty: 'No tiene más posts.',
+            empty: t('x.noMore'),
           },
         ]
       : [],

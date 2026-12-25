@@ -4,6 +4,7 @@ import { apiGet } from '../../lib/api'
 import { languageName, type SubtitleTrack } from '../../lib/media'
 import { xApi } from './api'
 import { resolveXLink } from './links'
+import { t } from '../../lib/i18n'
 
 // The id of the live a post shares (its link card points to x.com/i/broadcasts/<id>), or null.
 export const sharedBroadcast = (post: Pick<XPostBody, 'link'>): string | null => {
@@ -18,7 +19,7 @@ const subtitlesOf = (id: string, index: number) => async (): Promise<SubtitleTra
   return found.subtitles.map((track) => ({
     src: xApi.subtitleFile(id, index, track.language),
     language: track.language,
-    label: `${languageName(track.language)}${track.auto ? ' (automáticos)' : ''}`,
+    label: `${languageName(track.language)}${track.auto ? t('x.automatic') : ''}`,
   }))
 }
 
