@@ -182,7 +182,7 @@ export const sessionGuard: MiddlewareHandler = async (context, next) => {
 // giving someone a password link, taking their second factor, deleting a user.
 export const REAUTH_MS = 10 * 60_000
 const DANGEROUS: { method: string; path: RegExp; when?: (body: Record<string, unknown> | null) => boolean }[] = [
-  { method: 'POST', path: /^\/api\/admin\/database\/(tables\/[^/]+\/empty|purge|content|reset)$/ },
+  { method: 'POST', path: /^\/api\/admin\/database\/(tables\/[^/]+\/empty|purge|content|reset|media\/empty)$/ },
   { method: 'DELETE', path: /^\/api\/admin\/database\/backups\/[^/]+$/ },
   { method: 'POST', path: /^\/api\/admin\/roles$/ },
   { method: 'PATCH', path: /^\/api\/admin\/roles\/[^/]+$/ },

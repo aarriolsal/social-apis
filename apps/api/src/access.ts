@@ -27,7 +27,7 @@ export const RULES: Rule[] = [
   {
     name: 'admin database: deletions',
     allow: (request) =>
-      /^\/api\/admin\/database\/(tables\/[^/]+\/empty|purge|content|reset)$/.test(request.path) ||
+      /^\/api\/admin\/database\/(tables\/[^/]+\/empty|purge|content|reset|media\/empty)$/.test(request.path) ||
       (request.method === 'DELETE' && request.path.startsWith('/api/admin/database/backups/'))
         ? ['admin.database.destructive']
         : undefined,

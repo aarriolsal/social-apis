@@ -1240,7 +1240,30 @@
       "restoreHint": "Se descargan cifradas (.dump.age). Para restaurar una, con tu clave privada: age --decrypt -i clave.txt copia.dump.age | pg_restore --clean -d social_apis"
     },
     "roles": "Roles",
-    "usersUnavailable": "El servicio de usuarios no responde ahora."
+    "usersUnavailable": "El servicio de usuarios no responde ahora.",
+    "media": {
+      "title": "Fotos y vídeos del archivo",
+      "unavailable": "No hay almacén (Garage) configurado para guardar copias.",
+      "enabled": "Guardar copias",
+      "enabledHint": "Los enlaces de las redes caducan: con esto, la recolección guarda una copia de las fotos (y portadas) de lo archivado, y la app la enseña cuando el enlace original ya no funciona.",
+      "networks": "Redes",
+      "networksHint": "De qué redes se guardan copias.",
+      "videos": "También los vídeos",
+      "videosHint": "Ocupan mucho más; las portadas se guardan siempre.",
+      "limits": "Espacio",
+      "limitsHint": "Lo que pueden ocupar todas (al llenarse se borran las más antiguas) y cada fichero como mucho.",
+      "total": "GB en total",
+      "file": "MB por fichero",
+      "usage_one": "{{files}} copia, {{size}} de {{room}}.",
+      "usage_other": "{{files}} copias, {{size}} de {{room}}.",
+      "network": "Red",
+      "saved": "Guardadas",
+      "failed": "Fallidas",
+      "skipped": "Descartadas",
+      "empty": "Borrar todas las copias",
+      "emptyTitle": "¿Borrar todas las copias?",
+      "emptyHint": "Borra del almacén todas las fotos y vídeos copiados. Si sigue activado, se volverán a copiar los que aún funcionen."
+    }
   },
   "adminUsers": {
     "intro": "Quien usa la app. Sin login todavía, todas las peticiones son del usuario por defecto; los demás quedan preparados para cuando lo haya, y desde aquí puedes ver y gestionar todo lo suyo.",

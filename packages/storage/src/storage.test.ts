@@ -48,8 +48,8 @@ test('sha256 of a stream', async () => {
 // with TEST_S3_ENDPOINT and TEST_S3_SECRETS_DIR.
 const endpoint = process.env.TEST_S3_ENDPOINT
 const secrets = process.env.TEST_S3_SECRETS_DIR
-const bucketAs = (service: string) =>
-  openStorage({ endpoint: endpoint!, region: 'garage', bucket: 'backups', ...readCredentials(join(secrets!, `${service}.s3`)) })
+const bucketAs = (service: string, bucket = 'backups') =>
+  openStorage({ endpoint: endpoint!, region: 'garage', bucket, ...readCredentials(join(secrets!, `${service}.s3`)) })
 
 describe.skipIf(!endpoint || !secrets)('against Garage', () => {
   const key = `test-${Date.now()}.bin`
@@ -91,6 +91,20 @@ describe.skipIf(!endpoint || !secrets)('against Garage', () => {
     await Bun.sleep(200)
     expect(await backup.exists(key)).toBe(true)
     await backup.remove(key)
+  })
+
+  test('the archive’s media: the gateway writes, reads a part and deletes; the backup service can’t touch them', async () => {
+    const gateway = bucketAs('gateway', 'media')
+    const file = join(tmp, 'photo.bin')
+    const data = crypto.getRandomValues(new Uint8Array(200_000))
+    writeFileSync(file, data)
+    const mediaKey = `x/${Date.now()}`
+    await gateway.uploadVerified(mediaKey, file)
+    const part = new Uint8Array(await new Response(gateway.streamRange(mediaKey, 1000, 1999)).arrayBuffer())
+    expect(Buffer.from(part).equals(Buffer.from(data.slice(1000, 2000)))).toBe(true)
+    expect(await bucketAs('backup', 'media').reachable()).toBe(false)
+    await gateway.remove(mediaKey)
+    expect(await gateway.exists(mediaKey)).toBe(false)
   })
 
   test('a key that does not exist is refused', async () => {

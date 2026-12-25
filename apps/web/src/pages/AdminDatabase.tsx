@@ -8,6 +8,7 @@ import { apiGet, apiSend, invalidate, useApi, type ApiError } from '../lib/api'
 import { formatBytes, formatDate, formatFullCount, formatRelative } from '../lib/format'
 import { t } from '../lib/i18n'
 import { may } from '../lib/access'
+import { MediaArchiveSection } from './AdminMedia'
 
 // What deletes something: says what goes, asks to type a word when it's big, and makes a copy
 // first (unless unticked). `run` gets whether to skip the copy.
@@ -393,6 +394,7 @@ export const DatabaseTab = () => {
               </dl>
             </section>
             <Backups data={data} onChange={reload} />
+            <MediaArchiveSection />
             <Maintenance data={data} onDanger={setDanger} onChange={reload} />
             <Tables data={data} onDanger={setDanger} />
             {danger && <DangerDialog danger={danger} backups={data.backups_available} onClose={() => setDanger(null)} onDone={reload} />}

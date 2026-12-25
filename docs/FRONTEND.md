@@ -36,7 +36,7 @@ src/
     Admin.tsx           «Administración» (/admin, se carga aparte; su enlace va al pie del menú), con las pestañas que permite el rol:
                         resumen (AdminOverview.tsx: el estado de cada servicio según el vigilante y su actividad, refrescado cada 10 s con `useLiveApi`), redes (AdminNetworks.tsx: activar o desactivar redes y endpoints),
                         recolección (AdminCollection.tsx: pausa y ajustes, el formulario de CollectSettings.tsx),
-                        base de datos (AdminDatabase.tsx: tablas, borrados con copia previa, copias de seguridad),
+                        base de datos (AdminDatabase.tsx: tablas, borrados con copia previa, copias de seguridad; AdminMedia.tsx: fotos y vídeos del archivo),
                         usuarios (AdminUsers.tsx y AdminUser.tsx, ?user=<id>: crear, editar, rol, desactivar, borrar, y ver sus
                         seguidos, historial, ajustes y cuentas, gestionadas con `NetworkAccounts` sobre la ruta del panel),
                         roles (AdminRoles.tsx y AdminRole.tsx, ?role=<id>: crear, elegir sus permisos por grupos, borrar;
@@ -99,6 +99,7 @@ src/
     access.ts           Qué permite el rol del usuario (`may()`), cargado antes de montar la app: menú, rutas (`app/Allowed.tsx`), redes y pestañas
                         dejan fuera lo que no puede usar (el servidor lo comprueba igual, `apps/api/src/access.ts`)
     config.ts           Lo que un administrador desactivó (`/api/config`): se carga antes de montar la app; las redes desactivadas salen de `NETWORKS`
+    mediaCopies.ts      Una foto o vídeo cuyo enlace de la red falla se pide al archivo (`/api/media?url=`): un solo listener para toda la app, si `/api/config` dice `media_copies`
     preferences.ts      Las preferencias del usuario (tema, idioma, menú, vídeos): en el navegador para aplicarlas al cargar y en `/api/me/settings` para que le sigan a cualquier navegador
     charts.ts           Colores de las series (--series-N, orden fijo), formato de días y números
     unread.ts           Lo nuevo de los seguidos desde la última vez (/api/library/unread): insignias y «Nuevo»

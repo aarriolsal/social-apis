@@ -10,7 +10,14 @@ Fase 5 (login: contraseñas, sesiones, TOTP obligatorio para administradores, en
 reseteo, primer administrador): «Iniciar sesión» en `ARCHITECTURE.md`.
 Fase 6 (TOTP opcional, «tus sesiones», emparejar la extensión, confirmación para lo peligroso,
 cabeceras de seguridad): también en «Iniciar sesión».
+Fase 7 (fotos y vídeos del archivo en Garage): «Fotos y vídeos del archivo» en `ARCHITECTURE.md`.
 El resto, pendiente.
+Cambios respecto a lo propuesto en la fase 7: no hay un servicio `worker` aparte: copia la
+recolección de la pasarela (`JOBS_WORKER=1`), así que la clave de la pasarela lee y escribe el
+cubo `media`. La web no comprueba antes si el enlace responde: un solo listener pide la copia
+cuando una imagen o vídeo falla. Lo que ya había caducado antes de activarlo no se puede
+recuperar (no hay de dónde copiarlo); «las imágenes antiguas se ven» vale para lo copiado antes
+de caducar. Los ficheros no van cifrados (son públicos en las redes).
 Cambios respecto a lo propuesto en la fase 6: el token de la extensión no depende de un permiso
 propio (`accounts.connect`): solo abre dos rutas y en ellas sigue mandando el rol del usuario. La
 confirmación dura 10 minutos y es de la sesión (no de cada acción). La CSP permite estilos en
@@ -245,7 +252,7 @@ Cada fase se despliega y se prueba por sí sola; la app funciona igual entre una
 | 4    | users-service con su base; migración de `users` y `roles`; eventos                                                                      | Usuarios y roles salen de users-service; borrar uno limpia todo lo suyo  |
 | 5    | auth-service y login: contraseñas, sesiones, TOTP obligatorio para administradores, reseteo por administrador, primer administrador     | Sin sesión solo se ve el login; un administrador no entra sin TOTP       |
 | 6    | TOTP opcional para el resto, «tus sesiones», emparejar la extensión, confirmación para lo peligroso, cabeceras de seguridad (CSP, HSTS) | Lo peligroso pide la contraseña; la extensión entra solo con su código   |
-| 7    | Fotos y vídeos del archivo en Garage (desactivado por defecto)                                                                          | Activado, las imágenes antiguas del Archivo se ven                       |
+| 7    | Fotos y vídeos del archivo en Garage (desactivado por defecto)                                                                          | Activado, las imágenes antiguas del Archivo se ven (las copiadas a tiempo) |
 | 8    | Registro automático de servicios y `new-service`                                                                                        | Un servicio nuevo aparece sin tocar el gateway                           |
 
 Antes de las fases 2 y 4 se hace una copia de la base; la migración de usuarios guarda lo que

@@ -1240,7 +1240,30 @@
       "restoreHint": "They download encrypted (.dump.age). To restore one, with your private key: age --decrypt -i key.txt backup.dump.age | pg_restore --clean -d social_apis"
     },
     "roles": "Roles",
-    "usersUnavailable": "The users service isn’t answering right now."
+    "usersUnavailable": "The users service isn’t answering right now.",
+    "media": {
+      "title": "Archive photos and videos",
+      "unavailable": "No storage (Garage) is set up to keep copies.",
+      "enabled": "Keep copies",
+      "enabledHint": "The networks' links expire: with this on, the collection keeps a copy of the photos (and covers) of what's archived, and the app shows it once the original link stops working.",
+      "networks": "Networks",
+      "networksHint": "Which networks' media are copied.",
+      "videos": "Videos too",
+      "videosHint": "They take much more room; covers are always kept.",
+      "limits": "Room",
+      "limitsHint": "What all of them may take (when full, the oldest go) and the most a single file may take.",
+      "total": "GB in total",
+      "file": "MB per file",
+      "usage_one": "{{files}} copy, {{size}} of {{room}}.",
+      "usage_other": "{{files}} copies, {{size}} of {{room}}.",
+      "network": "Network",
+      "saved": "Saved",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "empty": "Delete all copies",
+      "emptyTitle": "Delete all copies?",
+      "emptyHint": "Deletes every copied photo and video from the storage. If it's still on, the ones that still work will be copied again."
+    }
   },
   "adminUsers": {
     "intro": "Who uses the app. With no login yet, every request is the default user’s; the others are ready for when there is one, and from here you can see and manage everything of theirs.",

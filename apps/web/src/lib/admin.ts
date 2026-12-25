@@ -25,6 +25,8 @@ export const adminApi = {
   content: () => `${ADMIN_PATH}/database/content`,
   reset: () => `${ADMIN_PATH}/database/reset`,
   vacuum: () => `${ADMIN_PATH}/database/vacuum`,
+  media: () => `${ADMIN_PATH}/database/media`,
+  emptyMedia: () => `${ADMIN_PATH}/database/media/empty`,
   backups: () => `${ADMIN_PATH}/database/backups`,
   backup: (name: string) => `${ADMIN_PATH}/database/backups/${encodeURIComponent(name)}`,
   audit: (before?: number) => `${ADMIN_PATH}/audit${before ? `?before=${before}` : ''}`,
@@ -114,3 +116,12 @@ export type RoleInput = { name: string; description: string; permissions: string
 export const USERNAME = /^[a-z0-9._-]{2,32}$/i
 
 export const validUser = (value: UserInput) => value.name.trim().length > 0 && USERNAME.test(value.username)
+
+// The copies of the archive's photos and videos (Administración → Base de datos).
+export type MediaSettings = { enabled: boolean; networks: string[] | null; videos: boolean; max_total_mb: number; max_file_mb: number }
+export type MediaUsage = {
+  saved: number
+  bytes: number
+  networks: Record<string, { saved: number; bytes: number; failed: number; skipped: number }>
+}
+export type AdminMedia = { available: boolean; networks?: string[]; settings?: MediaSettings; usage?: MediaUsage }

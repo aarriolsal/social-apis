@@ -3746,3 +3746,41 @@ form.explorer-card {
   font-size: 1.8rem;
   letter-spacing: 0.15em;
 }
+
+/* ---------------------------------------------------------------- the archive's media copies */
+
+.admin-media-networks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 14px;
+}
+
+.admin-media-usage {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0;
+}
+
+.admin-media-usage p {
+  margin: 0;
+}
+
+.admin-media-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.admin-media-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.admin-media-usage th,
+.admin-media-usage td {
+  text-align: left;
+}

@@ -8,7 +8,8 @@ import './styles/pages.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { loadAccess } from './lib/access'
-import { loadConfig } from './lib/config'
+import { appConfig, loadConfig } from './lib/config'
+import { startMediaCopies } from './lib/mediaCopies'
 import { loadSession } from './lib/session'
 
 const root = createRoot(document.getElementById('root')!)
@@ -26,6 +27,7 @@ if (window.location.pathname === '/reset' || (session.login && (!session.signed_
   // What an administrator turned off and what the user's role allows, before the networks'
   // list is made (when App loads).
   await Promise.all([loadConfig(), loadAccess()])
+  if (appConfig().media_copies) startMediaCopies()
   const { App } = await import('./app/App')
   root.render(
     <StrictMode>

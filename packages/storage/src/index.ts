@@ -76,6 +76,12 @@ export const openStorage = (config: StorageConfig) => {
           throw storageFailure(`looking for ${key}`, error)
         }),
     stream: (key: string) => client.file(key).stream(),
+    // Bytes `start` to `end` (both included): a part of a video, for the browser to seek.
+    streamRange: (key: string, start: number, end: number) =>
+      client
+        .file(key)
+        .slice(start, end + 1)
+        .stream(),
     remove: (key: string) =>
       client
         .file(key)

@@ -43,6 +43,7 @@ import {
   updateUser,
 } from './users'
 import { askLogin, isRefusal, loginAvailable } from './login'
+import { parseMediaChange, type MediaArchive } from './mediaArchive'
 
 export type AdminEnv = AuthEnv
 
@@ -82,8 +83,11 @@ export const adminRoutes = ({
   health,
   status,
   accountsAs,
+  media,
 }: {
   apis: NetworkApi[]
+  // The copies of the archive's photos and videos (mediaArchive.ts).
+  media?: MediaArchive
   health: ServicesHealth
   // How every service is, from the watchdog (services.ts).
   status: () => Promise<ServicesStatus>
@@ -553,6 +557,35 @@ export const adminRoutes = ({
       await resetUserSettings()
       return emptied
     })
+  })
+
+  // The archive's photos and videos: the settings, how much they take, and emptying them.
+  routes.get('/database/media', async (context) => {
+    const db = context.get('db')
+    if (!media) return context.json({ available: false })
+    const [settings, usage] = await Promise.all([media.settings(db), media.usage(db)])
+    return context.json({ available: media.available(), networks: apis.map((api) => api.id), settings, usage })
+  })
+
+  routes.put('/database/media', async (context) => {
+    const db = context.get('db')
+    if (!media?.available()) return context.json({ error: 'storage_unavailable', message: 'There is no storage for the copies' }, 409)
+    const change = parseMediaChange(
+      await context.req.json().catch(() => null),
+      apis.map((api) => api.id),
+    )
+    if (typeof change === 'string') return context.json({ error: change }, 400)
+    const settings = await audited(context, { action: 'media.settings', details: { ...change } }, () =>
+      media.save(db, change, context.get('user').id),
+    )
+    return context.json({ settings })
+  })
+
+  routes.post('/database/media/empty', async (context) => {
+    const db = context.get('db')
+    if (!media?.available()) return context.json({ error: 'storage_unavailable', message: 'There is no storage for the copies' }, 409)
+    const result = await audited(context, { action: 'media.empty' }, () => media.empty(db))
+    return context.json({ ok: true, ...result })
   })
 
   routes.post('/database/vacuum', async (context) => {

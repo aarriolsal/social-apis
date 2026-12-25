@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@types/qrcode": "^1.5.6",
+    "drizzle-orm": "^0.45.0",
     "bun-types": "latest",
     "typescript": "~7.1.2"
   }

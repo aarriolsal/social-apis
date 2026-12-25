@@ -24,7 +24,10 @@ import { securityHeaders } from './headers'
 import { authRoutes } from './authRoutes'
 import { connectLogin, onSessionsRevoked } from './login'
 import { connectDatabase, currentDatabase, libraryRoutes } from './library'
-import { startWorker } from './worker'
+import { DEFAULT_SETTINGS, startWorker } from './worker'
+import { createMediaArchive } from './mediaArchive'
+import { storageFailure, storageFromEnv } from '@social-apis/storage'
+import { MEDIA_BUCKET } from '@social-apis/storage/access'
 import { GATEWAY, parseWatchdogStatus, subjects } from '@social-apis/contracts'
 import { servicesStatus } from './services'
 import { connectBackups } from './backups'
@@ -141,10 +144,32 @@ const app = createServer({
 // Signing in and out, one's password and second factor, reset links (open without a session).
 app.route('/api/auth', authRoutes)
 
-// What the web hides: the networks and endpoints an administrator turned off.
-app.get('/api/config', async (context) =>
-  context.json(await loadAppConfig(currentDatabase()).catch(() => ({ disabled_networks: [], disabled_endpoints: [] }))),
-)
+// Copies of the archive's photos and videos (off until an administrator turns it on).
+const media = createMediaArchive({ apis: NETWORK_APIS, storage: storageFromEnv(MEDIA_BUCKET), database: currentDatabase })
+
+// What the web hides: the networks and endpoints an administrator turned off; and whether to
+// ask for the copy of a picture whose link stopped working.
+app.get('/api/config', async (context) => {
+  const [config, copies] = await Promise.all([
+    loadAppConfig(currentDatabase()).catch(() => ({ disabled_networks: [], disabled_endpoints: [] })),
+    media.offered(currentDatabase()).catch(() => false),
+  ])
+  return context.json({ ...config, media_copies: copies })
+})
+
+// The copy of a photo or video by the address it had (404: none). Never fetches anything.
+app.get('/api/media', async (context) => {
+  const db = currentDatabase()
+  const url = context.req.query('url') ?? ''
+  if (!db || !url || url.length > 4096) return context.json({ error: 'Not Found' }, 404)
+  try {
+    const copy = await media.serve(db, url, context.req.header('range'))
+    return copy ?? context.json({ error: 'Not Found' }, 404)
+  } catch (error) {
+    console.error(storageFailure('reading a copy', error).message)
+    return context.json({ error: 'storage_unavailable', message: 'The storage of the copies does not answer' }, 503)
+  }
+})
 
 // Users, what they follow and their history (packages/db). The accounts connected before
 // each user had their own become the default user's.
@@ -171,6 +196,7 @@ startWorker({
   fetch: async (path) => app.fetch(internalRequest(`http://localhost${path}`, AbortSignal.timeout(120_000))),
   database: currentDatabase,
 })
+if (DEFAULT_SETTINGS.enabled) media.start()
 
 // Networks running apart: everything under /api/<network> goes to their service.
 for (const api of remote) app.all(`/api/${api.id}/*`, (context) => toService(api.id, context.req.raw))
@@ -220,7 +246,7 @@ app.get('/api/health', async (context) => context.json({ ok: true, ...(await ser
 const accountsApp = new Hono().route('/api/accounts', accounts)
 const accountsAs = async (userId: string, request: Request) => runAsUser(userId, () => accountsApp.fetch(request))
 
-app.route('/api/admin', adminRoutes({ apis: NETWORK_APIS, health: servicesHealth, status: fullStatus, accountsAs }))
+app.route('/api/admin', adminRoutes({ apis: NETWORK_APIS, health: servicesHealth, status: fullStatus, accountsAs, media }))
 
 app.all('/api/*', (context) => context.json({ error: 'Not Found' }, 404))
 

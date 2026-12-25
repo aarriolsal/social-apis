@@ -66,7 +66,10 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
 - **Almacén (Garage, S3)**: ficheros pesados con `packages/storage` (`uploadVerified` comprueba
   cada subida); qué puede cada servicio en cada cubo, solo en `STORAGE_ACCESS`. Las copias de la
   base (`apps/backup`) van siempre cifradas con age: en el servidor solo la clave pública; nunca
-  una copia sin cifrar ni la clave privada en el servidor o en el repo.
+  una copia sin cifrar ni la clave privada en el servidor o en el repo. Las fotos y vídeos del
+  archivo (cubo `media`, `apps/api/src/mediaArchive.ts`) solo se copian si un administrador lo
+  activa, solo de los `mediaHosts` de cada red (`mediaFetch.ts`) y al ritmo de la recolección;
+  `/api/media` sirve lo copiado y nunca pide nada fuera.
 - **Usuarios y roles**: del servicio `users` (`apps/users`, su propia base `social_apis_users`
   y su propio usuario de PostgreSQL); la pasarela le pregunta por el bus (`apps/api/src/users.ts`)
   y cada cambio es un evento (outbox + JetStream, `consumeEvents`). Lo que otro servicio guarde

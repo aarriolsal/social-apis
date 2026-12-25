@@ -223,6 +223,13 @@ leer una copia.
 - **Permisos:** la clave de Garage del servicio `backup` lee y escribe las copias; la de la
   pasarela solo las lee (para listarlas y descargarlas). Hacer o borrar una copia se le pide al
   servicio `backup` por el bus.
+- **Fotos y vídeos del archivo** (cubo `media`, **desactivado** al empezar): en Administración →
+  Base de datos se activa, se eligen las redes, si también los vídeos y el espacio (5 GB y 20 MB
+  por fichero por defecto). La recolección (`JOBS_WORKER=1`) guarda entonces una copia de las
+  fotos y portadas de lo archivado, las más recientes primero y sin ir más rápido que su ritmo
+  por red; al llenarse, se borran las más antiguas. La web enseña la copia cuando el enlace de la
+  red deja de funcionar. Solo se copia lo que aún funciona: lo que caducó antes de activarlo no
+  se puede recuperar. Tras actualizar, `bun run garage:setup` crea el cubo y el permiso.
 - **Un solo disco:** si se pierde, se pierden las copias con él. El siguiente paso sería una
   réplica fuera (otro Garage o un S3 externo); como van cifradas, es seguro.
 - Tests de integración contra un Garage de pruebas:

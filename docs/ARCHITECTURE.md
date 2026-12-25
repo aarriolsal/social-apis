@@ -378,6 +378,23 @@ de esa red. La recolección usa las del usuario por defecto. Ver
   `STORAGE_ACCESS` (`packages/storage/src/access.ts`). Las claves las crea Garage y el script
   las escribe directamente en su fichero, sin pasarlas como argumento (no salen en `ps` ni en
   `docker events`).
+- **Fotos y vídeos del archivo** (`apps/api/src/mediaArchive.ts`, cubo `media`, desactivado por
+  defecto; ajustes en `app_settings.media_archive`): cada 30 s, donde está la recolección
+  (`JOBS_WORKER=1`), toma de cada red elegida hasta 10 direcciones de lo guardado sin copia (las
+  fotos de los posts, las portadas de los vídeos, los vídeos si se pide y, al final, las fotos de
+  perfil; lo visto más recientemente primero) y las descarga una a una al ritmo de la recolección
+  (`paceMs`, nunca menos que `JOBS_PACE_MS`), solo de los servidores de medios de su red
+  (`mediaHosts`, con cada redirección comprobada: `mediaFetch.ts`, lo mismo que `/api/download`).
+  Solo acepta `image/*` y `video/*` y corta al pasar del tamaño por fichero aunque el servidor
+  no lo diga. Sube cada una comprobada (`uploadVerified`) y la apunta en `media_copies` (por el
+  SHA-256 de la dirección; también las que fallaron, que se reintentan al día siguiente hasta 3
+  veces, y las descartadas). Si el almacén no responde, la ronda se para sin apuntar nada. Al
+  pasar del espacio se borran las más antiguas. Pausar la recolección también la pausa.
+  `GET /api/media?url=` sirve la copia de una dirección (con `Range`, para los vídeos), sin
+  pedir nunca nada fuera; 404 si no hay, 503 si el almacén no responde. La web
+  (`lib/mediaCopies.ts`) la pide para cualquier `<img>` o `<video>` cuyo enlace falle, solo si
+  `GET /api/config` dice `media_copies`. `media_copies` no se vacía con las tablas ni al
+  reiniciar la base: se vacía con su botón, que borra también los ficheros.
 - **Administración** (`apps/api/src/admin.ts`, `/api/admin/*`, la página `/admin`): para quien
   tenga alguno de sus permisos, cada parte con el suyo (`access.ts`). Todo lo que cambia algo pasa por `audited()`, que lo apunta
   en `audit_log` (quién, qué, sobre qué, detalles sin secretos y si funcionó). Los ajustes de la

@@ -324,3 +324,27 @@ export const auditLog = pgTable(
   },
   (table) => [index('audit_log_at').on(table.at)],
 )
+
+// Copies of the archive's photos and videos (in the storage's `media` bucket), by the address
+// they had: the network's links stop working after a while, the copy doesn't. Also the ones
+// that couldn't be copied (`failed`, tried again later a few times; `skipped`, never: too big
+// or not a picture or video). Turned on from the administration (apps/api/src/mediaArchive.ts).
+export const mediaCopies = pgTable(
+  'media_copies',
+  {
+    // SHA-256 (hex) of the address, as `encode(sha256(convert_to(url, 'UTF8')), 'hex')`.
+    urlHash: text('url_hash').primaryKey(),
+    network: text('network').notNull(),
+    url: text('url').notNull(),
+    state: text('state').$type<'saved' | 'failed' | 'skipped'>().notNull(),
+    // Where it is in the bucket, its size and its type (when saved).
+    key: text('key'),
+    bytes: bigint('bytes', { mode: 'number' }).notNull().default(0),
+    contentType: text('content_type'),
+    note: text('note'),
+    attempts: integer('attempts').notNull().default(1),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('media_copies_saved').on(table.state, table.createdAt)],
+)

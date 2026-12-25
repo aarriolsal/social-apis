@@ -111,9 +111,10 @@ export const adminSummary = async (db: Database) => {
 
 // ---------------------------------------------------------------- emptying
 
-// Never emptied from the administration: the users and roles as they were before the users
-// service (kept to go back if needed).
-const KEPT_TABLES = ['legacy_users', 'legacy_roles']
+// Never emptied from here: the users and roles as they were before the users service (kept to
+// go back if needed), and the list of the archive's copies, which is emptied with its files
+// (apps/api/src/mediaArchive.ts) so none is left in the storage without it.
+const KEPT_TABLES = ['legacy_users', 'legacy_roles', 'media_copies']
 // What the networks brought (not what users follow, their history or the jobs).
 const CONTENT_TABLES = ['posts', 'profiles', 'hashtags', 'metric_snapshots']
 
