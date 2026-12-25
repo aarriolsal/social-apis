@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { t } from './i18n'
+import { requestReauth } from './reauth'
 
 export class ApiError extends Error {
   readonly status: number
@@ -35,6 +36,7 @@ const KNOWN_CODES = [
   'username_taken',
   'last_admin',
   'default_user',
+  'reauth_required',
 ] as const
 
 // What to tell people, in the app's language: the server speaks English (codes and messages).
@@ -100,15 +102,26 @@ export const apiGet = async <T>(path: string, signal?: AbortSignal): Promise<T> 
   return (await shared.promise) as T
 }
 
-// Requests that change something (never cached).
-export const apiSend = async <T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> =>
-  parse<T>(
-    await fetch(path, {
+// Requests that change something (never cached). Something dangerous asks first to confirm
+// who one is (lib/reauth.ts) and is sent again.
+export const apiSend = async <T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> => {
+  const send = () =>
+    fetch(path, {
       method,
       headers: body === undefined ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-    }),
-  )
+    })
+  let response = await send()
+  if (response.status === 403) {
+    const code = await response
+      .clone()
+      .json()
+      .then((answer: { error?: string }) => answer.error)
+      .catch(() => null)
+    if (code === 'reauth_required' && (await requestReauth())) response = await send()
+  }
+  return parse<T>(response)
+}
 
 // Forgets cached answers whose path starts with `prefix` (all with no prefix).
 export const invalidate = (prefix = '') => {

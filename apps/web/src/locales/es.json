@@ -1044,7 +1044,8 @@
     "built_in_role": "Los roles de serie no se pueden borrar.",
     "role_in_use": "Hay usuarios con este rol: dales otro antes de borrarlo.",
     "backup_unavailable": "El servicio de copias no ha podido hacerlo. Mira su estado en Administración → Resumen.",
-    "service_unavailable": "El servicio de usuarios no responde. Mira su estado en Administración → Resumen."
+    "service_unavailable": "El servicio de usuarios no responde. Mira su estado en Administración → Resumen.",
+    "reauth_required": "Hace falta confirmar que eres tú."
   },
   "settings": {
     "look": "Apariencia",
@@ -1281,7 +1282,10 @@
     "removeTotpHint": "Para cuando pierde el móvil y sus códigos de recuperación. Se cerrarán sus sesiones; si es administrador, lo configurará de nuevo al entrar.",
     "linkTitle": "Enlace para @{{username}}",
     "linkHint": "Pásaselo por un canal de confianza. Sirve una vez, hasta el {{date}}, y no se volverá a mostrar. Al usarlo se cierran sus sesiones.",
-    "noPasswordBadge": "Sin contraseña"
+    "noPasswordBadge": "Sin contraseña",
+    "endSessions": "Cerrar sus sesiones",
+    "endSessionsHint": "Saldrá de la app en todos sus navegadores.",
+    "sessionsTitle": "Sesiones"
   },
   "access": {
     "denied": "Tu rol no da acceso a esta página",
@@ -1476,7 +1480,43 @@
       "too_common": "Es una contraseña demasiado común o fácil de adivinar.",
       "like_username": "No puede contener tu nombre de usuario.",
       "mismatch": "Las dos contraseñas no coinciden.",
-      "unknown": "No se pudo. Prueba de nuevo."
-    }
+      "unknown": "No se pudo. Prueba de nuevo.",
+      "totp_required": "Los administradores no pueden desactivarlo.",
+      "totp_missing": "No tienes segundo factor.",
+      "not_found": "Ya no existe."
+    },
+    "reauthTitle": "Confirma que eres tú",
+    "reauthIntro": "Para hacer esto, vuelve a poner tu contraseña (y el código, si tienes segundo factor). Valdrá 10 minutos.",
+    "confirmIt": "Confirmar",
+    "wrongPassword": "Contraseña incorrecta."
+  },
+  "security": {
+    "totpNote": "Además de la contraseña, un código de tu móvil al entrar.",
+    "totpOn": "Activado: al entrar te pedirá un código.",
+    "totpRequired": "Activado (obligatorio para los administradores).",
+    "totpSetUp": "Configurar",
+    "totpOff": "Desactivar segundo factor",
+    "totpOffIntro": "Para desactivarlo, pon tu contraseña y un código de la aplicación.",
+    "sessions": "Tus sesiones",
+    "sessionsNote": "Dónde has entrado. Si no reconoces alguna, ciérrala y cambia tu contraseña.",
+    "unknownBrowser": "Navegador desconocido",
+    "thisOne": "Esta",
+    "lastUsed": "usada {{when}}",
+    "since": "desde el {{date}}",
+    "withCode": "con código",
+    "end": "Cerrar",
+    "endOthers": "Cerrar las demás",
+    "endOthersTitle": "¿Cerrar las demás sesiones?",
+    "endOthersHint": "Saldrás de la app en los demás navegadores; esta sigue abierta.",
+    "extensions": "Extensión del navegador",
+    "pair": "Emparejar la extensión",
+    "pairNote": "Para enviar sesiones desde otro navegador (o desde Firefox) sin entrar allí en la app.",
+    "pairButton": "Obtener código",
+    "pairTitle": "Código para la extensión",
+    "pairSteps": "Abre la extensión en el otro navegador, pulsa «Emparejar» y escribe este código. Sirve una vez.",
+    "pairExpires": "Caduca: {{when}}",
+    "paired": "emparejada el {{date}}",
+    "revoke": "Quitar",
+    "noExtensions": "No hay ninguna extensión emparejada."
   }
 }

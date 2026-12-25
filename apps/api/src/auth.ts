@@ -85,10 +85,42 @@ export const requestSession = async (context: Context) => {
   return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? sessionOf(token) : null
 }
 
+// What a paired extension's token may do: list the accounts and send a network's session.
+const EXTENSION_ROUTES = [
+  { method: 'GET', path: /^\/api\/accounts$/ },
+  { method: 'POST', path: /^\/api\/accounts\/[^/]+\/session$/ },
+]
+const extensions = new Map<string, { owner: { id: string; user_id: string } | null; at: number }>()
+
+// The user of an extension's token (Authorization: Bearer ext_…), only on its routes.
+const extensionUser = async (context: Context) => {
+  const token = /^Bearer (ext_[A-Za-z0-9_-]{43})$/.exec(context.req.header('authorization') ?? '')?.[1]
+  if (!token || !EXTENSION_ROUTES.some((route) => route.method === context.req.method && route.path.test(context.req.path))) return null
+  const kept = extensions.get(token)
+  let owner = kept && Date.now() - kept.at < KEEP_SESSION_MS ? kept.owner : undefined
+  if (owner === undefined) {
+    const found = await askLogin<{ id: string; user_id: string } | null>(
+      'extension',
+      { token },
+      (value) => value === null || typeof value === 'object',
+    )
+    owner = isRefusal(found) ? null : found
+    if (extensions.size > 1000) extensions.clear()
+    extensions.set(token, { owner, at: Date.now() })
+  }
+  return owner
+}
+
 export const currentUser = async (_db: Database | null, context: Context): Promise<CurrentUser> => {
   if (!loginAvailable() || internal.has(context.req.raw)) {
     const user = await userById(null)
     if (!user) throw new ServiceUnavailableError(USERS_SERVICE, 'The users service has no default user')
+    return { ...user, permissions: user.permissions as Permission[], session: null }
+  }
+  const paired = await extensionUser(context)
+  if (paired) {
+    const user = await userById(paired.user_id)
+    if (!user || user.disabled_at) throw new Unauthenticated()
     return { ...user, permissions: user.permissions as Permission[], session: null }
   }
   const session = await requestSession(context)
@@ -116,6 +148,7 @@ export const forgetCurrentUser = () => users.clear()
 // After the auth service ended someone's sessions.
 export const forgetSessionsOf = (userId: string) => {
   for (const [token, kept] of sessions) if (kept.session.user_id === userId) sessions.delete(token)
+  for (const [token, kept] of extensions) if (kept.owner?.user_id === userId) extensions.delete(token)
   users.delete(userId)
 }
 export const forgetSession = (token: string) => sessions.delete(token)
@@ -141,6 +174,42 @@ export const sessionGuard: MiddlewareHandler = async (context, next) => {
   }
   if (user.session?.needs_totp && context.req.path !== '/api/me')
     return context.json({ error: 'totp_required', message: 'Set up your second factor first' }, 403)
+  await next()
+}
+
+// What needs having proved who one is again within the last 10 minutes (password, and code if
+// they have a second factor): deleting in the database, changing roles or someone's role,
+// giving someone a password link, taking their second factor, deleting a user.
+export const REAUTH_MS = 10 * 60_000
+const DANGEROUS: { method: string; path: RegExp; when?: (body: Record<string, unknown> | null) => boolean }[] = [
+  { method: 'POST', path: /^\/api\/admin\/database\/(tables\/[^/]+\/empty|purge|content|reset)$/ },
+  { method: 'DELETE', path: /^\/api\/admin\/database\/backups\/[^/]+$/ },
+  { method: 'POST', path: /^\/api\/admin\/roles$/ },
+  { method: 'PATCH', path: /^\/api\/admin\/roles\/[^/]+$/ },
+  { method: 'DELETE', path: /^\/api\/admin\/roles\/[^/]+$/ },
+  { method: 'POST', path: /^\/api\/admin\/users$/, when: (body) => typeof body?.role === 'string' && body.role !== 'user' },
+  { method: 'PATCH', path: /^\/api\/admin\/users\/[^/]+$/, when: (body) => body !== null && 'role' in body },
+  { method: 'DELETE', path: /^\/api\/admin\/users\/[^/]+$/ },
+  { method: 'POST', path: /^\/api\/admin\/users\/[^/]+\/(reset-link|remove-totp)$/ },
+]
+
+export const isDangerous = async (context: Context) => {
+  const rule = DANGEROUS.find((each) => each.method === context.req.method && each.path.test(context.req.path))
+  if (!rule) return false
+  if (!rule.when) return true
+  // Read once; Hono keeps it for the route.
+  const body = (await context.req.json().catch(() => null)) as Record<string, unknown> | null
+  return rule.when(body)
+}
+
+// 403 `reauth_required` for something dangerous without having proved who one is lately (the
+// web asks for the password, and code, and sends it again).
+export const reauthGuard: MiddlewareHandler = async (context, next) => {
+  if (!loginAvailable() || internal.has(context.req.raw) || !(await isDangerous(context))) return next()
+  const session = await requestSession(context)
+  const at = session?.reauth_at ? new Date(session.reauth_at).getTime() : 0
+  if (Date.now() - at > REAUTH_MS)
+    return context.json({ error: 'reauth_required', message: 'Confirm it is you: your password (and code) again' }, 403)
   await next()
 }
 

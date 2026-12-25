@@ -15,6 +15,7 @@ import { useFollowsAnything } from './homeTabs'
 import { HomeTabsBar } from './HomeTabs'
 import { NetworkTabs } from './NetworkLayout'
 import { SmartSearch } from '../components/SmartSearch'
+import { ReauthDialog } from '../components/ReauthDialog'
 
 const MainLink = ({
   to,
@@ -200,6 +201,7 @@ export const Layout = () => {
         </header>
         <main className="page">
           <Outlet />
+          <ReauthDialog />
         </main>
       </div>
     </div>

@@ -155,7 +155,8 @@ navegador ──GET /api/x/users/NASA──▶ pasarela (apps/api) ──▶ ser
     desde la del puente, así que hoy ese límite es de 20 intentos por minuto en total (el de
     cada usuario no cambia). Con un proxy delante habrá que fiarse de su `X-Forwarded-For`.
   - **Segundo factor** (TOTP, RFC 6238, cualquier aplicación de autenticación), obligatorio para
-    los administradores. Uno que no lo tiene entra con una sesión que solo sirve para
+    los administradores y opcional para los demás (Perfil → Ajustes → Seguridad, donde también
+    se desactiva con la contraseña y un código; un administrador no puede). Uno que no lo tiene entra con una sesión que solo sirve para
     configurarlo (`403 totp_required` para todo lo demás). Se da también a quien pase a ser
     administrador. El secreto se cifra con AES-256-GCM, atado a su usuario, con una clave que no
     está en la base (`bun run auth:setup`, secreto `auth_totp_key`). Un código no vale dos
@@ -174,6 +175,27 @@ navegador ──GET /api/x/users/NASA──▶ pasarela (apps/api) ──▶ ser
     lo último que dijo de una sesión vale 10 minutos (mientras está caído tampoco se puede cerrar
     ninguna). Lo decide todo `currentUser` (`apps/api/src/auth.ts`), y `sessionGuard` responde
     `401` antes de ninguna ruta.
+  - **Tus sesiones** (Perfil → Ajustes): cada una con su navegador, desde cuándo y su último uso;
+    se puede cerrar una o todas las demás. Un administrador puede cerrar todas las de alguien
+    (Administración → Usuarios → Acceso).
+  - **Confirmar que eres tú** antes de lo peligroso: borrar datos de la base o copias, crear,
+    cambiar o borrar roles, dar o quitar un rol, borrar usuarios y crear enlaces o quitar el
+    segundo factor de otro. La pasarela responde `403 reauth_required` (`reauthGuard`, con la
+    lista `DANGEROUS` en `apps/api/src/auth.ts`) si la sesión no ha vuelto a poner la contraseña
+    (y el código, si lo tiene) en los últimos 10 minutos; la web pide ambos en un diálogo
+    (`ReauthDialog`) y repite la petición.
+  - **La extensión emparejada:** en el perfil se pide un código de 8 caracteres (10 minutos, un
+    solo uso); la extensión lo cambia en `POST /api/auth/pair/use` por un token `ext_…` que solo
+    sirve para `GET /api/accounts` y `POST /api/accounts/:red/session` de ese usuario
+    (`Authorization: Bearer`). Se ve y se revoca en el perfil, y se borra con el usuario. Los
+    códigos fallidos cuentan en los mismos límites que las contraseñas. Sin emparejar, la
+    extensión sigue yendo con la cookie de la app de ese navegador.
+  - **Cabeceras de seguridad** en todo lo que sirve la pasarela (`apps/api/src/headers.ts`):
+    CSP (`script-src 'self'` más el hash del único script en línea de `index.html`, calculado al
+    arrancar; nada de `eval`, `connect-src 'self'`, `frame-ancestors 'none'`; imágenes y vídeos
+    de `https:`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
+    `Permissions-Policy` y `Cross-Origin-Opener-Policy`. HSTS solo si la petición llegó por
+    HTTPS (directa o con `X-Forwarded-Proto` de un proxy).
   - **La recolección** sigue siendo del usuario por defecto: sus peticiones se hacen dentro del
     proceso (`internalRequest`), así que ninguna de fuera puede hacerse pasar por ellas.
   - Todo inicio de sesión, fallo, cierre, cambio de contraseña o de segundo factor y enlace va a

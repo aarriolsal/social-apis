@@ -1044,7 +1044,8 @@
     "built_in_role": "Built-in roles can’t be deleted.",
     "role_in_use": "Some users have this role: give them another one before deleting it.",
     "backup_unavailable": "The backup service couldn’t do it. Check its state in Administration → Overview.",
-    "service_unavailable": "The users service isn’t answering. Check its state in Administration → Overview."
+    "service_unavailable": "The users service isn’t answering. Check its state in Administration → Overview.",
+    "reauth_required": "You need to confirm it's you."
   },
   "settings": {
     "look": "Appearance",
@@ -1281,7 +1282,10 @@
     "removeTotpHint": "For when they lose their phone and their recovery codes. Their sessions end; an administrator sets it up again on signing in.",
     "linkTitle": "Link for @{{username}}",
     "linkHint": "Pass it on through a channel you trust. It works once, until {{date}}, and won't be shown again. Using it signs them out everywhere.",
-    "noPasswordBadge": "No password"
+    "noPasswordBadge": "No password",
+    "endSessions": "End their sessions",
+    "endSessionsHint": "They'll be signed out of every browser.",
+    "sessionsTitle": "Sessions"
   },
   "access": {
     "denied": "Your role doesn’t give access to this page",
@@ -1476,7 +1480,43 @@
       "too_common": "That password is too common or easy to guess.",
       "like_username": "It can't contain your username.",
       "mismatch": "The two passwords don't match.",
-      "unknown": "It didn't work. Try again."
-    }
+      "unknown": "It didn't work. Try again.",
+      "totp_required": "Los administradores no pueden desactivarlo.",
+      "totp_missing": "No tienes segundo factor.",
+      "not_found": "Ya no existe."
+    },
+    "reauthTitle": "Confirm it's you",
+    "reauthIntro": "To do this, enter your password again (and the code, if you have a second factor). It lasts 10 minutes.",
+    "confirmIt": "Confirm",
+    "wrongPassword": "Wrong password."
+  },
+  "security": {
+    "totpNote": "Besides the password, a code from your phone when signing in.",
+    "totpOn": "On: it'll ask for a code when you sign in.",
+    "totpRequired": "On (required for administrators).",
+    "totpSetUp": "Set up",
+    "totpOff": "Turn off second factor",
+    "totpOffIntro": "To turn it off, enter your password and a code from the app.",
+    "sessions": "Your sessions",
+    "sessionsNote": "Where you're signed in. If you don't recognise one, end it and change your password.",
+    "unknownBrowser": "Unknown browser",
+    "thisOne": "This one",
+    "lastUsed": "used {{when}}",
+    "since": "since {{date}}",
+    "withCode": "with code",
+    "end": "End",
+    "endOthers": "End the others",
+    "endOthersTitle": "End the other sessions?",
+    "endOthersHint": "You'll be signed out of the other browsers; this one stays open.",
+    "extensions": "Browser extension",
+    "pair": "Pair the extension",
+    "pairNote": "To send sessions from another browser (or from Firefox) without signing in to the app there.",
+    "pairButton": "Get a code",
+    "pairTitle": "Code for the extension",
+    "pairSteps": "Open the extension in the other browser, press «Pair» and type this code. It works once.",
+    "pairExpires": "Expires: {{when}}",
+    "paired": "paired on {{date}}",
+    "revoke": "Remove",
+    "noExtensions": "No extension is paired."
   }
 }

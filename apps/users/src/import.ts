@@ -38,6 +38,19 @@ type LegacyUser = {
 
 const SCHEMA = /^[a-z_][a-z0-9_]{0,62}$/
 
+// Preferences as an object: the old table may give them as JSON text, even text inside text.
+const asObject = (value: unknown): Record<string, unknown> => {
+  let current = value
+  for (let i = 0; i < 3 && typeof current === 'string'; i++) {
+    try {
+      current = JSON.parse(current)
+    } catch {
+      return {}
+    }
+  }
+  return typeof current === 'object' && current !== null && !Array.isArray(current) ? (current as Record<string, unknown>) : {}
+}
+
 export const importUsers = async ({
   legacy,
   target,
@@ -95,7 +108,7 @@ export const importUsers = async ({
           role: user.role,
           isDefault: user.is_default,
           disabledAt: user.disabled_at,
-          settings: typeof user.settings === 'string' ? JSON.parse(user.settings) : user.settings,
+          settings: asObject(user.settings),
           createdAt: user.created_at,
         })
         .onConflictDoNothing({ target: users.id })

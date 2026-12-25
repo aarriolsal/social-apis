@@ -31,7 +31,7 @@ src/
     SignIn.tsx          La página de entrada (antes de la app, `app/SignInApp.tsx`, que `main.tsx` carga sin sesión): contraseña, segundo paso (código o de recuperación),
                         y para un administrador sin segundo factor, configurarlo (TotpSetup.tsx: el QR, el código y los códigos de recuperación)
     ResetPassword.tsx   /reset#<token>: elegir la contraseña con el enlace de un administrador (el token sale de la barra al leerlo)
-    ProfileSecurity.tsx «Seguridad» de los ajustes: cambiar la contraseña y cerrar sesión (`lib/session.ts`; la sesión es una cookie HttpOnly que la web nunca ve)
+    ProfileSecurity.tsx «Seguridad» de los ajustes: contraseña, segundo factor (opcional salvo para administradores), «Tus sesiones», emparejar la extensión y cerrar sesión (`lib/session.ts`; la sesión es una cookie HttpOnly que la web nunca ve)
     ProfileSettings.tsx «Ajustes»: tema (claro, oscuro o del sistema), idioma, menú, vídeos (`lib/preferences.ts`) y privacidad y datos (pausar el historial, exportar mis datos en JSON, borrar el historial, dejar de seguir todo)
     Admin.tsx           «Administración» (/admin, se carga aparte; su enlace va al pie del menú), con las pestañas que permite el rol:
                         resumen (AdminOverview.tsx: el estado de cada servicio según el vigilante y su actividad, refrescado cada 10 s con `useLiveApi`), redes (AdminNetworks.tsx: activar o desactivar redes y endpoints),
@@ -68,6 +68,7 @@ src/
     Checkbox.tsx        Checkbox y Radio propios (el input real oculto bajo una caja dibujada)
     Switch.tsx          Interruptor de encendido y apagado (`role="switch"`), para activar y desactivar
     Dialog.tsx          Diálogos propios (Dialog y ConfirmDialog): nunca window.alert/confirm/prompt (size wide y flush para pestañas)
+    ReauthDialog.tsx    Pide la contraseña (y el código) cuando la API responde `reauth_required`; `apiSend` espera y repite la petición (`lib/reauth.ts`). Va en el `Layout`
     Lightbox.tsx        Visor a pantalla completa: pasar (flechas, teclado, deslizar), contador, Descargar, ✕ y el post a la derecha
     VideoPlayer.tsx     Reproductor propio: play en el centro, se reproduce en el post; posición, tiempo, sonido, pantalla completa; en los posts (playInView) se reproduce sin sonido al verse, el primer clic le da sonido
     PlayerControls.tsx  Sus controles: la posición con el tiempo y la duración en su fila (al pasar el ratón, el tiempo de ese punto) y debajo los botones (`PlayerControl`, cada uno `important` o no); los no importantes pasan solos al menú «⋯» cuando no caben (`lib/playerControls.ts`)

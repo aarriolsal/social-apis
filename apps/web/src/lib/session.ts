@@ -4,9 +4,9 @@
 import { ApiError, apiSend } from './api'
 import { t } from './i18n'
 
-export type SessionState = { login: boolean; signed_in: boolean; needs_totp: boolean; setup_needed: boolean }
+export type SessionState = { login: boolean; signed_in: boolean; needs_totp: boolean; setup_needed: boolean; totp: boolean }
 
-const OPEN: SessionState = { login: false, signed_in: true, needs_totp: false, setup_needed: false }
+const OPEN: SessionState = { login: false, signed_in: true, needs_totp: false, setup_needed: false, totp: false }
 
 let known: SessionState = OPEN
 
@@ -20,6 +20,9 @@ export const loadSession = (): Promise<SessionState> =>
 
 // Whether there's a login here (as it was when the app loaded).
 export const hasLogin = () => known.login
+// Whether the user has a second factor; asked again after turning it on or off.
+export const hasTotp = () => known.totp
+export const refreshSession = () => loadSession()
 
 export const signIn = (username: string, password: string) =>
   apiSend<{ step: 'totp' | 'done'; needs_totp?: boolean }>('POST', '/api/auth/login', { username, password })
@@ -33,6 +36,57 @@ export const changePassword = (current: string, next: string) => apiSend<{ ok: t
 
 export const beginTotp = () => apiSend<{ qr: string; secret: string }>('POST', '/api/auth/totp/begin')
 export const confirmTotp = (code: string) => apiSend<{ recovery_codes: string[] }>('POST', '/api/auth/totp/confirm', { code })
+
+export const disableTotp = (password: string, code: string) => apiSend<{ ok: true }>('POST', '/api/auth/totp/disable', { password, code })
+export const confirmIdentity = (password: string, code?: string) =>
+  apiSend<{ ok: true }>('POST', '/api/auth/confirm', { password, ...(code ? { code } : {}) })
+
+// One of the user's sessions, as /api/auth/sessions lists them.
+export type SessionItem = {
+  id: string
+  amr: string[]
+  ip: string
+  agent: string
+  created_at: string
+  last_used_at: string
+  expires_at: string
+  current: boolean
+}
+export const SESSIONS_PATH = '/api/auth/sessions'
+export const endSession = (id: string) => apiSend<{ ok: true }>('DELETE', `${SESSIONS_PATH}/${encodeURIComponent(id)}`)
+export const endOtherSessions = () => apiSend<{ ok: true }>('POST', `${SESSIONS_PATH}/end-others`)
+
+export type ExtensionItem = { id: string; agent: string; created_at: string; last_used_at: string }
+export const EXTENSIONS_PATH = '/api/auth/extensions'
+export const pairExtension = () => apiSend<{ code: string; expires_at: string }>('POST', '/api/auth/pair')
+export const revokeExtension = (id: string) => apiSend<{ ok: true }>('DELETE', `${EXTENSIONS_PATH}/${encodeURIComponent(id)}`)
+
+// A browser and system, readable, from a user agent (for «your sessions»).
+export const describeAgent = (agent: string) => {
+  const browser = /Edg\//.test(agent)
+    ? 'Edge'
+    : /OPR\//.test(agent)
+      ? 'Opera'
+      : /Firefox\//.test(agent)
+        ? 'Firefox'
+        : /Chrome\//.test(agent)
+          ? 'Chrome'
+          : /Safari\//.test(agent)
+            ? 'Safari'
+            : null
+  const system = /Android/.test(agent)
+    ? 'Android'
+    : /iPhone|iPad/.test(agent)
+      ? 'iOS'
+      : /Windows/.test(agent)
+        ? 'Windows'
+        : /Mac OS X/.test(agent)
+          ? 'macOS'
+          : /Linux/.test(agent)
+            ? 'Linux'
+            : null
+  return [browser, system].filter(Boolean).join(' · ') || null
+}
 
 export const checkReset = (token: string) => apiSend<{ username: string }>('POST', '/api/auth/reset/check', { token })
 export const resetPassword = (token: string, password: string) => apiSend<{ ok: true }>('POST', '/api/auth/reset', { token, password })
@@ -48,6 +102,9 @@ const CODES = [
   'too_long',
   'too_common',
   'like_username',
+  'totp_required',
+  'totp_missing',
+  'not_found',
 ] as const
 
 // What went wrong, in the user's language.

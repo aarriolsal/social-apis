@@ -9,10 +9,12 @@ import { runAsUser } from './user'
 
 const IS_DEBUG = Boolean(process.env.DEBUG)
 
-// The app's browser extension (apps/extension) sends the browser's session from its own
-// origin, and only there. A website can't send from an extension's origin.
+// The app's browser extension (apps/extension) sends the browser's session, and pairs itself
+// with a code, from its own origin, and only there. A website can't send from an extension's
+// origin.
 const EXTENSION_ORIGIN = /^(?:chrome|moz|safari-web)-extension:\/\//
-const fromExtension = (origin: string, path: string) => EXTENSION_ORIGIN.test(origin) && /^\/api\/accounts\/[^/]+\/session$/.test(path)
+const EXTENSION_PATHS = [/^\/api\/accounts\/[^/]+\/session$/, /^\/api\/auth\/pair\/use$/]
+const fromExtension = (origin: string, path: string) => EXTENSION_ORIGIN.test(origin) && EXTENSION_PATHS.some((each) => each.test(path))
 
 // How a service that runs apart knows who a request is from: the token another service sent
 // (Authorization: Bearer), checked against the auth service's keys. Refused: a 401, and the
@@ -57,9 +59,8 @@ export const createServer = ({
 }) => {
   const app = new Hono()
 
-  // The app has no login: whoever reaches it can use it. Requests that change something
-  // (connecting or removing an account) must still come from the app's own pages, so
-  // another website open in the same browser can't send them.
+  // Requests that change something must come from the app's own pages, so another website
+  // open in the same browser can't send them (on top of the session cookie being SameSite).
   app.use('/api/*', async (context, next) => {
     const origin = context.req.header('origin')
     if (

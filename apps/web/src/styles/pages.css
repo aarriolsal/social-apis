@@ -3702,3 +3702,47 @@ form.explorer-card {
   padding-block: 10px;
   text-align: center;
 }
+
+/* ---------------------------------------------------------------- the profile's security */
+
+.security-list {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.security-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.security-list li:first-child {
+  border-top: 0;
+}
+
+.security-who {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.security-who strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pairing-code {
+  justify-self: center;
+  padding: 12px 20px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 1.8rem;
+  letter-spacing: 0.15em;
+}

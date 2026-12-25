@@ -8,7 +8,13 @@ Fase 4 (servicio `users` con su base, eventos con outbox y JetStream): «Usuario
 `ARCHITECTURE.md`.
 Fase 5 (login: contraseñas, sesiones, TOTP obligatorio para administradores, enlaces de
 reseteo, primer administrador): «Iniciar sesión» en `ARCHITECTURE.md`.
+Fase 6 (TOTP opcional, «tus sesiones», emparejar la extensión, confirmación para lo peligroso,
+cabeceras de seguridad): también en «Iniciar sesión».
 El resto, pendiente.
+Cambios respecto a lo propuesto en la fase 6: el token de la extensión no depende de un permiso
+propio (`accounts.connect`): solo abre dos rutas y en ellas sigue mandando el rol del usuario. La
+confirmación dura 10 minutos y es de la sesión (no de cada acción). La CSP permite estilos en
+línea (`'unsafe-inline'` en `style-src`, que React usa para posiciones y tamaños); los scripts no.
 Cambios respecto a lo propuesto en la fase 5: el primer administrador no usa un token de
 configuración aparte: el mismo `reset.ts`, en el servidor, le da un enlace de reseteo (y sirve
 para un administrador que se quedó fuera). El token entre servicios no lleva `role`, `perms`,
@@ -238,7 +244,7 @@ Cada fase se despliega y se prueba por sí sola; la app funciona igual entre una
 | 3    | Identidad de los servicios y tokens internos (adiós a `x-social-apis-user`)                                                             | Una petición a un servicio sin token válido da 401                       |
 | 4    | users-service con su base; migración de `users` y `roles`; eventos                                                                      | Usuarios y roles salen de users-service; borrar uno limpia todo lo suyo  |
 | 5    | auth-service y login: contraseñas, sesiones, TOTP obligatorio para administradores, reseteo por administrador, primer administrador     | Sin sesión solo se ve el login; un administrador no entra sin TOTP       |
-| 6    | TOTP opcional para el resto, «tus sesiones», emparejar la extensión, confirmación para lo peligroso, cabeceras de seguridad (CSP, HSTS) | —                                                                        |
+| 6    | TOTP opcional para el resto, «tus sesiones», emparejar la extensión, confirmación para lo peligroso, cabeceras de seguridad (CSP, HSTS) | Lo peligroso pide la contraseña; la extensión entra solo con su código   |
 | 7    | Fotos y vídeos del archivo en Garage (desactivado por defecto)                                                                          | Activado, las imágenes antiguas del Archivo se ven                       |
 | 8    | Registro automático de servicios y `new-service`                                                                                        | Un servicio nuevo aparece sin tocar el gateway                           |
 

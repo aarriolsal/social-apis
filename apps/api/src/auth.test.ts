@@ -113,7 +113,7 @@ describe('requirePermission', () => {
 // ---------------------------------------------------------------- with the login
 
 const { connectLogin } = await import('./login')
-const { forgetSessionsOf, internalRequest, sessionGuard, SESSION_COOKIE } = await import('./auth')
+const { forgetSessionsOf, internalRequest, reauthGuard, sessionGuard, SESSION_COOKIE } = await import('./auth')
 const { authRoutes } = await import('./authRoutes')
 
 const ANA = '00000000-0000-4000-8000-0000000000aa'
@@ -128,7 +128,9 @@ const session = (userId: string, needsTotp = false) => ({
   needs_totp: needsTotp,
   created_at: new Date().toISOString(),
   expires_at: future,
+  reauth_at: null as string | null,
 })
+const EXTENSION = `ext_${'e'.repeat(43)}`
 
 // The auth service, as the bus would answer: what each request got, and the answers.
 const sent: { action: string; data: Record<string, unknown> }[] = []
@@ -144,6 +146,7 @@ const fakeBus = {
     if (action === 'status') return { ok: true, result: { setup_needed: false } }
     if (action === 'login' || action === 'login-totp') return loginAnswer
     if (action === 'logout') return { ok: true, result: true }
+    if (action === 'extension') return { ok: true, result: request.token === EXTENSION ? { id: 'x1', user_id: ANA } : null }
     return { ok: false, error: 'invalid_request' }
   },
   subscribe: (_subject: string, handler: (typeof revokedHandlers)[number]) => {
@@ -155,6 +158,7 @@ const fakeBus = {
 const guarded = () => {
   const routes = new Hono()
   routes.use('/api/*', sessionGuard)
+  routes.use('/api/*', reauthGuard)
   routes.route('/api/auth', authRoutes)
   routes.get('/api/me', async (context) => context.json(await currentUser(null, context)))
   routes.get('/api/health', (context) => context.text('ok'))
@@ -163,6 +167,9 @@ const guarded = () => {
     error instanceof ServiceUnavailableError ? context.json({ error: 'service_unavailable' }, 503) : context.text('error', 500),
   )
   routes.get('/api/x/users/:name', async (context) => context.json(await currentUser(null, context)))
+  routes.get('/api/accounts', async (context) => context.json(await currentUser(null, context)))
+  routes.patch('/api/admin/users/:id', async (context) => context.json({ body: await context.req.json() }))
+  routes.post('/api/admin/database/purge', (context) => context.json({ ok: true }))
   return routes
 }
 // The JSON of an answer, to look into.
@@ -291,6 +298,39 @@ describe('with the login', () => {
     expect((await server.request('/api/health')).status).toBe(200)
     expect((await server.request('/api/me')).status).toBe(401)
     expect((await json(server.request('/api/me', withCookie(ANA_TOKEN)))).username).toBe('ana')
+  })
+
+  test('what’s dangerous needs having proved who one is in the last 10 minutes', async () => {
+    const app = guarded()
+    const patch = (body: unknown) =>
+      app.request('/api/admin/users/1', {
+        method: 'PATCH',
+        headers: { cookie: `${SESSION_COOKIE}=${TOKEN}`, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+    const purge = () => app.request('/api/admin/database/purge', { method: 'POST', ...withCookie(TOKEN) })
+    expect(await json(purge())).toMatchObject({ error: 'reauth_required' })
+    // A name is not dangerous; a role is. The route still gets the body.
+    expect(await json(patch({ name: 'Otro' }))).toEqual({ body: { name: 'Otro' } })
+    expect((await patch({ role: 'admin' })).status).toBe(403)
+    sessions[TOKEN] = { ...session(user.id), reauth_at: new Date().toISOString() }
+    forgetSessionsOf(user.id)
+    expect((await purge()).status).toBe(200)
+    expect(await json(patch({ role: 'admin' }))).toEqual({ body: { role: 'admin' } })
+    sessions[TOKEN] = { ...session(user.id), reauth_at: new Date(Date.now() - 11 * 60_000).toISOString() }
+    forgetSessionsOf(user.id)
+    expect((await purge()).status).toBe(403)
+  })
+
+  test('a paired extension’s token: only the accounts’ list and sending a session, as its user', async () => {
+    const app = guarded()
+    const bearer = (token: string) => ({ headers: { authorization: `Bearer ${token}` } })
+    expect((await json(app.request('/api/accounts', bearer(EXTENSION)))).username).toBe('ana')
+    expect((await app.request('/api/x/users/nasa', bearer(EXTENSION))).status).toBe(401)
+    expect((await app.request('/api/me', bearer(EXTENSION))).status).toBe(401)
+    expect((await app.request('/api/accounts', bearer(`ext_${'z'.repeat(43)}`))).status).toBe(401)
+    // Revoked: forgotten when the auth service says so.
+    forgetSessionsOf(ANA)
   })
 
   test('without a bus there is no login (development): the default user', async () => {

@@ -1,6 +1,7 @@
 // Sends the session of this browser (its cookies for a network) to the user's Social APIs
 // app, which keeps it in a file of its server. The cookies only go to the app the user typed
-// in; nothing is kept here but its address.
+// in. Kept here: its address and, if paired with a code, the token that only lets it send
+// sessions for that user (revoked from the app's profile).
 'use strict'
 
 const ext = globalThis.browser ?? globalThis.chrome
@@ -20,6 +21,16 @@ const originOf = (text) => {
   }
 }
 
+// With the app's own session in this browser (its cookie) or, if paired, the extension's token.
+const request = async (url, init = {}) => {
+  const { token } = await ext.storage.local.get('token')
+  return fetch(url, {
+    ...init,
+    credentials: 'include',
+    headers: { ...(init.headers ?? {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+  })
+}
+
 const permissionsFor = (app) => ({ origins: [`${app}/*`, ...NETWORK_ORIGINS] })
 
 const errorText = async (response) => {
@@ -33,6 +44,7 @@ const errorText = async (response) => {
 
 const setup = (app, message) => {
   show('main', false)
+  show('pair', false)
   show('edit', false)
   show('setup', true)
   $('app').value = app ?? ''
@@ -48,7 +60,9 @@ $('setup').addEventListener('submit', async (event) => {
   // Asked before any await, or the browser no longer sees it as the user's click. Firefox
   // may close the popup while asking: the address is saved meanwhile, so reopening is enough.
   const asking = ext.permissions.request(permissionsFor(app)).catch(() => false)
+  // Another app: the token of the previous one is no good there.
   await ext.storage.local.set({ app })
+  await ext.storage.local.remove('token')
   const granted = await asking
   if (!granted) return setup(app, 'Sin el permiso no puede leer la sesión ni enviarla a tu app.')
   void start()
@@ -102,10 +116,8 @@ const row = (app, account, session, reload) => {
     try {
       // The same shape as a cookie extension's export, which the app already reads.
       const { cookies } = await sessionOf(account)
-      const response = await fetch(`${app}/api/accounts/${account.network}/session`, {
+      const response = await request(`${app}/api/accounts/${account.network}/session`, {
         method: 'POST',
-        // The app's session (its cookie, signed in there): the session is sent as that user.
-        credentials: 'include',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ cookies: JSON.stringify(cookies) }),
       })
@@ -136,6 +148,37 @@ const announce = async (app) => {
   }
 }
 
+// ---- Pairing: a code from the app's profile, traded once for the extension's token ----
+
+const pair = (app, message) => {
+  show('main', false)
+  show('pair', true)
+  $('pair-error').textContent = message ?? ''
+  show('pair-error', Boolean(message))
+  $('code').focus()
+  $('pair').onsubmit = async (event) => {
+    event.preventDefault()
+    const response = await fetch(`${app}/api/auth/pair/use`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code: $('code').value.trim() }),
+    }).catch(() => null)
+    if (!response) return pair(app, `No se pudo conectar con ${app}`)
+    const body = await response.json().catch(() => null)
+    if (!response.ok)
+      return pair(
+        app,
+        body?.error === 'too_many_attempts'
+          ? `Demasiados intentos: espera ${body.retry_after ?? 60} s.`
+          : 'Código incorrecto o caducado: pide otro en la app.',
+      )
+    await ext.storage.local.set({ token: body.token })
+    $('code').value = ''
+    show('pair', false)
+    void start()
+  }
+}
+
 const start = async () => {
   const { app } = await ext.storage.local.get('app')
   if (!app) return setup()
@@ -143,6 +186,7 @@ const start = async () => {
   void announce(app)
 
   show('setup', false)
+  show('pair', false)
   show('main', true)
   show('edit', true)
   $('where').textContent = app
@@ -150,8 +194,12 @@ const start = async () => {
 
   const reload = async () => {
     try {
-      const response = await fetch(`${app}/api/accounts`, { credentials: 'include' })
-      if (response.status === 401) throw new Error('inicia sesión en la app en este navegador y vuelve a abrir esto')
+      const response = await request(`${app}/api/accounts`)
+      if (response.status === 401) {
+        // A token revoked from the app is forgotten.
+        await ext.storage.local.remove('token')
+        return pair(app)
+      }
       if (!response.ok) throw new Error(await errorText(response))
       const { accounts } = await response.json()
       const rows = await Promise.all(accounts.map(async (account) => row(app, account, await sessionOf(account), reload)))

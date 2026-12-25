@@ -134,6 +134,24 @@ run('the users service’s data', () => {
     expect((await store.findUser(admin.id))?.settings).toEqual({})
   })
 
+  test('preferences broken by the old import are mended in order, and never break again', async () => {
+    const admin = await store.defaultUser()
+    // As they were found: the imported JSON text, then each change made a list.
+    await db.execute(
+      sql`UPDATE users SET settings = jsonb_build_array(to_jsonb('{"theme":"system","language":"en","history":true}'::text), '{"language":"es"}'::jsonb, '{"theme":"light"}'::jsonb, '{"theme":"system"}'::jsonb) WHERE id = ${admin.id}`,
+    )
+    const other = await store.createUser({ username: 'texto', name: 'Texto' })
+    if (typeof other === 'string') throw new Error(other)
+    await db.execute(sql`UPDATE users SET settings = to_jsonb('{"autoplay":false}'::text) WHERE id = ${other.id}`)
+    const migration = await Bun.file(new URL('../drizzle/0001_settings_objects.sql', import.meta.url)).text()
+    for (const statement of migration.split('--> statement-breakpoint')) await db.execute(sql.raw(statement))
+    expect((await store.findUser(admin.id))?.settings).toEqual({ theme: 'system', language: 'es', history: true })
+    expect((await store.findUser(other.id))?.settings).toEqual({ autoplay: false })
+    // A change onto something that isn't an object starts from an empty one.
+    await db.execute(sql`UPDATE users SET settings = '"roto"'::jsonb WHERE id = ${other.id}`)
+    expect(await store.updateSettings(other.id, { theme: 'dark' })).toEqual({ theme: 'dark' })
+  })
+
   test('every change writes its event; a refused one writes none', async () => {
     const admin = await store.defaultUser()
     const ana = (await store.createUser({ username: 'ana', name: 'Ana' })) as User
@@ -213,7 +231,7 @@ runImport('bringing the users from the main database', () => {
         CREATE TABLE import_test.users (id uuid PRIMARY KEY, username text, name text, role text, is_default boolean, disabled_at timestamptz, settings jsonb, created_at timestamptz);
         INSERT INTO import_test.roles VALUES ('admin','Administrador','','{}',true,now(),now()), ('user','Usuario','','{network.*}',true,now(),now()), ('lectura','Lectura','solo ver','{archive.view}',false,now(),now());
         INSERT INTO import_test.users VALUES ('0b8e3a52-3f1e-4c55-9d43-8f8d5d1b2c3a','admin','Admin','admin',true,null,'{"language":"en"}',now() - interval '1 day'),
-          ('1c8e3a52-3f1e-4c55-9d43-8f8d5d1b2c3a','ana','Ana','lectura',false,now(),'{}',now());`)
+          ('1c8e3a52-3f1e-4c55-9d43-8f8d5d1b2c3a','ana','Ana','lectura',false,now(),to_jsonb('{"theme":"dark"}'::text),now());`)
       const scopedImport = (into: typeof target.db) => importUsers({ legacy, target: into, schema: 'import_test' })
       const first = await scopedImport(target.db)
       expect([first.roles, first.users, first.added, first.total]).toEqual([3, 2, 2, 2])
@@ -223,6 +241,8 @@ runImport('bringing the users from the main database', () => {
       expect((await store.findRole('user'))?.permissions).toEqual(['network.*'])
       const ana = await store.findUser('1c8e3a52-3f1e-4c55-9d43-8f8d5d1b2c3a')
       expect([ana?.role, ana?.disabled_at !== null]).toEqual(['lectura', true])
+      // Preferences that were JSON text come as an object.
+      expect(ana?.settings).toEqual({ theme: 'dark' })
       expect((await scopedImport(target.db)).added).toBe(0)
       await store.createUser({ username: 'nueva', name: 'Nueva' })
       await expect(scopedImport(target.db)).rejects.toThrow('not mixing')

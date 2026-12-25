@@ -268,6 +268,19 @@ export const adminRoutes = ({
     return context.json({ url: `${new URL(context.req.url).origin}/reset#${link.token}`, expires_at: link.expires_at })
   })
 
+  // Every session of theirs ends (a lost laptop, someone who shouldn't be in).
+  routes.post('/users/:id/end-sessions', async (context) => {
+    const user = await findUser(context.req.param('id'))
+    if (!user) return context.json({ error: 'Not Found' }, 404)
+    if (!mayChangeUser(context.get('user'), user)) return refuse(context)
+    await audited(context, { action: 'user.end_sessions', target: user.username }, () =>
+      askLogin('sessions-revoke-user', { user_id: user.id }, (value) => value === true).then((result) =>
+        isRefusal(result) ? result.refused : result,
+      ),
+    )
+    return context.json({ ok: true })
+  })
+
   // Their second factor goes (they lost their phone) and their sessions end; an administrator
   // sets it up again on signing in.
   routes.post('/users/:id/remove-totp', async (context) => {

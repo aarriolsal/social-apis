@@ -16,6 +16,7 @@ export const adminApi = {
   role: (id: string) => `${ADMIN_PATH}/roles/${encodeURIComponent(id)}`,
   user: (id: string) => `${ADMIN_PATH}/users/${encodeURIComponent(id)}`,
   resetLink: (id: string) => `${ADMIN_PATH}/users/${encodeURIComponent(id)}/reset-link`,
+  endSessions: (id: string) => `${ADMIN_PATH}/users/${encodeURIComponent(id)}/end-sessions`,
   removeTotp: (id: string) => `${ADMIN_PATH}/users/${encodeURIComponent(id)}/remove-totp`,
   userAccounts: (id: string) => `${ADMIN_PATH}/users/${encodeURIComponent(id)}/accounts`,
   database: () => `${ADMIN_PATH}/database`,

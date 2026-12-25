@@ -28,6 +28,16 @@
       <p id="setup-error" class="error" hidden></p>
     </form>
 
+    <form id="pair" hidden>
+      <p class="muted">
+        No has entrado en la app en este navegador. Entra en ella, o empareja la extensión: en la app, Perfil → Ajustes → «Obtener código».
+      </p>
+      <label for="code">Código</label>
+      <input id="code" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH" required />
+      <button type="submit" class="primary">Emparejar</button>
+      <p id="pair-error" class="error" hidden></p>
+    </form>
+
     <section id="main" hidden>
       <p id="where" class="muted"></p>
       <ul id="networks"></ul>

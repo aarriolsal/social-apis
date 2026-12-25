@@ -19,7 +19,8 @@ import { statsRoutes } from './stats'
 import { adminRoutes } from './admin'
 import { accessGuard } from './access'
 import { disabledGuard, loadAppConfig } from './appConfig'
-import { forgetSessionsOf, internalRequest, requestUserId, sessionGuard } from './auth'
+import { forgetSessionsOf, internalRequest, reauthGuard, requestUserId, sessionGuard } from './auth'
+import { securityHeaders } from './headers'
 import { authRoutes } from './authRoutes'
 import { connectLogin, onSessionsRevoked } from './login'
 import { connectDatabase, currentDatabase, libraryRoutes } from './library'
@@ -132,6 +133,8 @@ const app = createServer({
       currentDatabase,
     ),
     disabledGuard(NETWORK_APIS, currentDatabase),
+    // Something dangerous, allowed: having proved who one is lately (auth.ts).
+    reauthGuard,
   ],
 })
 
@@ -248,9 +251,12 @@ console.log(`Gateway listening on http://localhost:${port}`)
 console.log(`  in this process: ${local.map((api) => api.id).join(', ') || 'none'}`)
 for (const api of remote) console.log(`  ${api.id} → ${serviceUrl(api.id)}`)
 
+// Security headers on everything this server answers (headers.ts).
+const withHeaders = securityHeaders(existsSync(webDist) ? resolve(webDist, 'index.html') : null)
+
 export default {
   port,
   // Some answers (a network that is slow, a service starting) take longer than Bun's default 10 s.
   idleTimeout: 60,
-  fetch: app.fetch,
+  fetch: async (request: Request, server: unknown) => withHeaders(request, await app.fetch(request, server)),
 }

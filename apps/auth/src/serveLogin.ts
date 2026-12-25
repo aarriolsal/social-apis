@@ -22,6 +22,16 @@ const handlers = (login: Login): Handlers => ({
   'reset-check': (request) => login.resetCheck(request),
   'reset-use': (request) => login.resetUse(request),
   'users-status': (request) => login.usersStatus(request),
+  'totp-disable': (request) => login.totpDisable(request),
+  confirm: (request) => login.confirm(request),
+  'sessions-list': (request) => login.sessionsList(request),
+  'sessions-revoke': (request) => login.sessionsRevoke(request),
+  'sessions-revoke-user': (request) => login.sessionsRevokeUser(request),
+  'pair-create': (request) => login.pairCreate(request),
+  'pair-use': (request) => login.pairUse(request),
+  extension: (request) => login.extension(request),
+  'extensions-list': (request) => login.extensionsList(request),
+  'extension-revoke': (request) => login.extensionRevoke(request),
 })
 
 export const answerLogin = async (login: Login, action: LoginAction, data: unknown) => {

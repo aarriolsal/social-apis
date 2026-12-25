@@ -16,11 +16,23 @@ import type {
   NewSession,
   ResolvedUser,
   SessionInfo,
+  SessionSummary,
+  ExtensionSummary,
   User,
 } from '@social-apis/contracts'
 import type { AuthDatabase } from './db'
 import { checkNothing, checkPassword, hashPassword, passwordProblem } from './passwords'
-import { credentials, loginAttempts, pendingLogins, recoveryCodes, resetTokens, sessions, totp } from './schema'
+import {
+  credentials,
+  extensionTokens,
+  loginAttempts,
+  pairingCodes,
+  pendingLogins,
+  recoveryCodes,
+  resetTokens,
+  sessions,
+  totp,
+} from './schema'
 import { decrypt, encrypt, hashToken, newToken, sameText } from './secrets'
 import { base32, newTotpSecret, otpauthUri, verifyTotp } from './totp'
 
@@ -41,6 +53,7 @@ export const LIMITS = {
   sessionMs: 30 * DAY,
   adminSessionMs: 7 * DAY,
   recoveryCodes: 10,
+  pairingMs: 10 * MINUTE,
 } as const
 
 export type UsersLookup = {
@@ -260,14 +273,17 @@ export const createLogin = ({
       needs_totp: row.needsTotp,
       created_at: row.createdAt.toISOString(),
       expires_at: row.expiresAt.toISOString(),
+      reauth_at: row.reauthAt?.toISOString() ?? null,
     }
   }
 
   const logout = async ({ token }: { token: string }) => {
-    await db
+    const [row] = await db
       .update(sessions)
       .set({ revokedAt: date() })
-      .where(eq(sessions.tokenHash, hashToken(token)))
+      .where(and(eq(sessions.tokenHash, hashToken(token)), isNull(sessions.revokedAt)))
+      .returning({ userId: sessions.userId })
+    if (row) revoked(row.userId)
     return true
   }
 
@@ -422,9 +438,10 @@ export const createLogin = ({
   // sessions end; one who became an administrator without a second factor must set it up.
   const userDeleted = async (userId: string) => {
     await db.transaction(async (tx) => {
-      for (const table of [credentials, totp, recoveryCodes, sessions, pendingLogins, resetTokens])
+      for (const table of [credentials, totp, recoveryCodes, sessions, pendingLogins, resetTokens, pairingCodes, extensionTokens])
         await tx.delete(table).where(eq(table.userId, userId))
     })
+    revoked(userId)
   }
   const userChanged = async (userId: string) => {
     const user = await users.resolve(userId)
@@ -436,10 +453,169 @@ export const createLogin = ({
         .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)))
   }
 
+  // A password checked for someone already signed in (proving it again, turning something
+  // off). Counted like a sign-in, so it can't be used to guess.
+  const checkOwnPassword = async (userId: string, username: string, password: string, ip = '(session)') => {
+    await checkLimits(username.toLowerCase(), ip)
+    const [credential] = await db.select().from(credentials).where(eq(credentials.userId, userId)).limit(1)
+    const ok = credential ? await checkPassword(password, credential.passwordHash) : false
+    await attempt(username.toLowerCase(), ip, ok)
+    if (!ok) throw new Refused('invalid_credentials')
+  }
+
+  // One's own second factor off: password and a code. Administrators can't (it's required).
+  const totpDisable = async ({ token, password, code }: { token: string; password: string; code: string }) => {
+    const row = await sessionOrRefuse(token)
+    const user = await users.resolve(row.userId)
+    if (!user) throw new Refused('not_found')
+    if (isAdmin(user)) throw new Refused('totp_required')
+    if (!(await confirmedTotp(row.userId))) throw new Refused('totp_missing')
+    await checkOwnPassword(user.id, user.username, password)
+    if (!(await useTotpCode(row.userId, code))) throw new Refused('invalid_code')
+    await db.delete(totp).where(eq(totp.userId, row.userId))
+    await db.delete(recoveryCodes).where(eq(recoveryCodes.userId, row.userId))
+    await db
+      .update(sessions)
+      .set({ amr: ['pwd'] })
+      .where(eq(sessions.id, row.id))
+    return true
+  }
+
+  // Proving who one is again (for what's dangerous, within 10 minutes): the password, and a
+  // code if they have a second factor.
+  const confirm = async ({ token, password, code }: { token: string; password: string; code?: string }) => {
+    const row = await sessionOrRefuse(token)
+    const user = await users.resolve(row.userId)
+    if (!user) throw new Refused('not_found')
+    await checkOwnPassword(user.id, user.username, password)
+    if (await confirmedTotp(row.userId)) {
+      if (!code) throw new Refused('invalid_code')
+      if (!(await useTotpCode(row.userId, code))) throw new Refused('invalid_code')
+    }
+    await db.update(sessions).set({ reauthAt: date() }).where(eq(sessions.id, row.id))
+    return true
+  }
+
+  // «Your sessions»: the ones still good, the newest first.
+  const sessionsList = async ({ token }: { token: string }): Promise<SessionSummary[]> => {
+    const row = await sessionOrRefuse(token)
+    const rows = await db
+      .select()
+      .from(sessions)
+      .where(and(eq(sessions.userId, row.userId), isNull(sessions.revokedAt), gt(sessions.expiresAt, date())))
+      .orderBy(desc(sessions.lastUsedAt))
+    return rows
+      .filter((each) => now() - each.lastUsedAt.getTime() <= LIMITS.idleMs)
+      .map((each) => ({
+        id: each.id,
+        amr: each.amr,
+        ip: each.ip,
+        agent: each.agent,
+        created_at: each.createdAt.toISOString(),
+        last_used_at: each.lastUsedAt.toISOString(),
+        expires_at: each.expiresAt.toISOString(),
+        current: each.id === row.id,
+      }))
+  }
+
+  const sessionsRevoke = async ({ token, id, others }: { token: string; id?: string; others?: true }) => {
+    const row = await sessionOrRefuse(token)
+    if (others) await revokeAll(row.userId, row.id)
+    else {
+      const [ended] = await db
+        .update(sessions)
+        .set({ revokedAt: date() })
+        .where(and(eq(sessions.id, id ?? ''), eq(sessions.userId, row.userId), isNull(sessions.revokedAt)))
+        .returning({ id: sessions.id })
+      if (!ended) throw new Refused('not_found')
+      revoked(row.userId)
+    }
+    return true
+  }
+
+  const sessionsRevokeUser = async ({ user_id }: { user_id: string }) => {
+    await revokeAll(user_id)
+    return true
+  }
+
+  // A code to pair the extension: shown in the profile, typed in the extension.
+  const PAIRING_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+  const normalPairing = (code: string) => code.toUpperCase().replace('-', '')
+  const pairCreate = async ({ token }: { token: string }) => {
+    const row = await sessionOrRefuse(token)
+    const bytes = crypto.getRandomValues(new Uint8Array(8))
+    const raw = [...bytes].map((byte) => PAIRING_ALPHABET[byte % PAIRING_ALPHABET.length]).join('')
+    const expiresAt = date(LIMITS.pairingMs)
+    await db.insert(pairingCodes).values({ codeHash: hashToken(raw), userId: row.userId, expiresAt })
+    return { code: `${raw.slice(0, 4)}-${raw.slice(4)}`, expires_at: expiresAt.toISOString() }
+  }
+
+  // The extension trades the code for its token (once). Attempts are limited like a sign-in:
+  // 31^8 codes, alive 10 minutes, at most 20 tries a minute.
+  const pairUse = async ({ code, ip, agent }: { code: string; ip: string; agent: string }) => {
+    await checkLimits('(pairing)', ip)
+    const [claimed] = await db
+      .update(pairingCodes)
+      .set({ usedAt: date() })
+      .where(
+        and(eq(pairingCodes.codeHash, hashToken(normalPairing(code))), isNull(pairingCodes.usedAt), gt(pairingCodes.expiresAt, date())),
+      )
+      .returning({ userId: pairingCodes.userId })
+    await attempt('(pairing)', ip, Boolean(claimed))
+    if (!claimed) throw new Refused('invalid_code')
+    const user = await users.resolve(claimed.userId)
+    if (!user || user.disabled_at) throw new Refused('invalid_code')
+    const token = `ext_${newToken()}`
+    await db.insert(extensionTokens).values({ tokenHash: hashToken(token), userId: user.id, agent, createdAt: date(), lastUsedAt: date() })
+    return { token, user_id: user.id, username: user.username }
+  }
+
+  // Whose an extension's token is. Its last use is written at most once a minute.
+  const extension = async ({ token }: { token: string }) => {
+    const [row] = await db
+      .select()
+      .from(extensionTokens)
+      .where(and(eq(extensionTokens.tokenHash, hashToken(token)), isNull(extensionTokens.revokedAt)))
+      .limit(1)
+    if (!row) return null
+    if (now() - row.lastUsedAt.getTime() > MINUTE)
+      await db.update(extensionTokens).set({ lastUsedAt: date() }).where(eq(extensionTokens.id, row.id))
+    return { id: row.id, user_id: row.userId }
+  }
+
+  const extensionsList = async ({ token }: { token: string }): Promise<ExtensionSummary[]> => {
+    const row = await sessionOrRefuse(token)
+    const rows = await db
+      .select()
+      .from(extensionTokens)
+      .where(and(eq(extensionTokens.userId, row.userId), isNull(extensionTokens.revokedAt)))
+      .orderBy(desc(extensionTokens.createdAt))
+    return rows.map((each) => ({
+      id: each.id,
+      agent: each.agent,
+      created_at: each.createdAt.toISOString(),
+      last_used_at: each.lastUsedAt.toISOString(),
+    }))
+  }
+
+  const extensionRevoke = async ({ token, id }: { token: string; id: string }) => {
+    const row = await sessionOrRefuse(token)
+    const [ended] = await db
+      .update(extensionTokens)
+      .set({ revokedAt: date() })
+      .where(and(eq(extensionTokens.id, id), eq(extensionTokens.userId, row.userId), isNull(extensionTokens.revokedAt)))
+      .returning({ id: extensionTokens.id })
+    if (!ended) throw new Refused('not_found')
+    revoked(row.userId)
+    return true
+  }
+
   // What's no longer of use: old attempts, used or expired links and steps, ended sessions.
   const clean = async () => {
     await db.delete(loginAttempts).where(lt(loginAttempts.at, date(-DAY)))
     await db.delete(pendingLogins).where(lt(pendingLogins.expiresAt, date(-HOUR)))
+    await db.delete(pairingCodes).where(lt(pairingCodes.expiresAt, date(-HOUR)))
+    await db.delete(extensionTokens).where(lt(extensionTokens.revokedAt, date(-7 * DAY)))
     await db.delete(resetTokens).where(lt(resetTokens.expiresAt, date(-7 * DAY)))
     await db.delete(sessions).where(or(lt(sessions.expiresAt, date(-7 * DAY)), lt(sessions.revokedAt, date(-7 * DAY))))
   }
@@ -458,6 +634,16 @@ export const createLogin = ({
     resetCheck,
     resetUse,
     usersStatus,
+    totpDisable,
+    confirm,
+    sessionsList,
+    sessionsRevoke,
+    sessionsRevokeUser,
+    pairCreate,
+    pairUse,
+    extension,
+    extensionsList,
+    extensionRevoke,
     userDeleted,
     userChanged,
     clean,

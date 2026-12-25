@@ -24,6 +24,29 @@ describe('login requests', () => {
     expect(parseLoginRequest('users-status', { v: 1, ids: [ID, 'nope'] })).toBeNull()
   })
 
+  test('sessions, confirming, the second factor off and the extension: only what each needs', () => {
+    expect(parseLoginRequest('sessions-revoke', { v: 1, token: TOKEN, id: ID })).toEqual({ token: TOKEN, id: ID })
+    expect(parseLoginRequest('sessions-revoke', { v: 1, token: TOKEN, others: true })).toEqual({ token: TOKEN, others: true })
+    // One or the other, never both or neither.
+    expect(parseLoginRequest('sessions-revoke', { v: 1, token: TOKEN, id: ID, others: true })).toBeNull()
+    expect(parseLoginRequest('sessions-revoke', { v: 1, token: TOKEN })).toBeNull()
+    expect(parseLoginRequest('sessions-revoke', { v: 1, token: TOKEN, others: 'yes' })).toBeNull()
+    expect(parseLoginRequest('confirm', { v: 1, token: TOKEN, password: 'x' })).toEqual({ token: TOKEN, password: 'x' })
+    expect(parseLoginRequest('confirm', { v: 1, token: TOKEN, password: 'x', code: '123456' })).toMatchObject({ code: '123456' })
+    expect(parseLoginRequest('confirm', { v: 1, token: TOKEN, password: 'x', code: 'abc' })).toBeNull()
+    expect(parseLoginRequest('totp-disable', { v: 1, token: TOKEN, password: 'x' })).toBeNull()
+    const pairing = { v: 1, ip: '', agent: '' }
+    expect(parseLoginRequest('pair-use', { ...pairing, code: 'ABCD-EFGH' })).toMatchObject({ code: 'ABCD-EFGH' })
+    expect(parseLoginRequest('pair-use', { ...pairing, code: 'abcdefgh' })).toMatchObject({ code: 'abcdefgh' })
+    // Letters and digits that look alike (0, O, 1, I, L) are never in a code.
+    expect(parseLoginRequest('pair-use', { ...pairing, code: 'ABCD-EFG0' })).toBeNull()
+    expect(parseLoginRequest('pair-use', { ...pairing, code: 'ABCD-EFGHI' })).toBeNull()
+    expect(parseLoginRequest('extension', { v: 1, token: `ext_${TOKEN}` })).toEqual({ token: `ext_${TOKEN}` })
+    // A browser session's token is not an extension's, nor the other way round.
+    expect(parseLoginRequest('extension', { v: 1, token: TOKEN })).toBeNull()
+    expect(parseLoginRequest('session', { v: 1, token: `ext_${TOKEN}` })).toBeNull()
+  })
+
   test('the second step: a code or a recovery code, exactly one', () => {
     const base = { v: 1, pending: TOKEN, ip: '', agent: '' }
     expect(parseLoginRequest('login-totp', { ...base, code: '123456' })).toMatchObject({ code: '123456' })

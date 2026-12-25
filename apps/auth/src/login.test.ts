@@ -57,7 +57,9 @@ run('the login', () => {
     ;({ db, close } = await openAuthDatabase(url, readPassword(process.env.TEST_AUTH_DATABASE_PASSWORD_FILE)))
   })
   beforeEach(async () => {
-    await db.execute(sql`TRUNCATE credentials, totp, recovery_codes, sessions, pending_logins, reset_tokens, login_attempts`)
+    await db.execute(
+      sql`TRUNCATE credentials, totp, recovery_codes, sessions, pending_logins, reset_tokens, login_attempts, pairing_codes, extension_tokens`,
+    )
     clock = Date.UTC(2026, 11, 25, 12, 0, 0)
     revoked = []
     people.clear()
@@ -295,6 +297,98 @@ run('the login', () => {
     const [row] = await db.execute<{ secret: string }>(sql`SELECT secret FROM totp`)
     expect(row.secret).not.toContain(plain)
     expect((await refusal(login.totpConfirm({ token, code: '123456' }))).code).toBe('invalid_code')
+  })
+
+  test('proving who one is again: the password, and the code if they have a second factor', async () => {
+    await givePassword(ANA)
+    const token = await sessionToken('ana')
+    expect((await login.session({ token }))?.reauth_at).toBeNull()
+    expect((await refusal(login.confirm({ token, password: 'no es esta' }))).code).toBe('invalid_credentials')
+    await login.confirm({ token, password: PASSWORD })
+    expect((await login.session({ token }))?.reauth_at).toBe(new Date(clock).toISOString())
+
+    const { secret } = await setUpTotp(token)
+    clock += 30_000
+    expect((await refusal(login.confirm({ token, password: PASSWORD }))).code).toBe('invalid_code')
+    await login.confirm({ token, password: PASSWORD, code: hotp(secret, stepAt(clock)) })
+    // Guessing through it counts as failed sign-ins.
+    for (let i = 0; i < LIMITS.userFailures; i++) await refusal(login.confirm({ token, password: `mal ${i}` }))
+    expect((await refusal(login.confirm({ token, password: PASSWORD }))).code).toBe('too_many_attempts')
+  })
+
+  test('one’s own second factor off: password and code; never for an administrator', async () => {
+    await givePassword(ANA)
+    const token = await sessionToken('ana')
+    expect((await refusal(login.totpDisable({ token, password: PASSWORD, code: '123456' }))).code).toBe('totp_missing')
+    const { secret } = await setUpTotp(token)
+    clock += 30_000
+    expect((await refusal(login.totpDisable({ token, password: PASSWORD, code: '000000' }))).code).toBe('invalid_code')
+    clock += 30_000
+    await login.totpDisable({ token, password: PASSWORD, code: hotp(secret, stepAt(clock)) })
+    expect((await login.usersStatus({ ids: [ANA] }))[ANA].totp).toBe(false)
+    expect((await signIn('ana')).kind).toBe('session')
+
+    await givePassword(ADMIN)
+    const adminToken = await sessionToken('admin')
+    const admin = await setUpTotp(adminToken)
+    clock += 30_000
+    expect(
+      (await refusal(login.totpDisable({ token: adminToken, password: PASSWORD, code: hotp(admin.secret, stepAt(clock)) }))).code,
+    ).toBe('totp_required')
+  })
+
+  test('your sessions: listed without tokens, one ended, or all the others; never someone else’s', async () => {
+    await givePassword(ANA)
+    await givePassword(ADMIN)
+    const mine = await sessionToken('ana')
+    const other = await sessionToken('ana')
+    const list = await login.sessionsList({ token: mine })
+    expect(list).toHaveLength(2)
+    expect(list.filter((each) => each.current)).toHaveLength(1)
+    expect(JSON.stringify(list)).not.toContain(mine)
+    const otherId = list.find((each) => !each.current)!.id
+    // Not from someone else's session.
+    const adminFirst = await signIn('admin')
+    if (adminFirst.kind !== 'session') throw new Error('Expected a session')
+    expect((await refusal(login.sessionsRevoke({ token: adminFirst.session.token, id: otherId }))).code).toBe('not_found')
+    await login.sessionsRevoke({ token: mine, id: otherId })
+    expect(await login.session({ token: other })).toBeNull()
+    const third = await sessionToken('ana')
+    await login.sessionsRevoke({ token: mine, others: true })
+    expect(await login.session({ token: third })).toBeNull()
+    expect(await login.session({ token: mine })).not.toBeNull()
+    await login.sessionsRevokeUser({ user_id: ANA })
+    expect(await login.session({ token: mine })).toBeNull()
+  })
+
+  test('pairing the extension: a code once, for 10 minutes; its token only says whose it is', async () => {
+    await givePassword(ANA)
+    const token = await sessionToken('ana')
+    const { code } = await login.pairCreate({ token })
+    expect(code).toMatch(/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/)
+    const paired = await login.pairUse({ code: code.toLowerCase().replace('-', ''), ip: IP, agent: 'Firefox' })
+    expect(paired.token).toMatch(/^ext_[A-Za-z0-9_-]{43}$/)
+    expect(paired.user_id).toBe(ANA)
+    expect((await refusal(login.pairUse({ code, ip: IP, agent: 'Firefox' }))).code).toBe('invalid_code')
+    expect(await login.extension({ token: paired.token })).toMatchObject({ user_id: ANA })
+    const list = await login.extensionsList({ token })
+    expect(list).toHaveLength(1)
+    expect(JSON.stringify(list)).not.toContain(paired.token)
+    await login.extensionRevoke({ token, id: list[0].id })
+    expect(await login.extension({ token: paired.token })).toBeNull()
+
+    const late = await login.pairCreate({ token })
+    clock += LIMITS.pairingMs + 1
+    expect((await refusal(login.pairUse({ code: late.code, ip: IP, agent: '' }))).code).toBe('invalid_code')
+    // Guessing: 20 a minute.
+    for (let i = 0; i < LIMITS.ipPerMinute; i++) await refusal(login.pairUse({ code: 'AAAA-AAAA', ip: '198.51.100.9', agent: '' }))
+    expect((await refusal(login.pairUse({ code: 'AAAA-AAAA', ip: '198.51.100.9', agent: '' }))).code).toBe('too_many_attempts')
+    // Five failures in all make everyone wait (it's a code, not a person); later it works.
+    clock += LIMITS.maxWaitMs + 1
+    // Deleting the user takes their extensions too.
+    const again = await login.pairUse({ code: (await login.pairCreate({ token })).code, ip: IP, agent: '' })
+    await login.userDeleted(ANA)
+    expect(await login.extension({ token: again.token })).toBeNull()
   })
 
   test('over the bus: malformed requests and refusals are codes; nothing secret in an error', async () => {

@@ -282,9 +282,13 @@ admin`. Esto imprime un enlace de un solo uso (24 h) para elegir la contraseña 
     factor».
   - **Un administrador que se quedó fuera** (sin móvil ni códigos): en el servidor,
     `docker compose exec auth bun run apps/auth/src/reset.ts <usuario> --remove-totp`.
+  - **Cada uno**, en Perfil → Ajustes: puede activar (o quitar) su segundo factor, ver dónde ha
+    entrado y cerrar esas sesiones, y emparejar la extensión de otro navegador con un código.
+  - Lo peligroso (borrar datos o copias, roles, borrar usuarios…) pide antes la contraseña (y el
+    código), que vale 10 minutos.
   - La cookie de sesión es `Secure`: funciona en `http://localhost`, pero desde otra máquina
     hace falta HTTPS (un proxy delante del 3010). No la publiques en Internet sin él.
 - **Cuentas de las redes** (en «Perfil»): inicias sesión en tu navegador y la extensión envía la
-  sesión (o la pegas). Ver [`packages/accounts`](packages/accounts/README.md).
+  sesión (o la pegas); en un navegador donde no has entrado en la app, emparéjala con un código. Ver [`packages/accounts`](packages/accounts/README.md).
 - `DATA_DIR` (por defecto `~/.local/share/social-apis`) guarda las cuentas y sus sesiones. No
   lo copies ni lo subas a ningún sitio.

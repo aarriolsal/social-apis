@@ -133,8 +133,12 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   respuestas (salvo el token nuevo, una vez, en la cookie), auditoría ni URLs que lleguen al
   servidor. Las contraseñas se eligen solo con un enlace de un administrador o, para el primero,
   con `apps/auth/src/reset.ts` en el servidor; no hay registro abierto. Se sigue comprobando que
-  las peticiones que cambian algo vengan de la propia web (`Origin`), salvo la de la extensión
-  (`/api/accounts/:red/session`, que va con la cookie de la app).
+  las peticiones que cambian algo vengan de la propia web (`Origin`), salvo las de la extensión
+  (`/api/accounts/:red/session`, con la cookie de la app o el token `ext_…` de emparejarla, que
+  solo abre esa ruta y la lista de cuentas, y `/api/auth/pair/use`). Lo peligroso pasa por
+  `reauthGuard` (lista `DANGEROUS` en `apps/api/src/auth.ts`): una ruta nueva que borre datos o
+  cambie permisos va ahí. Cabeceras de seguridad (CSP sin scripts en línea ni `eval`) en
+  `apps/api/src/headers.ts`: nada de scripts externos ni `fetch` a otros orígenes desde la web.
 - **Roles y permisos:** los permisos se nombran solo en `packages/core/src/permissions.ts`; qué
   permiso necesita cada ruta de la API, solo en la tabla de `apps/api/src/access.ts` (un test
   falla si una ruta de administración, estadísticas, recolección o archivo no tiene regla). Una

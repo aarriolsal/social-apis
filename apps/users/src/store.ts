@@ -178,7 +178,10 @@ export const createStore = (db: UsersDatabase) => {
   const updateSettings = async (id: string, change: Record<string, unknown>) => {
     const [row] = await db
       .update(users)
-      .set({ settings: sql`jsonb_strip_nulls(${users.settings} || ${JSON.stringify(change)}::text::jsonb)` })
+      // Onto an object whatever was there: `||` with anything else makes a list.
+      .set({
+        settings: sql`jsonb_strip_nulls(CASE WHEN jsonb_typeof(${users.settings}) = 'object' THEN ${users.settings} ELSE '{}'::jsonb END || ${JSON.stringify(change)}::text::jsonb)`,
+      })
       .where(eq(users.id, id))
       .returning({ settings: users.settings })
     return row?.settings ?? null

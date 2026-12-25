@@ -114,6 +114,8 @@ const Edit = ({ user, onSaved }: { user: AppUser; onSaved: (user: AppUser) => vo
 const Access = ({ user, credentials, onChanged }: { user: AppUser; credentials: Credentials; onChanged: () => void }) => {
   const [link, setLink] = useState<{ url: string; expires_at: string } | null>(null)
   const [removing, setRemoving] = useState(false)
+  const [ending, setEnding] = useState(false)
+  const [ended, setEnded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const makeLink = () =>
     apiSend<{ url: string; expires_at: string }>('POST', adminApi.resetLink(user.id))
@@ -154,11 +156,34 @@ const Access = ({ user, credentials, onChanged }: { user: AppUser; credentials: 
           </button>
         )}
       </div>
+      <div className="settings-row">
+        <div className="settings-text">
+          <strong>{t('adminUsers.sessionsTitle')}</strong>
+          <small className="muted">{t('adminUsers.endSessionsHint')}</small>
+        </div>
+        <button type="button" className="secondary-button danger" disabled={ended} onClick={() => setEnding(true)}>
+          {t('adminUsers.endSessions')}
+        </button>
+      </div>
       {error && (
         <p className="admin-error" role="alert">
           {error}
         </p>
       )}
+      <ConfirmDialog
+        open={ending}
+        title={t('adminUsers.endSessions')}
+        confirmLabel={t('adminUsers.endSessions')}
+        danger
+        onConfirm={() =>
+          void apiSend('POST', adminApi.endSessions(user.id))
+            .then(() => setEnded(true))
+            .catch((caught: ApiError) => setError(caught.message))
+        }
+        onCancel={() => setEnding(false)}
+      >
+        <p>{t('adminUsers.endSessionsHint')}</p>
+      </ConfirmDialog>
       <Dialog
         open={link !== null}
         onClose={() => {

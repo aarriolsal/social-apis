@@ -1,7 +1,9 @@
 // The login, between the gateway and the auth service (rpc.auth.user.<action>, only the
 // gateway may ask): passwords, sessions, the second factor (TOTP) and reset links (the first
-// administrator's password too: `bun run auth:reset`, on the server). The browser only ever has an opaque session token in an HttpOnly cookie; the
-// auth service keeps its SHA-256. Version 1.
+// administrator's password too: apps/auth/src/reset.ts, on the server), one's sessions, proving
+// who one is again before something dangerous, and the browser extension's pairing. The browser
+// only ever has an opaque session token in an HttpOnly cookie; the auth service keeps its
+// SHA-256. Version 1.
 
 import { isCount, isDate, isObject, isText, type Json } from './validate'
 import { isUserId } from './auth'
@@ -22,6 +24,16 @@ export const LOGIN_ACTIONS = [
   'reset-check',
   'reset-use',
   'users-status',
+  'totp-disable',
+  'confirm',
+  'sessions-list',
+  'sessions-revoke',
+  'sessions-revoke-user',
+  'pair-create',
+  'pair-use',
+  'extension',
+  'extensions-list',
+  'extension-revoke',
 ] as const
 export type LoginAction = (typeof LOGIN_ACTIONS)[number]
 
@@ -41,6 +53,7 @@ export const LOGIN_ERRORS = [
   'too_common',
   'like_username',
   'not_found',
+  'totp_required',
   'unavailable',
 ] as const
 export type LoginError = (typeof LOGIN_ERRORS)[number]
@@ -54,7 +67,22 @@ export type SessionInfo = {
   needs_totp: boolean
   created_at: string
   expires_at: string
+  // When they last proved who they are again (null: not since signing in).
+  reauth_at: string | null
 }
+// One of a user's sessions, as «your sessions» lists them (never its token).
+export type SessionSummary = {
+  id: string
+  amr: string[]
+  ip: string
+  agent: string
+  created_at: string
+  last_used_at: string
+  expires_at: string
+  current: boolean
+}
+// A paired extension, as the profile lists them.
+export type ExtensionSummary = { id: string; agent: string; created_at: string; last_used_at: string }
 // A new session: its token goes in the cookie, once.
 export type NewSession = { token: string; user_id: string; expires_at: string; needs_totp: boolean }
 export type LoginResult = { kind: 'session'; session: NewSession } | { kind: 'totp'; pending: string }
@@ -66,6 +94,13 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/
 const isToken = (value: unknown): value is string => typeof value === 'string' && TOKEN.test(value)
 const isPassword = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 1024
 const isUsernameText = (value: unknown): value is string => isText(value, 64)
+// What the profile shows to pair the extension: eight letters and digits (no 0/O, 1/I/L), with
+// or without the hyphen in the middle.
+export const PAIRING_CODE = /^[A-HJKMNP-Z2-9]{4}-?[A-HJKMNP-Z2-9]{4}$/i
+const isPairingCode = (value: unknown): value is string => typeof value === 'string' && PAIRING_CODE.test(value)
+// An extension's token: told apart from a session's by its prefix.
+export const EXTENSION_TOKEN = /^ext_[A-Za-z0-9_-]{43}$/
+const isExtensionToken = (value: unknown): value is string => typeof value === 'string' && EXTENSION_TOKEN.test(value)
 const isCode = (value: unknown): value is string => typeof value === 'string' && /^[0-9 ]{6,8}$/.test(value)
 const isRecovery = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9-]{10,24}$/i.test(value)
 // Where the request came from, only to limit attempts and list sessions (never to decide).
@@ -86,6 +121,21 @@ export type LoginRequests = {
   'reset-check': { token: string }
   'reset-use': { token: string; password: string }
   'users-status': { ids: string[] }
+  // One's own second factor off, knowing the password and a code (not for administrators).
+  'totp-disable': { token: string; password: string; code: string }
+  // Proving who one is again (the password, and a code if they have a second factor).
+  confirm: { token: string; password: string; code?: string }
+  'sessions-list': { token: string }
+  // One of one's sessions (`id`), or all the others (`others`).
+  'sessions-revoke': { token: string; id?: string; others?: true }
+  // Every session of someone (an administrator does it).
+  'sessions-revoke-user': { user_id: string }
+  'pair-create': { token: string }
+  'pair-use': { code: string; ip: string; agent: string }
+  // Whose an extension's token is (null: none, or revoked).
+  extension: { token: string }
+  'extensions-list': { token: string }
+  'extension-revoke': { token: string; id: string }
 }
 
 const parsers: { [A in LoginAction]: (value: Json) => LoginRequests[A] | null } = {
@@ -116,6 +166,27 @@ const parsers: { [A in LoginAction]: (value: Json) => LoginRequests[A] | null } 
   'reset-use': (value) => (isToken(value.token) && isPassword(value.password) ? { token: value.token, password: value.password } : null),
   'users-status': (value) =>
     Array.isArray(value.ids) && value.ids.length <= 1000 && value.ids.every(isUserId) ? { ids: value.ids as string[] } : null,
+  'totp-disable': (value) =>
+    isToken(value.token) && isPassword(value.password) && isCode(value.code)
+      ? { token: value.token, password: value.password, code: value.code }
+      : null,
+  confirm: (value) =>
+    isToken(value.token) && isPassword(value.password) && (value.code === undefined || isCode(value.code))
+      ? { token: value.token, password: value.password, ...(value.code === undefined ? {} : { code: value.code as string }) }
+      : null,
+  'sessions-list': (value) => (isToken(value.token) ? { token: value.token } : null),
+  'sessions-revoke': (value) => {
+    if (!isToken(value.token)) return null
+    if (value.others === true && value.id === undefined) return { token: value.token, others: true }
+    return isUserId(value.id) && value.others === undefined ? { token: value.token, id: value.id } : null
+  },
+  'sessions-revoke-user': (value) => (isUserId(value.user_id) ? { user_id: value.user_id } : null),
+  'pair-create': (value) => (isToken(value.token) ? { token: value.token } : null),
+  'pair-use': (value) =>
+    isPairingCode(value.code) && isIp(value.ip) && isAgent(value.agent) ? { code: value.code, ip: value.ip, agent: value.agent } : null,
+  extension: (value) => (isExtensionToken(value.token) ? { token: value.token } : null),
+  'extensions-list': (value) => (isToken(value.token) ? { token: value.token } : null),
+  'extension-revoke': (value) => (isToken(value.token) && isUserId(value.id) ? { token: value.token, id: value.id } : null),
 }
 
 export const parseLoginRequest = <A extends LoginAction>(action: A, value: unknown): LoginRequests[A] | null => {
@@ -146,7 +217,8 @@ export const isSessionInfo = (value: unknown): value is SessionInfo =>
   value.amr.every((item) => item === 'pwd' || item === 'otp') &&
   typeof value.needs_totp === 'boolean' &&
   isDate(value.created_at) &&
-  isDate(value.expires_at)
+  isDate(value.expires_at) &&
+  (value.reauth_at === null || isDate(value.reauth_at))
 
 export const isNewSession = (value: unknown): value is NewSession =>
   isObject(value) && isToken(value.token) && isUserId(value.user_id) && isDate(value.expires_at) && typeof value.needs_totp === 'boolean'

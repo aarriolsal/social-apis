@@ -52,6 +52,9 @@ export const sessions = pgTable(
     lastUsedAt: when('last_used_at').notNull().defaultNow(),
     expiresAt: when('expires_at').notNull(),
     revokedAt: when('revoked_at'),
+    // When they last proved who they are again (password, and code if they have one): what's
+    // dangerous needs it within 10 minutes.
+    reauthAt: when('reauth_at'),
   },
   (table) => [index('sessions_user').on(table.userId)],
 )
@@ -87,4 +90,28 @@ export const loginAttempts = pgTable(
     at: when('at').notNull().defaultNow(),
   },
   (table) => [index('login_attempts_username').on(table.username, table.at), index('login_attempts_ip').on(table.ip, table.at)],
+)
+
+// A code shown in the profile to pair the browser extension: 10 minutes, once.
+export const pairingCodes = pgTable('pairing_codes', {
+  codeHash: text('code_hash').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  expiresAt: when('expires_at').notNull(),
+  usedAt: when('used_at'),
+})
+
+// A paired extension: only the hash of its token, which may only send a network's session
+// (and list the accounts) for its user. Until revoked from the profile.
+export const extensionTokens = pgTable(
+  'extension_tokens',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tokenHash: text('token_hash').notNull().unique(),
+    userId: uuid('user_id').notNull(),
+    agent: text('agent').notNull().default(''),
+    createdAt: when('created_at').notNull().defaultNow(),
+    lastUsedAt: when('last_used_at').notNull().defaultNow(),
+    revokedAt: when('revoked_at'),
+  },
+  (table) => [index('extension_tokens_user').on(table.userId)],
 )
