@@ -178,7 +178,11 @@
     "kind": "Tipo",
     "kindNote": "Según lo que llevan: fotos, vídeo o nada más que texto.",
     "all": "Todas",
-    "title": "Filtrar publicaciones"
+    "title": "Filtrar publicaciones",
+    "networksNote": "Sin ninguna marcada salen las de todas; marca las redes que quieras ver.",
+    "photo": "Con fotos",
+    "video": "Con vídeo",
+    "text": "Solo texto"
   },
   "post": {
     "forwardedFrom": "Reenviado de",
@@ -258,5 +262,33 @@
     "search": "Búsqueda",
     "place": "Lugar",
     "community": "Comunidad"
+  },
+  "collect": {
+    "paused": "En pausa",
+    "withErrors": "Con errores",
+    "activeTopic": "Activo",
+    "active": "Activa",
+    "rejected": "Descartado",
+    "pending": "Por comprobar",
+    "source": {
+      "follow": "Seguido",
+      "seed": "Índice",
+      "discovered": "Índice",
+      "schedule": "Recolección"
+    },
+    "kind": {
+      "profile": "Perfil",
+      "tag": "Hashtag o tema",
+      "place": "Lugar",
+      "community": "Comunidad",
+      "trending": "Tendencias",
+      "explore": "Populares",
+      "search": "Búsqueda"
+    }
+  },
+  "periods": {
+    "day": "Hoy",
+    "week": "Esta semana",
+    "month": "Este mes"
   }
 }

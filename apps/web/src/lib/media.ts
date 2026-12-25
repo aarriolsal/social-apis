@@ -1,3 +1,4 @@
+import { language } from './i18n'
 // Whether a gallery item plays (videos and GIFs, which the networks send as videos).
 export const isVideo = (item: { type: string }) => ['video', 'gif', 'animated_gif', 'round_video'].includes(item.type)
 
@@ -8,7 +9,7 @@ export type SubtitleTrack = { src: string; language: string; label: string }
 // How a language code reads in Spanish («spa-ES», «en» → «español», «inglés»), or the code.
 export const languageName = (code: string) => {
   try {
-    return new Intl.DisplayNames(['es'], { type: 'language' }).of(code.split('-')[0]) ?? code
+    return new Intl.DisplayNames([language()], { type: 'language' }).of(code.split('-')[0]) ?? code
   } catch {
     return code
   }

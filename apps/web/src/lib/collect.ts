@@ -1,6 +1,7 @@
 // The collection page's API (/api/jobs) and its shapes.
 
 import { enc } from './api'
+import { t } from './i18n'
 
 export type TargetSource = 'follow' | 'seed' | 'discovered' | 'schedule'
 export type TargetState = 'active' | 'pending' | 'rejected' | 'paused'
@@ -144,10 +145,10 @@ export const topicPath = (query: string) => `/recoleccion/temas/${encodeURICompo
 // A topic's state, from its networks': paused if all are, with errors if any has them.
 export const topicTag = (topic: Topic) =>
   topic.targets.every((target) => target.state === 'paused')
-    ? { label: 'En pausa', tone: 'warn' }
+    ? { label: t('collect.paused'), tone: 'warn' }
     : topic.targets.some((target) => target.last_error)
-      ? { label: 'Con errores', tone: 'warn' }
-      : { label: 'Activo', tone: 'ok' }
+      ? { label: t('collect.withErrors'), tone: 'warn' }
+      : { label: t('collect.activeTopic'), tone: 'ok' }
 
 // How often a job can run, as offered.
 export const INTERVALS = [
@@ -166,33 +167,33 @@ export const formatDuration = (ms: number) =>
   ms < 1000 ? `${ms} ms` : ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 60_000)} min`
 
 export const SOURCE_LABEL: Record<TargetSource, string> = {
-  follow: 'Seguido',
-  seed: 'Índice',
-  discovered: 'Índice',
-  schedule: 'Recolección',
+  follow: t('collect.source.follow'),
+  seed: t('collect.source.seed'),
+  discovered: t('collect.source.discovered'),
+  schedule: t('collect.source.schedule'),
 }
 
 // A job's state as a tag: its text and the badge's look.
 export const stateTag = (target: Pick<Target, 'state' | 'last_error'>) =>
   target.state === 'paused'
-    ? { label: 'En pausa', tone: 'warn' }
+    ? { label: t('collect.paused'), tone: 'warn' }
     : target.state === 'rejected'
-      ? { label: 'Descartado', tone: 'outline' }
+      ? { label: t('collect.rejected'), tone: 'outline' }
       : target.state === 'pending'
-        ? { label: 'Por comprobar', tone: '' }
+        ? { label: t('collect.pending'), tone: '' }
         : target.last_error
-          ? { label: 'Con errores', tone: 'warn' }
-          : { label: 'Activa', tone: 'ok' }
+          ? { label: t('collect.withErrors'), tone: 'warn' }
+          : { label: t('collect.active'), tone: 'ok' }
 
 // What a kind of job is called (a collector's own label comes from /api/jobs/collectors).
 const KIND_LABEL: Record<string, string> = {
-  profile: 'Perfil',
-  tag: 'Hashtag o tema',
-  place: 'Lugar',
-  community: 'Comunidad',
-  trending: 'Tendencias',
-  explore: 'Populares',
-  search: 'Búsqueda',
+  profile: t('collect.kind.profile'),
+  tag: t('collect.kind.tag'),
+  place: t('collect.kind.place'),
+  community: t('collect.kind.community'),
+  trending: t('collect.kind.trending'),
+  explore: t('collect.kind.explore'),
+  search: t('collect.kind.search'),
 }
 
 export const kindLabel = (kind: string, collectors: Collector[] = [], network?: string) =>

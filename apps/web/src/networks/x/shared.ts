@@ -1,5 +1,6 @@
 import { resolveXLink } from './links'
 import type { TextLinks } from '../../components/RichText'
+import { language } from '../../lib/i18n'
 
 export const NETWORK = 'x'
 
@@ -11,5 +12,5 @@ export const X_LINKS: TextLinks = {
   url: resolveXLink,
 }
 
-const monthYear = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' })
+const monthYear = new Intl.DateTimeFormat(language(), { month: 'long', year: 'numeric' })
 export const formatJoined = (iso: string) => monthYear.format(new Date(iso))

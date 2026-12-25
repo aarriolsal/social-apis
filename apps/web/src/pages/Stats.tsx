@@ -13,6 +13,7 @@ import { formatCount } from '../lib/format'
 import { useUpdateParams } from '../lib/useUpdateParams'
 import { NETWORKS, networkById } from '../networks'
 import { NetworkChips } from './CollectParts'
+import { language } from '../lib/i18n'
 
 const PERIODS = [
   { days: '7', label: '7 días' },
@@ -185,7 +186,7 @@ const Topics = ({ stats }: { stats: Stats }) => {
     .map((topic) => ({ ...topic, total: topic.days.reduce((sum, item) => sum + item.posts, 0) }))
     .sort((a, b) => b.total - a.total)
     .slice(0, 8)
-    .sort((a, b) => a.query.localeCompare(b.query, 'es'))
+    .sort((a, b) => a.query.localeCompare(b.query, language()))
   const series: Series[] = shown.map((topic, index) => ({ key: `t${index}`, name: topic.query, color: seriesColor(index) }))
   const data = byDay(
     stats.days,

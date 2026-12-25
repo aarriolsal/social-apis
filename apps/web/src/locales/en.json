@@ -178,7 +178,11 @@
     "kind": "Type",
     "kindNote": "By what they carry: photos, video or just text.",
     "all": "All",
-    "title": "Filter posts"
+    "title": "Filter posts",
+    "networksNote": "With none checked, every network's show up; check the networks you want to see.",
+    "photo": "With photos",
+    "video": "With video",
+    "text": "Text only"
   },
   "post": {
     "forwardedFrom": "Forwarded from",
@@ -258,5 +262,33 @@
     "search": "Search",
     "place": "Place",
     "community": "Community"
+  },
+  "collect": {
+    "paused": "Paused",
+    "withErrors": "With errors",
+    "activeTopic": "Active",
+    "active": "Active",
+    "rejected": "Discarded",
+    "pending": "To check",
+    "source": {
+      "follow": "Followed",
+      "seed": "Index",
+      "discovered": "Index",
+      "schedule": "Collection"
+    },
+    "kind": {
+      "profile": "Profile",
+      "tag": "Hashtag or topic",
+      "place": "Place",
+      "community": "Community",
+      "trending": "Trends",
+      "explore": "Popular",
+      "search": "Search"
+    }
+  },
+  "periods": {
+    "day": "Today",
+    "week": "This week",
+    "month": "This month"
   }
 }

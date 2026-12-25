@@ -4,6 +4,7 @@ import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
 import { xApi } from './api'
 import { useTab, type Tab } from '../../lib/useTab'
+import { language } from '../../lib/i18n'
 
 type View = 'nba' | 'nfl' | 'nfl-standings'
 
@@ -15,8 +16,8 @@ const VIEWS: Tab<View>[] = [
 
 const PATHS: Record<View, string> = { nba: xApi.nbaGames(), nfl: xApi.nflGames(), 'nfl-standings': xApi.nflStandings() }
 
-const day = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
-const time = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' })
+const day = new Intl.DateTimeFormat(language(), { weekday: 'long', day: 'numeric', month: 'long' })
+const time = new Intl.DateTimeFormat(language(), { hour: '2-digit', minute: '2-digit' })
 
 const Team = ({ team, winner }: { team: XGame['home']; winner: boolean }) => (
   <div className={winner ? 'game-team winner' : 'game-team'}>

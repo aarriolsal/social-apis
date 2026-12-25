@@ -1,6 +1,7 @@
 import { periodStart, TREND_PERIODS, type TrendPeriod } from './periods'
 import { isVideo } from './media'
 import { useUpdateParams } from './useUpdateParams'
+import { t } from './i18n'
 
 // The filters of the lists of posts, in the URL.
 
@@ -14,7 +15,7 @@ export const setParamValues = (params: URLSearchParams, key: string, values: str
   for (const value of values) params.append(key, value)
 }
 
-export const NETWORKS_NOTE = 'Sin ninguna marcada salen las de todas; marca las redes que quieras ver.'
+export const NETWORKS_NOTE = t('feedFilters.networksNote')
 
 // The networks chosen, of those the list can have (`ids`; others in the URL are ignored).
 export const chosenNetworks = (params: URLSearchParams, ids: string[]) =>
@@ -31,9 +32,9 @@ export const setChosenNetworks = (params: URLSearchParams, ids: string[]) => {
 export type FeedKind = 'photo' | 'video' | 'text'
 
 export const FEED_KINDS: { value: FeedKind; label: string }[] = [
-  { value: 'photo', label: 'Con fotos' },
-  { value: 'video', label: 'Con vídeo' },
-  { value: 'text', label: 'Solo texto' },
+  { value: 'photo', label: t('feedFilters.photo') },
+  { value: 'video', label: t('feedFilters.video') },
+  { value: 'text', label: t('feedFilters.text') },
 ]
 
 export type FeedFilter = { networks: string[]; period: TrendPeriod | null; kind: FeedKind | null }

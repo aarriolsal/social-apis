@@ -1,12 +1,13 @@
 import type { Tab } from './useTab'
+import { t } from './i18n'
 
 // The periods of «Tendencias»: what was trending today, this week or this month.
 export type TrendPeriod = 'day' | 'week' | 'month'
 
 export const TREND_PERIODS: Tab<TrendPeriod>[] = [
-  { id: 'day', label: 'Hoy' },
-  { id: 'week', label: 'Esta semana' },
-  { id: 'month', label: 'Este mes' },
+  { id: 'day', label: t('periods.day') },
+  { id: 'week', label: t('periods.week') },
+  { id: 'month', label: t('periods.month') },
 ]
 
 const DAYS: Record<TrendPeriod, number> = { day: 1, week: 7, month: 30 }

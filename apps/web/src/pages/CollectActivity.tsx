@@ -7,8 +7,9 @@ import { collectApi, formatDuration, kindLabel, SOURCE_LABEL, type Run, type Run
 import { formatCount, formatRelative } from '../lib/format'
 import { NETWORKS } from '../networks'
 import { NetworkChips, TargetName } from './CollectParts'
+import { language } from '../lib/i18n'
 
-const TIME = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const TIME = new Intl.DateTimeFormat(language(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 const RunList = ({ filter, round }: { filter: { network: string | null; failed: boolean }; round: number }) => {
   const first = useApi<Runs>(collectApi.runs(filter), round)

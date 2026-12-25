@@ -7,7 +7,7 @@ import { ConfirmDialog } from '../Dialog'
 import { Icon } from '../Icons'
 import { NetworkMark } from '../NetworkMark'
 import { KIND_LABEL } from './shared'
-import { t } from '../../lib/i18n'
+import { t, language } from '../../lib/i18n'
 
 type Filter = 'all' | 'profile' | 'post' | 'search' | 'topic'
 
@@ -39,8 +39,8 @@ const groupOf = (at: number, today: number) => {
   return t('history.earlier')
 }
 
-const time = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' })
-const date = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' })
+const time = new Intl.DateTimeFormat(language(), { hour: '2-digit', minute: '2-digit' })
+const date = new Intl.DateTimeFormat(language(), { day: 'numeric', month: 'short' })
 
 // «Historial»: everything opened, by day, with a filter by kind.
 export const History = ({ items, networks }: { items: NetworkLibraryItem[]; networks: string[] }) => {

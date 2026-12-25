@@ -14,10 +14,11 @@ import { apiGet, useApi } from '../lib/api'
 import { archiveApi, storedEntry } from '../lib/archive'
 import { formatCount } from '../lib/format'
 import { networkById } from '../networks'
+import { language } from '../lib/i18n'
 
 type Update = (changes: Record<string, string | null>) => void
 
-const SHORT_DATE = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric' })
+const SHORT_DATE = new Intl.DateTimeFormat(language(), { day: 'numeric', month: 'short', year: 'numeric' })
 // Enough for a glance; the rest come up by searching.
 const CLOUD_SIZE = 28
 
