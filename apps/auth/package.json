@@ -1,0 +1,21 @@
+{
+  "name": "@social-apis/auth",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@social-apis/contracts": "workspace:*",
+    "@social-apis/service-kit": "workspace:*",
+    "jose": "6.3.1"
+  },
+  "devDependencies": {
+    "@nats-io/transport-node": "3.5.0",
+    "bun-types": "latest",
+    "typescript": "~7.1.2"
+  }
+}

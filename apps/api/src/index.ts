@@ -10,7 +10,7 @@ import { Hono } from 'hono'
 import { serveStatic } from 'hono/bun'
 import { accountRoutesFor, ACCOUNT_NETWORKS, adoptAccounts, isAccountNetwork, type AccountNetwork } from '@social-apis/accounts'
 import type { AccountStatus } from '@social-apis/accounts/api-types'
-import { createServer, forward, requestUser, runAsUser, USER_HEADER } from '@social-apis/core/server'
+import { createServer, forward, requestUser, runAsUser } from '@social-apis/core/server'
 import { NETWORK_APIS } from '@social-apis/networks'
 import { contentRoutes, startRetention } from './content'
 import { downloadRoutes } from './download'
@@ -26,7 +26,7 @@ import { startWorker } from './worker'
 import { GATEWAY, parseWatchdogStatus, subjects } from '@social-apis/contracts'
 import { servicesStatus } from './services'
 import { connectBackups } from './backups'
-import { startService } from '@social-apis/service-kit'
+import { bearer, createTokenSource, startService, TokenError } from '@social-apis/service-kit'
 
 const port = +(process.env.PORT ?? 3001)
 // On the bus (if there's one): beats, and later asks the watchdog how every service is.
@@ -40,6 +40,27 @@ const webDist = resolve(process.env.WEB_DIST ?? resolve(import.meta.dir, '../../
 // them NETWORK_SERVICE_URL with {id} in it (http://{id}:3000 in docker-compose.yml).
 const serviceUrl = (id: string) =>
   (process.env[`${id.toUpperCase()}_SERVICE_URL`] || process.env.NETWORK_SERVICE_URL?.replaceAll('{id}', id))?.replace(/\/$/, '') || null
+
+// The token a network's service needs to answer (from the auth service, over the bus), for
+// this request's user. Without the bus, none (development: SERVICE_TOKENS=off on both sides).
+const tokens = service.bus ? createTokenSource({ bus: service.bus }) : null
+const authorizationFor = async (id: string) => (tokens ? bearer(await tokens.tokenFor(id, requestUser())) : null)
+
+// A request to a network's service, with its token. A token refused (the auth service
+// restarted and its keys changed) is asked for again once for what can be sent again.
+const toService = async (id: string, request: Request) => {
+  const base = serviceUrl(id)!
+  try {
+    const answer = await forward(request, base, await authorizationFor(id))
+    if (answer.status !== 401 || !tokens || !['GET', 'HEAD'].includes(request.method)) return answer
+    tokens.forget()
+    return forward(request, base, await authorizationFor(id))
+  } catch (error) {
+    if (!(error instanceof TokenError)) throw error
+    console.error(`No token for ${id}: ${error.message}`)
+    return Response.json({ error: 'Service unavailable', message: `Could not get a token to call ${id}` }, { status: 503 })
+  }
+}
 
 const local = NETWORK_APIS.filter((api) => !serviceUrl(api.id))
 const remote = NETWORK_APIS.filter((api) => serviceUrl(api.id))
@@ -60,7 +81,7 @@ accounts.get('/', async (context) => {
   const lists = await Promise.all([
     localAccounts.length ? Promise.resolve(localAccountRoutes.request('/')).then((answer) => answer.json() as Promise<AccountsList>) : null,
     ...remoteAccounts.map((network) =>
-      fetch(`${serviceUrl(network)}/api/accounts`, { headers: requestUser() ? { [USER_HEADER]: requestUser()! } : {} })
+      toService(network, new Request(`${serviceUrl(network)}/api/accounts`))
         .then((answer) => (answer.ok ? (answer.json() as Promise<AccountsList>) : null))
         .catch(() => null),
     ),
@@ -76,13 +97,11 @@ accounts.get('/', async (context) => {
 // One network's account: to its service if it runs apart; else to the routes below.
 accounts.all('/:network/*', (context, next) => {
   const network = context.req.param('network')
-  const base = isAccountNetwork(network) ? serviceUrl(network) : null
-  return base ? forward(context.req.raw, base) : next()
+  return isAccountNetwork(network) && serviceUrl(network) ? toService(network, context.req.raw) : next()
 })
 accounts.all('/:network', (context, next) => {
   const network = context.req.param('network')
-  const base = isAccountNetwork(network) ? serviceUrl(network) : null
-  return base ? forward(context.req.raw, base) : next()
+  return isAccountNetwork(network) && serviceUrl(network) ? toService(network, context.req.raw) : next()
 })
 accounts.route('/', localAccountRoutes)
 
@@ -129,8 +148,8 @@ app.route('/api/download', downloadRoutes(NETWORK_APIS))
 startWorker({ apis: NETWORK_APIS, port, database: currentDatabase })
 
 // Networks running apart: everything under /api/<network> goes to their service.
-for (const api of remote) app.all(`/api/${api.id}/*`, (context) => forward(context.req.raw, serviceUrl(api.id)!))
-for (const api of remote) app.all(`/api/${api.id}`, (context) => forward(context.req.raw, serviceUrl(api.id)!))
+for (const api of remote) app.all(`/api/${api.id}/*`, (context) => toService(api.id, context.req.raw))
+for (const api of remote) app.all(`/api/${api.id}`, (context) => toService(api.id, context.req.raw))
 
 // Whether each service answers.
 const servicesHealth = async () => ({

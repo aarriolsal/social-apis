@@ -1363,7 +1363,8 @@
     "name": {
       "gateway": "Pasarela",
       "watchdog": "Vigilante",
-      "backup": "Copias de seguridad"
+      "backup": "Copias de seguridad",
+      "auth": "Identidad (auth)"
     },
     "state": {
       "ok": "En marcha",
@@ -1390,7 +1391,8 @@
     "check": {
       "database": "base de datos",
       "storage": "almacén",
-      "encryption": "cifrado"
+      "encryption": "cifrado",
+      "keys": "claves de firma"
     },
     "watchdogOff": "Sin bus de mensajes: solo se comprueba si cada servicio responde.",
     "watchdogDown": "El vigilante no responde: el estado se comprueba preguntando a cada servicio.",

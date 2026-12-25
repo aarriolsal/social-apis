@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@nats-io/transport-node": "3.5.0",
-    "@social-apis/contracts": "workspace:*"
+    "@social-apis/contracts": "workspace:*",
+    "jose": "6.3.1"
   },
   "devDependencies": {
     "bun-types": "latest",

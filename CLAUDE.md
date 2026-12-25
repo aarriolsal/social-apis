@@ -54,7 +54,9 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   en `packages/contracts` (los mensajes se comprueban al llegar con su `parse…`); todo servicio
   arranca con `startService` de `packages/service-kit` (bus con su credencial, latido, apagado
   limpio) y registra con `registerCheck` lo que necesita. Un servicio nuevo: su entrada en
-  `busAccess` si necesita más que lo básico, `bun run nats:setup` y su secreto en compose. El
+  `busAccess` si necesita más que lo básico, `bun run nats:setup` y su secreto en compose. Entre
+  servicios por HTTP, siempre con token (`createTokenSource` para pedirlo, `createTokenVerifier`
+  para comprobarlo; quién puede pedir qué, en `mayHaveToken`). El
   vigilante (`apps/watchdog`) solo mira y avisa, nunca reinicia ni toca Docker.
 - **Almacén (Garage, S3)**: ficheros pesados con `packages/storage` (`uploadVerified` comprueba
   cada subida); qué puede cada servicio en cada cubo, solo en `STORAGE_ACCESS`. Las copias de la
@@ -127,8 +129,9 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
 - Cuentas de las redes: el usuario inicia sesión él mismo en su navegador y envía la sesión
   (sus cookies) con la extensión o pegándola. Cada usuario de la app tiene las suyas: se
   guardan en `DATA_DIR/users/<id>/session-<red>.json` (permisos 600), que solo lee el servicio
-  de esa red; de quién es la petición lo decide la pasarela y se lo pasa en `x-social-apis-user`
-  (nunca el que mande el cliente). Nunca se guardan contraseñas de las
+  de esa red; de quién es la petición lo decide la pasarela y va en el token firmado por `auth`
+  que la pasarela pide para ese servicio (un servicio de red no atiende nada sin un token válido;
+  nunca se fía de lo que mande el cliente). Nunca se guardan contraseñas de las
   redes, nunca se registran en el log cookies ni sesiones, nunca van a la base de datos y
   nunca salen por la API.
 - Nada de resolver captchas automáticamente, saltarse verificaciones o 2FA, falsear la

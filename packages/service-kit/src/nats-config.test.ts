@@ -17,8 +17,8 @@ describe('NATS configuration', () => {
       expect(config).toContain(`nkey: ${key.publicKey}`)
       expect(config).not.toContain(key.seed)
     }
-    expect(config).toContain('publish: { allow: ["svc.x.>"] }')
-    expect(config).toContain('subscribe: { allow: ["_INBOX.x.>", "svc.watchdog.started"] }')
+    expect(config).toContain('publish: { allow: ["svc.x.>", "rpc.auth.keys"] }')
+    expect(config).toContain('subscribe: { allow: ["_INBOX.x.>", "svc.watchdog.started", "svc.auth.keys"] }')
     // Only the watchdog answers requests.
     expect(config.match(/allow_responses: true/g)).toHaveLength(1)
     expect(config).not.toMatch(/allow: \[[^\]]*"(>|_INBOX\.>)"/)

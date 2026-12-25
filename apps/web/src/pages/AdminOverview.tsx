@@ -32,10 +32,10 @@ const Fact = ({ label, value }: { label: string; value: ReactNode }) => (
 )
 
 // The services' names: a network's own, or the app's (gateway, watchdog).
-const APP_SERVICES = ['gateway', 'watchdog', 'backup']
+const APP_SERVICES = ['gateway', 'watchdog', 'auth', 'backup']
 const serviceName = (id: string) => networkById(id)?.name ?? (APP_SERVICES.includes(id) ? t(`servicesPanel.name.${id}` as never) : id)
 
-const SERVICE_ICONS: Record<string, IconName> = { gateway: 'globe', watchdog: 'monitor', backup: 'database' }
+const SERVICE_ICONS: Record<string, IconName> = { gateway: 'globe', watchdog: 'monitor', auth: 'shield', backup: 'database' }
 
 const ServiceMark = ({ id }: { id: string }) => {
   const network = networkById(id)

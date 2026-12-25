@@ -2,6 +2,7 @@
 // (versioned, checked on arrival) and who may publish or listen to what.
 
 export * from './access'
+export * from './auth'
 export * from './backup'
 export * from './heartbeat'
 export * from './subjects'

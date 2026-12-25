@@ -10,6 +10,7 @@ export const isServiceName = (value: unknown): value is string => typeof value =
 export const GATEWAY = 'gateway'
 export const WATCHDOG = 'watchdog'
 export const BACKUP_SERVICE = 'backup'
+export const AUTH_SERVICE = 'auth'
 
 const checked = (service: string) => {
   if (!isServiceName(service)) throw new Error(`Not a service name: ${service}`)
@@ -32,6 +33,12 @@ export const subjects = {
   backupCreate: 'rpc.backup.create',
   backupDelete: 'rpc.backup.delete',
   backupRequests: 'rpc.backup.>',
+  // To the auth service: a token for another service (each asks only on its own subject).
+  authToken: (service: string) => `rpc.auth.token.${checked(service)}`,
+  authTokenRequests: 'rpc.auth.token.*',
+  // Its public keys: asked for, and published whenever they change.
+  authKeysRequest: 'rpc.auth.keys',
+  authKeys: 'svc.auth.keys',
   // Where each service gets its answers: its own, so no one reads another's.
   inbox: (service: string) => `_INBOX.${checked(service)}`,
 } as const
@@ -39,5 +46,11 @@ export const subjects = {
 // The service a heartbeat subject is from (null if it isn't one).
 export const heartbeatService = (subject: string) => {
   const match = /^svc\.([^.]+)\.heartbeat$/.exec(subject)
+  return match && isServiceName(match[1]) ? match[1] : null
+}
+
+// The service a token request comes from (null if it isn't one).
+export const tokenRequester = (subject: string) => {
+  const match = /^rpc\.auth\.token\.([^.]+)$/.exec(subject)
   return match && isServiceName(match[1]) ? match[1] : null
 }

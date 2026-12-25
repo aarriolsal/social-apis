@@ -7,8 +7,10 @@ const SERVICES = NETWORK_APIS.map((api) => ({ id: api.id, port: api.port }))
 
 const root = new URL('..', import.meta.url).pathname
 
+// No bus here, so no tokens between the services: they take every request, as nobody in
+// particular (SERVICE_TOKENS=off is only honoured without NATS_URL). Development only.
 const run = (name: string, cmd: string[], env: Record<string, string>) => {
-  const child = Bun.spawn(cmd, { cwd: root, env: { ...process.env, ...env }, stdout: 'pipe', stderr: 'pipe' })
+  const child = Bun.spawn(cmd, { cwd: root, env: { ...process.env, SERVICE_TOKENS: 'off', ...env }, stdout: 'pipe', stderr: 'pipe' })
   // Each line with the service's name in front.
   for (const stream of [child.stdout, child.stderr]) {
     void (async () => {

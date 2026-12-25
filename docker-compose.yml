@@ -94,6 +94,28 @@ services:
       timeout: 5s
       retries: 3
 
+  # The auth service (apps/auth): signs the short tokens the gateway shows to the networks'
+  # services (Ed25519 keys only in its memory, new every day and on every start) and gives out
+  # the public keys that check them. Everything over the bus: nothing published, no HTTP but
+  # its health.
+  auth:
+    image: social-apis
+    restart: unless-stopped
+    depends_on:
+      nats:
+        condition: service_healthy
+    command: ['bun', 'run', 'apps/auth/src/index.ts']
+    environment:
+      <<: *bus
+    secrets:
+      - source: nats_auth
+        target: nats_nkey
+    healthcheck:
+      test: ['CMD', 'bun', '-e', "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   # An S3-compatible store for heavy files (the database's copies…): one node, only on the
   # compose network. Buckets and each service's key: bun run garage:setup.
   garage:
@@ -231,6 +253,8 @@ secrets:
     file: ${HOME}/.local/share/social-apis/nats/gateway.nk
   nats_watchdog:
     file: ${HOME}/.local/share/social-apis/nats/watchdog.nk
+  nats_auth:
+    file: ${HOME}/.local/share/social-apis/nats/auth.nk
   nats_threads:
     file: ${HOME}/.local/share/social-apis/nats/threads.nk
   nats_instagram:

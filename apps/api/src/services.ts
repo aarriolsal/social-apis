@@ -2,7 +2,15 @@
 // against the services there should be, so one that never beat shows as «unknown» instead of
 // missing. Without the bus, or with the watchdog not answering, the old HTTP check.
 
-import { BACKUP_SERVICE, GATEWAY, WATCHDOG, type ServiceState, type WatchdogEvent, type WatchdogStatus } from '@social-apis/contracts'
+import {
+  AUTH_SERVICE,
+  BACKUP_SERVICE,
+  GATEWAY,
+  WATCHDOG,
+  type ServiceState,
+  type WatchdogEvent,
+  type WatchdogStatus,
+} from '@social-apis/contracts'
 
 export type ServiceRow = {
   id: string
@@ -65,7 +73,7 @@ export const servicesStatus = ({
     }
   }
   const known = new Map(status.services.map((service) => [service.service, service]))
-  const expected = [GATEWAY, WATCHDOG, BACKUP_SERVICE, ...remote]
+  const expected = [GATEWAY, WATCHDOG, AUTH_SERVICE, BACKUP_SERVICE, ...remote]
   const ids = [...expected, ...[...known.keys()].filter((id) => !expected.includes(id) && !inProcess.includes(id))]
   return {
     watchdog: 'ok',

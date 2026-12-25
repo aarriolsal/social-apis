@@ -43,10 +43,37 @@ navegador ──▶ pasarela ┼──▶ instagram :3102
   streaming: vídeos con `Range`); sin ellas, monta la red en su propio proceso. Sin ninguna, es la app entera en un proceso (`bun run start`): desarrollo y la
   instancia del host.
 - **Cuentas:** `GET /api/accounts` junta las de cada servicio; `/api/accounts/<red>/…` va al
-  servicio de esa red, con el usuario de la petición en la cabecera `x-social-apis-user` (la
-  pasarela la pone siempre ella, borrando la que mande el cliente; los servicios solo son
-  accesibles desde la pasarela). Cada usuario tiene sus cuentas y cada servicio guarda las suyas
-  en su propio fichero (`users/<id>/account-<red>.json`), así que nunca se pisan.
+  servicio de esa red, que sabe de qué usuario es la petición por su token (ver «Tokens entre
+  servicios»). Cada usuario tiene sus cuentas y cada servicio guarda las suyas en su propio
+  fichero (`users/<id>/account-<red>.json`), así que nunca se pisan.
+- **Tokens entre servicios:** un servicio de red solo atiende peticiones con un token firmado
+  por el servicio `auth` (`apps/auth`) para él: un JWT con Ed25519 (`EdDSA`), de 5 minutos, con
+  `aud` (el servicio), `sub` (el usuario, o ninguno), `azp` (quién lo pidió), `iat`, `exp` y
+  `jti`. Sin token, con uno caducado, de otro servicio, cambiado o firmado con otra clave: `401
+invalid_token` (también con la antigua cabecera `x-social-apis-user`, que ya no existe). Solo
+  `/api/health` va sin token.
+  - **La pasarela** los pide por el bus (`rpc.auth.token.gateway`) y los guarda hasta un
+    minuto antes de que caduquen (`createTokenSource`); cada petición sale con el de su usuario
+    (`forward` quita el `Authorization` del cliente). Si uno se rechaza porque las claves
+    cambiaron, pide otro y repite una vez lo que se puede repetir (GET, HEAD).
+  - **Quién pide** lo dice el tema: cada servicio solo puede publicar en el suyo y el servidor
+    NATS sabe quién es por su NKey, así que no hace falta otra clave por servicio. Qué puede
+    tener cada uno: `TOKEN_REQUESTERS` y `mayHaveToken` (`packages/contracts`): hoy solo la
+    pasarela, y nunca para sí misma ni para `auth`.
+  - **Las claves** de firma solo existen en la memoria de `auth` (la privada ni se puede
+    exportar): nuevas al arrancar y cada día; la anterior se sigue publicando 10 minutos para
+    que sus tokens se puedan comprobar hasta que caduquen. Las públicas van por el bus
+    (`rpc.auth.keys` y, cada vez que cambian, `svc.auth.keys`); cada servicio comprueba los
+    tokens solo con ellas (`createTokenVerifier`, con `jose`), y una clave que no conoce la pide
+    al momento (la misma no más de una vez cada 5 s, y ninguna más de cuatro veces por segundo).
+    Un reinicio de `auth` no corta nada: publica sus claves nuevas y la pasarela pide tokens
+    nuevos.
+  - **Sin bus** se siguen usando los tokens guardados (hasta 5 minutos); cuando caducan, las
+    redes aparte responden 503 hasta que vuelve. Sin `auth`, igual. En desarrollo sin NATS
+    (`bun run start:services`) los servicios van sin tokens (`SERVICE_TOKENS=off`, que solo vale
+    sin `NATS_URL`); un servicio con `NATS_URL` y sin bus rechaza todo en vez de dejarlo pasar.
+  - Hasta que haya login (fase 5), el usuario del token lo decide la pasarela, como hasta ahora;
+    con el login, `auth` lo sacará de la sesión.
 - **Fallos aislados:** si un servicio cae o se reinicia, sus rutas responden `503 Service
 unavailable` y el resto sigue. `GET /api/health` de la pasarela dice el estado de cada uno.
 - **Producción:** `docker-compose.yml`, con un contenedor por servicio desde la misma imagen.
@@ -88,6 +115,8 @@ mensajes**, NATS (contenedor `nats`, solo en la red interna). Plan completo en
   Contesta `rpc.watchdog.status` con eso y los últimos 100 cambios (en memoria: se pierden si
   se reinicia). **No reinicia nada**: eso es de Docker (`restart`, healthcheck); darle el socket
   de Docker sería darle el servidor. Su `/health` solo responde bien mientras oye el bus.
+- **El servicio `auth`** (`apps/auth`): firma los tokens entre servicios y da sus claves
+  públicas (ver «Tokens entre servicios»). Solo habla por el bus; su latido dice si tiene claves.
 - **La pasarela** pregunta al vigilante para Administración → Resumen y lo cruza con los
   servicios que debería haber (`apps/api/src/services.ts`): uno que nunca latió sale «sin
   noticias». Sin bus, o si el vigilante no contesta, lo dice y comprueba cada servicio por HTTP

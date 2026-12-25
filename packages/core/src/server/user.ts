@@ -1,14 +1,10 @@
 // Whose request this is, for what's personal on a network's service: the accounts (each
 // user connects their own). The gateway decides who the user is (apps/api/src/auth.ts) and
-// passes it on to the services in USER_HEADER; each service runs the request as that user,
-// so `requestUser()` answers it anywhere below, across awaits.
-//
-// Only the gateway is reachable from outside (docker-compose.yml): it always replaces this
-// header with its own decision, so a client can't choose another user's accounts.
+// passes it on to a service in the token it gets for it from the auth service, signed, so a
+// service can't be told another user by anyone else; each service runs the request as that
+// user, so `requestUser()` answers it anywhere below, across awaits.
 
 import { AsyncLocalStorage } from 'node:async_hooks'
-
-export const USER_HEADER = 'x-social-apis-user'
 
 const users = new AsyncLocalStorage<string | null>()
 

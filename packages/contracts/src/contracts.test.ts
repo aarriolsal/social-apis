@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   busAccess,
+  mayHaveToken,
   heartbeatService,
   parseHeartbeat,
   parseJson,
@@ -103,12 +104,16 @@ describe('watchdog status', () => {
 
 describe('who may do what on the bus', () => {
   test('a network: only its own subjects and its own inbox', () => {
-    expect(busAccess('x')).toEqual({ publish: ['svc.x.>'], subscribe: ['_INBOX.x.>', 'svc.watchdog.started'], respond: false })
+    expect(busAccess('x')).toEqual({
+      publish: ['svc.x.>', 'rpc.auth.keys'],
+      subscribe: ['_INBOX.x.>', 'svc.watchdog.started', 'svc.auth.keys'],
+      respond: false,
+    })
   })
 
   test('the gateway may also ask the watchdog', () => {
     const access = busAccess('gateway')
-    expect(access.publish).toEqual(['svc.gateway.>', 'rpc.watchdog.>', 'rpc.backup.>'])
+    expect(access.publish).toEqual(['svc.gateway.>', 'rpc.auth.keys', 'rpc.watchdog.>', 'rpc.backup.>', 'rpc.auth.token.gateway'])
     expect(access.respond).toBe(false)
   })
 
@@ -116,12 +121,29 @@ describe('who may do what on the bus', () => {
     const access = busAccess('watchdog')
     expect(access.subscribe).toContain('svc.*.heartbeat')
     expect(access.subscribe).toContain('rpc.watchdog.>')
-    expect(access.publish).toEqual(['svc.watchdog.>'])
+    expect(access.publish).toEqual(['svc.watchdog.>', 'rpc.auth.keys'])
+    expect(access.respond).toBe(true)
+  })
+
+  test('only the gateway asks for tokens, only on its own subject, never for itself or the auth service', () => {
+    for (const service of ['x', 'watchdog', 'backup', 'auth']) {
+      expect(busAccess(service).publish.some((subject) => subject.startsWith('rpc.auth.token'))).toBe(false)
+    }
+    expect(busAccess('gateway').publish.filter((subject) => subject.startsWith('rpc.auth.token'))).toEqual(['rpc.auth.token.gateway'])
+    expect(mayHaveToken('gateway', 'x')).toBe(true)
+    for (const audience of ['gateway', 'auth']) expect(mayHaveToken('gateway', audience)).toBe(false)
+    expect(mayHaveToken('x', 'tiktok')).toBe(false)
+  })
+
+  test('the auth service answers token and key requests, and publishes its keys', () => {
+    const access = busAccess('auth')
+    expect(access.subscribe).toEqual(expect.arrayContaining(['rpc.auth.token.*', 'rpc.auth.keys']))
+    expect(access.publish[0]).toBe('svc.auth.>')
     expect(access.respond).toBe(true)
   })
 
   test('nobody may publish everywhere or read every inbox', () => {
-    for (const service of ['x', 'gateway', 'watchdog', 'telegram']) {
+    for (const service of ['x', 'gateway', 'watchdog', 'telegram', 'auth', 'backup']) {
       const { publish, subscribe } = busAccess(service)
       for (const subject of [...publish, ...subscribe]) {
         expect(subject).not.toBe('>')

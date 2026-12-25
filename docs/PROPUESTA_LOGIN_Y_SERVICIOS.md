@@ -3,7 +3,13 @@
 Estado: **aprobada** (25-12-2026). Hechas: fase 0 (este documento), fase 1 (NATS, `service-kit`,
 `contracts` y vigilante: ver «El bus (NATS) y el vigilante» en `ARCHITECTURE.md`) y fase 2 (Garage
 y copias cifradas: «Copias» y «Almacén» en `ARCHITECTURE.md`, «Copias de seguridad» en el README).
+Fase 3 (tokens entre servicios y servicio `auth`): «Tokens entre servicios» en `ARCHITECTURE.md`.
 El resto, pendiente.
+Cambios respecto a lo propuesto en la fase 3: los servicios piden tokens por el bus y quién pide lo
+dice su credencial de NATS (cada uno solo puede publicar en su tema), en vez de un par de claves
+por servicio y `private_key_jwt`; las claves públicas también van por el bus, no por HTTP (JWKS);
+las claves de firma solo viven en la memoria de `auth` (nunca en disco ni en la base) y cambian al
+arrancar y cada día, en vez de cada mes; `role` y `perms` entrarán en el token con la fase 5.
 Cambios respecto a lo propuesto en la fase 2: las copias las hace un servicio nuevo, `backup`
 (Postgres + Bun + age), en vez de `db-backup`, y la pasarela se las pide por el bus; Garage va
 sin API de administración; por ahora solo existe el cubo `backups` (los demás, con la fase que
