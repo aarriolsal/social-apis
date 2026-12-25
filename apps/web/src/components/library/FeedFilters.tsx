@@ -4,10 +4,11 @@ import { TREND_PERIODS } from '../../lib/periods'
 import { SingleSelect } from '../Choice'
 import { NetworkChoice } from './NetworkChoice'
 import { FilterButton, FilterTabsDialog, type FilterTab } from '../FilterTabs'
+import { t } from '../../lib/i18n'
 
 // «Filtrar» of a list of posts (useFeedFilter) and its dialog (how many are in use, on the
 // button). `networks`: those the list can have; the «Redes» tab only when there are several.
-export const FeedFilters = ({ networks, done = 'Ver publicaciones' }: { networks: string[]; done?: string }) => {
+export const FeedFilters = ({ networks, done = t('feedFilters.done') }: { networks: string[]; done?: string }) => {
   const { filter, count, setNetworks, setPeriod, setKind, clear } = useFeedFilter(networks)
   const [open, setOpen] = useState(false)
 
@@ -16,7 +17,7 @@ export const FeedFilters = ({ networks, done = 'Ver publicaciones' }: { networks
       ? [
           {
             id: 'networks',
-            label: 'Redes',
+            label: t('feedFilters.networks'),
             count: filter.networks.length,
             note: NETWORKS_NOTE,
             content: <NetworkChoice networks={networks} values={filter.networks} onChange={setNetworks} />,
@@ -25,15 +26,15 @@ export const FeedFilters = ({ networks, done = 'Ver publicaciones' }: { networks
       : []),
     {
       id: 'period',
-      label: 'Periodo',
+      label: t('feedFilters.period'),
       count: filter.period ? 1 : 0,
-      note: 'Solo las publicadas en ese tiempo.',
+      note: t('feedFilters.periodNote'),
       content: (
         <SingleSelect
-          label="Periodo"
+          label={t('feedFilters.period')}
           options={TREND_PERIODS.map((item) => ({ value: item.id, label: item.label }))}
           value={filter.period}
-          none="Cualquier fecha"
+          none={t('feedFilters.anyDate')}
           searchable={false}
           onChange={setPeriod}
         />
@@ -41,17 +42,26 @@ export const FeedFilters = ({ networks, done = 'Ver publicaciones' }: { networks
     },
     {
       id: 'kind',
-      label: 'Tipo',
+      label: t('feedFilters.kind'),
       count: filter.kind ? 1 : 0,
-      note: 'Según lo que llevan: fotos, vídeo o nada más que texto.',
-      content: <SingleSelect label="Tipo" options={FEED_KINDS} value={filter.kind} none="Todas" searchable={false} onChange={setKind} />,
+      note: t('feedFilters.kindNote'),
+      content: (
+        <SingleSelect
+          label={t('feedFilters.kind')}
+          options={FEED_KINDS}
+          value={filter.kind}
+          none={t('feedFilters.all')}
+          searchable={false}
+          onChange={setKind}
+        />
+      ),
     },
   ]
 
   return (
     <div className="feed-filters">
       <FilterButton count={count} onClick={() => setOpen(true)} />
-      <FilterTabsDialog open={open} onClose={() => setOpen(false)} title="Filtrar publicaciones" done={done} tabs={tabs} onClear={clear} />
+      <FilterTabsDialog open={open} onClose={() => setOpen(false)} title={t('feedFilters.title')} done={done} tabs={tabs} onClear={clear} />
     </div>
   )
 }

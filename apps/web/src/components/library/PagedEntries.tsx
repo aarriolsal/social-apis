@@ -5,9 +5,10 @@ import { LoadMore } from '../LoadMore'
 import { Loading } from '../States'
 import { EntryGrid, type GridShape } from './EntryGrid'
 import { FeedPost } from './FeedPost'
+import { t } from '../../lib/i18n'
 
 // Posts one under another, whole (text networks' lists).
-export const EntryList = ({ entries, empty = 'No hay publicaciones.' }: { entries: FeedEntry[]; empty?: string }) =>
+export const EntryList = ({ entries, empty = t('entries.none') }: { entries: FeedEntry[]; empty?: string }) =>
   entries.length ? (
     <div className="feed-timeline entry-list">
       {entries.map((entry) => (
@@ -48,7 +49,7 @@ export const PagedEntries = ({
 }) => {
   const { state, more } = usePagedFeed(id, load)
   if (state.status === 'loading') return <Loading rows={3} />
-  if (state.status === 'error') return <p className="error-text">No se pudieron cargar: {state.message}</p>
+  if (state.status === 'error') return <p className="error-text">{t('comments.failed', { error: state.message })}</p>
   const kept = hide ? state.entries.filter((entry) => entry.id !== hide) : state.entries
   const entries = arrange ? arrange(kept) : kept
   // Nothing to show yet but more to come (a page of only what's left out): no «empty» yet.

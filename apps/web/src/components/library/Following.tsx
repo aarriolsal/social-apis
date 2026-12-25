@@ -7,6 +7,7 @@ import { Avatar } from '../Avatar'
 import { Icon } from '../Icons'
 import { NetworkMark } from '../NetworkMark'
 import { KIND_LABEL } from './shared'
+import { t } from '../../lib/i18n'
 
 // «Seguidos»: what you follow, to open it or stop following it.
 // With how many posts each published since it was last seen.
@@ -15,11 +16,11 @@ export const Following = ({ items }: { items: NetworkLibraryItem[] }) => {
   return (
     <section className="panel">
       <div className="section-head">
-        <h2>Seguidos</h2>
+        <h2>{t('following.title')}</h2>
         {items.length > 0 && <span className="muted">{items.length}</span>}
       </div>
       {items.length === 0 ? (
-        <p className="hint">Aún no sigues nada. Pulsa «Seguir» en un perfil, tema, lugar o comunidad.</p>
+        <p className="hint">{t('following.empty')}</p>
       ) : (
         <ul className="library-list">
           {items.map((item) => {
@@ -41,7 +42,7 @@ export const Following = ({ items }: { items: NetworkLibraryItem[] }) => {
                     </small>
                   </span>
                   {fresh > 0 && (
-                    <small className="tab-badge" title={`${fresh} publicaciones nuevas desde la última vez`}>
+                    <small className="tab-badge" title={t('following.fresh', { count: fresh })}>
                       {formatCount(fresh)}
                     </small>
                   )}
@@ -51,8 +52,8 @@ export const Following = ({ items }: { items: NetworkLibraryItem[] }) => {
                   type="button"
                   className="icon-button"
                   onClick={() => removeFollow(item.network, item)}
-                  aria-label={`Dejar de seguir ${item.label}`}
-                  title="Dejar de seguir"
+                  aria-label={t('following.unfollowItem', { name: item.label })}
+                  title={t('follow.unfollow')}
                 >
                   <Icon name="close" size={14} />
                 </button>

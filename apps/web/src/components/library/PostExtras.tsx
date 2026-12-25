@@ -8,6 +8,7 @@ import { RichText } from '../RichText'
 import { profilePath, textLinksOf } from './accounts'
 import { Avatar, VerifiedBadge } from '../Avatar'
 import { Icon } from '../Icons'
+import { t } from '../../lib/i18n'
 
 // A page a post shares: its main picture, with the page's title over its bottom-left corner
 // as a tag (without a picture, the title and site alone).
@@ -46,7 +47,7 @@ export const Poll = ({ poll }: { poll: NonNullable<FeedEntry['poll']> }) => (
         <span className="muted">{option.percent != null ? `${option.percent}%` : ''}</span>
       </div>
     ))}
-    {poll.voters != null && <small className="muted">{formatFullCount(poll.voters)} votos</small>}
+    {poll.voters != null && <small className="muted">{t('post.votes', { count: formatFullCount(poll.voters) })}</small>}
   </div>
 )
 
@@ -152,8 +153,8 @@ export const ReplyParent = ({ replyTo }: { replyTo: NonNullable<FeedEntry['reply
   return (
     <div ref={ref} className="reply-parent">
       <span className="muted reply-parent-label">
-        <Icon name="reply" size={14} /> En respuesta a {replyTo.handle ? `@${replyTo.handle}` : 'otro post'}
-        {chain && chain.length > 1 && ` · conversación de ${chain.length} posts`}
+        <Icon name="reply" size={14} /> {t('post.inReplyTo', { handle: replyTo.handle ? `@${replyTo.handle}` : t('post.anotherPost') })}
+        {chain && chain.length > 1 && t('post.conversationOf', { count: chain.length })}
       </span>
       {shown.length > 0 && (
         <div className="reply-chain">
@@ -161,7 +162,7 @@ export const ReplyParent = ({ replyTo }: { replyTo: NonNullable<FeedEntry['reply
             <Fragment key={entry.id}>
               {hidden > 0 && index === 1 && (
                 <button type="button" className="reply-chain-more" onClick={() => setExpanded(true)}>
-                  Ver {hidden} {hidden === 1 ? 'post' : 'posts'} más de la conversación
+                  {t('post.moreOfConversation', { count: hidden })}
                 </button>
               )}
               <EmbeddedPost entry={entry} />
@@ -220,7 +221,8 @@ const ThreadReply = ({ entry }: { entry: FeedEntry }) => {
         </p>
         {answers && (
           <p className="thread-reply-to muted">
-            <Icon name="reply" size={12} /> Respondiendo a {answersPath ? <Link to={answersPath}>@{answers}</Link> : `@${answers}`}
+            <Icon name="reply" size={12} /> {t('comments.replyingToLabel')}{' '}
+            {answersPath ? <Link to={answersPath}>@{answers}</Link> : `@${answers}`}
           </p>
         )}
         {entry.text && <RichText text={entry.text} links={textLinksOf(entry.network)} />}
@@ -255,7 +257,7 @@ export const ThreadReplies = ({ entry }: { entry: FeedEntry }) => {
   return (
     <div className="reply-thread">
       <span className="muted reply-thread-label">
-        {own ? 'Sigue el hilo' : `${parts.length} ${parts.length === 1 ? 'respuesta' : 'respuestas'} en la conversación`}
+        {own ? t('post.threadContinues') : t('post.repliesInConversation', { count: parts.length })}
       </span>
       {parts.map((part) => (
         <ThreadReply key={part.id} entry={part} />

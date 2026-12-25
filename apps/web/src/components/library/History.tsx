@@ -7,15 +7,16 @@ import { ConfirmDialog } from '../Dialog'
 import { Icon } from '../Icons'
 import { NetworkMark } from '../NetworkMark'
 import { KIND_LABEL } from './shared'
+import { t } from '../../lib/i18n'
 
 type Filter = 'all' | 'profile' | 'post' | 'search' | 'topic'
 
 const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'all', label: 'Todo' },
-  { id: 'profile', label: 'Perfiles' },
-  { id: 'post', label: 'Posts' },
-  { id: 'search', label: 'Búsquedas' },
-  { id: 'topic', label: 'Temas y lugares' },
+  { id: 'all', label: t('history.all') },
+  { id: 'profile', label: t('history.profiles') },
+  { id: 'post', label: t('history.posts') },
+  { id: 'search', label: t('history.searches') },
+  { id: 'topic', label: t('history.topics') },
 ]
 
 const matches = (filter: Filter, kind: LibraryItem['kind']) =>
@@ -31,11 +32,11 @@ const startOfToday = () => {
 
 // Groups by when it was visited, relative to today.
 const groupOf = (at: number, today: number) => {
-  if (at >= today) return 'Hoy'
-  if (at >= today - DAY) return 'Ayer'
-  if (at >= today - 6 * DAY) return 'Esta semana'
-  if (at >= today - 29 * DAY) return 'Este mes'
-  return 'Antes'
+  if (at >= today) return t('history.today')
+  if (at >= today - DAY) return t('history.yesterday')
+  if (at >= today - 6 * DAY) return t('history.thisWeek')
+  if (at >= today - 29 * DAY) return t('history.thisMonth')
+  return t('history.earlier')
 }
 
 const time = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' })
@@ -61,26 +62,26 @@ export const History = ({ items, networks }: { items: NetworkLibraryItem[]; netw
   return (
     <section className="panel">
       <div className="section-head">
-        <h2>Historial</h2>
+        <h2>{t('history.title')}</h2>
         {items.length > 0 && (
           <button type="button" className="text-button" onClick={() => setConfirming(true)}>
-            Borrar todo
+            {t('history.clear')}
           </button>
         )}
         <ConfirmDialog
           open={confirming}
-          title="¿Borrar todo el historial?"
-          confirmLabel="Borrar"
+          title={t('history.clearConfirm')}
+          confirmLabel={t('history.clearButton')}
           danger
           onConfirm={() => clearHistory(networks)}
           onCancel={() => setConfirming(false)}
         />
       </div>
       {items.length === 0 ? (
-        <p className="hint">Los perfiles, posts, temas y búsquedas que abras aparecerán aquí, por días.</p>
+        <p className="hint">{t('history.empty')}</p>
       ) : (
         <>
-          <div className="history-filters" role="tablist" aria-label="Tipo">
+          <div className="history-filters" role="tablist" aria-label={t('history.kind')}>
             {FILTERS.map((item) => (
               <button
                 key={item.id}
@@ -94,7 +95,7 @@ export const History = ({ items, networks }: { items: NetworkLibraryItem[]; netw
               </button>
             ))}
           </div>
-          {groups.length === 0 && <p className="hint">Nada de este tipo.</p>}
+          {groups.length === 0 && <p className="hint">{t('history.noneOfKind')}</p>}
           {groups.map((group) => (
             <div key={group.label} className="history-group">
               <h3 className="history-day">{group.label}</h3>
@@ -120,19 +121,24 @@ export const History = ({ items, networks }: { items: NetworkLibraryItem[]; netw
                         </span>
                         <span className="library-meta">
                           {withAccounts && (
-                            <small className="library-account muted" title={item.account ? `Con la cuenta ${item.account}` : undefined}>
+                            <small
+                              className="library-account muted"
+                              title={item.account ? t('history.withAccount', { account: item.account }) : undefined}
+                            >
                               {item.account ? (item.account.startsWith('@') ? item.account : `@${item.account}`) : ''}
                             </small>
                           )}
                           {network ? (
                             <NetworkMark network={network} size={16} />
                           ) : (
-                            <span className="library-all" title="Todas las redes">
+                            <span className="library-all" title={t('history.allNetworks')}>
                               <Icon name="layers" size={14} />
                             </span>
                           )}
                           <small className="muted">
-                            {group.label === 'Hoy' || group.label === 'Ayer' ? time.format(item.at) : date.format(item.at)}
+                            {group.label === t('history.today') || group.label === t('history.yesterday')
+                              ? time.format(item.at)
+                              : date.format(item.at)}
                           </small>
                         </span>
                       </Link>
@@ -140,7 +146,7 @@ export const History = ({ items, networks }: { items: NetworkLibraryItem[]; netw
                         type="button"
                         className="icon-button"
                         onClick={() => removeVisit(item.network, item)}
-                        aria-label={`Quitar ${item.label} del historial`}
+                        aria-label={t('history.remove', { name: item.label })}
                       >
                         <Icon name="close" size={14} />
                       </button>

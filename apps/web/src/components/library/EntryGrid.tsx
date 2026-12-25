@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { FeedEntry } from '../../lib/feed'
 import { formatClock, formatCount } from '../../lib/format'
 import { Icon } from '../Icons'
+import { t } from '../../lib/i18n'
 
 export type GridShape = 'square' | 'portrait'
 
@@ -16,7 +17,7 @@ export const EntryGrid = ({
   entries,
   shape = 'portrait',
   showAuthor = false,
-  empty = 'No hay publicaciones.',
+  empty = t('entries.none'),
 }: {
   entries: FeedEntry[]
   shape?: GridShape
@@ -38,10 +39,10 @@ export const EntryGrid = ({
                 <span className="media-grid-placeholder">{entry.text.slice(0, 80)}</span>
               )}
               {entry.pinned ? (
-                <span className="entry-grid-badge">Fijado</span>
+                <span className="entry-grid-badge">{t('entries.pinned')}</span>
               ) : (
                 (format === 'carousel' || format === 'photos') && (
-                  <span className="entry-grid-badge">{format === 'photos' ? 'Fotos' : 'Carrusel'}</span>
+                  <span className="entry-grid-badge">{format === 'photos' ? t('entries.photos') : t('entries.carousel')}</span>
                 )
               )}
               {entry.duration != null ? (

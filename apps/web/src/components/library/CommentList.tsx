@@ -8,6 +8,7 @@ import { LoadMore } from '../LoadMore'
 import { MediaGallery } from '../MediaGallery'
 import { RichText } from '../RichText'
 import { profilePath, textLinksOf } from './accounts'
+import { t } from '../../lib/i18n'
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; data: CommentPage }
 
@@ -63,11 +64,11 @@ const Replies = ({ comment, network }: { comment: FeedComment; network: string }
   if (state.status === 'closed')
     return (
       <button type="button" className="comment-replies-toggle" onClick={() => void load()}>
-        Ver {formatCount(count)} {count === 1 ? 'respuesta' : 'respuestas'}
+        {t('comments.showReplies', { count, formatted: formatCount(count) })}
       </button>
     )
-  if (state.status === 'loading') return <p className="muted comment-replies-note">Cargando respuestas…</p>
-  if (state.status === 'error') return <p className="error-text comment-replies-note">No se pudieron cargar: {state.message}</p>
+  if (state.status === 'loading') return <p className="muted comment-replies-note">{t('comments.loadingReplies')}</p>
+  if (state.status === 'error') return <p className="error-text comment-replies-note">{t('comments.failed', { error: state.message })}</p>
   const { comments, next } = state.page
   return (
     <div className="comment-replies">
@@ -79,11 +80,11 @@ const Replies = ({ comment, network }: { comment: FeedComment; network: string }
       <div className="comment-replies-actions">
         {next && (
           <button type="button" className="comment-replies-toggle" onClick={() => void load(next)}>
-            Ver más respuestas
+            {t('comments.moreReplies')}
           </button>
         )}
         <button type="button" className="comment-replies-toggle" onClick={() => setState({ status: 'closed' })}>
-          Ocultar respuestas
+          {t('comments.hideReplies')}
         </button>
       </div>
     </div>
@@ -96,7 +97,7 @@ const Comment = ({ comment, network }: { comment: FeedComment; network: string }
     comment.replies && !comment.loadReplies
       ? `${formatCount(comment.replies)} ${comment.replies === 1 ? 'respuesta' : 'respuestas'}`
       : null,
-    comment.likedByAuthor ? '❤ del autor' : null,
+    comment.likedByAuthor ? t('comments.likedByAuthor') : null,
   ].filter(Boolean)
   return (
     <li className="feed-comment">
@@ -113,7 +114,7 @@ const Comment = ({ comment, network }: { comment: FeedComment; network: string }
         </p>
         {comment.replyTo && (
           <p className="muted comment-reply-to">
-            <Icon name="reply" size={12} /> Respondiendo a {comment.replyTo}
+            <Icon name="reply" size={12} /> {t('comments.replyingTo', { handle: comment.replyTo })}
           </p>
         )}
         {comment.text && <RichText text={comment.text} links={textLinksOf(network)} />}
@@ -156,10 +157,10 @@ export const CommentList = ({ load, network, paced = false }: { load: CommentLoa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (state.status === 'loading') return <p className="muted feed-comments-note">Cargando comentarios…</p>
-  if (state.status === 'error') return <p className="error-text feed-comments-note">No se pudieron cargar: {state.message}</p>
+  if (state.status === 'loading') return <p className="muted feed-comments-note">{t('comments.loading')}</p>
+  if (state.status === 'error') return <p className="error-text feed-comments-note">{t('comments.failed', { error: state.message })}</p>
   const { comments, next, note, total } = state.data
-  if (!comments.length) return <p className="muted feed-comments-note">{note ?? 'No hay comentarios visibles.'}</p>
+  if (!comments.length) return <p className="muted feed-comments-note">{note ?? t('comments.none')}</p>
 
   const loadMore = async () => {
     if (!next || more.loading) return
@@ -184,9 +185,7 @@ export const CommentList = ({ load, network, paced = false }: { load: CommentLoa
   return (
     <>
       {total != null && total > comments.length && !next && (
-        <p className="muted feed-comments-note">
-          {formatFullCount(total)} comentarios · los {comments.length} últimos
-        </p>
+        <p className="muted feed-comments-note">{t('comments.lastOf', { total: formatFullCount(total), count: comments.length })}</p>
       )}
       <ul className="feed-comments">
         {comments.map((comment) => (
@@ -200,7 +199,7 @@ export const CommentList = ({ load, network, paced = false }: { load: CommentLoa
               error={more.error}
               onLoad={() => void loadMore()}
               onlyAfterScroll={paced}
-              label="Cargando más comentarios…"
+              label={t('comments.loadingMore')}
             />
           </li>
         )}

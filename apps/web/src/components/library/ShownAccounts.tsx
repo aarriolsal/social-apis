@@ -7,6 +7,7 @@ import { networkById } from '../../networks'
 import { Avatar, VerifiedBadge } from '../Avatar'
 import { NetworkMark } from '../NetworkMark'
 import { accountsOf, type ShownAccount } from './accounts'
+import { t } from '../../lib/i18n'
 
 const FIRST = 5
 const BOTTOM_MARGIN = 20
@@ -29,8 +30,8 @@ const Follow = ({ account }: { account: ShownAccount & { handle: string; path: s
     <button
       type="button"
       className={following ? 'shown-account-follow saved' : 'shown-account-follow'}
-      title={following ? 'Siguiendo · pulsa para dejar de seguir' : `Seguir a ${account.name}: sus novedades en «Siguiendo»`}
-      aria-label={following ? `Dejar de seguir a ${account.name}` : `Seguir a ${account.name}`}
+      title={following ? t('shownAccounts.followingHint') : t('shownAccounts.followHint', { name: account.name })}
+      aria-label={following ? t('shownAccounts.unfollow', { name: account.name }) : t('shownAccounts.follow', { name: account.name })}
       aria-pressed={following}
       onClick={() => {
         setPressed(true)
@@ -106,13 +107,13 @@ export const ShownAccounts = ({ entries }: { entries: FeedEntry[] }) => {
 
   if (!accounts.length) return null
   return (
-    <aside ref={box} className="shown-accounts" aria-label="Cuentas de estos posts">
+    <aside ref={box} className="shown-accounts" aria-label={t('shownAccounts.label')}>
       {/* The toggle up here, so it's always on screen however long the list. */}
       <header className="shown-accounts-head">
-        <h2>Cuentas</h2>
+        <h2>{t('shownAccounts.title')}</h2>
         {accounts.length > FIRST && (
           <button type="button" className="text-button shown-accounts-more" onClick={() => setAll((value) => !value)}>
-            {all ? 'Mostrar menos' : `Mostrar más (${accounts.length - FIRST})`}
+            {all ? t('shownAccounts.less') : t('shownAccounts.more', { count: accounts.length - FIRST })}
           </button>
         )}
       </header>

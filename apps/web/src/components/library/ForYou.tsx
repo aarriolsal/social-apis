@@ -12,6 +12,7 @@ import { ShownAccounts } from './ShownAccounts'
 import { FeedFilters } from './FeedFilters'
 import { useFeedFilter } from '../../lib/filters'
 import { isUnseen, markSeen, useUnread, type Unread } from '../../lib/unread'
+import { t } from '../../lib/i18n'
 
 const PAGE = 20
 
@@ -92,13 +93,9 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
         <div className="tab-toolbar">
           <FeedFilters networks={networks} />
           <span className="section-actions">
-            {feed.loading > 0 && (
-              <span className="muted">
-                Cargando {feed.loading} de {feed.total}…
-              </span>
-            )}
+            {feed.loading > 0 && <span className="muted">{t('forYou.loading', { loading: feed.loading, total: feed.total })}</span>}
             <button type="button" className="text-button" onClick={refresh} disabled={feed.loading > 0}>
-              <Icon name="refresh" size={14} /> Actualizar
+              <Icon name="refresh" size={14} /> {t('forYou.refresh')}
             </button>
           </span>
         </div>
@@ -109,8 +106,9 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
       ) : items.length === 0 ? (
         <div className="hint">
           <p>
-            Pulsa <strong>Seguir</strong> en un perfil, tema, lugar o comunidad: aquí verás lo último que publica, junto con lo del resto de
-            lo que sigues.
+            {t('forYou.startBefore')}
+            <strong>{t('follow.follow')}</strong>
+            {t('forYou.startAfter')}
           </p>
         </div>
       ) : entries.length === 0 && !feed.hasMore ? (
@@ -120,9 +118,7 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
             <div className="skeleton skeleton-line short" />
           </div>
         ) : (
-          <p className="hint">
-            {filters.count ? 'Nada de lo que sigues cumple estos filtros.' : 'Lo que sigues no ha publicado nada que se pueda ver.'}
-          </p>
+          <p className="hint">{filters.count ? t('forYou.noneFiltered') : t('forYou.noneVisible')}</p>
         )
       ) : (
         <>
@@ -131,9 +127,7 @@ export const ForYou = ({ items, start }: { items: NetworkLibraryItem[]; start?: 
       )}
 
       {feed.failed.length > 0 && (
-        <p className="muted feed-failed">
-          No se pudo cargar: {feed.failed.map((item) => item.label).join(', ')}. Pulsa «Actualizar» para volver a intentarlo.
-        </p>
+        <p className="muted feed-failed">{t('forYou.failed', { names: feed.failed.map((item) => item.label).join(', ') })}</p>
       )}
     </section>
   )

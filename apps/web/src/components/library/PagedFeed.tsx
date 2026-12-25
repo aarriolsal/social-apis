@@ -6,6 +6,7 @@ import { JsonLinks } from '../JsonLinks'
 import { LoadMore } from '../LoadMore'
 import { Loading } from '../States'
 import { FeedTimeline } from './ForYou'
+import { t } from '../../lib/i18n'
 
 type NetworkName = Pick<Network, 'id' | 'name'>
 
@@ -37,20 +38,14 @@ export const PagedFeed = ({
         <FeedTimeline
           entries={entries}
           footer={
-            loading.length ? (
-              <p className="muted load-more">
-                Cargando {what} de {listNames(loading)}…
-              </p>
-            ) : (
-              next
-            )
+            loading.length ? <p className="muted load-more">{t('pagedFeed.loading', { what, networks: listNames(loading) })}</p> : next
           }
         />
       )}
       {loading.length > 0 && !entries.length && <Loading rows={3} />}
       {failed.map(({ network, message }) => (
         <p key={network.id} className="muted feed-failed">
-          No se pudo cargar {what} de {network.name}: {message}.
+          {t('pagedFeed.failed', { what, network: network.name, error: message })}
         </p>
       ))}
       {idle && !failed.length && <p className="hint">{empty}</p>}

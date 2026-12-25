@@ -13,6 +13,7 @@ import { profilePath, textLinksOf } from './accounts'
 import { CommentList, Reactions } from './CommentList'
 import { Attachments, EmbeddedPost, LinkPreview, Poll, ReplyParent, ThreadReplies } from './PostExtras'
 import { useOpenOnClick } from '../../lib/openOnClick'
+import { t } from '../../lib/i18n'
 
 type Load<T> = { status: 'idle' } | { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; data: T }
 
@@ -99,19 +100,19 @@ export const FeedPost = ({
     >
       {entry.pinned && (
         <p className="feed-post-repost repost-note">
-          <Icon name="pin" size={15} /> Fijado
+          <Icon name="pin" size={15} /> {t('entries.pinned')}
         </p>
       )}
       {entry.forwardedFrom && (
         <p className="feed-post-repost repost-note">
-          <Icon name="repost" size={15} /> Reenviado de{' '}
+          <Icon name="repost" size={15} /> {t('post.forwardedFrom')}{' '}
           <AccountLink path={entry.forwardedFrom.path}>{entry.forwardedFrom.name}</AccountLink>
         </p>
       )}
       {entry.repostedBy && (
         <p className="feed-post-repost repost-note">
           <Icon name="repost" size={15} />
-          <AccountLink path={profilePath(entry.network, entry.repostedBy)}>@{entry.repostedBy}</AccountLink> lo ha reposteado
+          <AccountLink path={profilePath(entry.network, entry.repostedBy)}>@{entry.repostedBy}</AccountLink> {t('post.reposted')}
         </p>
       )}
       <header className="feed-post-head">
@@ -130,17 +131,17 @@ export const FeedPost = ({
                 {formatRelative(entry.created_at)}
               </time>
             )}
-            {entry.edited && ' · editado'}
-            {entry.isNew && <small className="new-badge">Nuevo</small>}
+            {entry.edited && t('post.edited')}
+            {entry.isNew && <small className="new-badge">{t('post.new')}</small>}
             {entry.deletedAt && (
-              <small className="account-badge danger" title={`Su red ya no la muestra (visto ${formatDate(entry.deletedAt)})`}>
-                Eliminada
+              <small className="account-badge danger" title={t('post.deletedHint', { date: formatDate(entry.deletedAt) })}>
+                {t('post.deleted')}
               </small>
             )}
           </span>
         </div>
         {network && (
-          <Link to={entry.path} className="feed-post-open" title={`Abrir en ${network.name}`}>
+          <Link to={entry.path} className="feed-post-open" title={t('post.openIn', { network: network.name })}>
             <NetworkMark network={network} size={22} />
           </Link>
         )}
@@ -207,7 +208,7 @@ export const FeedPost = ({
           <Reactions reactions={entry.reactions} />
         ) : (
           entry.likes != null && (
-            <span title="Me gusta">
+            <span title={t('post.likes')}>
               <Icon name="heart" size={18} /> {formatCount(entry.likes)}
             </span>
           )
@@ -218,13 +219,13 @@ export const FeedPost = ({
             className={open ? 'feed-action active' : 'feed-action'}
             onClick={() => setOpen((value) => !value)}
             aria-expanded={open}
-            title={open ? 'Ocultar comentarios' : 'Ver comentarios'}
+            title={open ? t('comments.hide') : t('comments.show')}
           >
-            <Icon name="reply" size={18} /> {entry.replies != null ? formatCount(entry.replies) : 'Comentarios'}
+            <Icon name="reply" size={18} /> {entry.replies != null ? formatCount(entry.replies) : t('common.comments')}
           </button>
         ) : (
           entry.replies != null && (
-            <span title="Comentarios">
+            <span title={t('common.comments')}>
               <Icon name="reply" size={18} /> {formatCount(entry.replies)}
             </span>
           )
@@ -236,7 +237,7 @@ export const FeedPost = ({
               <Icon name={count.icon} size={18} /> {formatCount(count.value!)}
             </span>
           ))}
-        {entry.views != null && <span className="muted">{formatCount(entry.views)} vistas</span>}
+        {entry.views != null && <span className="muted">{t('post.views', { count: formatCount(entry.views) })}</span>}
       </footer>
 
       {open && comments && entry.loadComments && <CommentList load={entry.loadComments} network={entry.network} />}

@@ -145,5 +145,118 @@
   "charts": {
     "showChart": "Ver gráfica",
     "showTable": "Ver tabla"
+  },
+  "comments": {
+    "showReplies_one": "Ver {{count}} respuesta",
+    "showReplies_other": "Ver {{formatted}} respuestas",
+    "loadingReplies": "Cargando respuestas…",
+    "failed": "No se pudieron cargar: {{error}}",
+    "moreReplies": "Ver más respuestas",
+    "hideReplies": "Ocultar respuestas",
+    "likedByAuthor": "❤ del autor",
+    "replyingTo": "Respondiendo a {{handle}}",
+    "loading": "Cargando comentarios…",
+    "none": "No hay comentarios visibles.",
+    "lastOf": "{{total}} comentarios · los {{count}} últimos",
+    "loadingMore": "Cargando más comentarios…",
+    "show": "Ver comentarios",
+    "hide": "Ocultar comentarios",
+    "replyingToLabel": "Respondiendo a"
+  },
+  "entries": {
+    "none": "No hay publicaciones.",
+    "pinned": "Fijado",
+    "photos": "Fotos",
+    "carousel": "Carrusel"
+  },
+  "feedFilters": {
+    "done": "Ver publicaciones",
+    "networks": "Redes",
+    "period": "Periodo",
+    "periodNote": "Solo las publicadas en ese tiempo.",
+    "anyDate": "Cualquier fecha",
+    "kind": "Tipo",
+    "kindNote": "Según lo que llevan: fotos, vídeo o nada más que texto.",
+    "all": "Todas",
+    "title": "Filtrar publicaciones"
+  },
+  "post": {
+    "forwardedFrom": "Reenviado de",
+    "reposted": "lo ha reposteado",
+    "edited": " · editado",
+    "new": "Nuevo",
+    "deletedHint": "Su red ya no la muestra (visto {{date}})",
+    "deleted": "Eliminada",
+    "openIn": "Abrir en {{network}}",
+    "likes": "Me gusta",
+    "views": "{{count}} vistas",
+    "votes": "{{count}} votos",
+    "inReplyTo": "En respuesta a {{handle}}",
+    "anotherPost": "otro post",
+    "conversationOf": " · conversación de {{count}} posts",
+    "moreOfConversation_one": "Ver {{count}} post más de la conversación",
+    "moreOfConversation_other": "Ver {{count}} posts más de la conversación",
+    "threadContinues": "Sigue el hilo",
+    "repliesInConversation_one": "{{count}} respuesta en la conversación",
+    "repliesInConversation_other": "{{count}} respuestas en la conversación"
+  },
+  "following": {
+    "title": "Seguidos",
+    "empty": "Aún no sigues nada. Pulsa «Seguir» en un perfil, tema, lugar o comunidad.",
+    "fresh": "{{count}} publicaciones nuevas desde la última vez",
+    "unfollowItem": "Dejar de seguir {{name}}"
+  },
+  "forYou": {
+    "loading": "Cargando {{loading}} de {{total}}…",
+    "refresh": "Actualizar",
+    "startBefore": "Pulsa ",
+    "startAfter": " en un perfil, tema, lugar o comunidad: aquí verás lo último que publica, junto con lo del resto de lo que sigues.",
+    "noneFiltered": "Nada de lo que sigues cumple estos filtros.",
+    "noneVisible": "Lo que sigues no ha publicado nada que se pueda ver.",
+    "failed": "No se pudo cargar: {{names}}. Pulsa «Actualizar» para volver a intentarlo."
+  },
+  "history": {
+    "all": "Todo",
+    "profiles": "Perfiles",
+    "posts": "Posts",
+    "searches": "Búsquedas",
+    "topics": "Temas y lugares",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "thisWeek": "Esta semana",
+    "thisMonth": "Este mes",
+    "earlier": "Antes",
+    "title": "Historial",
+    "clear": "Borrar todo",
+    "clearConfirm": "¿Borrar todo el historial?",
+    "clearButton": "Borrar",
+    "empty": "Los perfiles, posts, temas y búsquedas que abras aparecerán aquí, por días.",
+    "kind": "Tipo",
+    "noneOfKind": "Nada de este tipo.",
+    "withAccount": "Con la cuenta {{account}}",
+    "allNetworks": "Todas las redes",
+    "remove": "Quitar {{name}} del historial"
+  },
+  "pagedFeed": {
+    "loading": "Cargando {{what}} de {{networks}}…",
+    "failed": "No se pudo cargar {{what}} de {{network}}: {{error}}."
+  },
+  "shownAccounts": {
+    "followingHint": "Siguiendo · pulsa para dejar de seguir",
+    "followHint": "Seguir a {{name}}: sus novedades en «Siguiendo»",
+    "unfollow": "Dejar de seguir a {{name}}",
+    "follow": "Seguir a {{name}}",
+    "label": "Cuentas de estos posts",
+    "title": "Cuentas",
+    "less": "Mostrar menos",
+    "more": "Mostrar más ({{count}})"
+  },
+  "kinds": {
+    "profile": "Perfil",
+    "post": "Post",
+    "tag": "Tema",
+    "search": "Búsqueda",
+    "place": "Lugar",
+    "community": "Comunidad"
   }
 }

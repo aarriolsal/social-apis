@@ -145,5 +145,118 @@
   "charts": {
     "showChart": "Show chart",
     "showTable": "Show table"
+  },
+  "comments": {
+    "showReplies_one": "See {{count}} reply",
+    "showReplies_other": "See {{formatted}} replies",
+    "loadingReplies": "Loading replies…",
+    "failed": "Couldn't load them: {{error}}",
+    "moreReplies": "See more replies",
+    "hideReplies": "Hide replies",
+    "likedByAuthor": "❤ by the author",
+    "replyingTo": "Replying to {{handle}}",
+    "loading": "Loading comments…",
+    "none": "No visible comments.",
+    "lastOf": "{{total}} comments · the last {{count}}",
+    "loadingMore": "Loading more comments…",
+    "show": "See comments",
+    "hide": "Hide comments",
+    "replyingToLabel": "Replying to"
+  },
+  "entries": {
+    "none": "No posts.",
+    "pinned": "Pinned",
+    "photos": "Photos",
+    "carousel": "Carousel"
+  },
+  "feedFilters": {
+    "done": "See posts",
+    "networks": "Networks",
+    "period": "Period",
+    "periodNote": "Only those posted in that time.",
+    "anyDate": "Any date",
+    "kind": "Type",
+    "kindNote": "By what they carry: photos, video or just text.",
+    "all": "All",
+    "title": "Filter posts"
+  },
+  "post": {
+    "forwardedFrom": "Forwarded from",
+    "reposted": "reposted",
+    "edited": " · edited",
+    "new": "New",
+    "deletedHint": "Its network no longer shows it (seen {{date}})",
+    "deleted": "Deleted",
+    "openIn": "Open in {{network}}",
+    "likes": "Likes",
+    "views": "{{count}} views",
+    "votes": "{{count}} votes",
+    "inReplyTo": "Replying to {{handle}}",
+    "anotherPost": "another post",
+    "conversationOf": " · conversation of {{count}} posts",
+    "moreOfConversation_one": "See {{count}} more post of the conversation",
+    "moreOfConversation_other": "See {{count}} more posts of the conversation",
+    "threadContinues": "The thread goes on",
+    "repliesInConversation_one": "{{count}} reply in the conversation",
+    "repliesInConversation_other": "{{count}} replies in the conversation"
+  },
+  "following": {
+    "title": "Following",
+    "empty": "You don't follow anything yet. Press “Follow” on a profile, topic, place or community.",
+    "fresh": "{{count}} new posts since last time",
+    "unfollowItem": "Unfollow {{name}}"
+  },
+  "forYou": {
+    "loading": "Loading {{loading}} of {{total}}…",
+    "refresh": "Refresh",
+    "startBefore": "Press ",
+    "startAfter": " on a profile, topic, place or community: you'll see its latest posts here, together with the rest of what you follow.",
+    "noneFiltered": "Nothing you follow matches these filters.",
+    "noneVisible": "What you follow hasn't posted anything that can be seen.",
+    "failed": "Couldn't load: {{names}}. Press “Refresh” to try again."
+  },
+  "history": {
+    "all": "All",
+    "profiles": "Profiles",
+    "posts": "Posts",
+    "searches": "Searches",
+    "topics": "Topics and places",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "thisWeek": "This week",
+    "thisMonth": "This month",
+    "earlier": "Earlier",
+    "title": "History",
+    "clear": "Clear all",
+    "clearConfirm": "Clear the whole history?",
+    "clearButton": "Clear",
+    "empty": "The profiles, posts, topics and searches you open will show up here, by day.",
+    "kind": "Type",
+    "noneOfKind": "Nothing of this type.",
+    "withAccount": "With the account {{account}}",
+    "allNetworks": "All networks",
+    "remove": "Remove {{name}} from the history"
+  },
+  "pagedFeed": {
+    "loading": "Loading {{what}} from {{networks}}…",
+    "failed": "Couldn't load {{what}} from {{network}}: {{error}}."
+  },
+  "shownAccounts": {
+    "followingHint": "Following · press to unfollow",
+    "followHint": "Follow {{name}}: their news in “Following”",
+    "unfollow": "Unfollow {{name}}",
+    "follow": "Follow {{name}}",
+    "label": "Accounts of these posts",
+    "title": "Accounts",
+    "less": "Show less",
+    "more": "Show more ({{count}})"
+  },
+  "kinds": {
+    "profile": "Profile",
+    "post": "Post",
+    "tag": "Topic",
+    "search": "Search",
+    "place": "Place",
+    "community": "Community"
   }
 }
