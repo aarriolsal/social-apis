@@ -21,6 +21,8 @@ import {
   type TargetSource,
 } from '@social-apis/db'
 import type { CollectParam, NetworkApi } from '@social-apis/core/server'
+import { audited } from './admin'
+import { requireAdmin } from './auth'
 import { currentDatabase } from './library'
 import { currentSettings, MIN_PACE_MS, RUNS_KEPT_DAYS, SETTING_LIMITS } from './worker'
 
@@ -378,10 +380,10 @@ export const jobRoutes = (apis: NetworkApi[]) => {
     return context.json({ settings: await currentSettings(db), limits: SETTING_LIMITS, min_pace_ms: MIN_PACE_MS })
   })
 
-  // Changes some: body { paused?, followMinutes?, indexMinutes?, indexMax?, … }.
-  routes.put('/settings', async (context) => {
-    const db = currentDatabase()
-    if (!db) return unavailable(context)
+  // Changes some: body { paused?, followMinutes?, indexMinutes?, indexMax?, … }. Only
+  // administrators (from the administration, or the pause on «Recolección»), audited.
+  routes.put('/settings', requireAdmin(currentDatabase), async (context) => {
+    const db = context.get('db')
     const body = (await context.req.json().catch(() => null)) as Record<string, unknown> | null
     if (!body || typeof body !== 'object') return context.json({ error: 'Invalid body' }, 400)
     const changes: Record<string, unknown> = {}
@@ -396,10 +398,18 @@ export const jobRoutes = (apis: NetworkApi[]) => {
         return context.json({ error: `Invalid ${name}: ${min}-${max}` }, 400)
       changes[name] = value
     }
-    await saveSettings(db, changes)
-    // Jobs already there take the new interval.
-    if (typeof changes.followMinutes === 'number') await setSourceInterval(db, ['follow'], changes.followMinutes)
-    if (typeof changes.indexMinutes === 'number') await setSourceInterval(db, ['seed', 'discovered'], changes.indexMinutes)
+    const action =
+      Object.keys(changes).length === 1 && 'paused' in changes
+        ? changes.paused
+          ? 'collection.pause'
+          : 'collection.resume'
+        : 'collection.settings'
+    await audited(context, { action, details: changes }, async () => {
+      await saveSettings(db, changes)
+      // Jobs already there take the new interval.
+      if (typeof changes.followMinutes === 'number') await setSourceInterval(db, ['follow'], changes.followMinutes)
+      if (typeof changes.indexMinutes === 'number') await setSourceInterval(db, ['seed', 'discovered'], changes.indexMinutes)
+    })
     return context.json({ ok: true, settings: await currentSettings(db) })
   })
 

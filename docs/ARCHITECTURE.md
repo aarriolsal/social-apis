@@ -186,6 +186,8 @@ de esa red. La recolección usa las del usuario por defecto. Ver
     (`network_disabled`, `endpoint_disabled`) antes de llegar a la red o a su servicio (el
     catálogo sigue respondiendo), la recolección se los salta y la web los oculta: carga
     `GET /api/config` antes de montarse (`main.tsx`), así que el menú cambia al recargar.
+  - **Recolección:** sus ajustes y la pausa (`PUT /api/jobs/settings`) solo los cambian los
+    administradores, y quedan en la auditoría.
 
 ## Variables de entorno
 

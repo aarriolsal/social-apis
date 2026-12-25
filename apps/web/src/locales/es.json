@@ -513,7 +513,6 @@
     "saved": "Guardado",
     "undo": "Deshacer",
     "save": "Guardar",
-    "settingsTitle": "Ajustes de la recolección",
     "followedColumn": "Seguido",
     "state": "Estado",
     "add": "Añadir",
@@ -1115,7 +1114,16 @@
       "endpoint": {
         "enable": "Endpoint activado",
         "disable": "Endpoint desactivado"
+      },
+      "collection": {
+        "pause": "Recolección pausada",
+        "resume": "Recolección reanudada",
+        "settings": "Ajustes de la recolección cambiados"
       }
-    }
+    },
+    "collectionState": "Estado",
+    "openCollection": "Ir a Recolección",
+    "collectionHint": "Pausarla para todos los trabajos sin perder nada: al reanudar sigue donde iba.",
+    "collectionOffHint": "El servidor no tiene la recolección encendida (JOBS_WORKER=1)."
   }
 }

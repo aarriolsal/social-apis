@@ -513,7 +513,6 @@
     "saved": "Saved",
     "undo": "Undo",
     "save": "Save",
-    "settingsTitle": "Collection settings",
     "followedColumn": "Followed",
     "state": "State",
     "add": "Add",
@@ -1115,7 +1114,16 @@
       "endpoint": {
         "enable": "Endpoint turned on",
         "disable": "Endpoint turned off"
+      },
+      "collection": {
+        "pause": "Collection paused",
+        "resume": "Collection resumed",
+        "settings": "Collection settings changed"
       }
-    }
+    },
+    "collectionState": "State",
+    "openCollection": "Go to Collection",
+    "collectionHint": "Pause every job without losing anything: on resuming it goes on where it was.",
+    "collectionOffHint": "The server doesn’t have collection turned on (JOBS_WORKER=1)."
   }
 }

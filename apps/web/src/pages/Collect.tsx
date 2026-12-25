@@ -22,11 +22,11 @@ import { useTab, type Tab } from '../lib/useTab'
 import { networkById } from '../networks'
 import { ActivityTab } from './CollectActivity'
 import { SchedulesTab } from './CollectSchedules'
-import { SettingsDialog } from './CollectSettings'
 import { FollowedTab, IndexTab } from './CollectTargets'
 import { TopicsTab } from './CollectTopics'
 import { t } from '../lib/i18n'
 import { serverText } from '../lib/serverText'
+import { isAdmin, useCurrentUser } from '../lib/user'
 
 type CollectTab = 'what' | 'activity'
 
@@ -174,7 +174,7 @@ const Errors = ({ errors }: { errors: Jobs['errors'] }) => {
 export const CollectPage = () => {
   const [tab, setTab] = useTab(TABS)
   const [round, setRound] = useState(0)
-  const [configuring, setConfiguring] = useState(false)
+  const admin = isAdmin(useCurrentUser())
   const jobs = useApi<Jobs>(collectApi.summary(), round)
   const topics = useApi<Topics>(collectApi.topics(), round)
   const topicList = topics.status === 'success' ? topics.data.topics : []
@@ -206,15 +206,17 @@ export const CollectPage = () => {
             {t('collectPage.title')} {status && <span className={`account-badge ${status.tone}`}>{status.label}</span>}
           </h1>
           <div className="collect-hero-actions">
-            {settings?.enabled && (
+            {admin && settings?.enabled && (
               <button type="button" className="secondary-button" onClick={() => void togglePause()}>
                 <Icon name={settings.paused ? 'play' : 'pause'} size={16} />{' '}
                 {settings.paused ? t('collectPage.resume') : t('collectPage.pause')}
               </button>
             )}
-            <button type="button" className="secondary-button" onClick={() => setConfiguring(true)}>
-              <Icon name="sliders" size={16} /> {t('collectPage.settings')}
-            </button>
+            {admin && (
+              <Link to="/admin?tab=collection" className="secondary-button">
+                <Icon name="sliders" size={16} /> {t('collectPage.settings')}
+              </Link>
+            )}
           </div>
         </div>
         {jobs.status === 'success' && <Found jobs={jobs.data} topics={topicList} />}
@@ -231,7 +233,6 @@ export const CollectPage = () => {
         {tab === 'activity' && <ActivityTab round={round} />}
       </div>
       <JsonLinks paths={[collectApi.summary(), collectApi.topics(), collectApi.collectors(), collectApi.runs({})]} />
-      {configuring && <SettingsDialog round={round} onClose={() => setConfiguring(false)} onChange={reload} />}
     </div>
   )
 }

@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Dialog } from '../components/Dialog'
 import { Async } from '../components/States'
-import { apiSend, useApi } from '../lib/api'
+import { apiSend, invalidate, useApi } from '../lib/api'
 import { collectApi, INTERVALS, type JobSettings, type SettingsAnswer } from '../lib/collect'
 import { t } from '../lib/i18n'
 
@@ -124,22 +123,23 @@ const SettingsForm = ({ answer, onSaved }: { answer: SettingsAnswer; onSaved: ()
   )
 }
 
-// The collection's settings, in a dialog that closes once they are saved.
-export const SettingsDialog = ({ round, onClose, onChange }: { round: number; onClose: () => void; onChange: () => void }) => {
+// The collection's settings (in the administration): saved with a button, undone with another.
+export const CollectionSettings = ({ onChange }: { onChange?: () => void }) => {
+  const [round, setRound] = useState(0)
   const answer = useApi<SettingsAnswer>(collectApi.settings(), round)
   return (
-    <Dialog open onClose={onClose} title={t('collectPage.settingsTitle')}>
-      <Async state={answer}>
-        {(data) => (
-          <SettingsForm
-            answer={data}
-            onSaved={() => {
-              onChange()
-              onClose()
-            }}
-          />
-        )}
-      </Async>
-    </Dialog>
+    <Async state={answer}>
+      {(data) => (
+        <SettingsForm
+          key={round}
+          answer={data}
+          onSaved={() => {
+            invalidate(collectApi.settings())
+            setRound((value) => value + 1)
+            onChange?.()
+          }}
+        />
+      )}
+    </Async>
   )
 }

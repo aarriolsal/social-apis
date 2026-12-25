@@ -3196,3 +3196,20 @@ form.explorer-card {
   margin-left: 6px;
   vertical-align: middle;
 }
+
+.admin-collection {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-collection-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.admin-collection-row .muted {
+  flex: 1 1 240px;
+}

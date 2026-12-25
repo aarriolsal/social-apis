@@ -114,7 +114,8 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
   TikTok por categoría, búsquedas de Threads y perfiles, hashtags, lugares o comunidades sin
   seguirlos; cada 1-24 h, con pausar, ejecutar ya y quitar), lo **seguido**, el **índice** de
   Telegram, la **actividad** (cada ejecución: qué trajo, cuánto tardó o por qué falló) y los
-  **ajustes** (intervalos, tamaño del índice, ritmo) y una pausa general. Lo traído queda
+  **ajustes** (intervalos, tamaño del índice, ritmo) y una pausa general, que solo cambian los
+  administradores (Administración → Recolección). Lo traído queda
   marcado con su origen: el Archivo lo filtra («Origen: Tendencias», `origin=trend`).
 - **Usuarios:** sin login todavía; todo es del usuario por defecto (`@admin`, administrador).
   Los usuarios tienen rol y `@usuario`, preparados para cuando haya login.
