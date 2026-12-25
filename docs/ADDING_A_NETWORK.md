@@ -78,6 +78,9 @@ Las piezas comunes están en `@social-apis/core/server`:
   mapear (`map`). Con eso ya tiene `?raw=1` (lo cargado, sin mapear), 404 si `load` o `map`
   devuelven `null` o si un parámetro de ruta no puede existir, 400 si una opción no es válida,
   y su entrada en el catálogo de `GET /api/mastodon`.
+  Los textos del catálogo (grupo, resumen, descripciones; también los de `collect` e `index`)
+  se escriben en español y la web los enseña en inglés con `apps/web/src/locales/server.en.json`
+  (clave: el texto en español); el test de `packages/networks` falla si falta alguno.
 - `NetworkError`: el error de la red con `code` (`upstream`, `rate_limited`, `login_required`,
   `captcha`). El servidor lo traduce igual para todas (502, o 503 si limita).
 - `createCache({ ttlMs, size })` (respuestas, compartiendo las peticiones en curso) y

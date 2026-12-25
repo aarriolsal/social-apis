@@ -10,6 +10,7 @@ import { formatCount, formatRelative } from '../lib/format'
 import { NETWORKS } from '../networks'
 import { StateTag, TargetActions, TargetName } from './CollectParts'
 import { t } from '../lib/i18n'
+import { serverText } from '../lib/serverText'
 
 const GROUP_LABEL = {
   trend: t('collectPage.group.trend'),
@@ -115,7 +116,7 @@ const NewSchedule = ({
                   setValues({})
                 }}
               >
-                {item.label}
+                {serverText(item.label)}
               </button>
             ))}
           </div>
@@ -124,19 +125,19 @@ const NewSchedule = ({
           <section className="filter-panel-section collect-fields">
             {collector.params.map((param) => (
               <label key={param.name} className="collect-field">
-                <span>{param.label}</span>
+                <span>{serverText(param.label)}</span>
                 {param.options ? (
                   <select value={valueOf(param.name)} onChange={(event) => setValues({ ...values, [param.name]: event.target.value })}>
                     {param.options.map((option) => (
                       <option key={option.value} value={option.value}>
-                        {option.label}
+                        {serverText(option.label)}
                       </option>
                     ))}
                   </select>
                 ) : (
                   <input
                     value={valueOf(param.name)}
-                    placeholder={param.placeholder}
+                    placeholder={param.placeholder && serverText(param.placeholder)}
                     required
                     maxLength={100}
                     onChange={(event) => setValues({ ...values, [param.name]: event.target.value })}

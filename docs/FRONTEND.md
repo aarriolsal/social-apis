@@ -68,7 +68,7 @@ src/
                         PagedEntries: posts por páginas en rejilla o lista (EntryList); CommentList:
                         comentarios de cualquier red, por páginas
   lib/                Lógica sin interfaz
-    api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi
+    api.ts              apiGet (caché y peticiones compartidas), apiSend, useApi; los errores (`ApiError`) traen su mensaje traducido y el del servidor en `detail`
     sources.ts          Source / useSources / usePagedSources / interleave: listas de varias redes a la vez
     useUpdateParams.ts  Cambiar parámetros de la URL sin perder los demás (filtros, pestañas)
     periods.ts          Los periodos de las tendencias (Hoy, Esta semana, Este mes) y desde qué día cuenta cada uno
@@ -84,6 +84,7 @@ src/
     search.ts           Tipos de los buscadores (SearchAdapter, Suggestion)
     format.ts           Números, fechas y tiempos relativos en el idioma de la app
     i18n.ts             El idioma (español o inglés): `t()` con los textos de `locales/<idioma>.json`; cambiarlo recarga la página (muchos textos se crean al cargar los módulos)
+    serverText.ts       Los textos que vienen del servidor (catálogo, recolectores, índices) en el idioma de la app, con `locales/server.en.json`
     useTab.ts           Pestañas guardadas en la URL (?tab=)
   styles/             CSS común, en orden de carga: base, components, app, pages
 public/networks/      Icono de cada red (<id>.png)

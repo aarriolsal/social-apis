@@ -71,3 +71,25 @@ describe.each(Object.entries(ACCOUNT_NETWORKS))('account of %s', (id, account) =
     expect(manifest.host_permissions).toContain(`*://*.${account.domain}/*`)
   })
 })
+
+// The web shows the catalogs' texts (Explorer, collectors, indexes) in the app's language:
+// the English ones are in apps/web/src/locales/server.en.json, keyed by the Spanish text.
+const TEXT_KEYS = ['summary', 'description', 'label', 'title', 'placeholder', 'group', 'item', 'sizeLabel']
+const textsOf = (value: unknown, key = ''): string[] =>
+  typeof value === 'string'
+    ? TEXT_KEYS.includes(key)
+      ? [value]
+      : []
+    : Array.isArray(value)
+      ? value.flatMap((item) => textsOf(item, key))
+      : value && typeof value === 'object'
+        ? Object.entries(value).flatMap(([name, item]) => (typeof item === 'function' ? [] : textsOf(item, name)))
+        : []
+
+test('every text of the catalogs has its English one for the web', () => {
+  const english: Record<string, string> = JSON.parse(read('apps/web/src/locales/server.en.json'))
+  // Values of a parameter, not texts (a collector's group, the search kind).
+  const values = new Set(['search', 'trend'])
+  const texts = NETWORK_APIS.flatMap((api) => [api.catalog, api.collect, api.index].flatMap((part) => textsOf(part)))
+  expect([...new Set(texts)].filter((text) => !values.has(text) && !english[text])).toEqual([])
+})

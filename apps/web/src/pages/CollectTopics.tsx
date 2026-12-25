@@ -150,7 +150,7 @@ const TopicCard = ({ topic }: { topic: Topic }) => {
     .at(-1)
   const brought = topic.targets.reduce((sum, target) => sum + (target.last_posts ?? 0), 0)
   return (
-    <li className={tag.label === 'En pausa' ? 'collect-card paused' : 'collect-card'}>
+    <li className={topic.targets.every((target) => target.state === 'paused') ? 'collect-card paused' : 'collect-card'}>
       <Link to={topicPath(topic.query)} className="collect-card-link">
         <div className="collect-card-head">
           <strong className="collect-topic-name">{topic.query}</strong>

@@ -8,6 +8,7 @@ import { apiGet } from '../lib/api'
 import { useUpdateParams } from '../lib/useUpdateParams'
 import { NETWORKS, networkById } from '../networks'
 import { t } from '../lib/i18n'
+import { localEndpoint } from '../lib/serverText'
 
 type Entry = { network: string; basePath: string; endpoint: ApiEndpoint }
 type Result = { url: string; status: number; ms: number; bytes: number; type: string; text: string | null }
@@ -294,7 +295,7 @@ export const ExplorerPage = () => {
             (catalogs[network.id]?.endpoints ?? []).map((endpoint) => ({
               network: network.id,
               basePath: catalogs[network.id].basePath,
-              endpoint,
+              endpoint: localEndpoint(endpoint),
             })),
           )
         : [],

@@ -8,6 +8,7 @@ import { collectApi, formatInterval, kindLabel, noteText, type CollectIndex, typ
 import { formatCount, formatRelative } from '../lib/format'
 import { NetworkChips, StateTag, TargetActions, TargetName } from './CollectParts'
 import { t } from '../lib/i18n'
+import { serverText } from '../lib/serverText'
 
 const Empty = () => (
   <div className="archive-empty">
@@ -91,7 +92,7 @@ const AddToIndex = ({ index, onAdded }: { index: CollectIndex; onAdded: () => vo
     <>
       <form className="archive-query index-add" onSubmit={(event) => void submit(event)}>
         <Icon name="plus" size={18} />
-        <input value={value} onChange={(event) => setValue(event.target.value)} placeholder={index.placeholder} required />
+        <input value={value} onChange={(event) => setValue(event.target.value)} placeholder={serverText(index.placeholder)} required />
         <button type="submit" className="primary-button">
           {t('collectPage.add')}
         </button>
@@ -128,7 +129,7 @@ export const IndexTab = ({
                   <strong>
                     {live.length} / {settings.indexMax}
                   </strong>{' '}
-                  {index.item[1]}
+                  {serverText(index.item[1])}
                 </li>
                 <li>
                   <strong>{live.filter((target) => target.state === 'pending').length}</strong> {t('collectPage.toCheck')}
@@ -144,9 +145,9 @@ export const IndexTab = ({
                 <table className="profile-networks collect-table">
                   <thead>
                     <tr>
-                      <th>{index.item[0].replace(/^./, (first) => first.toUpperCase())}</th>
+                      <th>{serverText(index.item[0]).replace(/^./, (first) => first.toUpperCase())}</th>
                       <th>{t('collectPage.state')}</th>
-                      <th>{index.size_label}</th>
+                      <th>{serverText(index.size_label)}</th>
                       <th>{t('collectPage.pagesRead')}</th>
                       <th>{t('collectPage.last')}</th>
                       <th>{t('collectPage.origin')}</th>

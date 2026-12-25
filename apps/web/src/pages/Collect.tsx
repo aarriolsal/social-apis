@@ -26,6 +26,7 @@ import { SettingsDialog } from './CollectSettings'
 import { FollowedTab, IndexTab } from './CollectTargets'
 import { TopicsTab } from './CollectTopics'
 import { t } from '../lib/i18n'
+import { serverText } from '../lib/serverText'
 
 type CollectTab = 'what' | 'activity'
 
@@ -125,7 +126,7 @@ const WhatTab = ({ jobs, topics, round, onChange }: { jobs: Jobs; topics: Topic[
         indexes.data.indexes
           .filter((index) => indexed(index.network) > 0)
           .map((index) => (
-            <Part key={index.network} title={index.title} count={indexed(index.network)}>
+            <Part key={index.network} title={serverText(index.title)} count={indexed(index.network)}>
               <IndexTab index={index} round={round} onChange={onChange} settings={jobs.settings} />
             </Part>
           ))}

@@ -2,6 +2,7 @@
 
 import { enc } from './api'
 import { t } from './i18n'
+import { serverText } from './serverText'
 
 export type TargetSource = 'follow' | 'seed' | 'discovered' | 'schedule'
 export type TargetState = 'active' | 'pending' | 'rejected' | 'paused'
@@ -212,8 +213,10 @@ const KIND_LABEL: Record<string, string> = {
   search: t('collect.kind.search'),
 }
 
-export const kindLabel = (kind: string, collectors: Collector[] = [], network?: string) =>
-  collectors.find((item) => item.kind === kind && (!network || item.network === network))?.label ?? KIND_LABEL[kind] ?? kind
+export const kindLabel = (kind: string, collectors: Collector[] = [], network?: string) => {
+  const label = collectors.find((item) => item.kind === kind && (!network || item.network === network))?.label
+  return label ? serverText(label) : (KIND_LABEL[kind] ?? kind)
+}
 
 // How a job is shown: its name, or its key with the kind's sign.
 export const targetName = (target: Pick<Target, 'name' | 'kind' | 'key'>) =>
