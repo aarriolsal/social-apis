@@ -4,7 +4,7 @@ import { Icon } from '../components/Icons'
 import { profilePath } from '../components/library/accounts'
 import { Async } from '../components/States'
 import { apiSend, useApi } from '../lib/api'
-import { collectApi, formatInterval, kindLabel, type CollectIndex, type JobSettings, type Target } from '../lib/collect'
+import { collectApi, formatInterval, kindLabel, noteText, type CollectIndex, type JobSettings, type Target } from '../lib/collect'
 import { formatCount, formatRelative } from '../lib/format'
 import { NetworkChips, StateTag, TargetActions, TargetName } from './CollectParts'
 import { t } from '../lib/i18n'
@@ -161,13 +161,13 @@ export const IndexTab = ({
                             <TargetName target={target} />
                           </Link>
                         </td>
-                        <td title={target.state === 'rejected' ? (target.note ?? undefined) : undefined}>
+                        <td title={target.state === 'rejected' ? (noteText(target.note) ?? undefined) : undefined}>
                           <StateTag target={target} />
                         </td>
                         <td>{target.size != null ? formatCount(target.size) : '—'}</td>
                         <td>{target.cursor.pages ?? '—'}</td>
                         <td>{target.last_ok ? formatRelative(target.last_ok) : '—'}</td>
-                        <td className="muted">{target.note}</td>
+                        <td className="muted">{noteText(target.note)}</td>
                         <td>
                           <TargetActions target={target} onChange={onChange} />
                         </td>

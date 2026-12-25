@@ -274,7 +274,7 @@ export const crawlTargets = pgTable(
     fails: integer('fails').notNull().default(0),
     // Where going back in its history goes on (an index's older pages).
     cursor: jsonb('cursor').$type<{ before?: number | null; pages?: number }>().notNull().default({}),
-    // Why it was found, or how big it is (subscribers), for the index's page.
+    // Why it was found, as a code the web translates (not_found, mentioned_by:<username>…).
     note: text('note'),
     size: bigint('size', { mode: 'number' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

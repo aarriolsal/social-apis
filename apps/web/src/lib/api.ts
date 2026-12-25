@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
+import { t } from './i18n'
 
 export class ApiError extends Error {
   readonly status: number
   code: string | null = null
+  // The server's own message (in English), for checks and debugging; `message` is for people.
+  detail: string | null = null
   // Seconds the server asks to wait before trying again (rate limits), if any.
   retryAfter: number | null = null
 
@@ -16,12 +19,29 @@ export class ApiError extends Error {
 // Responses are kept for the session so switching tabs or going back is instant.
 const cache = new Map<string, unknown>()
 
+const KNOWN_CODES = ['account_required', 'session_expired', 'busy', 'captcha', 'database_unavailable'] as const
+
+// What to tell people, in the app's language: the server speaks English (codes and messages).
+const describe = (status: number, code: string | null, detail: string) => {
+  const known = KNOWN_CODES.find((item) => item === code)
+  if (known) return t(`apiErrors.${known}`)
+  const limited = code?.match(/^(.+) is limiting this server/)
+  if (limited) return t('apiErrors.limited', { network: limited[1] })
+  if (status === 502) return t('apiErrors.upstream', { detail })
+  if (status === 400) return t('apiErrors.invalid', { detail })
+  if (status >= 500) return t('apiErrors.server', { detail })
+  return detail
+}
+
 const parse = async <T>(response: Response): Promise<T> => {
   const body = await response.json().catch(() => null)
   if (!response.ok) {
-    // `error` is a code for some answers (account_required...): the message explains it.
-    const error = new ApiError(body?.message ?? body?.error ?? `HTTP ${response.status}`, response.status)
-    error.code = typeof body?.error === 'string' ? body.error : null
+    // `error` is a code for some answers (account_required...); `message` explains it.
+    const detail: string = body?.message ?? body?.error ?? `HTTP ${response.status}`
+    const code = typeof body?.error === 'string' ? body.error : null
+    const error = new ApiError(describe(response.status, code, detail), response.status)
+    error.code = code
+    error.detail = detail
     error.retryAfter = typeof body?.retry_after === 'number' ? body.retry_after : null
     throw error
   }

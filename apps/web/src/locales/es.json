@@ -284,6 +284,12 @@
       "trending": "Tendencias",
       "explore": "Populares",
       "search": "Búsqueda"
+    },
+    "note": {
+      "not_found": "No existe",
+      "not_refreshed": "La red ya no lo refresca",
+      "manual": "Añadido a mano",
+      "mentioned_by": "Mencionado por @{{username}}"
     }
   },
   "periods": {
@@ -1015,5 +1021,16 @@
     "openPost": "Abrir post",
     "withAccount": "Posts y personas (con tu cuenta)",
     "suggested": "Búsqueda sugerida por X"
+  },
+  "apiErrors": {
+    "account_required": "Hace falta conectar una cuenta de esta red en «Cuentas».",
+    "session_expired": "La sesión de esta red ha caducado: vuelve a enviarla desde «Cuentas».",
+    "busy": "La cuenta se está conectando ahora mismo: prueba otra vez en un momento.",
+    "captcha": "La red pide resolver un captcha: vuelve a probar más tarde.",
+    "database_unavailable": "La base de datos no está disponible ahora mismo.",
+    "limited": "{{network}} está limitando a este servidor: vuelve a probar más tarde.",
+    "upstream": "La red ha respondido con un error ({{detail}}).",
+    "invalid": "Datos no válidos ({{detail}}).",
+    "server": "Error del servidor ({{detail}})."
   }
 }

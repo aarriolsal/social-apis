@@ -185,6 +185,22 @@ export const stateTag = (target: Pick<Target, 'state' | 'last_error'>) =>
           ? { label: t('collect.withErrors'), tone: 'warn' }
           : { label: t('collect.active'), tone: 'ok' }
 
+// A job's note, stored as a code by the worker (mentioned_by:<username>…). Older ones were
+// stored as Spanish text: they read the same.
+const LEGACY_NOTES: Record<string, string> = {
+  'No existe': 'not_found',
+  'La red ya no lo refresca': 'not_refreshed',
+  'Añadido a mano': 'manual',
+}
+export const noteText = (note: string | null) => {
+  if (!note) return null
+  const code = LEGACY_NOTES[note] ?? note
+  const mentioned = code.match(/^(?:mentioned_by:|Mencionado por @)(.+)$/)
+  if (mentioned) return t('collect.note.mentioned_by', { username: mentioned[1] })
+  if (code === 'not_found' || code === 'not_refreshed' || code === 'manual') return t(`collect.note.${code}`)
+  return note
+}
+
 // What a kind of job is called (a collector's own label comes from /api/jobs/collectors).
 const KIND_LABEL: Record<string, string> = {
   profile: t('collect.kind.profile'),

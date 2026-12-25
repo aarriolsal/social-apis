@@ -335,7 +335,7 @@ export const jobRoutes = (apis: NetworkApi[]) => {
       source: 'seed',
       state: 'pending',
       intervalMinutes: settings.indexMinutes,
-      note: 'Añadido a mano',
+      note: 'manual',
     })
     return context.json({ ok: true, target }, 201)
   })

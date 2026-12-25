@@ -284,6 +284,12 @@
       "trending": "Trends",
       "explore": "Popular",
       "search": "Search"
+    },
+    "note": {
+      "not_found": "Doesn't exist",
+      "not_refreshed": "The network no longer refreshes it",
+      "manual": "Added by hand",
+      "mentioned_by": "Mentioned by @{{username}}"
     }
   },
   "periods": {
@@ -1015,5 +1021,16 @@
     "openPost": "Open post",
     "withAccount": "Posts and people (with your account)",
     "suggested": "Search suggested by X"
+  },
+  "apiErrors": {
+    "account_required": "An account of this network has to be connected in “Accounts”.",
+    "session_expired": "This network's session has expired: send it again from “Accounts”.",
+    "busy": "The account is being connected right now: try again in a moment.",
+    "captcha": "The network asks to solve a captcha: try again later.",
+    "database_unavailable": "The database isn't available right now.",
+    "limited": "{{network}} is limiting this server: try again later.",
+    "upstream": "The network answered with an error ({{detail}}).",
+    "invalid": "Invalid data ({{detail}}).",
+    "server": "Server error ({{detail}})."
   }
 }

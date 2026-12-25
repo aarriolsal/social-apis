@@ -45,13 +45,15 @@ export const PasteSession = ({
       onDone()
       onClose()
     } catch (caught) {
-      const body = caught instanceof ApiError ? caught.message : String(caught)
+      const body = caught instanceof ApiError ? (caught.detail ?? caught.message) : String(caught)
       setError(
         body.startsWith('Missing cookies')
           ? t('paste.missingCookies', { domain: account.domain, names: body.replace('Missing cookies: ', '') })
           : body.includes('did not accept')
             ? t('paste.notAccepted', { network: account.name })
-            : body,
+            : caught instanceof ApiError
+              ? caught.message
+              : body,
       )
     } finally {
       setSaving(false)

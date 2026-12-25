@@ -136,7 +136,7 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
   const check = async (db: Database, api: NetworkApi, target: Target, path: string): Promise<Outcome> => {
     const card = await get(`/api/${target.network}${path}`)
     if (card.status === 404) {
-      await finishTarget(db, target.id, { ok: true, state: 'rejected', note: 'No existe' })
+      await finishTarget(db, target.id, { ok: true, state: 'rejected', note: 'not_found' })
       return { ok: true, posts: 0 }
     }
     if (card.status !== 200 || !card.body || !api.index) {
@@ -176,7 +176,7 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
         source: 'discovered',
         state: 'pending',
         intervalMinutes: settings.indexMinutes,
-        note: `Mencionado por @${target.key}`,
+        note: `mentioned_by:${target.key}`,
       })
     }
   }
@@ -185,7 +185,7 @@ export const startWorker = ({ apis, port, database }: { apis: NetworkApi[]; port
     const api = byId.get(target.network)
     const paths = jobPaths(api, target)
     if (!api || !paths) {
-      await finishTarget(db, target.id, { ok: true, state: 'paused', note: 'La red ya no lo refresca' })
+      await finishTarget(db, target.id, { ok: true, state: 'paused', note: 'not_refreshed' })
       return { ok: true, posts: 0 }
     }
     if (target.state === 'pending') return check(db, api, target, paths[0])
