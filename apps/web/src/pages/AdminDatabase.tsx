@@ -125,6 +125,11 @@ const Backups = ({ data, onChange }: { data: AdminDatabase; onChange: () => void
         )}
       </header>
       <p className="muted">{data.backups_available ? t('admin.db.backupsIntro') : t('admin.db.noBackups')}</p>
+      {data.backups_error && (
+        <p className="admin-error" role="alert">
+          {t('admin.db.backupsError', { error: data.backups_error })}
+        </p>
+      )}
       {error && (
         <p className="admin-error" role="alert">
           {error}
@@ -162,8 +167,9 @@ const Backups = ({ data, onChange }: { data: AdminDatabase; onChange: () => void
           ))}
         </ul>
       ) : (
-        data.backups_available && <Empty>{t('admin.db.noBackupsYet')}</Empty>
+        data.backups_available && !data.backups_error && <Empty>{t('admin.db.noBackupsYet')}</Empty>
       )}
+      {data.backups.length > 0 && <p className="hint admin-restore-hint">{t('admin.db.restoreHint')}</p>}
       <ConfirmDialog
         open={removing !== null}
         title={t('admin.db.deleteBackupTitle')}

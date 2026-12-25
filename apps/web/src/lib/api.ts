@@ -29,6 +29,7 @@ const KNOWN_CODES = [
   'endpoint_disabled',
   'forbidden',
   'backup_failed',
+  'backup_unavailable',
   'confirm_mismatch',
   'username_taken',
   'last_admin',

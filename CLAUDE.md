@@ -26,6 +26,7 @@ bun run start                   # todo en un proceso: pasarela + todas las redes
 bun run start:services          # un proceso por red (el puerto de su defineApi) + la pasarela
 bun run new-network <id> --type media|text   # una red nueva, ya registrada en todos los sitios
 bun run nats:setup              # credenciales del bus (NATS) de cada servicio y nats.conf
+bun run garage:setup            # Garage: secreto, nodo, cubos y una clave por servicio
 # los de integración del bus, contra un NATS de pruebas (ver README, «Bus»):
 TEST_NATS_URL=nats://127.0.0.1:4223 TEST_NATS_SECRETS_DIR=/tmp/nats-test bun test packages/service-kit apps/watchdog
 ```
@@ -55,6 +56,10 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   limpio) y registra con `registerCheck` lo que necesita. Un servicio nuevo: su entrada en
   `busAccess` si necesita más que lo básico, `bun run nats:setup` y su secreto en compose. El
   vigilante (`apps/watchdog`) solo mira y avisa, nunca reinicia ni toca Docker.
+- **Almacén (Garage, S3)**: ficheros pesados con `packages/storage` (`uploadVerified` comprueba
+  cada subida); qué puede cada servicio en cada cubo, solo en `STORAGE_ACCESS`. Las copias de la
+  base (`apps/backup`) van siempre cifradas con age: en el servidor solo la clave pública; nunca
+  una copia sin cifrar ni la clave privada en el servidor o en el repo.
 - **Base de datos** (`packages/db`, PostgreSQL + Drizzle): usuarios, seguidos e historial (la
   pasarela) y el archivo del contenido que pasa por la app (cada servicio lo guarda: endpoints
   con `store`, funciones en `store.ts` de cada red, `startRecorder()` en `server.ts`). Los

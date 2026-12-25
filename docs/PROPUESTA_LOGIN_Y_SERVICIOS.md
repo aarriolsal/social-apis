@@ -1,7 +1,14 @@
 # Propuesta: login, servicios comunicados por NATS y almacenamiento en Garage
 
-Estado: **aprobada** (25-12-2026). Hechas: fase 0 (este documento) y fase 1 (NATS, `service-kit`,
-`contracts` y vigilante: ver «El bus (NATS) y el vigilante» en `ARCHITECTURE.md`). El resto, pendiente.
+Estado: **aprobada** (25-12-2026). Hechas: fase 0 (este documento), fase 1 (NATS, `service-kit`,
+`contracts` y vigilante: ver «El bus (NATS) y el vigilante» en `ARCHITECTURE.md`) y fase 2 (Garage
+y copias cifradas: «Copias» y «Almacén» en `ARCHITECTURE.md`, «Copias de seguridad» en el README).
+El resto, pendiente.
+Cambios respecto a lo propuesto en la fase 2: las copias las hace un servicio nuevo, `backup`
+(Postgres + Bun + age), en vez de `db-backup`, y la pasarela se las pide por el bus; Garage va
+sin API de administración; por ahora solo existe el cubo `backups` (los demás, con la fase que
+los use); las claves de age son las post-cuánticas que hace age 1.4; la retención automática
+queda en el log del servicio, no en la auditoría (lo hecho desde el panel sí va a la auditoría).
 Cambio respecto a lo propuesto en la fase 1: JetStream queda activado en el servidor, pero sus
 _streams_ (`EVENTS`, `JOBS`) se crearán con la fase que los use (4), con sus permisos.
 
@@ -33,7 +40,7 @@ base de datos, en Garage ni en el bus. Nada de navegadores en la app.
                                    │
   ══════════════════ NATS (eventos, latidos, registro, trabajos) ══════════════════
         ▲              ▲              ▲              ▲               ▲
-    watchdog        worker      servicios redes    gateway      db-backup ──▶ Garage (S3)
+    watchdog        worker      servicios redes    gateway        backup ──▶ Garage (S3)
 ```
 
 - **HTTP** para las peticiones (respuestas de las redes, descargas): son grandes y van en
@@ -165,7 +172,7 @@ tiene, nadie se da más de lo que tiene) y los ajustes de cada usuario.
 
   | Cubo      | Qué                                                                   | Escribe       | Lee                                        |
   | --------- | --------------------------------------------------------------------- | ------------- | ------------------------------------------ |
-  | `backups` | Copias de la base, **cifradas** con `age` antes de subirlas           | `db-backup`   | gateway (para descargarlas desde el panel) |
+  | `backups` | Copias de la base, **cifradas** con `age` antes de subirlas           | `backup`      | gateway (para descargarlas desde el panel) |
   | `exports` | «Exportar mis datos» y exportaciones del panel (caducan a los 7 días) | gateway       | gateway                                    |
   | `avatars` | Fotos de perfil de los usuarios                                       | users-service | gateway                                    |
   | `media`   | Fotos y vídeos del archivo (**desactivado por defecto**)              | worker        | gateway                                    |

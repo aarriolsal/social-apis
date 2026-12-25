@@ -241,11 +241,25 @@ de esa red. La recolección usa las del usuario por defecto. Ver
   cada cuenta y sus datos, por usuario (`users/<id>/session-<red>.json`,
   `users/<id>/account-<red>.json`). **No van a la base**: son secretos de esa instancia. Las
   conectadas antes de haber cuentas por usuario pasan al usuario por defecto al arrancar.
-- **Copias:** `pg_dump` diario en el volumen `social-apis-backups` (14 últimas), con reintento
-  si la base no responde y nombre solo cuando termina bien. La pasarela monta el volumen
-  (`BACKUP_DIR`) para listarlas y descargarlas, y pide una dejando `.request-<id>`: `db-backup`
-  contesta `.done-<id>` o `.failed-<id>` (`apps/api/src/backups.ts`), así la pasarela no necesita
-  `pg_dump` ni acceso a Docker.
+- **Copias** (`apps/backup`, servicio `backup`): `pg_dump` pasado directamente a `age` con la
+  clave pública (`BACKUP_RECIPIENT_FILE`; también las post-cuánticas `age1pq1…`), así que nunca
+  hay una copia sin cifrar en disco; se sube a Garage (cubo `backups`) y se lee de vuelta para
+  comparar su SHA-256 (si no coincide, se borra y falla). Una a la vez; la diaria cuando la
+  última diaria tiene un día (lo mira en el almacén cada minuto: un fallo se reintenta y un
+  reinicio no hace otra); se quedan 14 diarias y 20 del resto. Los nombres
+  (`social_apis-AAAAMMDD-HHMMSS[-motivo].dump.age`, en `packages/contracts`) dicen cuándo y por
+  qué. La pasarela pide hacer o borrar una por el bus (`rpc.backup.create`, `rpc.backup.delete`)
+  y las lista y descarga del almacén con una clave de **solo lectura**
+  (`apps/api/src/backups.ts`); no tiene `pg_dump` ni puede borrar nada en Garage. Sin la clave
+  pública, el servicio no hace ninguna copia (nunca una sin cifrar) y su latido lo dice
+  (`encryption`), igual que la base (`database`) y el almacén (`storage`).
+- **Almacén** (Garage, `infra/garage/garage.toml`, `packages/storage`): compatible con S3, un
+  nodo, solo en la red interna, sin compresión (lo guardado va cifrado) y sin API de
+  administración (se configura con su línea de comandos: `bun run garage:setup`). Cada servicio
+  tiene su clave (`S3_CREDENTIALS_FILE`, un _Docker secret_) con exactamente los permisos de
+  `STORAGE_ACCESS` (`packages/storage/src/access.ts`). Las claves las crea Garage y el script
+  las escribe directamente en su fichero, sin pasarlas como argumento (no salen en `ps` ni en
+  `docker events`).
 - **Administración** (`apps/api/src/admin.ts`, `/api/admin/*`, la página `/admin`): para quien
   tenga alguno de sus permisos, cada parte con el suyo (`access.ts`). Todo lo que cambia algo pasa por `audited()`, que lo apunta
   en `audit_log` (quién, qué, sobre qué, detalles sin secretos y si funcionó). Los ajustes de la
@@ -280,6 +294,9 @@ de esa red. La recolección usa las del usuario por defecto. Ver
 | `API_URL`                                         | Solo en desarrollo: adónde reenvía Vite `/api`                                                                                                              |
 | `DATABASE_URL`, `DATABASE_PASSWORD_FILE`          | En la pasarela: la base de datos (sin contraseña en la URL) y el fichero con la contraseña                                                                  |
 | `TEST_DATABASE_URL`                               | Tests de `packages/db` contra una base de pruebas (se vacía)                                                                                                |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_CREDENTIALS_FILE` | El almacén (`http://garage:3900`, `garage`) y la clave de este servicio (id y secreto, una línea cada uno). Sin ellas, sin almacén                          |
+| `BACKUP_RECIPIENT_FILE`                           | En el servicio `backup`: la clave pública de age con la que se cifran las copias                                                                            |
+| `TEST_S3_ENDPOINT`, `TEST_S3_SECRETS_DIR`         | Tests de integración del almacén contra un Garage de pruebas (ver el README, «Copias de seguridad»)                                                         |
 | `NATS_URL`, `NATS_NKEY_FILE`                      | El bus (`nats://nats:4222` en Docker) y la semilla de la credencial de este servicio. Sin `NATS_URL`, sin bus                                               |
 | `INSTANCE_ID`                                     | Nombre de esta copia del servicio en sus latidos (por defecto, el del equipo o contenedor)                                                                  |
 | `APP_VERSION`                                     | Versión que dicen sus latidos (`dev` si no se da)                                                                                                           |

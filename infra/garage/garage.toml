@@ -1,0 +1,24 @@
+# Garage (docker-compose.yml): an S3-compatible store for heavy files, one node keeping each
+# object once (one disk: a copy elsewhere would be the next step; see the README). Its RPC
+# secret is a Docker secret; buckets, keys and their permissions are set by
+# scripts/garage-setup.ts. Only on the compose network: the S3 API isn't published.
+
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "lmdb"
+metadata_auto_snapshot_interval = "6h"
+
+replication_factor = 1
+# What's stored is mostly encrypted already: compressing it would only cost.
+compression_level = "none"
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+rpc_secret_file = "/run/secrets/garage_rpc_secret"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
+root_domain = ".s3.garage.localhost"
+
+# No admin API: the setup script uses the command line inside the container.

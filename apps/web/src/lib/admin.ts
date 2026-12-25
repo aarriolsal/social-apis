@@ -71,7 +71,15 @@ export type AdminNetwork = {
 
 export type AdminTable = { name: string; rows: number; approximate: boolean; bytes: number; emptiable: boolean; cascades: string[] }
 export type Backup = { name: string; bytes: number; created_at: string; label: string }
-export type AdminDatabase = { name: string; bytes: number; tables: AdminTable[]; backups_available: boolean; backups: Backup[] }
+export type AdminDatabase = {
+  name: string
+  bytes: number
+  tables: AdminTable[]
+  backups_available: boolean
+  backups: Backup[]
+  // Storage not answering (the copies can't be listed).
+  backups_error: string | null
+}
 
 export type AdminUser = AppUser & { follows: number; visits: number }
 export type AdminUserDetail = {

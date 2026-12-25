@@ -1,7 +1,7 @@
 // The watchdog service (docker-compose.yml): needs the bus (NATS_URL, NATS_NKEY_FILE).
 
 import { WATCHDOG } from '@social-apis/contracts'
-import { startService } from '@social-apis/service-kit'
+import { serveHealth, startService } from '@social-apis/service-kit'
 import { watch } from './watchdog'
 
 let unwatch = () => {}
@@ -13,12 +13,5 @@ if (!service.bus) {
 unwatch = watch(service.bus)
 console.log('Watchdog listening to every heartbeat')
 
-// For Docker's healthcheck: healthy only while it hears the bus. Nothing else is served.
-const bus = service.bus
-Bun.serve({
-  port: Number(process.env.PORT ?? 3000),
-  fetch: (request) =>
-    new URL(request.url).pathname === '/health'
-      ? Response.json({ ok: bus.connected() }, { status: bus.connected() ? 200 : 503 })
-      : Response.json({ error: 'Not Found' }, { status: 404 }),
-})
+// For Docker's healthcheck: healthy only while it hears the bus.
+serveHealth(service.bus)

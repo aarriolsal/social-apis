@@ -9,6 +9,17 @@ RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build
 
+# The backup service (apps/backup, target «backup»): pg_dump of the database's own version and
+# age, to encrypt the copies, with Bun to run it. Its own user (1000, like the app's), never root.
+FROM postgres:18-alpine AS backup
+RUN apk add --no-cache age libstdc++ libgcc
+COPY --from=oven/bun:1-alpine /usr/local/bin/bun /usr/local/bin/bun
+WORKDIR /app
+COPY --from=build /app .
+USER 1000:1000
+ENTRYPOINT []
+CMD ["bun", "run", "apps/backup/src/index.ts"]
+
 FROM oven/bun:1
 WORKDIR /app
 COPY --from=build /app .

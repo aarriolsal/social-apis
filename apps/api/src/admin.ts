@@ -35,7 +35,7 @@ import {
   vacuumDatabase,
 } from '@social-apis/db'
 import { forgetUserAccounts } from '@social-apis/accounts'
-import { backupFile, BackupError, backupsAvailable, deleteBackup, listBackups, makeBackup } from './backups'
+import { BackupError, backupsAvailable, deleteBackup, listBackups, makeBackup, openBackup } from './backups'
 import { endpointKey, forgetAppConfig, loadAppConfig } from './appConfig'
 import { mayChangeRole, mayChangeUser } from './access'
 import type { ServicesStatus } from './services'
@@ -397,13 +397,19 @@ export const adminRoutes = ({
   // Every table (rows, size, whether it can be emptied and what empties with it) and the copies.
   routes.get('/database', async (context) => {
     const db = context.get('db')
-    const [size, cascades, emptiable] = await Promise.all([databaseSize(db), tableCascades(db), emptiableTables(db)])
+    // Storage not answering doesn't keep the rest from showing: it says why there are no copies.
+    const copies = listBackups().then(
+      (backups) => ({ backups, error: null }),
+      (error: unknown) => ({ backups: [], error: error instanceof Error ? error.message : String(error) }),
+    )
+    const [size, cascades, emptiable, listed] = await Promise.all([databaseSize(db), tableCascades(db), emptiableTables(db), copies])
     return context.json({
       name: size.name,
       bytes: size.bytes,
       tables: size.tables.map((table) => ({ ...table, emptiable: emptiable.includes(table.name), cascades: cascades[table.name] ?? [] })),
       backups_available: backupsAvailable(),
-      backups: listBackups(),
+      backups: listed.backups,
+      backups_error: listed.error,
     })
   })
 
@@ -478,17 +484,18 @@ export const adminRoutes = ({
       const backup = await audited(context, { action: 'backup.create' }, () => makeBackup('manual'))
       return context.json({ backup }, 201)
     } catch (error) {
-      if (error instanceof BackupError) return context.json({ error: 'backup_failed', message: error.message }, 409)
+      if (error instanceof BackupError) return context.json({ error: 'backup_unavailable', message: error.message }, 409)
       throw error
     }
   })
 
   routes.get('/database/backups/:name', async (context) => {
     const name = context.req.param('name')
-    const file = backupFile(name)
-    if (!file) return context.json({ error: 'Not Found' }, 404)
+    const content = await openBackup(name).catch(() => null)
+    if (!content) return context.json({ error: 'Not Found' }, 404)
     await recordAudit(context.get('db'), { user: context.get('user'), action: 'backup.download', target: name, ok: true })
-    return new Response(Bun.file(file), {
+    // Encrypted as it is: only who has the private key can read it.
+    return new Response(content, {
       headers: {
         'content-type': 'application/octet-stream',
         'content-disposition': `attachment; filename="${name}"`,
@@ -499,9 +506,14 @@ export const adminRoutes = ({
 
   routes.delete('/database/backups/:name', async (context) => {
     const name = context.req.param('name')
-    if (!backupFile(name)) return context.json({ error: 'Not Found' }, 404)
-    await audited(context, { action: 'backup.delete', target: name }, async () => deleteBackup(name))
-    return context.json({ ok: true })
+    try {
+      const removed = await audited(context, { action: 'backup.delete', target: name }, () => deleteBackup(name))
+      if (!removed) return context.json({ error: 'Not Found' }, 404)
+      return context.json({ ok: true })
+    } catch (error) {
+      if (error instanceof BackupError) return context.json({ error: 'backup_unavailable', message: error.message }, 409)
+      throw error
+    }
   })
 
   // ?before=<id>: the next page.

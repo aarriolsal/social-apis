@@ -212,7 +212,7 @@ export const indexCandidates = async (
     SELECT username, count(*)::int AS times FROM found
     WHERE username IS NOT NULL AND username ~ ${key} AND lower(username) <> lower(${author})
       AND NOT EXISTS (SELECT 1 FROM crawl_targets t WHERE t.network = ${network} AND t.kind = ${kind} AND lower(t.key) = lower(found.username))
-    GROUP BY username ORDER BY times DESC LIMIT ${limit}`)
+    GROUP BY username ORDER BY times DESC, lower(username), username LIMIT ${limit}`)
   return [...rows]
 }
 

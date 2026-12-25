@@ -17,12 +17,14 @@
     "format:check": "prettier --check 'apps/*/src/**/*.{ts,tsx}' 'packages/*/src/**/*.ts' 'scripts/*.ts'",
     "start:services": "bun run scripts/services.ts",
     "new-network": "bun run scripts/new-network.ts",
-    "nats:setup": "bun run scripts/nats-setup.ts"
+    "nats:setup": "bun run scripts/nats-setup.ts",
+    "garage:setup": "bun run scripts/garage-setup.ts"
   },
   "devDependencies": {
     "prettier": "^3.6.0",
     "@social-apis/networks": "workspace:*",
     "@social-apis/contracts": "workspace:*",
-    "@social-apis/service-kit": "workspace:*"
+    "@social-apis/service-kit": "workspace:*",
+    "@social-apis/storage": "workspace:*"
   }
 }

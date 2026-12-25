@@ -1042,7 +1042,8 @@
     "role_taken": "Ya hay un rol con ese identificador.",
     "locked_role": "El rol Administrador tiene siempre todos los permisos.",
     "built_in_role": "Los roles de serie no se pueden borrar.",
-    "role_in_use": "Hay usuarios con este rol: dales otro antes de borrarlo."
+    "role_in_use": "Hay usuarios con este rol: dales otro antes de borrarlo.",
+    "backup_unavailable": "El servicio de copias no ha podido hacerlo. Mira su estado en Administración → Resumen."
   },
   "settings": {
     "look": "Apariencia",
@@ -1185,8 +1186,8 @@
       "backupNow": "Hacer una copia ahora",
       "backingUp": "Haciendo la copia…",
       "working": "Trabajando…",
-      "backupsIntro": "Una copia al día (se guardan las 14 últimas), las que hagas a mano y una antes de cada borrado (las 20 últimas). Son volcados de pg_dump (se restauran con pg_restore) y no incluyen las sesiones de las cuentas.",
-      "noBackups": "Las copias no están configuradas en este servidor (BACKUP_DIR).",
+      "backupsIntro": "Una copia al día (se guardan las 14 últimas), las que hagas a mano y una antes de cada borrado (las 20 últimas). Se guardan cifradas en el almacén (Garage): para leer una hace falta la clave privada, que no está en este servidor. No incluyen las sesiones de las cuentas.",
+      "noBackups": "Las copias no están configuradas en este servidor (el servicio de copias y el almacén).",
       "noBackupsYet": "Todavía no hay ninguna copia.",
       "download": "Descargar",
       "deleteBackup": "Borrar la copia",
@@ -1229,7 +1230,9 @@
       "resetButton": "Reiniciar",
       "backupFirst": "Hacer una copia antes",
       "withoutBackupWarning": "Sin copia no habrá forma de recuperar lo que se borre.",
-      "typeToConfirm": "Escribe «{{word}}» para confirmar"
+      "typeToConfirm": "Escribe «{{word}}» para confirmar",
+      "backupsError": "Ahora no se pueden ver las copias: {{error}}",
+      "restoreHint": "Se descargan cifradas (.dump.age). Para restaurar una, con tu clave privada: age --decrypt -i clave.txt copia.dump.age | pg_restore --clean -d social_apis"
     },
     "roles": "Roles"
   },
@@ -1359,7 +1362,8 @@
     "title": "Servicios",
     "name": {
       "gateway": "Pasarela",
-      "watchdog": "Vigilante"
+      "watchdog": "Vigilante",
+      "backup": "Copias de seguridad"
     },
     "state": {
       "ok": "En marcha",
@@ -1384,7 +1388,9 @@
     "copies_other": "{{count}} copias",
     "failing": "Falla: {{checks}}",
     "check": {
-      "database": "base de datos"
+      "database": "base de datos",
+      "storage": "almacén",
+      "encryption": "cifrado"
     },
     "watchdogOff": "Sin bus de mensajes: solo se comprueba si cada servicio responde.",
     "watchdogDown": "El vigilante no responde: el estado se comprueba preguntando a cada servicio.",

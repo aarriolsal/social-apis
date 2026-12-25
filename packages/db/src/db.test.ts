@@ -66,9 +66,11 @@ describe.skipIf(!url)('database', () => {
 
   beforeAll(async () => {
     ;({ db, close } = await openDatabase(url))
-    await db.execute(
-      sql`TRUNCATE users, profiles, posts, hashtags, crawl_targets, crawl_runs, job_settings, app_settings, audit_log CASCADE`,
+    // Every table but the roles, whatever an earlier run (or a restored copy) left in them.
+    const tables = await db.execute<{ name: string }>(
+      sql`SELECT quote_ident(tablename) AS name FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'roles'`,
     )
+    await db.execute(sql.raw(`TRUNCATE ${[...tables].map((table) => table.name).join(', ')} CASCADE`))
     // The roles of earlier runs: only the built-in ones, as the migration leaves them.
     await db.execute(sql`DELETE FROM roles WHERE NOT built_in`)
     await updateRole(db, 'user', { permissions: DEFAULT_USER_PERMISSIONS })
@@ -448,8 +450,9 @@ describe.skipIf(!url)('database', () => {
       }
       expect((await indexCandidates(db, { ...telegram, author: 'durov', limit: 10 })).map((row) => [row.username, row.times])).toEqual([
         ['contest', 2],
-        ['TelegramTips', 1],
+        // Ties in alphabetical order (always the same, however the rows are stored).
         ['telegram', 1],
+        ['TelegramTips', 1],
       ])
     })
 

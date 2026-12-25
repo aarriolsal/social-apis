@@ -2,7 +2,7 @@
 // generated from this (scripts/nats-setup.ts), so a service can't speak for another, read
 // another's answers or listen to what isn't for it. Anything not listed is refused.
 
-import { GATEWAY, subjects, WATCHDOG } from './subjects'
+import { BACKUP_SERVICE, GATEWAY, subjects, WATCHDOG } from './subjects'
 
 export type BusAccess = {
   publish: string[]
@@ -21,7 +21,8 @@ const basics = (service: string): BusAccess => ({
 
 export const busAccess = (service: string): BusAccess => {
   const own = basics(service)
-  if (service === GATEWAY) return { ...own, publish: [...own.publish, subjects.watchdogRequests] }
+  if (service === GATEWAY) return { ...own, publish: [...own.publish, subjects.watchdogRequests, subjects.backupRequests] }
+  if (service === BACKUP_SERVICE) return { ...own, subscribe: [...own.subscribe, subjects.backupRequests], respond: true }
   if (service === WATCHDOG)
     return { ...own, subscribe: [...own.subscribe, subjects.anyHeartbeat, subjects.watchdogRequests], respond: true }
   return own

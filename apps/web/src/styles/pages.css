@@ -3595,3 +3595,9 @@ form.explorer-card {
     grid-row: 2;
   }
 }
+
+.admin-restore-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}

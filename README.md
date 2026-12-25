@@ -34,10 +34,12 @@ apps/
   api/        Servidor Hono (Bun). Monta cada red bajo /api/<red> y, en producción, sirve el frontend.
   web/        Frontend Vite + React. Cada red en src/networks/<red>, el resto se construye a partir de ellas.
   watchdog/   El vigilante: escucha el latido de cada servicio por el bus y dice cómo está cada uno.
+  backup/     Las copias de la base: pg_dump cifrado con age, guardado en Garage y comprobado.
 packages/
   accounts/   Cuentas: la sesión que envía la extensión (o se pega), su comprobación y sus rutas.
   contracts/  Lo que los servicios se dicen por el bus: temas, formato de cada mensaje y quién puede qué.
   service-kit/ Lo que hace todo servicio: conectarse al bus con su credencial, latir y apagarse limpio.
+  storage/    Ficheros pesados en Garage (S3): subida comprobada, y qué puede cada servicio en cada cubo.
   core/       Tipos y utilidades comunes (catálogo de endpoints, códigos de posts) y core/server (API, errores, servicios).
   db/         Base de datos PostgreSQL (Drizzle): usuarios, seguidos e historial, con sus migraciones.
   networks/   La lista de redes del servidor (NETWORK_APIS) y el test que comprueba que cada una está en todos los sitios.
@@ -61,15 +63,16 @@ bun run dev        # API en http://localhost:3001 y web en http://localhost:5173
 
 La web reenvía `/api` a la API (ver `apps/web/vite.config.ts`). Otros scripts:
 
-| Script                                | Qué hace                                            |
-| ------------------------------------- | --------------------------------------------------- |
-| `bun run dev:api` / `bun run dev:web` | Arranca solo una de las dos partes                  |
-| `bun run typecheck`                   | Comprueba los tipos de todos los paquetes           |
-| `bun test`                            | Tests de los paquetes                               |
-| `cd apps/web && bun run lint`         | Lint de la web (oxlint)                             |
-| `bun run build`                       | Compila la web en `apps/web/dist`                   |
-| `bun run start`                       | Arranca la API, que sirve también la web compilada  |
-| `bun run nats:setup`                  | Credenciales del bus para cada servicio (ver «Bus») |
+| Script                                | Qué hace                                                    |
+| ------------------------------------- | ----------------------------------------------------------- |
+| `bun run dev:api` / `bun run dev:web` | Arranca solo una de las dos partes                          |
+| `bun run typecheck`                   | Comprueba los tipos de todos los paquetes                   |
+| `bun test`                            | Tests de los paquetes                                       |
+| `cd apps/web && bun run lint`         | Lint de la web (oxlint)                                     |
+| `bun run build`                       | Compila la web en `apps/web/dist`                           |
+| `bun run start`                       | Arranca la API, que sirve también la web compilada          |
+| `bun run nats:setup`                  | Credenciales del bus para cada servicio (ver «Bus»)         |
+| `bun run garage:setup`                | Garage: su nodo, cubos y claves (ver «Copias de seguridad») |
 
 Variables de entorno de la API: `PORT` (3001 por defecto), `DEBUG=1` para ver las consultas a cada red y `WEB_DIST` para cambiar la carpeta de la web compilada.
 
@@ -135,12 +138,7 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
   `DATABASE_PASSWORD_FILE=~/.local/share/social-apis/db-password`. Sin `DATABASE_URL`, la app
   funciona como antes: seguidos e historial en el navegador.
 - **Migraciones:** se aplican solas al arrancar la pasarela.
-- **Copias:** el servicio `db-backup` hace un `pg_dump` al día en el volumen
-  `social-apis-backups` y guarda los 14 últimos (si la base aún no responde, lo reintenta cada
-  minuto; nunca deja una copia vacía). Desde Administración → Base de datos se listan, se
-  descargan, se hace una a mano y se hace una sola antes de cada borrado (se guardan las 20
-  últimas de esas). Restaurar:
-  `docker compose exec -T db pg_restore -U social_apis -d social_apis --clean < copia.dump`.
+- **Copias:** ver «Copias de seguridad», más abajo.
 - **Del navegador a la base:** la primera vez que la web encuentra la base, importa lo que ese
   navegador tenía guardado (y lo deja ahí como copia).
 - **Archivo:** cada servicio guarda lo que devuelve (perfiles y publicaciones de las cinco
@@ -167,6 +165,56 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
 - **Usuarios:** sin login todavía; todo es del usuario por defecto (`@admin`, administrador).
   Los usuarios tienen rol y `@usuario`, preparados para cuando haya login; los permisos de cada
   rol ya se aplican a cada petición.
+
+## Copias de seguridad
+
+El servicio `backup` (`apps/backup`) hace una copia de la base al día (se guardan las 14 últimas),
+las que se piden desde Administración → Base de datos y una antes de cada borrado (las 20
+últimas de esas). Cada una es un `pg_dump` **cifrado con [age](https://age-encryption.org)**
+al momento (nunca está sin cifrar en disco) y se guarda en **Garage**, un almacén compatible con
+S3 que solo es accesible dentro de Docker; tras subirla se lee de vuelta y se compara su
+SHA-256. En el servidor solo está la clave **pública**: nadie que entre en él o en Garage puede
+leer una copia.
+
+- **La clave privada** (la que descifra) va fuera del servidor: en un gestor de contraseñas o
+  un USB. Sin ella no se puede restaurar ninguna copia.
+- **Restaurar** una copia descargada desde el panel (en una máquina con `age` y `pg_restore`):
+
+  ```sh
+  age --decrypt -i clave.txt copia.dump.age > copia.dump
+  docker compose exec -T db pg_restore -U social_apis -d social_apis --clean < copia.dump
+  ```
+
+- **Puesta en marcha** (una vez):
+
+  ```sh
+  bun run garage:setup                 # su secreto
+  docker compose up -d garage
+  bun run garage:setup                 # su nodo, el cubo y una clave por servicio
+  # el par de claves de age: la privada en ~/social-apis-backup-key.txt (llévatela del servidor)
+  # y la pública, la que usa el servicio, en ~/.local/share/social-apis/backup/recipient.txt
+  docker compose build backup
+  mkdir -p ~/.local/share/social-apis/backup
+  docker run --rm -u "$(id -u):$(id -g)" -v "$HOME:/h" social-apis-backup sh -c 'umask 077 &&
+    age-keygen -o /h/social-apis-backup-key.txt 2>/dev/null &&
+    age-keygen -y /h/social-apis-backup-key.txt > /h/.local/share/social-apis/backup/recipient.txt'
+  docker compose up -d --build
+  ```
+
+- **Permisos:** la clave de Garage del servicio `backup` lee y escribe las copias; la de la
+  pasarela solo las lee (para listarlas y descargarlas). Hacer o borrar una copia se le pide al
+  servicio `backup` por el bus.
+- **Un solo disco:** si se pierde, se pierden las copias con él. El siguiente paso sería una
+  réplica fuera (otro Garage o un S3 externo); como van cifradas, es seguro.
+- Tests de integración contra un Garage de pruebas:
+
+  ```sh
+  GARAGE_SECRETS_DIR=/tmp/garage-test bun run garage:setup   # su secreto
+  docker run -d --name social-apis-garage-test -p 127.0.0.1:3910:3900 -v $PWD/infra/garage/garage.toml:/etc/garage.toml:ro \
+    -v /tmp/garage-test/rpc-secret:/run/secrets/garage_rpc_secret:ro dxflrs/garage:v2.6.0
+  GARAGE_SECRETS_DIR=/tmp/garage-test GARAGE_EXEC="docker exec social-apis-garage-test" bun run garage:setup
+  TEST_S3_ENDPOINT=http://127.0.0.1:3910 TEST_S3_SECRETS_DIR=/tmp/garage-test bun test packages/storage
+  ```
 
 ## Producción
 

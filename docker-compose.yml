@@ -94,63 +94,61 @@ services:
       timeout: 5s
       retries: 3
 
-  # A compressed dump of the database every day, keeping the last 14.
-  db-backup:
-    image: postgres:18-alpine
+  # An S3-compatible store for heavy files (the database's copies…): one node, only on the
+  # compose network. Buckets and each service's key: bun run garage:setup.
+  garage:
+    image: dxflrs/garage:v2.6.0
+    restart: unless-stopped
+    volumes:
+      - ./infra/garage/garage.toml:/etc/garage.toml:ro
+      - social-apis-garage-meta:/var/lib/garage/meta
+      - social-apis-garage-data:/var/lib/garage/data
+    secrets:
+      - garage_rpc_secret
+    healthcheck:
+      test: ['CMD', '/garage', 'status']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # The database's copies (apps/backup): one a day and the ones asked for over the bus,
+  # pg_dump piped into age (only the public key is here) and kept in Garage, each checked
+  # whole after uploading. The last 14 daily ones and the last 20 others are kept.
+  backup:
+    build:
+      context: .
+      target: backup
+    image: social-apis-backup
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
+      nats:
+        condition: service_healthy
+      garage:
+        condition: service_healthy
     environment:
+      <<: *bus
       PGHOST: db
       PGUSER: social_apis
       PGDATABASE: social_apis
-      PGPASSFILE: /tmp/pgpass
+      DATABASE_PASSWORD_FILE: /run/secrets/db_password
+      S3_ENDPOINT: http://garage:3900
+      S3_CREDENTIALS_FILE: /run/secrets/s3_credentials
+      BACKUP_RECIPIENT_FILE: /run/secrets/backup_recipient
     secrets:
       - db_password
-    volumes:
-      - social-apis-backups:/backups
-    entrypoint:
-      - sh
-      - -c
-      - |
-        # A copy a day (the last 14 are kept), and the ones the administration asks for: a file
-        # .request-<id> (with a label) gets .done-<id> (the copy's name) or .failed-<id>. A copy
-        # is only named once pg_dump finished (never an empty one), and if the database isn't
-        # answering yet it's tried again in a minute. The gateway (user 1000) reads them.
-        umask 077
-        printf 'db:5432:social_apis:social_apis:%s\n' "$$(cat /run/secrets/db_password)" > /tmp/pgpass
-        find /backups -maxdepth 1 -name '*.dump' -size 0 -delete
-        chown -R 1000:1000 /backups && chmod 700 /backups
-        backup() {
-          name="social_apis-$$(date +%Y%m%d-%H%M%S)$$1.dump"
-          if pg_dump --format=custom --compress=9 --file=/backups/.partial.dump; then
-            mv /backups/.partial.dump "/backups/$$name" && chown 1000:1000 "/backups/$$name" && echo "backup done: $$name"
-            return 0
-          fi
-          rm -f /backups/.partial.dump
-          return 1
-        }
-        prune() {
-          ls -1t /backups/social_apis-*.dump 2>/dev/null | grep -E -- '-[0-9]{4,6}\.dump$$' | tail -n +15 | xargs -r rm --
-          ls -1t /backups/social_apis-*.dump 2>/dev/null | grep -E -- '-[0-9]{4,6}-[a-z0-9-]+\.dump$$' | tail -n +21 | xargs -r rm --
-        }
-        last=0
-        while true; do
-          for request in /backups/.request-*; do
-            [ -e "$$request" ] || continue
-            id="$${request#/backups/.request-}"
-            label="$$(tr -cd 'a-z0-9-' < "$$request" | head -c 60)"
-            rm -f "$$request"
-            if backup "-$${label:-manual}"; then echo "$$name" > "/backups/.done-$$id"; else : > "/backups/.failed-$$id"; fi
-            chown 1000:1000 "/backups/.done-$$id" "/backups/.failed-$$id" 2>/dev/null
-            prune
-          done
-          if [ $$(( $$(date +%s) - last )) -ge 86400 ]; then
-            if backup ""; then last=$$(date +%s); prune; else sleep 55; fi
-          fi
-          sleep 5
-        done
+      - source: nats_backup
+        target: nats_nkey
+      - source: s3_backup
+        target: s3_credentials
+      - backup_recipient
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   gateway:
     <<: *service
     ports:
@@ -159,18 +157,18 @@ services:
       - db_password
       - source: nats_gateway
         target: nats_nkey
+      - source: s3_gateway
+        target: s3_credentials
     environment:
       <<: [*database, *bus]
       # The background jobs run here (one worker is enough).
       JOBS_WORKER: '1'
       # Each network's service: the one below with its id as name.
       NETWORK_SERVICE_URL: http://{id}:3000
-      # The database's copies (made by db-backup): listed, asked for and downloaded from the
-      # administration.
-      BACKUP_DIR: /backups
-    volumes:
-      - social-apis-data:/data
-      - social-apis-backups:/backups
+      # The database's copies: listed and downloaded from Garage with a key that only reads
+      # (making and deleting them is the backup service's, asked over the bus).
+      S3_ENDPOINT: http://garage:3900
+      S3_CREDENTIALS_FILE: /run/secrets/s3_credentials
 
   threads:
     <<: *service
@@ -217,10 +215,12 @@ volumes:
     external: true
   social-apis-pg:
     name: social-apis-pg
-  social-apis-backups:
-    name: social-apis-backups
   social-apis-nats:
     name: social-apis-nats
+  social-apis-garage-meta:
+    name: social-apis-garage-meta
+  social-apis-garage-data:
+    name: social-apis-garage-data
 
 secrets:
   # Created once, readable only by its owner: see README («Base de datos»).
@@ -241,3 +241,15 @@ secrets:
     file: ${HOME}/.local/share/social-apis/nats/tiktok.nk
   nats_telegram:
     file: ${HOME}/.local/share/social-apis/nats/telegram.nk
+  nats_backup:
+    file: ${HOME}/.local/share/social-apis/nats/backup.nk
+  # Garage's own secret and each service's key for it (bun run garage:setup).
+  garage_rpc_secret:
+    file: ${HOME}/.local/share/social-apis/garage/rpc-secret
+  s3_backup:
+    file: ${HOME}/.local/share/social-apis/garage/backup.s3
+  s3_gateway:
+    file: ${HOME}/.local/share/social-apis/garage/gateway.s3
+  # The public key the copies are encrypted with (the private one is kept off this server).
+  backup_recipient:
+    file: ${HOME}/.local/share/social-apis/backup/recipient.txt

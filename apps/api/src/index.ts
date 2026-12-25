@@ -25,11 +25,14 @@ import { defaultUser } from '@social-apis/db'
 import { startWorker } from './worker'
 import { GATEWAY, parseWatchdogStatus, subjects } from '@social-apis/contracts'
 import { servicesStatus } from './services'
+import { connectBackups } from './backups'
 import { startService } from '@social-apis/service-kit'
 
 const port = +(process.env.PORT ?? 3001)
 // On the bus (if there's one): beats, and later asks the watchdog how every service is.
 const service = startService({ name: GATEWAY })
+// The database's copies: asked to the backup service over this bus.
+connectBackups(service.bus)
 // Built frontend (apps/web/dist), served by this same server in production.
 const webDist = resolve(process.env.WEB_DIST ?? resolve(import.meta.dir, '../../web/dist'))
 

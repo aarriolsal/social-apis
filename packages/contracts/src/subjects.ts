@@ -9,6 +9,7 @@ export const isServiceName = (value: unknown): value is string => typeof value =
 // The services that aren't a network (those are named after their id).
 export const GATEWAY = 'gateway'
 export const WATCHDOG = 'watchdog'
+export const BACKUP_SERVICE = 'backup'
 
 const checked = (service: string) => {
   if (!isServiceName(service)) throw new Error(`Not a service name: ${service}`)
@@ -27,6 +28,10 @@ export const subjects = {
   // The watchdog's answer to «how is everything».
   watchdogStatus: 'rpc.watchdog.status',
   watchdogRequests: 'rpc.watchdog.>',
+  // To the backup service: make a copy now, delete one.
+  backupCreate: 'rpc.backup.create',
+  backupDelete: 'rpc.backup.delete',
+  backupRequests: 'rpc.backup.>',
   // Where each service gets its answers: its own, so no one reads another's.
   inbox: (service: string) => `_INBOX.${checked(service)}`,
 } as const

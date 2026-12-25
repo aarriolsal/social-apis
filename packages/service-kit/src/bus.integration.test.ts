@@ -50,11 +50,13 @@ run('the bus with each service’s credential', () => {
 
   test('a service cannot publish as another: the server drops it', async () => {
     const [watchdog, x] = await Promise.all([bus('watchdog'), bus('x')])
-    const got = await received(watchdog, subjects.anyHeartbeat, () => {
+    // Only the subjects it tried (another service on the same server may be beating).
+    const publish = () => {
       x.publish(subjects.heartbeat('gateway'), { fake: true })
       x.publish(subjects.heartbeat('tiktok'), { fake: true })
-    })
-    expect(got).toEqual([])
+    }
+    expect(await received(watchdog, subjects.heartbeat('gateway'), publish)).toEqual([])
+    expect(await received(watchdog, subjects.heartbeat('tiktok'), publish)).toEqual([])
   })
 
   test('a service cannot listen to others’ heartbeats', async () => {

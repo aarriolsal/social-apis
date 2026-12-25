@@ -15,6 +15,7 @@
     "@social-apis/db": "workspace:*",
     "@social-apis/networks": "workspace:*",
     "@social-apis/service-kit": "workspace:*",
+    "@social-apis/storage": "workspace:*",
     "hono": "^3.3.0"
   },
   "devDependencies": {

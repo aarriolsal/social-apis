@@ -49,8 +49,14 @@ describe('services status', () => {
       ]),
     })
     expect(result.watchdog).toBe('ok')
-    expect(result.services.map((row) => `${row.id}:${row.state}`)).toEqual(['gateway:ok', 'watchdog:ok', 'x:degraded', 'tiktok:unknown'])
-    expect(result.services[2]).toMatchObject({ failing: ['database'], memory: 100, instances: 1, version: 'v1' })
+    expect(result.services.map((row) => `${row.id}:${row.state}`)).toEqual([
+      'gateway:ok',
+      'watchdog:ok',
+      'backup:unknown',
+      'x:degraded',
+      'tiktok:unknown',
+    ])
+    expect(result.services.find((row) => row.id === 'x')).toMatchObject({ failing: ['database'], memory: 100, instances: 1, version: 'v1' })
     expect(result.events).toHaveLength(1)
   })
 
@@ -96,6 +102,6 @@ describe('services status', () => {
       http: {},
       status: status([{ service: 'auth', state: 'ok', since, instances: [instance()] }]),
     })
-    expect(result.services.map((row) => row.id)).toEqual(['gateway', 'watchdog', 'auth'])
+    expect(result.services.map((row) => row.id)).toEqual(['gateway', 'watchdog', 'backup', 'auth'])
   })
 })

@@ -108,7 +108,7 @@ describe('who may do what on the bus', () => {
 
   test('the gateway may also ask the watchdog', () => {
     const access = busAccess('gateway')
-    expect(access.publish).toEqual(['svc.gateway.>', 'rpc.watchdog.>'])
+    expect(access.publish).toEqual(['svc.gateway.>', 'rpc.watchdog.>', 'rpc.backup.>'])
     expect(access.respond).toBe(false)
   })
 

@@ -1,74 +1,81 @@
-// The database's copies, made by the db-backup service (docker-compose.yml) in BACKUP_DIR: one
-// a day, and the ones asked for from the administration (also before emptying anything).
-// To ask for one, this writes .request-<id> with a label; db-backup answers .done-<id> (the
-// copy's name) or .failed-<id>. They're pg_dump's custom format (pg_restore reads them):
-// only the database, never the accounts' sessions (those aren't in it).
+// The database's copies. The backup service (apps/backup) makes and deletes them, asked over
+// the bus; they're listed and downloaded here straight from storage (Garage) with the
+// gateway's own key, which can only read. Each copy is pg_dump's custom format encrypted with
+// age: restoring one needs the private key, which isn't on this server.
 
-import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import {
+  backupLabel,
+  BACKUP_VERSION,
+  DAILY,
+  isBackupInfo,
+  parseBackup,
+  parseBackupReply,
+  subjects,
+  type BackupInfo,
+} from '@social-apis/contracts'
+import type { Bus } from '@social-apis/service-kit'
+import { storageFromEnv, type Storage } from '@social-apis/storage'
+import { BACKUPS_BUCKET } from '@social-apis/storage/access'
 
-const DIR = process.env.BACKUP_DIR || null
-const NAME = /^social_apis-(\d{8})-(\d{4,6})(?:-([a-z0-9-]+))?\.dump$/
-const WAIT_MS = 10 * 60_000
-
-export type Backup = {
-  name: string
-  bytes: number
-  created_at: string
-  // 'daily': db-backup's own; else why it was made ('manual', 'before-reset'…).
-  label: string
-}
-
-export const backupsAvailable = () => Boolean(DIR && existsSync(DIR))
-
-export const listBackups = (): Backup[] => {
-  if (!DIR || !backupsAvailable()) return []
-  return readdirSync(DIR)
-    .filter((name) => NAME.test(name))
-    .map((name) => {
-      const stat = statSync(join(DIR, name))
-      return { name, bytes: stat.size, created_at: stat.mtime.toISOString(), label: NAME.exec(name)![3] ?? 'daily' }
-    })
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
-}
-
-// The path of one copy, only for a name like theirs (never outside BACKUP_DIR).
-export const backupFile = (name: string) => (DIR && NAME.test(name) && existsSync(join(DIR, name)) ? join(DIR, name) : null)
-
-export const deleteBackup = (name: string) => {
-  const file = backupFile(name)
-  if (file) rmSync(file)
-  return Boolean(file)
-}
+export type Backup = BackupInfo
 
 export class BackupError extends Error {}
 
-// Asks db-backup for a copy now and waits for it.
-export const makeBackup = async (label: string): Promise<Backup> => {
-  if (!DIR || !backupsAvailable()) throw new BackupError('Backups are not set up (BACKUP_DIR)')
-  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
-  const clean = label
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .slice(0, 60)
-  writeFileSync(join(DIR, `.request-${id}`), clean, { mode: 0o600 })
-  const done = join(DIR, `.done-${id}`)
-  const failed = join(DIR, `.failed-${id}`)
-  const until = Date.now() + WAIT_MS
-  while (Date.now() < until) {
-    await Bun.sleep(1000)
-    if (existsSync(failed)) {
-      rmSync(failed, { force: true })
-      throw new BackupError('The backup failed (is the database answering?)')
-    }
-    if (existsSync(done)) {
-      const name = readFileSync(done, 'utf8').trim()
-      rmSync(done, { force: true })
-      const made = listBackups().find((backup) => backup.name === name)
-      if (made) return made
-      throw new BackupError('The backup was made but is not there')
-    }
+// A copy of a big database takes a while: the backup service answers once it's checked.
+const MAKE_WAIT_MS = 10 * 60_000
+const DELETE_WAIT_MS = 30_000
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+export const createBackupClient = ({
+  bus,
+  storage,
+}: {
+  bus: Pick<Bus, 'request' | 'connected'> | null
+  storage: Pick<Storage, 'list' | 'exists' | 'stream'> | null
+}) => {
+  const ask = async <T>(subject: string, data: unknown, isResult: (value: unknown) => value is T, timeoutMs: number) => {
+    if (!bus?.connected()) throw new BackupError('The backup service cannot be reached (the bus is not connected)')
+    const answer = await bus.request(subject, data, timeoutMs).catch((error: unknown) => {
+      throw new BackupError(`The backup service did not answer (${message(error)})`)
+    })
+    const reply = parseBackupReply(answer, isResult)
+    if (!reply) throw new BackupError('The backup service answered something unexpected')
+    if ('error' in reply) throw new BackupError(reply.error)
+    return reply.result
   }
-  rmSync(join(DIR, `.request-${id}`), { force: true })
-  throw new BackupError('The backup took too long (is the db-backup service running?)')
+
+  return {
+    available: () => Boolean(bus && storage),
+    // Newest first; only what is a copy.
+    list: async (): Promise<Backup[]> =>
+      storage
+        ? (await storage.list())
+            .flatMap((object) => parseBackup(object.key, object.bytes) ?? [])
+            .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        : [],
+    // One copy's content: only for a copy's name, and only if it's there.
+    open: async (name: string) => (storage && parseBackup(name, 0) && (await storage.exists(name)) ? storage.stream(name) : null),
+    make: (label: string) => {
+      const clean = backupLabel(label)
+      if (!clean || clean === DAILY) throw new BackupError(`Not a label for a copy: ${label}`)
+      return ask(subjects.backupCreate, { v: BACKUP_VERSION, label: clean }, isBackupInfo, MAKE_WAIT_MS)
+    },
+    // Whether it was there (and so deleted).
+    remove: (name: string) =>
+      ask(subjects.backupDelete, { v: BACKUP_VERSION, name }, (value): value is boolean => typeof value === 'boolean', DELETE_WAIT_MS),
+  }
 }
+
+let client = createBackupClient({ bus: null, storage: null })
+
+// Called once the gateway has its bus (index.ts); storage from S3_* (none: no copies here).
+export const connectBackups = (bus: Bus | null) => {
+  client = createBackupClient({ bus, storage: storageFromEnv(BACKUPS_BUCKET) })
+}
+
+export const backupsAvailable = () => client.available()
+export const listBackups = () => client.list()
+export const openBackup = (name: string) => client.open(name)
+export const makeBackup = async (label: string) => client.make(label)
+export const deleteBackup = (name: string) => client.remove(name)

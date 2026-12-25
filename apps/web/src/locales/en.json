@@ -1042,7 +1042,8 @@
     "role_taken": "There’s already a role with that id.",
     "locked_role": "The Administrator role always has every permission.",
     "built_in_role": "Built-in roles can’t be deleted.",
-    "role_in_use": "Some users have this role: give them another one before deleting it."
+    "role_in_use": "Some users have this role: give them another one before deleting it.",
+    "backup_unavailable": "The backup service couldn’t do it. Check its state in Administration → Overview."
   },
   "settings": {
     "look": "Appearance",
@@ -1185,8 +1186,8 @@
       "backupNow": "Back up now",
       "backingUp": "Backing up…",
       "working": "Working…",
-      "backupsIntro": "One a day (the last 14 are kept), the ones you make by hand and one before every deletion (the last 20). They’re pg_dump dumps (restored with pg_restore) and don’t include the accounts’ sessions.",
-      "noBackups": "Backups aren’t set up on this server (BACKUP_DIR).",
+      "backupsIntro": "One a day (the last 14 are kept), the ones you make by hand and one before every deletion (the last 20). They’re kept encrypted in storage (Garage): reading one needs the private key, which isn’t on this server. They don’t include the accounts’ sessions.",
+      "noBackups": "Backups aren’t set up on this server (the backup service and storage).",
       "noBackupsYet": "There are no backups yet.",
       "download": "Download",
       "deleteBackup": "Delete backup",
@@ -1229,7 +1230,9 @@
       "resetButton": "Reset",
       "backupFirst": "Back up first",
       "withoutBackupWarning": "Without a backup there’ll be no way to get back what’s deleted.",
-      "typeToConfirm": "Type “{{word}}” to confirm"
+      "typeToConfirm": "Type “{{word}}” to confirm",
+      "backupsError": "The backups can’t be shown right now: {{error}}",
+      "restoreHint": "They download encrypted (.dump.age). To restore one, with your private key: age --decrypt -i key.txt backup.dump.age | pg_restore --clean -d social_apis"
     },
     "roles": "Roles"
   },
@@ -1359,7 +1362,8 @@
     "title": "Services",
     "name": {
       "gateway": "Gateway",
-      "watchdog": "Watchdog"
+      "watchdog": "Watchdog",
+      "backup": "Backups"
     },
     "state": {
       "ok": "Running",
@@ -1384,7 +1388,9 @@
     "copies_other": "{{count}} copies",
     "failing": "Failing: {{checks}}",
     "check": {
-      "database": "database"
+      "database": "database",
+      "storage": "storage",
+      "encryption": "encryption"
     },
     "watchdogOff": "No message bus: only whether each service answers is checked.",
     "watchdogDown": "The watchdog isn’t answering: each service is asked directly.",

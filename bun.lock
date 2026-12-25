@@ -8,6 +8,7 @@
         "@social-apis/contracts": "workspace:*",
         "@social-apis/networks": "workspace:*",
         "@social-apis/service-kit": "workspace:*",
+        "@social-apis/storage": "workspace:*",
         "prettier": "^3.6.0",
       },
     },
@@ -21,7 +22,21 @@
         "@social-apis/db": "workspace:*",
         "@social-apis/networks": "workspace:*",
         "@social-apis/service-kit": "workspace:*",
+        "@social-apis/storage": "workspace:*",
         "hono": "^3.3.0",
+      },
+      "devDependencies": {
+        "bun-types": "latest",
+        "typescript": "~7.1.2",
+      },
+    },
+    "apps/backup": {
+      "name": "@social-apis/backup",
+      "version": "1.0.0",
+      "dependencies": {
+        "@social-apis/contracts": "workspace:*",
+        "@social-apis/service-kit": "workspace:*",
+        "@social-apis/storage": "workspace:*",
       },
       "devDependencies": {
         "bun-types": "latest",
@@ -155,6 +170,14 @@
         "@nats-io/transport-node": "3.5.0",
         "@social-apis/contracts": "workspace:*",
       },
+      "devDependencies": {
+        "bun-types": "latest",
+        "typescript": "~7.1.2",
+      },
+    },
+    "packages/storage": {
+      "name": "@social-apis/storage",
+      "version": "1.0.0",
       "devDependencies": {
         "bun-types": "latest",
         "typescript": "~7.1.2",
@@ -366,6 +389,8 @@
 
     "@social-apis/api": ["@social-apis/api@workspace:apps/api"],
 
+    "@social-apis/backup": ["@social-apis/backup@workspace:apps/backup"],
+
     "@social-apis/contracts": ["@social-apis/contracts@workspace:packages/contracts"],
 
     "@social-apis/core": ["@social-apis/core@workspace:packages/core"],
@@ -377,6 +402,8 @@
     "@social-apis/networks": ["@social-apis/networks@workspace:packages/networks"],
 
     "@social-apis/service-kit": ["@social-apis/service-kit@workspace:packages/service-kit"],
+
+    "@social-apis/storage": ["@social-apis/storage@workspace:packages/storage"],
 
     "@social-apis/telegram": ["@social-apis/telegram@workspace:packages/telegram"],
 
