@@ -28,6 +28,8 @@ const KNOWN_CODES = [
   'network_disabled',
   'endpoint_disabled',
   'forbidden',
+  'backup_failed',
+  'confirm_mismatch',
 ] as const
 
 // What to tell people, in the app's language: the server speaks English (codes and messages).

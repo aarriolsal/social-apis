@@ -1033,7 +1033,9 @@
     "server": "Error del servidor ({{detail}}).",
     "network_disabled": "Un administrador ha desactivado esta red.",
     "endpoint_disabled": "Un administrador ha desactivado esta función.",
-    "forbidden": "Solo los administradores pueden hacer esto."
+    "forbidden": "Solo los administradores pueden hacer esto.",
+    "backup_failed": "No se pudo hacer la copia, así que no se ha borrado nada.",
+    "confirm_mismatch": "El texto de confirmación no coincide."
   },
   "settings": {
     "look": "Apariencia",
@@ -1119,11 +1121,75 @@
         "pause": "Recolección pausada",
         "resume": "Recolección reanudada",
         "settings": "Ajustes de la recolección cambiados"
+      },
+      "database": {
+        "empty": "Tabla vaciada",
+        "purge": "Contenido antiguo borrado",
+        "content": "Todo el contenido borrado",
+        "reset": "Base de datos reiniciada",
+        "vacuum": "Base de datos optimizada"
+      },
+      "backup": {
+        "create": "Copia hecha",
+        "download": "Copia descargada",
+        "delete": "Copia borrada"
       }
     },
     "collectionState": "Estado",
     "openCollection": "Ir a Recolección",
     "collectionHint": "Pausarla para todos los trabajos sin perder nada: al reanudar sigue donde iba.",
-    "collectionOffHint": "El servidor no tiene la recolección encendida (JOBS_WORKER=1)."
+    "collectionOffHint": "El servidor no tiene la recolección encendida (JOBS_WORKER=1).",
+    "db": {
+      "name": "Base de datos",
+      "backups": "Copias de seguridad",
+      "backupNow": "Hacer una copia ahora",
+      "backingUp": "Haciendo la copia…",
+      "working": "Trabajando…",
+      "backupsIntro": "Una copia al día (se guardan las 14 últimas), las que hagas a mano y una antes de cada borrado (las 20 últimas). Son volcados de pg_dump (se restauran con pg_restore) y no incluyen las sesiones de las cuentas.",
+      "noBackups": "Las copias no están configuradas en este servidor (BACKUP_DIR).",
+      "noBackupsYet": "Todavía no hay ninguna copia.",
+      "download": "Descargar",
+      "deleteBackup": "Borrar la copia",
+      "deleteBackupTitle": "¿Borrar esta copia?",
+      "deleteBackupHint": "Se borrará la copia del {{date}}. No se puede deshacer.",
+      "labels": {
+        "daily": "Diaria",
+        "manual": "Hecha a mano",
+        "before": "Antes de un borrado"
+      },
+      "tables": "Tablas",
+      "table": "Tabla",
+      "rows": "Filas",
+      "actions": "Acciones",
+      "empty": "Vaciar",
+      "kept": "Protegida",
+      "keptHint": "Los usuarios no se vacían desde aquí: de ellos depende todo lo personal.",
+      "emptyTitle": "¿Vaciar {{name}}?",
+      "emptyHint_one": "Se borrará su única fila.",
+      "emptyHint_other": "Se borrarán sus {{rows}} filas.",
+      "cascades": "También se vaciarán las tablas que dependen de ella: {{tables}}.",
+      "maintenance": "Mantenimiento",
+      "vacuum": "Optimizar",
+      "vacuumHint": "Recupera el espacio de lo borrado y actualiza las estadísticas de PostgreSQL (VACUUM ANALYZE).",
+      "vacuumButton": "Optimizar ahora",
+      "purge": "Borrar el contenido antiguo",
+      "purgeHint": "Publicaciones y perfiles que no se han vuelto a ver en ese tiempo (lo de los perfiles seguidos se queda).",
+      "days": "días",
+      "purgeButton": "Borrar antiguo",
+      "purgeTitle_one": "¿Borrar el contenido de más de {{count}} día?",
+      "purgeTitle_other": "¿Borrar el contenido de más de {{count}} días?",
+      "purgeConfirm_one": "Se borrarán las publicaciones y perfiles que no se han visto en el último día, salvo los de los perfiles seguidos.",
+      "purgeConfirm_other": "Se borrarán las publicaciones y perfiles que no se han visto en los últimos {{count}} días, salvo los de los perfiles seguidos.",
+      "dangerZone": "Zona peligrosa",
+      "content": "Borrar todo el contenido",
+      "contentHint": "Todas las publicaciones, perfiles, hashtags y métricas guardados. Se quedan los usuarios, lo que siguen, su historial y la recolección.",
+      "contentButton": "Borrar el contenido",
+      "reset": "Reiniciar la base de datos",
+      "resetHint": "Lo borra todo menos los usuarios (y sus cuentas): seguidos, historiales, contenido, recolección, ajustes y auditoría.",
+      "resetButton": "Reiniciar",
+      "backupFirst": "Hacer una copia antes",
+      "withoutBackupWarning": "Sin copia no habrá forma de recuperar lo que se borre.",
+      "typeToConfirm": "Escribe «{{word}}» para confirmar"
+    }
   }
 }

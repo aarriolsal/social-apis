@@ -177,7 +177,11 @@ de esa red. La recolección usa las del usuario por defecto. Ver
   cada cuenta y sus datos, por usuario (`users/<id>/session-<red>.json`,
   `users/<id>/account-<red>.json`). **No van a la base**: son secretos de esa instancia. Las
   conectadas antes de haber cuentas por usuario pasan al usuario por defecto al arrancar.
-- **Copias:** `pg_dump` diario en el volumen `social-apis-backups` (14 últimas).
+- **Copias:** `pg_dump` diario en el volumen `social-apis-backups` (14 últimas), con reintento
+  si la base no responde y nombre solo cuando termina bien. La pasarela monta el volumen
+  (`BACKUP_DIR`) para listarlas y descargarlas, y pide una dejando `.request-<id>`: `db-backup`
+  contesta `.done-<id>` o `.failed-<id>` (`apps/api/src/backups.ts`), así la pasarela no necesita
+  `pg_dump` ni acceso a Docker.
 - **Administración** (`apps/api/src/admin.ts`, `/api/admin/*`, la página `/admin`): solo para
   administradores (`requireAdmin`). Todo lo que cambia algo pasa por `audited()`, que lo apunta
   en `audit_log` (quién, qué, sobre qué, detalles sin secretos y si funcionó). Los ajustes de la
@@ -188,6 +192,11 @@ de esa red. La recolección usa las del usuario por defecto. Ver
     `GET /api/config` antes de montarse (`main.tsx`), así que el menú cambia al recargar.
   - **Recolección:** sus ajustes y la pausa (`PUT /api/jobs/settings`) solo los cambian los
     administradores, y quedan en la auditoría.
+  - **Base de datos:** tamaño y filas de cada tabla; vaciar una (lista cerrada: nunca `users`,
+    y se avisa de las que se vacían con ella), borrar el contenido antiguo o todo, reiniciar
+    (todo menos los usuarios) y `VACUUM ANALYZE`. Lo que borra pide escribir el nombre (la tabla
+    o la base, comprobado también en el servidor) y hace antes una copia, salvo que se desmarque
+    (queda `without_backup` en la auditoría); si la copia falla, no se borra nada (409).
 
 ## Variables de entorno
 

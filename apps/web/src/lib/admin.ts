@@ -7,6 +7,14 @@ export const adminApi = {
   networks: () => `${ADMIN_PATH}/networks`,
   network: (id: string) => `${ADMIN_PATH}/networks/${encodeURIComponent(id)}`,
   endpoints: (id: string) => `${ADMIN_PATH}/networks/${encodeURIComponent(id)}/endpoints`,
+  database: () => `${ADMIN_PATH}/database`,
+  emptyTable: (name: string) => `${ADMIN_PATH}/database/tables/${encodeURIComponent(name)}/empty`,
+  purge: () => `${ADMIN_PATH}/database/purge`,
+  content: () => `${ADMIN_PATH}/database/content`,
+  reset: () => `${ADMIN_PATH}/database/reset`,
+  vacuum: () => `${ADMIN_PATH}/database/vacuum`,
+  backups: () => `${ADMIN_PATH}/database/backups`,
+  backup: (name: string) => `${ADMIN_PATH}/database/backups/${encodeURIComponent(name)}`,
   audit: (before?: number) => `${ADMIN_PATH}/audit${before ? `?before=${before}` : ''}`,
 }
 
@@ -38,3 +46,7 @@ export type AdminNetwork = {
   service: 'ok' | 'down' | 'in_process'
   endpoints: { path: string; group: string; summary: string; enabled: boolean }[]
 }
+
+export type AdminTable = { name: string; rows: number; approximate: boolean; bytes: number; emptiable: boolean; cascades: string[] }
+export type Backup = { name: string; bytes: number; created_at: string; label: string }
+export type AdminDatabase = { name: string; bytes: number; tables: AdminTable[]; backups_available: boolean; backups: Backup[] }

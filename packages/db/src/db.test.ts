@@ -31,7 +31,18 @@ import {
   updateTarget,
 } from './jobs'
 import { clearHistory, follow, HISTORY_LIMIT, importLibrary, listLibrary, recordVisit, removeVisit, unfollow } from './library'
-import { appSettingsOf, databaseSize, listAudit, recordAudit, setAppSetting } from './admin'
+import {
+  appSettingsOf,
+  databaseSize,
+  deleteContent,
+  emptiableTables,
+  emptyTable,
+  listAudit,
+  recordAudit,
+  resetDatabase,
+  setAppSetting,
+  tableCascades,
+} from './admin'
 import { createUser, defaultUser, deleteUser, findUser, updateUser, updateUserSettings, type User } from './users'
 
 const url = process.env.TEST_DATABASE_URL
@@ -92,6 +103,18 @@ describe.skipIf(!url)('database', () => {
     expect(size.bytes).toBeGreaterThan(0)
     expect(size.tables.find((table) => table.name === 'audit_log')?.rows).toBe(2)
     expect(size.tables.some((table) => table.name.startsWith('__'))).toBe(false)
+  })
+
+  test('tables can be emptied, never the users', async () => {
+    const emptiable = await emptiableTables(db)
+    expect(emptiable).toContain('posts')
+    expect(emptiable).not.toContain('users')
+    expect((await tableCascades(db)).profiles).toContain('posts')
+    expect(await emptyTable(db, 'users')).toBeNull()
+    expect(await emptyTable(db, 'nope; DROP TABLE users')).toBeNull()
+    await follow(db, userId, profile)
+    expect((await emptyTable(db, 'follows'))?.table).toBe('follows')
+    expect(await listLibrary(db, userId, 'favorites')).toEqual([])
   })
 
   test('preferences change one by one, and null removes one', async () => {
@@ -392,5 +415,15 @@ describe.skipIf(!url)('database', () => {
         ['1', ['x:profile:NASA']],
       ])
     })
+  })
+
+  test('deleting the content keeps what users follow; resetting keeps only the users', async () => {
+    await follow(db, userId, profile)
+    await deleteContent(db)
+    expect((await listLibrary(db, userId, 'favorites')).length).toBeGreaterThan(0)
+    const emptied = await resetDatabase(db)
+    expect(emptied).toContain('follows')
+    expect(await listLibrary(db, userId, 'favorites')).toEqual([])
+    expect((await defaultUser(db)).id).toBe(userId)
   })
 })

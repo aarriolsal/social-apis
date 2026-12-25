@@ -73,14 +73,43 @@ services:
       - sh
       - -c
       - |
+        # A copy a day (the last 14 are kept), and the ones the administration asks for: a file
+        # .request-<id> (with a label) gets .done-<id> (the copy's name) or .failed-<id>. A copy
+        # is only named once pg_dump finished (never an empty one), and if the database isn't
+        # answering yet it's tried again in a minute. The gateway (user 1000) reads them.
         umask 077
         printf 'db:5432:social_apis:social_apis:%s\n' "$$(cat /run/secrets/db_password)" > /tmp/pgpass
+        find /backups -maxdepth 1 -name '*.dump' -size 0 -delete
+        chown -R 1000:1000 /backups && chmod 700 /backups
+        backup() {
+          name="social_apis-$$(date +%Y%m%d-%H%M%S)$$1.dump"
+          if pg_dump --format=custom --compress=9 --file=/backups/.partial.dump; then
+            mv /backups/.partial.dump "/backups/$$name" && chown 1000:1000 "/backups/$$name" && echo "backup done: $$name"
+            return 0
+          fi
+          rm -f /backups/.partial.dump
+          return 1
+        }
+        prune() {
+          ls -1t /backups/social_apis-*.dump 2>/dev/null | grep -E -- '-[0-9]{4,6}\.dump$$' | tail -n +15 | xargs -r rm --
+          ls -1t /backups/social_apis-*.dump 2>/dev/null | grep -E -- '-[0-9]{4,6}-[a-z0-9-]+\.dump$$' | tail -n +21 | xargs -r rm --
+        }
+        last=0
         while true; do
-          pg_dump --format=custom --compress=9 --file=/backups/social_apis-$$(date +%Y%m%d-%H%M).dump && echo "backup done"
-          ls -1t /backups/*.dump | tail -n +15 | xargs -r rm --
-          sleep 86400
+          for request in /backups/.request-*; do
+            [ -e "$$request" ] || continue
+            id="$${request#/backups/.request-}"
+            label="$$(tr -cd 'a-z0-9-' < "$$request" | head -c 60)"
+            rm -f "$$request"
+            if backup "-$${label:-manual}"; then echo "$$name" > "/backups/.done-$$id"; else : > "/backups/.failed-$$id"; fi
+            chown 1000:1000 "/backups/.done-$$id" "/backups/.failed-$$id" 2>/dev/null
+            prune
+          done
+          if [ $$(( $$(date +%s) - last )) -ge 86400 ]; then
+            if backup ""; then last=$$(date +%s); prune; else sleep 55; fi
+          fi
+          sleep 5
         done
-
   gateway:
     <<: *service
     ports:
@@ -91,6 +120,12 @@ services:
       JOBS_WORKER: '1'
       # Each network's service: the one below with its id as name.
       NETWORK_SERVICE_URL: http://{id}:3000
+      # The database's copies (made by db-backup): listed, asked for and downloaded from the
+      # administration.
+      BACKUP_DIR: /backups
+    volumes:
+      - social-apis-data:/data
+      - social-apis-backups:/backups
 
   threads:
     <<: *service

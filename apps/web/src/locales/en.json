@@ -1033,7 +1033,9 @@
     "server": "Server error ({{detail}}).",
     "network_disabled": "An administrator turned this network off.",
     "endpoint_disabled": "An administrator turned this feature off.",
-    "forbidden": "Only administrators can do this."
+    "forbidden": "Only administrators can do this.",
+    "backup_failed": "The backup couldn’t be made, so nothing was deleted.",
+    "confirm_mismatch": "The confirmation text doesn’t match."
   },
   "settings": {
     "look": "Appearance",
@@ -1119,11 +1121,75 @@
         "pause": "Collection paused",
         "resume": "Collection resumed",
         "settings": "Collection settings changed"
+      },
+      "database": {
+        "empty": "Table emptied",
+        "purge": "Old content deleted",
+        "content": "All content deleted",
+        "reset": "Database reset",
+        "vacuum": "Database optimized"
+      },
+      "backup": {
+        "create": "Backup made",
+        "download": "Backup downloaded",
+        "delete": "Backup deleted"
       }
     },
     "collectionState": "State",
     "openCollection": "Go to Collection",
     "collectionHint": "Pause every job without losing anything: on resuming it goes on where it was.",
-    "collectionOffHint": "The server doesn’t have collection turned on (JOBS_WORKER=1)."
+    "collectionOffHint": "The server doesn’t have collection turned on (JOBS_WORKER=1).",
+    "db": {
+      "name": "Database",
+      "backups": "Backups",
+      "backupNow": "Back up now",
+      "backingUp": "Backing up…",
+      "working": "Working…",
+      "backupsIntro": "One a day (the last 14 are kept), the ones you make by hand and one before every deletion (the last 20). They’re pg_dump dumps (restored with pg_restore) and don’t include the accounts’ sessions.",
+      "noBackups": "Backups aren’t set up on this server (BACKUP_DIR).",
+      "noBackupsYet": "There are no backups yet.",
+      "download": "Download",
+      "deleteBackup": "Delete backup",
+      "deleteBackupTitle": "Delete this backup?",
+      "deleteBackupHint": "The backup from {{date}} will be deleted. This can’t be undone.",
+      "labels": {
+        "daily": "Daily",
+        "manual": "Made by hand",
+        "before": "Before a deletion"
+      },
+      "tables": "Tables",
+      "table": "Table",
+      "rows": "Rows",
+      "actions": "Actions",
+      "empty": "Empty",
+      "kept": "Protected",
+      "keptHint": "Users aren’t emptied from here: everything personal depends on them.",
+      "emptyTitle": "Empty {{name}}?",
+      "emptyHint_one": "Its only row will be deleted.",
+      "emptyHint_other": "Its {{rows}} rows will be deleted.",
+      "cascades": "The tables depending on it will be emptied too: {{tables}}.",
+      "maintenance": "Maintenance",
+      "vacuum": "Optimize",
+      "vacuumHint": "Reclaims the space of what was deleted and refreshes PostgreSQL’s statistics (VACUUM ANALYZE).",
+      "vacuumButton": "Optimize now",
+      "purge": "Delete old content",
+      "purgeHint": "Posts and profiles not seen again in that time (those of followed profiles stay).",
+      "days": "days",
+      "purgeButton": "Delete old",
+      "purgeTitle_one": "Delete content older than {{count}} day?",
+      "purgeTitle_other": "Delete content older than {{count}} days?",
+      "purgeConfirm_one": "Posts and profiles not seen in the last day will be deleted, except those of followed profiles.",
+      "purgeConfirm_other": "Posts and profiles not seen in the last {{count}} days will be deleted, except those of followed profiles.",
+      "dangerZone": "Danger zone",
+      "content": "Delete all content",
+      "contentHint": "Every post, profile, hashtag and metric kept. Users, what they follow, their history and the collection stay.",
+      "contentButton": "Delete content",
+      "reset": "Reset the database",
+      "resetHint": "Deletes everything but the users (and their accounts): follows, histories, content, collection, settings and audit log.",
+      "resetButton": "Reset",
+      "backupFirst": "Back up first",
+      "withoutBackupWarning": "Without a backup there’ll be no way to get back what’s deleted.",
+      "typeToConfirm": "Type “{{word}}” to confirm"
+    }
   }
 }

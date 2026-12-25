@@ -92,7 +92,10 @@ instancias (host y Docker) comparten la misma base. Ver [`packages/db`](packages
   funciona como antes: seguidos e historial en el navegador.
 - **Migraciones:** se aplican solas al arrancar la pasarela.
 - **Copias:** el servicio `db-backup` hace un `pg_dump` al día en el volumen
-  `social-apis-backups` y guarda los 14 últimos. Restaurar:
+  `social-apis-backups` y guarda los 14 últimos (si la base aún no responde, lo reintenta cada
+  minuto; nunca deja una copia vacía). Desde Administración → Base de datos se listan, se
+  descargan, se hace una a mano y se hace una sola antes de cada borrado (se guardan las 20
+  últimas de esas). Restaurar:
   `docker compose exec -T db pg_restore -U social_apis -d social_apis --clean < copia.dump`.
 - **Del navegador a la base:** la primera vez que la web encuentra la base, importa lo que ese
   navegador tenía guardado (y lo deja ahí como copia).

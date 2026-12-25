@@ -3,9 +3,25 @@
 
 import { Hono, type Context } from 'hono'
 import type { NetworkApi } from '@social-apis/core/server'
-import { adminSummary, databaseSize, listAudit, recordAudit, setAppSetting, type Database, type User } from '@social-apis/db'
+import {
+  adminSummary,
+  databaseSize,
+  deleteContent,
+  emptiableTables,
+  emptyTable,
+  listAudit,
+  pruneContent,
+  recordAudit,
+  resetDatabase,
+  setAppSetting,
+  tableCascades,
+  vacuumDatabase,
+  type Database,
+  type User,
+} from '@social-apis/db'
+import { backupFile, BackupError, backupsAvailable, deleteBackup, listBackups, makeBackup } from './backups'
 import { endpointKey, forgetAppConfig, loadAppConfig } from './appConfig'
-import { requireAdmin } from './auth'
+import { forgetCurrentUser, requireAdmin } from './auth'
 import { currentDatabase } from './library'
 import { currentSettings } from './worker'
 
@@ -116,6 +132,118 @@ export const adminRoutes = ({ apis, health }: { apis: NetworkApi[]; health: Serv
       )
       forgetAppConfig()
     })
+    return context.json({ ok: true })
+  })
+
+  // ---------------------------------------------------------------- database
+
+  // Every table (rows, size, whether it can be emptied and what empties with it) and the copies.
+  routes.get('/database', async (context) => {
+    const db = context.get('db')
+    const [size, cascades, emptiable] = await Promise.all([databaseSize(db), tableCascades(db), emptiableTables(db)])
+    return context.json({
+      name: size.name,
+      bytes: size.bytes,
+      tables: size.tables.map((table) => ({ ...table, emptiable: emptiable.includes(table.name), cascades: cascades[table.name] ?? [] })),
+      backups_available: backupsAvailable(),
+      backups: listBackups(),
+    })
+  })
+
+  type Body = { confirm?: unknown; without_backup?: unknown; days?: unknown }
+  const bodyOf = async (context: Context<AdminEnv>) => ((await context.req.json().catch(() => null)) ?? {}) as Body
+
+  // Something that deletes: a copy first (unless `without_backup`, written down too), then it.
+  const destructive = async (
+    context: Context<AdminEnv>,
+    body: Body,
+    entry: { action: string; target?: string | null; details?: Record<string, unknown> },
+    run: () => Promise<unknown>,
+  ) => {
+    const skip = body.without_backup === true
+    try {
+      const result = await audited(context, { ...entry, details: { ...entry.details, without_backup: skip } }, async () => {
+        const backup = skip ? null : await makeBackup(`before-${entry.action.replace(/^database\./, '')}`)
+        const done = await run()
+        return { backup: backup?.name ?? null, done }
+      })
+      forgetAppConfig()
+      forgetCurrentUser()
+      return context.json({ ok: true, ...result })
+    } catch (error) {
+      if (error instanceof BackupError) return context.json({ error: 'backup_failed', message: error.message }, 409)
+      throw error
+    }
+  }
+
+  routes.post('/database/tables/:name/empty', async (context) => {
+    const db = context.get('db')
+    const table = context.req.param('name')
+    const body = await bodyOf(context)
+    if (!(await emptiableTables(db)).includes(table)) return context.json({ error: 'This table cannot be emptied' }, 400)
+    if (body.confirm !== table) return context.json({ error: 'confirm_mismatch', message: 'Type the table name to confirm' }, 400)
+    return destructive(context, body, { action: 'database.empty', target: table }, () => emptyTable(db, table))
+  })
+
+  // Posts and profiles not seen in `days` days (those of followed profiles stay).
+  routes.post('/database/purge', async (context) => {
+    const db = context.get('db')
+    const body = await bodyOf(context)
+    const days = body.days
+    if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > 3650)
+      return context.json({ error: 'Give days: 1-3650' }, 400)
+    return destructive(context, body, { action: 'database.purge', details: { days } }, () => pruneContent(db, days))
+  })
+
+  routes.post('/database/content', async (context) => {
+    const db = context.get('db')
+    const body = await bodyOf(context)
+    if (body.confirm !== (await databaseSize(db)).name)
+      return context.json({ error: 'confirm_mismatch', message: 'Type the database name to confirm' }, 400)
+    return destructive(context, body, { action: 'database.content' }, () => deleteContent(db))
+  })
+
+  routes.post('/database/reset', async (context) => {
+    const db = context.get('db')
+    const body = await bodyOf(context)
+    if (body.confirm !== (await databaseSize(db)).name)
+      return context.json({ error: 'confirm_mismatch', message: 'Type the database name to confirm' }, 400)
+    return destructive(context, body, { action: 'database.reset' }, () => resetDatabase(db))
+  })
+
+  routes.post('/database/vacuum', async (context) => {
+    await audited(context, { action: 'database.vacuum' }, () => vacuumDatabase(context.get('db')))
+    return context.json({ ok: true })
+  })
+
+  routes.post('/database/backups', async (context) => {
+    try {
+      const backup = await audited(context, { action: 'backup.create' }, () => makeBackup('manual'))
+      return context.json({ backup }, 201)
+    } catch (error) {
+      if (error instanceof BackupError) return context.json({ error: 'backup_failed', message: error.message }, 409)
+      throw error
+    }
+  })
+
+  routes.get('/database/backups/:name', async (context) => {
+    const name = context.req.param('name')
+    const file = backupFile(name)
+    if (!file) return context.json({ error: 'Not Found' }, 404)
+    await recordAudit(context.get('db'), { user: context.get('user'), action: 'backup.download', target: name, ok: true })
+    return new Response(Bun.file(file), {
+      headers: {
+        'content-type': 'application/octet-stream',
+        'content-disposition': `attachment; filename="${name}"`,
+        'cache-control': 'no-store',
+      },
+    })
+  })
+
+  routes.delete('/database/backups/:name', async (context) => {
+    const name = context.req.param('name')
+    if (!backupFile(name)) return context.json({ error: 'Not Found' }, 404)
+    await audited(context, { action: 'backup.delete', target: name }, async () => deleteBackup(name))
     return context.json({ ok: true })
   })
 

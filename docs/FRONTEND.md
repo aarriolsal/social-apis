@@ -31,7 +31,8 @@ src/
     ProfileSettings.tsx «Ajustes»: tema (claro, oscuro o del sistema), idioma, menú, vídeos (`lib/preferences.ts`)
     Admin.tsx           «Administración» (/admin, solo administradores, se carga aparte; su enlace va al pie del menú), por pestañas:
                         resumen (AdminOverview.tsx), redes (AdminNetworks.tsx: activar o desactivar redes y endpoints),
-                        recolección (AdminCollection.tsx: pausa y ajustes, el formulario de CollectSettings.tsx)
+                        recolección (AdminCollection.tsx: pausa y ajustes, el formulario de CollectSettings.tsx),
+                        base de datos (AdminDatabase.tsx: tablas, borrados con copia previa, copias de seguridad)
                         y auditoría (AdminAudit.tsx); la API está en `lib/admin.ts`
     ProfileAccounts.tsx Sus cuentas de las redes: conectar, comprobar y desconectar (y el login remoto)
     PasteSession.tsx    Diálogo «Pegar sesión»: conectar con las cookies del propio navegador
