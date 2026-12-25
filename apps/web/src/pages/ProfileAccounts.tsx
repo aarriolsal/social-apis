@@ -7,6 +7,7 @@ import { ACCOUNTS_PATH, apiSend, invalidate } from '../lib/api'
 import { formatRelative } from '../lib/format'
 import { NetworkMark } from '../components/NetworkMark'
 import { NETWORKS } from '../networks'
+import { t } from '../lib/i18n'
 
 // Each network's account (its definition's `account`: what it adds, its login page). Networks
 // without it use none: their card only shows up if one was connected before, to disconnect it.
@@ -45,7 +46,12 @@ const AccountRow = ({ account, onChange }: { account: AccountStatus; onChange: (
 
   const base = `${ACCOUNTS_PATH}/${account.network}`
 
-  const status = account.status === 'ok' ? 'Conectada' : account.status === 'expired' ? 'Sesión caducada' : 'Sin conectar'
+  const status =
+    account.status === 'ok'
+      ? t('profile.connected')
+      : account.status === 'expired'
+        ? t('accounts.sessionExpired')
+        : t('profile.notConnected')
 
   const about = ACCOUNTS[account.network]
   const badge = account.status === 'ok' ? 'ok' : account.connected ? 'warn' : ''
@@ -61,7 +67,7 @@ const AccountRow = ({ account, onChange }: { account: AccountStatus; onChange: (
               target="_blank"
               rel="noopener noreferrer"
               className="net-account-name"
-              title={`Iniciar sesión en ${account.name} (en otra pestaña)`}
+              title={t('accounts.login', { network: account.name })}
             >
               {account.name}
             </a>
@@ -71,19 +77,19 @@ const AccountRow = ({ account, onChange }: { account: AccountStatus; onChange: (
           {account.connected && (
             <small className="muted">
               {account.username && `@${account.username} · `}
-              {account.connected_at ? `conectada ${formatRelative(account.connected_at)}` : 'conectada'}
-              {account.checked_at && ` · comprobada ${formatRelative(account.checked_at)}`}
+              {account.connected_at ? t('accounts.connectedAt', { when: formatRelative(account.connected_at) }) : t('accounts.connected')}
+              {account.checked_at && t('accounts.checkedAt', { when: formatRelative(account.checked_at) })}
             </small>
           )}
         </div>
         <span className={`account-badge ${badge}`}>{status}</span>
       </div>
-      <p className="net-account-unlocks">{about?.unlocks ?? 'De momento no se usa: todo lo de esta red funciona sin sesión.'}</p>
+      <p className="net-account-unlocks">{about?.unlocks ?? t('accounts.unused')}</p>
       {error && <p className="error-text">{error}</p>}
       <div className="net-account-actions">
         {account.connected && (
           <button type="button" className="text-button danger" disabled={Boolean(busy)} onClick={() => setConfirming(true)}>
-            Desconectar
+            {t('accounts.disconnect')}
           </button>
         )}
         {account.connected && (
@@ -93,24 +99,24 @@ const AccountRow = ({ account, onChange }: { account: AccountStatus; onChange: (
             disabled={Boolean(busy)}
             onClick={() => act('check', 'POST', `${base}/check`)}
           >
-            {busy === 'check' ? 'Comprobando…' : 'Comprobar'}
+            {busy === 'check' ? t('paste.checking') : t('accounts.check')}
           </button>
         )}
         {account.status !== 'ok' && (
           <button type="button" className="primary-button small" disabled={Boolean(busy)} onClick={() => setPasting(true)}>
-            Pegar sesión
+            {t('accounts.paste')}
           </button>
         )}
       </div>
       <ConfirmDialog
         open={confirming}
-        title={`¿Desconectar ${account.name}?`}
-        confirmLabel="Desconectar"
+        title={t('accounts.disconnectConfirm', { network: account.name })}
+        confirmLabel={t('accounts.disconnect')}
         danger
         onConfirm={() => void act('disconnect', 'DELETE', base)}
         onCancel={() => setConfirming(false)}
       >
-        <p>Se borrará la sesión guardada.</p>
+        <p>{t('accounts.willDelete')}</p>
       </ConfirmDialog>
       <PasteSession account={account} open={pasting} onClose={() => setPasting(false)} onDone={onChange} />
     </li>
@@ -138,7 +144,7 @@ export const NetworkAccounts = () => {
   return (
     <>
       <BrowserExtension />
-      {error && <p className="error-text">No se pudieron cargar las cuentas: {error}</p>}
+      {error && <p className="error-text">{t('accounts.loadFailed', { error })}</p>}
       <ul className="account-list">
         {accounts
           ?.filter((account) => ACCOUNTS[account.network] || account.connected)
@@ -148,15 +154,10 @@ export const NetworkAccounts = () => {
           ))}
       </ul>
       <details className="accounts-help">
-        <summary>Cómo funciona y qué se guarda</summary>
-        <p>
-          Inicias sesión tú en la web oficial de la red, en tu navegador, y la extensión (o «Pegar sesión») envía aquí sus cookies: la
-          contraseña nunca pasa por esta aplicación. La sesión se guarda en un archivo del servidor que solo lee el servicio de esa red, y
-          con ella la aplicación hace las mismas peticiones que la web de la red, sin abrir ningún navegador. No sale por la API ni va a la
-          base de datos; «Desconectar» la borra.
-        </p>
-        <p>Si cierras sesión en tu navegador, la red puede invalidarla también aquí: vuelve a enviarla con la extensión.</p>
-        <p>Usa cuentas secundarias: el uso automatizado va contra las normas de estas redes y pueden bloquear la cuenta.</p>
+        <summary>{t('accounts.howTitle')}</summary>
+        <p>{t('accounts.how1')}</p>
+        <p>{t('accounts.how2')}</p>
+        <p>{t('accounts.how3')}</p>
       </details>
     </>
   )

@@ -10,14 +10,15 @@ import { useTab, type Tab } from '../lib/useTab'
 import { ROLE_LABEL, useCurrentUser } from '../lib/user'
 import { NETWORKS } from '../networks'
 import { NetworkAccounts } from './ProfileAccounts'
+import { t } from '../lib/i18n'
 
 type ProfileTab = 'me' | 'following' | 'history' | 'accounts'
 
 const TABS: Tab<ProfileTab>[] = [
-  { id: 'me', label: 'Tu perfil' },
-  { id: 'following', label: 'Seguidos' },
-  { id: 'history', label: 'Historial' },
-  { id: 'accounts', label: 'Cuentas' },
+  { id: 'me', label: t('profile.me') },
+  { id: 'following', label: t('profile.following') },
+  { id: 'history', label: t('profile.history') },
+  { id: 'accounts', label: t('profile.accounts') },
 ]
 
 const ALL = NETWORKS.map((network) => network.id)
@@ -29,12 +30,16 @@ const AccountTag = ({ account, needed }: { account: AccountStatus | undefined; n
   if (account?.status === 'ok')
     return (
       <span className="profile-account">
-        <span className="account-badge ok">Conectada</span>
+        <span className="account-badge ok">{t('profile.connected')}</span>
         {account.username && <span className="muted">@{account.username}</span>}
       </span>
     )
-  if (account?.connected) return <span className="account-badge warn">Caducada</span>
-  return needed ? <span className="account-badge">Sin conectar</span> : <span className="account-badge outline">No hace falta</span>
+  if (account?.connected) return <span className="account-badge warn">{t('profile.expired')}</span>
+  return needed ? (
+    <span className="account-badge">{t('profile.notConnected')}</span>
+  ) : (
+    <span className="account-badge outline">{t('profile.notNeeded')}</span>
+  )
 }
 
 // Seguidos / Historial of every network, or of one (?red=<id>, where /<id>/perfil leads).
@@ -46,7 +51,7 @@ const useNetworkFilter = () => {
 }
 
 const NetworkFilter = ({ only, onChoose }: { only: string | null; onChoose: (id: string | null) => void }) => (
-  <div className="chips profile-filter" role="tablist" aria-label="Red">
+  <div className="chips profile-filter" role="tablist" aria-label={t('profile.network')}>
     {[null, ...NETWORKS].map((network) => (
       <button
         key={network?.id ?? 'all'}
@@ -57,7 +62,7 @@ const NetworkFilter = ({ only, onChoose }: { only: string | null; onChoose: (id:
         onClick={() => onChoose(network?.id ?? null)}
       >
         {network && <NetworkMark network={network} size={16} />}
-        {network ? network.name : 'Todas'}
+        {network ? network.name : t('profile.all')}
       </button>
     ))}
   </div>
@@ -74,19 +79,19 @@ const Overview = ({ onOpen }: { onOpen: (tab: ProfileTab) => void }) => {
 
   return (
     <div className="profile-overview">
-      <section className="profile-card" aria-label="Datos de la cuenta">
-        <h2>Datos de la cuenta</h2>
+      <section className="profile-card" aria-label={t('profile.accountData')}>
+        <h2>{t('profile.accountData')}</h2>
         <dl className="profile-fields">
           <div>
-            <dt>Nombre</dt>
+            <dt>{t('profile.name')}</dt>
             <dd>{user.name}</dd>
           </div>
           <div>
-            <dt>Usuario</dt>
+            <dt>{t('profile.username')}</dt>
             <dd>@{user.username}</dd>
           </div>
           <div>
-            <dt>Rol</dt>
+            <dt>{t('profile.role')}</dt>
             <dd>
               <span className={`me-role ${user.role}`}>{ROLE_LABEL[user.role]}</span>
             </dd>
@@ -97,25 +102,25 @@ const Overview = ({ onOpen }: { onOpen: (tab: ProfileTab) => void }) => {
       <div className="profile-stats">
         <button type="button" onClick={() => onOpen('following')}>
           <strong>{following.length}</strong>
-          <span>Seguidos</span>
+          <span>{t('profile.following')}</span>
         </button>
         <button type="button" onClick={() => onOpen('history')}>
           <strong>{history.length}</strong>
-          <span>En el historial</span>
+          <span>{t('profile.inHistory')}</span>
         </button>
         <button type="button" onClick={() => onOpen('accounts')}>
           <strong>{connected ?? '–'}</strong>
-          <span>{connected === 1 ? 'Cuenta conectada' : 'Cuentas conectadas'}</span>
+          <span>{t('profile.connectedAccounts', { count: connected ?? 0 })}</span>
         </button>
       </div>
 
       <table className="profile-networks">
         <thead>
           <tr>
-            <th>Red</th>
-            <th>Seguidos</th>
-            <th>Historial</th>
-            <th>Cuenta</th>
+            <th>{t('profile.network')}</th>
+            <th>{t('profile.following')}</th>
+            <th>{t('profile.history')}</th>
+            <th>{t('profile.account')}</th>
           </tr>
         </thead>
         <tbody>
@@ -196,9 +201,7 @@ export const ProfilePage = () => {
         {tab === 'history' && <HistoryTab />}
         {tab === 'accounts' && (
           <>
-            <p className="muted profile-tab-intro">
-              Solo para lo que pide sesión, como buscar en X o TikTok. Inicia sesión en tu navegador y envíala con la extensión.
-            </p>
+            <p className="muted profile-tab-intro">{t('profile.accountsIntro')}</p>
             <NetworkAccounts />
           </>
         )}

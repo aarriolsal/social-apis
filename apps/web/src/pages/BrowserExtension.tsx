@@ -1,6 +1,8 @@
+import { Trans } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icons'
+import { t } from '../lib/i18n'
 
 const ZIP = '/social-apis-extension.zip'
 
@@ -28,26 +30,22 @@ export const BrowserExtension = () => {
     <div className="extension-offer">
       <span>
         <strong>
-          Extensión del navegador
-          {installed && <span className="account-badge ok">Instalada · v{installed}</span>}
+          {t('extension.title')}
+          {installed && <span className="account-badge ok">{t('extension.installed', { version: installed })}</span>}
         </strong>
-        <small className="muted">
-          {installed
-            ? 'Inicia sesión en la web de la red y pulsa su icono en la barra del navegador para enviar la sesión aquí.'
-            : 'Envía tu sesión de cada red a esta app con un clic, sin copiar cookies.'}
-        </small>
+        <small className="muted">{installed ? t('extension.installedHint') : t('extension.offer')}</small>
       </span>
       <button type="button" className={installed ? 'text-button' : 'secondary-button'} onClick={() => setOpen(true)}>
-        {installed ? 'Reinstalar' : 'Instalar'}
+        {installed ? t('extension.reinstall') : t('extension.install')}
       </button>
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        title="Extensión «Social APIs: enviar sesión»"
+        title={t('extension.dialogTitle')}
         size="small"
         footer={
           <a className="primary-button" href={ZIP} download>
-            <Icon name="download" size={16} /> Descargar
+            <Icon name="download" size={16} /> {t('common.download')}
           </a>
         }
       >
@@ -55,12 +53,12 @@ export const BrowserExtension = () => {
           <section>
             <h3>Chrome, Edge, Brave, Opera, Vivaldi</h3>
             <ol>
-              <li>Descarga el zip y descomprímelo en una carpeta que vayas a conservar.</li>
+              <li>{t('extension.chromeStep1')}</li>
               <li>
-                Abre <code>chrome://extensions</code> y activa el <strong>modo de desarrollador</strong>.
+                <Trans i18nKey="extension.chromeStep2" components={{ strong: <strong />, code: <code />, kbd: <kbd /> }} />
               </li>
               <li>
-                Pulsa <strong>Cargar descomprimida</strong> y elige esa carpeta.
+                <Trans i18nKey="extension.chromeStep3" components={{ strong: <strong />, code: <code />, kbd: <kbd /> }} />
               </li>
             </ol>
           </section>
@@ -68,23 +66,24 @@ export const BrowserExtension = () => {
             <h3>Firefox</h3>
             <ol>
               <li>
-                Abre <code>about:debugging#/runtime/this-firefox</code>.
+                <Trans i18nKey="extension.firefoxStep1" components={{ strong: <strong />, code: <code />, kbd: <kbd /> }} />
               </li>
               <li>
-                Pulsa <strong>Cargar complemento temporal</strong> y elige el zip.
+                <Trans i18nKey="extension.firefoxStep2" components={{ strong: <strong />, code: <code />, kbd: <kbd /> }} />
               </li>
             </ol>
-            <p className="muted">
-              Firefox la quita al cerrarse: para dejarla fija hay que firmarla en Mozilla o usar Firefox Developer Edition.
-            </p>
+            <p className="muted">{t('extension.firefoxNote')}</p>
           </section>
           <section>
-            <h3>Usarla</h3>
+            <h3>{t('extension.use')}</h3>
             <p>
-              Pulsa su icono, escribe la dirección de esta app, <code>{window.location.origin}</code>, y dale permiso. Luego, con la sesión
-              iniciada en la red, pulsa <strong>Enviar</strong>.
+              <Trans
+                i18nKey="extension.useSteps"
+                values={{ origin: window.location.origin }}
+                components={{ strong: <strong />, code: <code />, kbd: <kbd /> }}
+              />
             </p>
-            <p className="muted">Desde que la abres por primera vez con esta dirección, aquí sale como instalada.</p>
+            <p className="muted">{t('extension.useNote')}</p>
           </section>
         </div>
       </Dialog>

@@ -1,8 +1,10 @@
+import { Trans } from 'react-i18next'
 import { useState } from 'react'
 import type { AccountStatus } from '@social-apis/accounts/api-types'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icons'
 import { ACCOUNTS_PATH, ApiError, apiSend, invalidate } from '../lib/api'
+import { t } from '../lib/i18n'
 
 // Whether a cookie name shows up in what was pasted (header, JSON or cookies.txt).
 const mentions = (text: string, name: string) => new RegExp(`(^|[\\s;"\\t])${name}(=|"|\\t)`).test(text)
@@ -46,9 +48,9 @@ export const PasteSession = ({
       const body = caught instanceof ApiError ? caught.message : String(caught)
       setError(
         body.startsWith('Missing cookies')
-          ? `Faltan cookies de ${account.domain}: ${body.replace('Missing cookies: ', '')}`
+          ? t('paste.missingCookies', { domain: account.domain, names: body.replace('Missing cookies: ', '') })
           : body.includes('did not accept')
-            ? `${account.name} no ha aceptado la sesión. Comprueba que la copiaste con la sesión iniciada; algunas redes piden verificar el inicio desde un sitio nuevo.`
+            ? t('paste.notAccepted', { network: account.name })
             : body,
       )
     } finally {
@@ -60,14 +62,14 @@ export const PasteSession = ({
     <Dialog
       open={open}
       onClose={close}
-      title={`Pegar sesión de ${account.name}`}
+      title={t('paste.title', { network: account.name })}
       footer={
         <>
           <button type="button" className="secondary-button" onClick={close}>
-            Cancelar
+            {t('common.cancel')}
           </button>
           <button type="button" className="primary-button" disabled={!ready || saving} onClick={() => void submit()}>
-            {saving ? 'Comprobando…' : 'Conectar'}
+            {saving ? t('paste.checking') : t('paste.connect')}
           </button>
         </>
       }
@@ -75,15 +77,22 @@ export const PasteSession = ({
       <div className="paste-session">
         <ol className="paste-steps">
           <li>
-            Abre <strong>{account.domain}</strong> en tu navegador con la sesión iniciada.
+            <Trans
+              i18nKey="paste.step1"
+              values={{ domain: account.domain }}
+              components={{ strong: <strong />, code: <code />, kbd: <kbd /> }}
+            />
           </li>
           <li>
-            <kbd>F12</kbd> → <strong>Red</strong> → recarga → pulsa una petición a {account.domain} → en los encabezados de la solicitud,
-            copia el valor de <code>cookie</code>.
+            <Trans
+              i18nKey="paste.step2"
+              values={{ domain: account.domain }}
+              components={{ strong: <strong />, code: <code />, kbd: <kbd /> }}
+            />
           </li>
-          <li>Pégalo aquí. También vale el JSON de una extensión como Cookie-Editor o un cookies.txt.</li>
+          <li>{t('paste.step3')}</li>
         </ol>
-        <p className="paste-note muted">Con la extensión de la app (debajo de las cuentas) no hace falta: se envía con un clic.</p>
+        <p className="paste-note muted">{t('paste.extensionNote')}</p>
         <textarea
           className="paste-input"
           value={text}
@@ -96,16 +105,14 @@ export const PasteSession = ({
           autoComplete="off"
           rows={5}
         />
-        <ul className="paste-needed" aria-label="Cookies necesarias">
+        <ul className="paste-needed" aria-label={t('paste.needed')}>
           {account.session_cookies.map((name) => (
             <li key={name} className={found.includes(name) ? 'account-badge ok' : 'account-badge outline'}>
               {found.includes(name) && <Icon name="check" size={12} />} {name}
             </li>
           ))}
         </ul>
-        <p className="paste-note muted">
-          Para que dure, cópiala de una ventana de incógnito y ciérrala sin cerrar sesión: si cierras sesión, deja de valer aquí también.
-        </p>
+        <p className="paste-note muted">{t('paste.lastNote')}</p>
         {error && <p className="error-text">{error}</p>}
       </div>
     </Dialog>
