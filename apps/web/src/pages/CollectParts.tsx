@@ -5,6 +5,7 @@ import { NetworkMark } from '../components/NetworkMark'
 import { apiSend } from '../lib/api'
 import { collectApi, stateTag, targetName, type Target } from '../lib/collect'
 import { networkById, NETWORKS } from '../networks'
+import { t } from '../lib/i18n'
 
 // A job's network mark and name.
 export const TargetName = ({ target, sub }: { target: Pick<Target, 'network' | 'name' | 'kind' | 'key'>; sub?: string }) => {
@@ -50,8 +51,8 @@ export const TargetActions = ({ target, onChange }: { target: Target; onChange: 
           type="button"
           className="icon-button"
           disabled={busy}
-          title="Ejecutar ahora"
-          aria-label="Ejecutar ahora"
+          title={t('collectPage.runNow')}
+          aria-label={t('collectPage.runNow')}
           onClick={() => void act('POST', `${collectApi.target(target.id)}/run`)}
         >
           <Icon name="refresh" size={16} />
@@ -62,8 +63,8 @@ export const TargetActions = ({ target, onChange }: { target: Target; onChange: 
           type="button"
           className="icon-button"
           disabled={busy}
-          title={paused ? 'Reanudar' : 'Pausar'}
-          aria-label={paused ? 'Reanudar' : 'Pausar'}
+          title={paused ? t('collectPage.resume') : t('collectPage.pause')}
+          aria-label={paused ? t('collectPage.resume') : t('collectPage.pause')}
           onClick={() => void act('PATCH', collectApi.target(target.id), { state: paused ? 'active' : 'paused' })}
         >
           <Icon name={paused ? 'play' : 'pause'} size={16} />
@@ -75,16 +76,16 @@ export const TargetActions = ({ target, onChange }: { target: Target; onChange: 
             type="button"
             className="icon-button"
             disabled={busy}
-            title="Quitar"
-            aria-label="Quitar"
+            title={t('collectPage.remove')}
+            aria-label={t('collectPage.remove')}
             onClick={() => setConfirming(true)}
           >
             <Icon name="close" size={16} />
           </button>
           <ConfirmDialog
             open={confirming}
-            title={`¿Quitar ${targetName(target)}?`}
-            confirmLabel="Quitar"
+            title={t('collectPage.removeConfirm', { name: targetName(target) })}
+            confirmLabel={t('collectPage.remove')}
             danger
             onConfirm={() => void act('DELETE', collectApi.target(target.id))}
             onCancel={() => setConfirming(false)}
@@ -97,7 +98,7 @@ export const TargetActions = ({ target, onChange }: { target: Target; onChange: 
 
 // Chips to choose a network (or all), among `ids`.
 export const NetworkChips = ({ ids, value, onChange }: { ids: string[]; value: string | null; onChange: (id: string | null) => void }) => (
-  <div className="filter-options" role="tablist" aria-label="Red">
+  <div className="filter-options" role="tablist" aria-label={t('collectPage.network')}>
     <button
       type="button"
       role="tab"
@@ -105,7 +106,7 @@ export const NetworkChips = ({ ids, value, onChange }: { ids: string[]; value: s
       className={!value ? 'filter-option active' : 'filter-option'}
       onClick={() => onChange(null)}
     >
-      Todas
+      {t('collectPage.all')}
     </button>
     {NETWORKS.filter((network) => ids.includes(network.id)).map((network) => (
       <button

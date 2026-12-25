@@ -9,6 +9,7 @@ import { apiSend, useApi } from '../lib/api'
 import { collectApi, formatInterval, INTERVALS, topicPath, topicTag, type Topic, type Topics } from '../lib/collect'
 import { formatCount, formatRelative } from '../lib/format'
 import { networkById } from '../networks'
+import { t } from '../lib/i18n'
 
 // A topic, new (`topic` null) or changed: what to search, in which networks and how often.
 // Networks whose search needs their account can't be chosen without it, and even with it
@@ -55,14 +56,14 @@ export const TopicDialog = ({
     <Dialog
       open
       onClose={onClose}
-      title={topic ? `Editar «${topic.query}»` : 'Nuevo tema'}
+      title={topic ? t('collectPage.editTopic', { query: topic.query }) : t('collectPage.newTopic')}
       footer={
         <>
           <button type="button" className="secondary-button" onClick={onClose}>
-            Cancelar
+            {t('common.cancel')}
           </button>
           <button type="submit" form="topic-form" className="primary-button" disabled={saving || !query.trim() || !chosen.length}>
-            {topic ? 'Guardar' : 'Crear'}
+            {topic ? t('collectPage.save') : t('collectPage.create')}
           </button>
         </>
       }
@@ -70,10 +71,10 @@ export const TopicDialog = ({
       <form id="topic-form" className="filter-dialog" onSubmit={(event) => void submit(event)}>
         <section className="filter-panel-section collect-fields">
           <label className="collect-field">
-            <span>Qué buscar</span>
+            <span>{t('collectPage.whatToSearch')}</span>
             <input
               value={query}
-              placeholder="Palabras, «frase exacta» o #tag"
+              placeholder={t('collectPage.topicPlaceholder')}
               required
               maxLength={100}
               // The query names the topic: changing it is another topic.
@@ -83,7 +84,7 @@ export const TopicDialog = ({
           </label>
         </section>
         <section className="filter-panel-section">
-          <h3>Dónde</h3>
+          <h3>{t('collectPage.where')}</h3>
           <div className="filter-options">
             {networks.map((item) => {
               const network = networkById(item.network)
@@ -95,30 +96,30 @@ export const TopicDialog = ({
                   className={chosen.includes(item.network) ? 'filter-option active' : 'filter-option'}
                   aria-pressed={chosen.includes(item.network)}
                   disabled={blocked}
-                  title={blocked ? `Su búsqueda necesita tu cuenta de ${network?.name ?? item.network}` : undefined}
+                  title={blocked ? t('collectPage.needsAccount', { network: network?.name ?? item.network }) : undefined}
                   onClick={() => toggle(item.network)}
                 >
                   {network && <NetworkMark network={network} size={16} />} {network?.name ?? item.network}
-                  {item.account && <small className="muted">con tu cuenta</small>}
+                  {item.account && <small className="muted">{t('collectPage.withAccount')}</small>}
                 </button>
               )
             })}
           </div>
           {networks.some((item) => item.account) && (
             <p className="muted filter-tabs-note">
-              Las marcadas «con tu cuenta» buscan con la sesión que conectaste, cada vez que toque: elígelas solo si quieres.
+              {t('collectPage.accountNote')}
               {networks.some((item) => item.account && !connected(item.network)) && (
                 <>
                   {' '}
-                  Sin ella no se pueden elegir: <Link to="/perfil?tab=accounts">conéctala</Link>.
+                  {t('collectPage.withoutIt')} <Link to="/perfil?tab=accounts">{t('collectPage.connectIt')}</Link>.
                 </>
               )}
             </p>
           )}
         </section>
         <section className="filter-panel-section">
-          <h3>Cada</h3>
-          <div className="segmented" role="tablist" aria-label="Cada">
+          <h3>{t('collectPage.every')}</h3>
+          <div className="segmented" role="tablist" aria-label={t('collectPage.every')}>
             {INTERVALS.map((item) => (
               <button
                 key={item.minutes}
@@ -163,15 +164,15 @@ const TopicCard = ({ topic }: { topic: Topic }) => {
         </span>
         <dl className="collect-card-facts">
           <div>
-            <dt>Cada</dt>
+            <dt>{t('collectPage.every')}</dt>
             <dd>{formatInterval(topic.interval_minutes)}</dd>
           </div>
           <div>
-            <dt>Última</dt>
+            <dt>{t('collectPage.last')}</dt>
             <dd>{lastOk ? formatRelative(lastOk) : '—'}</dd>
           </div>
           <div>
-            <dt>Trajo</dt>
+            <dt>{t('collectPage.brought')}</dt>
             <dd>{formatCount(brought)}</dd>
           </div>
         </dl>
@@ -188,9 +189,9 @@ export const TopicsTab = ({ round, onChange }: { round: number; onChange: () => 
   return (
     <>
       <div className="collect-toolbar">
-        <p className="muted">Lo que se busca cada cierto tiempo en varias redes a la vez; cada tema tiene su página con lo encontrado.</p>
+        <p className="muted">{t('collectPage.topicsIntro')}</p>
         <button type="button" className="primary-button" onClick={() => setCreating(true)} disabled={topics.status !== 'success'}>
-          <Icon name="plus" size={16} /> Nuevo tema
+          <Icon name="plus" size={16} /> {t('collectPage.newTopic')}
         </button>
       </div>
       <Async state={topics} rows={3}>
@@ -204,7 +205,7 @@ export const TopicsTab = ({ round, onChange }: { round: number; onChange: () => 
           ) : (
             <button type="button" className="archive-empty collect-empty" onClick={() => setCreating(true)}>
               <Icon name="plus" size={28} />
-              <span>Crea un tema: una palabra, una frase o un #tag que seguir en todas las redes.</span>
+              <span>{t('collectPage.createTopic')}</span>
             </button>
           )
         }

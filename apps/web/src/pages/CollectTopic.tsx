@@ -17,10 +17,11 @@ import { sourcePaths, usePagedSources } from '../lib/sources'
 import { useTab, type Tab } from '../lib/useTab'
 import { networkById } from '../networks'
 import { TopicDialog } from './CollectTopics'
+import { t } from '../lib/i18n'
 
 const TABS: Tab<'recent' | 'popular'>[] = [
-  { id: 'recent', label: 'Recientes' },
-  { id: 'popular', label: 'Más vistos' },
+  { id: 'recent', label: t('collectPage.recent') },
+  { id: 'popular', label: t('collectPage.popular') },
 ]
 const ARCHIVE = { id: 'archive', name: 'el archivo' }
 
@@ -29,7 +30,7 @@ const changeOf = (stats: PostStats) => {
   const before = stats.days.slice(-8, -1)
   const usual = Math.round(before.reduce((sum, day) => sum + day.posts, 0) / Math.max(1, before.length))
   const change = topicChange({ today: stats.today, week: stats.week, usual })
-  return change && `${change} sobre un día normal`
+  return change && t('collectPage.overUsual', { change })
 }
 
 const Figures = ({ stats }: { stats: PostStats }) => {
@@ -37,16 +38,16 @@ const Figures = ({ stats }: { stats: PostStats }) => {
   return (
     <dl className="collect-figures">
       <div>
-        <dt>Hoy</dt>
+        <dt>{t('collectPage.today')}</dt>
         <dd>{formatCount(stats.today)}</dd>
         {change && <span className="muted">{change}</span>}
       </div>
       <div>
-        <dt>7 días</dt>
+        <dt>{t('collectPage.week')}</dt>
         <dd>{formatCount(stats.week)}</dd>
       </div>
       <div>
-        <dt>En total</dt>
+        <dt>{t('collectPage.total')}</dt>
         <dd>{formatCount(stats.total)}</dd>
       </div>
       {stats.networks.map((item) => {
@@ -69,7 +70,7 @@ const Authors = ({ authors }: { authors: PostStats['authors'] }) =>
   authors.length ? (
     <section className="archive-block">
       <h2 className="archive-block-title">
-        <Icon name="user" size={18} /> Quién más publica
+        <Icon name="user" size={18} /> {t('collectPage.topAuthors')}
       </h2>
       <ol className="collect-authors">
         {authors.map((author) => {
@@ -106,7 +107,7 @@ const Posts = ({ query, sort }: { query: string; sort: 'recent' | 'popular' }) =
       loading={state.status === 'loading' ? [ARCHIVE] : []}
       failed={state.status === 'error' ? [{ network: ARCHIVE, message: state.error.message }] : []}
       what="las publicaciones"
-      empty="Aún no hay nada de este tema: llegará con la próxima recolección."
+      empty={t('collectPage.topicEmpty')}
       paths={sourcePaths(sources)}
     />
   )
@@ -141,38 +142,40 @@ export const CollectTopicPage = () => {
   return (
     <section className="profile-page collect-page wide collect-topic">
       <Link to="/recoleccion" className="text-button">
-        <Icon name="back" size={14} /> Recolección
+        <Icon name="back" size={14} /> {t('collectPage.title')}
       </Link>
       <header className="collect-topic-head">
         <div>
           <h1>{query}</h1>
           {topic ? (
             <p className="muted">
-              <span className={`account-badge ${topicTag(topic).tone}`}>{topicTag(topic).label}</span> Se busca cada{' '}
-              {formatInterval(topic.interval_minutes)} en{' '}
-              {topic.targets.map((target) => networkById(target.network)?.name ?? target.network).join(', ')}
+              <span className={`account-badge ${topicTag(topic).tone}`}>{topicTag(topic).label}</span>{' '}
+              {t('collectPage.searchedEvery', {
+                interval: formatInterval(topic.interval_minutes),
+                networks: topic.targets.map((target) => networkById(target.network)?.name ?? target.network).join(', '),
+              })}
             </p>
           ) : (
-            topics.status === 'success' && <p className="muted">No se está recogiendo: esto es lo que ya había en el archivo.</p>
+            topics.status === 'success' && <p className="muted">{t('collectPage.notCollecting')}</p>
           )}
         </div>
         {topic && (
           <div className="collect-topic-actions">
             <button type="button" className="secondary-button" onClick={() => void act('POST', collectApi.runTopic(topic.query))}>
-              <Icon name="refresh" size={16} /> Buscar ya
+              <Icon name="refresh" size={16} /> {t('collectPage.searchNow')}
             </button>
             <button
               type="button"
               className="secondary-button"
               onClick={() => void act('PATCH', collectApi.topic(topic.query), { state: paused ? 'active' : 'paused' })}
             >
-              {paused ? 'Reanudar' : 'Pausar'}
+              {paused ? t('collectPage.resume') : t('collectPage.pause')}
             </button>
             <button type="button" className="secondary-button" onClick={() => setEditing(true)}>
-              Editar
+              {t('collectPage.edit')}
             </button>
             <button type="button" className="text-button danger" onClick={() => setRemoving(true)}>
-              Quitar
+              {t('collectPage.remove')}
             </button>
           </div>
         )}
@@ -197,7 +200,7 @@ export const CollectTopicPage = () => {
           </>
         )}
       </Async>
-      <div className="segmented" role="tablist" aria-label="Orden">
+      <div className="segmented" role="tablist" aria-label={t('collectPage.sort')}>
         {TABS.map((item) => (
           <button
             key={item.id}
@@ -218,13 +221,13 @@ export const CollectTopicPage = () => {
       )}
       <ConfirmDialog
         open={removing}
-        title={`¿Dejar de seguir «${query}»?`}
-        confirmLabel="Quitar"
+        title={t('collectPage.unfollowTopic', { query })}
+        confirmLabel={t('collectPage.remove')}
         danger
         onConfirm={() => void act('DELETE', collectApi.topic(query)).then(() => navigate('/recoleccion'))}
         onCancel={() => setRemoving(false)}
       >
-        Lo ya recogido se queda en el archivo.
+        {t('collectPage.keptInArchive')}
       </ConfirmDialog>
     </section>
   )

@@ -25,12 +25,13 @@ import { SchedulesTab } from './CollectSchedules'
 import { SettingsDialog } from './CollectSettings'
 import { FollowedTab, IndexTab } from './CollectTargets'
 import { TopicsTab } from './CollectTopics'
+import { t } from '../lib/i18n'
 
 type CollectTab = 'what' | 'activity'
 
 const TABS: Tab<CollectTab>[] = [
-  { id: 'what', label: 'Qué se recoge' },
-  { id: 'activity', label: 'Actividad' },
+  { id: 'what', label: t('collectPage.what') },
+  { id: 'activity', label: t('collectPage.activity') },
 ]
 
 // What today brought: new posts of the followed profiles and how each topic goes.
@@ -44,17 +45,17 @@ const Found = ({ jobs, topics }: { jobs: Jobs; topics: Topic[] }) => {
   return (
     <ul className="archive-figures collect-found">
       <li>
-        <strong>{formatCount(newToday)}</strong> publicaciones nuevas hoy
+        <strong>{formatCount(newToday)}</strong> {t('collectPage.newToday')}
       </li>
       <li>
-        <strong>{formatCount(followed)}</strong> de tus seguidos
+        <strong>{formatCount(followed)}</strong> {t('collectPage.ofFollowed')}
       </li>
       {hot.map((topic) => {
         const change = topicChange(topic.found)
         return (
           <li key={topic.query}>
             <Link to={topicPath(topic.query)}>
-              <strong>{formatCount(topic.found?.today ?? 0)}</strong> de «{topic.query}»
+              <strong>{formatCount(topic.found?.today ?? 0)}</strong> {t('collectPage.ofTopic', { query: topic.query })}
             </Link>
             {change && <span className={change.startsWith('+') ? 'account-badge ok' : 'account-badge'}>{change}</span>}
           </li>
@@ -63,15 +64,13 @@ const Found = ({ jobs, topics }: { jobs: Jobs; topics: Topic[] }) => {
       {jobs.deleted_today > 0 && (
         <li>
           <Link to="/archivo?deleted=1">
-            <strong>{formatCount(jobs.deleted_today)}</strong> eliminadas
+            <strong>{formatCount(jobs.deleted_today)}</strong> {t('collectPage.deleted')}
           </Link>
         </li>
       )}
       {jobs.today.failed > 0 && (
         <li>
-          <span className="account-badge warn">
-            {jobs.today.failed} {jobs.today.failed === 1 ? 'fallo' : 'fallos'} hoy
-          </span>
+          <span className="account-badge warn">{t('collectPage.failedToday', { count: jobs.today.failed })}</span>
         </li>
       )}
     </ul>
@@ -104,7 +103,7 @@ const WhatTab = ({ jobs, topics, round, onChange }: { jobs: Jobs; topics: Topic[
       .at(-1)
   const note = (sources: TargetSource[]) => {
     const last = lastOf(sources)
-    return last ? `al día ${formatRelative(last)}` : undefined
+    return last ? t('collectPage.upToDate', { when: formatRelative(last) }) : undefined
   }
   const indexes = useApi<{ indexes: CollectIndex[] }>(collectApi.indexes())
   const indexed = (network: string) =>
@@ -113,13 +112,13 @@ const WhatTab = ({ jobs, topics, round, onChange }: { jobs: Jobs; topics: Topic[
       .reduce((sum, group) => sum + group.targets, 0)
   return (
     <>
-      <Part title="Temas" count={topics.length}>
+      <Part title={t('collectPage.topics')} count={topics.length}>
         <TopicsTab round={round} onChange={onChange} />
       </Part>
-      <Part title="Seguidos" count={count(['follow'])} note={note(['follow'])}>
+      <Part title={t('collectPage.followed')} count={count(['follow'])} note={note(['follow'])}>
         <FollowedTab round={round} onChange={onChange} />
       </Part>
-      <Part title="Otras recolecciones" count={count(['schedule']) - topics.reduce((sum, topic) => sum + topic.targets.length, 0)}>
+      <Part title={t('collectPage.others')} count={count(['schedule']) - topics.reduce((sum, topic) => sum + topic.targets.length, 0)}>
         <SchedulesTab round={round} onChange={onChange} />
       </Part>
       {indexes.status === 'success' &&
@@ -142,9 +141,9 @@ const Errors = ({ errors }: { errors: Jobs['errors'] }) => {
       {errors.length > 0 && (
         <section className="archive-block">
           <h2 className="archive-block-title">
-            Errores <span className="archive-count">{errors.length}</span>
+            {t('collectPage.errors')} <span className="archive-count">{errors.length}</span>
             <button type="button" className="text-button collect-more" onClick={() => setTab('activity')}>
-              Actividad
+              {t('collectPage.activity')}
             </button>
           </h2>
           <ul className="index-errors">
@@ -193,24 +192,27 @@ export const CollectPage = () => {
   const status = !settings
     ? null
     : !settings.enabled
-      ? { label: 'Apagada', tone: 'outline' }
+      ? { label: t('collectPage.off'), tone: 'outline' }
       : settings.paused
-        ? { label: 'En pausa', tone: 'warn' }
-        : { label: 'Activa', tone: 'ok' }
+        ? { label: t('collectPage.paused'), tone: 'warn' }
+        : { label: t('collectPage.active'), tone: 'ok' }
 
   return (
     <div className="profile-page collect-page wide">
       <header className="archive-hero">
         <div className="archive-hero-top">
-          <h1>Recolección {status && <span className={`account-badge ${status.tone}`}>{status.label}</span>}</h1>
+          <h1>
+            {t('collectPage.title')} {status && <span className={`account-badge ${status.tone}`}>{status.label}</span>}
+          </h1>
           <div className="collect-hero-actions">
             {settings?.enabled && (
               <button type="button" className="secondary-button" onClick={() => void togglePause()}>
-                <Icon name={settings.paused ? 'play' : 'pause'} size={16} /> {settings.paused ? 'Reanudar' : 'Pausar'}
+                <Icon name={settings.paused ? 'play' : 'pause'} size={16} />{' '}
+                {settings.paused ? t('collectPage.resume') : t('collectPage.pause')}
               </button>
             )}
             <button type="button" className="secondary-button" onClick={() => setConfiguring(true)}>
-              <Icon name="sliders" size={16} /> Ajustes
+              <Icon name="sliders" size={16} /> {t('collectPage.settings')}
             </button>
           </div>
         </div>

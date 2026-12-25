@@ -9,8 +9,13 @@ import { collectApi, formatInterval, INTERVALS, kindLabel, TOPIC_KIND, type Coll
 import { formatCount, formatRelative } from '../lib/format'
 import { NETWORKS } from '../networks'
 import { StateTag, TargetActions, TargetName } from './CollectParts'
+import { t } from '../lib/i18n'
 
-const GROUP_LABEL = { trend: 'Tendencias', search: 'Búsquedas', item: 'Perfiles y hashtags' } as const
+const GROUP_LABEL = {
+  trend: t('collectPage.group.trend'),
+  search: t('collectPage.group.search'),
+  item: t('collectPage.group.item'),
+} as const
 // Where the Archive shows what a collection brought.
 const ORIGIN = { trend: 'trend', search: 'search' } as const
 
@@ -69,21 +74,21 @@ const NewSchedule = ({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Nueva recolección"
+      title={t('collectPage.newSchedule')}
       footer={
         <>
           <button type="button" className="secondary-button" onClick={onClose}>
-            Cancelar
+            {t('common.cancel')}
           </button>
           <button type="submit" form="new-schedule" className="primary-button" disabled={saving || !collector}>
-            Crear
+            {t('collectPage.create')}
           </button>
         </>
       }
     >
       <form id="new-schedule" className="filter-dialog" onSubmit={(event) => void submit(event)}>
         <section className="filter-panel-section">
-          <h3>Red</h3>
+          <h3>{t('collectPage.network')}</h3>
           <div className="filter-options">
             {networks.map((item) => (
               <button
@@ -98,7 +103,7 @@ const NewSchedule = ({
           </div>
         </section>
         <section className="filter-panel-section">
-          <h3>Qué</h3>
+          <h3>{t('collectPage.whatShort')}</h3>
           <div className="filter-options">
             {offered.map((item) => (
               <button
@@ -142,8 +147,8 @@ const NewSchedule = ({
           </section>
         )}
         <section className="filter-panel-section">
-          <h3>Cada</h3>
-          <div className="segmented" role="tablist" aria-label="Cada">
+          <h3>{t('collectPage.every')}</h3>
+          <div className="segmented" role="tablist" aria-label={t('collectPage.every')}>
             {INTERVALS.map((item) => (
               <button
                 key={item.minutes}
@@ -175,19 +180,19 @@ const ScheduleCard = ({ target, collectors, onChange }: { target: Target; collec
       </div>
       <dl className="collect-card-facts">
         <div>
-          <dt>Cada</dt>
+          <dt>{t('collectPage.every')}</dt>
           <dd>{formatInterval(target.interval_minutes)}</dd>
         </div>
         <div>
-          <dt>Última</dt>
+          <dt>{t('collectPage.last')}</dt>
           <dd>{target.last_ok ? formatRelative(target.last_ok) : '—'}</dd>
         </div>
         <div>
-          <dt>Próxima</dt>
+          <dt>{t('collectPage.next')}</dt>
           <dd>{target.state === 'paused' ? '—' : formatRelative(target.next_run)}</dd>
         </div>
         <div>
-          <dt>Trajo</dt>
+          <dt>{t('collectPage.brought')}</dt>
           <dd>{target.last_posts != null ? formatCount(target.last_posts) : '—'}</dd>
         </div>
       </dl>
@@ -195,7 +200,7 @@ const ScheduleCard = ({ target, collectors, onChange }: { target: Target; collec
       <div className="collect-card-foot">
         {origin ? (
           <Link to={`/archivo?origin=${origin}&network=${target.network}`} className="text-button">
-            <Icon name="layers" size={14} /> En el Archivo
+            <Icon name="layers" size={14} /> {t('collectPage.inArchive')}
           </Link>
         ) : (
           <span />
@@ -218,9 +223,9 @@ export const SchedulesTab = ({ round, onChange }: { round: number; onChange: () 
   return (
     <>
       <div className="collect-toolbar">
-        <p className="muted">Lo popular de una red, o un perfil o hashtag que no sigues.</p>
+        <p className="muted">{t('collectPage.schedulesIntro')}</p>
         <button type="button" className="secondary-button" onClick={() => setCreating(true)} disabled={!known.length}>
-          <Icon name="plus" size={16} /> Nueva
+          <Icon name="plus" size={16} /> {t('collectPage.new')}
         </button>
       </div>
       <Async state={targets} rows={3}>

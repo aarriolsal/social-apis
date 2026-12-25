@@ -7,7 +7,7 @@ import { collectApi, formatDuration, kindLabel, SOURCE_LABEL, type Run, type Run
 import { formatCount, formatRelative } from '../lib/format'
 import { NETWORKS } from '../networks'
 import { NetworkChips, TargetName } from './CollectParts'
-import { language } from '../lib/i18n'
+import { language, t } from '../lib/i18n'
 
 const TIME = new Intl.DateTimeFormat(language(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -43,7 +43,10 @@ const RunList = ({ filter, round }: { filter: { network: string | null; failed: 
             <ul className="collect-runs">
               {runs.map((run) => (
                 <li key={run.id} className={run.ok ? undefined : 'failed'}>
-                  <span className={run.ok ? 'collect-dot ok' : 'collect-dot'} aria-label={run.ok ? 'Bien' : 'Error'} />
+                  <span
+                    className={run.ok ? 'collect-dot ok' : 'collect-dot'}
+                    aria-label={run.ok ? t('collectPage.ok') : t('collectPage.error')}
+                  />
                   <TargetName target={run} sub={`${kindLabel(run.kind)} · ${SOURCE_LABEL[run.source]}`} />
                   <span className="collect-run-error" title={run.error ?? undefined}>
                     {run.error}
@@ -78,7 +81,7 @@ export const ActivityTab = ({ round }: { round: number }) => {
           aria-pressed={failed}
           onClick={() => setFailed(!failed)}
         >
-          Solo errores
+          {t('collectPage.onlyErrors')}
         </button>
       </div>
       <RunList key={`${network}:${failed}`} filter={{ network, failed }} round={round} />

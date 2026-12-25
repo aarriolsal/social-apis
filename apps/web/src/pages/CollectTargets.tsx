@@ -7,6 +7,7 @@ import { apiSend, useApi } from '../lib/api'
 import { collectApi, formatInterval, kindLabel, type CollectIndex, type JobSettings, type Target } from '../lib/collect'
 import { formatCount, formatRelative } from '../lib/format'
 import { NetworkChips, StateTag, TargetActions, TargetName } from './CollectParts'
+import { t } from '../lib/i18n'
 
 const Empty = () => (
   <div className="archive-empty">
@@ -30,12 +31,12 @@ export const FollowedTab = ({ round, onChange }: { round: number; onChange: () =
                 <table className="profile-networks collect-table">
                   <thead>
                     <tr>
-                      <th>Seguido</th>
-                      <th>Estado</th>
-                      <th>Cada</th>
-                      <th>Última</th>
-                      <th>Próxima</th>
-                      <th>Trajo</th>
+                      <th>{t('collectPage.followedColumn')}</th>
+                      <th>{t('collectPage.state')}</th>
+                      <th>{t('collectPage.every')}</th>
+                      <th>{t('collectPage.last')}</th>
+                      <th>{t('collectPage.next')}</th>
+                      <th>{t('collectPage.brought')}</th>
                       <th />
                     </tr>
                   </thead>
@@ -92,7 +93,7 @@ const AddToIndex = ({ index, onAdded }: { index: CollectIndex; onAdded: () => vo
         <Icon name="plus" size={18} />
         <input value={value} onChange={(event) => setValue(event.target.value)} placeholder={index.placeholder} required />
         <button type="submit" className="primary-button">
-          Añadir
+          {t('collectPage.add')}
         </button>
       </form>
       {error && <p className="error-text">{error}</p>}
@@ -130,10 +131,10 @@ export const IndexTab = ({
                   {index.item[1]}
                 </li>
                 <li>
-                  <strong>{live.filter((target) => target.state === 'pending').length}</strong> por comprobar
+                  <strong>{live.filter((target) => target.state === 'pending').length}</strong> {t('collectPage.toCheck')}
                 </li>
                 <li>
-                  <strong>{rejected.length}</strong> descartados
+                  <strong>{rejected.length}</strong> {t('collectPage.rejected')}
                 </li>
               </ul>
             </div>
@@ -144,11 +145,11 @@ export const IndexTab = ({
                   <thead>
                     <tr>
                       <th>{index.item[0].replace(/^./, (first) => first.toUpperCase())}</th>
-                      <th>Estado</th>
+                      <th>{t('collectPage.state')}</th>
                       <th>{index.size_label}</th>
-                      <th>Páginas leídas</th>
-                      <th>Última</th>
-                      <th>Origen</th>
+                      <th>{t('collectPage.pagesRead')}</th>
+                      <th>{t('collectPage.last')}</th>
+                      <th>{t('collectPage.origin')}</th>
                       <th />
                     </tr>
                   </thead>
