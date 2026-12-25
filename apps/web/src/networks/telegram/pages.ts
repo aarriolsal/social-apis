@@ -4,14 +4,19 @@ import { telegramApi } from './api'
 import { channelPosts, channelSearch, telegramEntry } from './feed'
 import { t } from '../../lib/i18n'
 
-const TYPE_LABEL = { channel: 'Canal', group: 'Grupo', user: 'Persona', bot: 'Bot' } as const
+const TYPE_LABEL = {
+  channel: t('telegram.type.channel'),
+  group: t('telegram.type.group'),
+  user: t('telegram.type.user'),
+  bot: t('telegram.type.bot'),
+} as const
 
 // Why the posts can't be seen, by kind of chat.
 const NO_POSTS = {
-  channel: 'Este canal tiene desactivada su vista pública: sus mensajes solo se ven en Telegram.',
-  group: 'Telegram no enseña sin cuenta los mensajes de los grupos, solo su ficha.',
-  user: 'Es una persona: Telegram solo enseña su ficha.',
-  bot: 'Es un bot: se usa desde Telegram.',
+  channel: t('telegram.closed.channel'),
+  group: t('telegram.closed.group'),
+  user: t('telegram.closed.user'),
+  bot: t('telegram.closed.bot'),
 } as const
 
 const usernameOf = (handle: string | undefined) => (handle?.startsWith('@') ? handle.slice(1) : null)
@@ -29,7 +34,7 @@ export const telegramProfile = defineProfile<TelegramProfile>({
     stats: [
       { value: profile.subscribers, label: t('counts.subscribers') },
       { value: profile.members, label: t('counts.members') },
-      { value: profile.online, label: 'en línea' },
+      { value: profile.online, label: t('counts.online') },
       { value: profile.monthly_users, label: 'usuarios al mes' },
       { value: profile.counters?.photos, label: t('counts.photos') },
       { value: profile.counters?.videos, label: t('counts.videos') },
@@ -43,19 +48,19 @@ export const telegramProfile = defineProfile<TelegramProfile>({
   useTabs: (profile) => [
     {
       id: 'posts',
-      label: 'Mensajes',
+      label: t('telegram.messages'),
       path: telegramApi.posts(profile.username),
       load: channelPosts(profile.username),
-      empty: 'Este canal no tiene mensajes.',
+      empty: t('telegram.noMessages'),
       search: {
-        placeholder: 'Buscar en este canal (texto o #etiqueta)',
+        placeholder: t('telegram.searchPlaceholder'),
         load: (query) => channelSearch(profile.username, query),
         path: (query) => telegramApi.search(profile.username, query),
-        empty: (query) => `Ningún mensaje de este canal contiene «${query}».`,
+        empty: (query) => t('telegram.noMatch', { query }),
       },
     },
   ],
-  notFound: (username) => `Telegram no tiene ningún canal, grupo, persona ni bot público @${username}.`,
+  notFound: (username) => t('telegram.profileNotFound', { username }),
 })
 
 // One post of a channel (/telegram/@<channel>/<id>) with its comments.
@@ -66,13 +71,13 @@ export const telegramPost = definePost<TelegramPost>({
     return username && id && /^\d+$/.test(id) ? telegramApi.post(username, id) : null
   },
   view: (post) => ({ entry: telegramEntry(post), key: `${post.channel}/${post.id}`, details: { url: post.url } }),
-  notFound: 'Este mensaje no existe, lo han borrado o su canal no tiene vista pública.',
+  notFound: t('telegram.postNotFound'),
   more: (post) => [
     {
-      title: `Más de @${post.channel}`,
+      title: t('net.moreFrom', { username: post.channel }),
       load: channelPosts(post.channel, post.id),
       path: telegramApi.posts(post.channel, { before: post.id }),
-      empty: 'No hay posts anteriores.',
+      empty: t('telegram.noEarlier'),
     },
   ],
   paths: ({ handle, id }) => {

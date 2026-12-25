@@ -6,6 +6,7 @@ import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
 import { tiktokApi } from './api'
 import { formatCount } from '../../lib/format'
+import { t } from '../../lib/i18n'
 
 // Lives in progress; each opens in TikTok (the stream needs its player).
 export const LiveRooms = ({ limit }: { limit?: number }) => {
@@ -19,7 +20,7 @@ export const LiveRooms = ({ limit }: { limit?: number }) => {
               <li key={room.id} className="live-card">
                 <a href={room.url} target="_blank" rel="noreferrer noopener" className="live-cover">
                   {room.cover_url && <img src={room.cover_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
-                  <span className="live-badge">● DIRECTO</span>
+                  <span className="live-badge">{t('net.liveBadge')}</span>
                   {room.viewers != null && <span className="entry-grid-duration">👁 {formatCount(room.viewers)}</span>}
                 </a>
                 <Link to={`/tiktok/@${room.host.username}`} className="live-host">
@@ -33,7 +34,7 @@ export const LiveRooms = ({ limit }: { limit?: number }) => {
             ))}
           </ul>
         ) : (
-          <p className="empty">Ahora mismo TikTok no sugiere ningún directo.</p>
+          <p className="empty">{t('tiktok.noLive')}</p>
         )
       }
     </Async>
@@ -43,7 +44,7 @@ export const LiveRooms = ({ limit }: { limit?: number }) => {
 export const TikTokLivePage = () => (
   <>
     <div className="tab-toolbar">
-      <span className="muted">Directos en emisión que TikTok sugiere a alguien sin sesión. Se abren en TikTok.</span>
+      <span className="muted">{t('tiktok.liveIntro')}</span>
     </div>
     <LiveRooms />
     <JsonLinks paths={[tiktokApi.live()]} />

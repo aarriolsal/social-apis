@@ -7,12 +7,13 @@ import { telegramFeed } from './feed'
 import { TELEGRAM_LINKS } from './links'
 import { telegramPost, telegramProfile } from './pages'
 import { telegramSearch } from './searchAdapter'
+import { t } from '../../lib/i18n'
 
 export const telegram: NetworkDefinition = {
   id: 'telegram',
   name: 'Telegram',
   color: '#2aabee',
-  tagline: 'Canales públicos con sus mensajes, fotos, vídeos, búsqueda y comentarios; fichas de grupos, personas y bots. Sin cuenta.',
+  tagline: t('telegram.tagline'),
   type: 'text',
   profile: telegramProfile,
   post: telegramPost,
@@ -21,8 +22,8 @@ export const telegram: NetworkDefinition = {
     { to: '/telegram/@durov', label: '@durov' },
     { to: '/telegram/@telegram', label: '@telegram' },
     { to: '/telegram/@TelegramTips', label: '@TelegramTips' },
-    { to: '/telegram/@durov/400', label: 'Un mensaje' },
-    { to: '/telegram/@telegram?q=stories', label: 'Buscar «stories» en @telegram' },
+    { to: '/telegram/@durov/400', label: t('telegram.aMessage') },
+    { to: '/telegram/@telegram?q=stories', label: t('telegram.searchExample') },
   ],
   search: telegramSearch,
   textLinks: TELEGRAM_LINKS,
@@ -39,7 +40,7 @@ export const telegram: NetworkDefinition = {
           avatar: profile.photo_url,
         })),
       ),
-    posts: () => ({ unavailable: 'sin cuenta solo se busca dentro de un canal: ábrelo y usa su buscador.' }),
-    postsLabel: 'Mensajes',
+    posts: () => ({ unavailable: t('telegram.noGlobalSearch') }),
+    postsLabel: t('telegram.messages'),
   },
 }

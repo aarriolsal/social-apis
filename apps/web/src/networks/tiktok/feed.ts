@@ -60,7 +60,7 @@ export const tiktokEntry = (video: TikTokVideo, fallback?: { key: string; image?
 const commentOf = (video: string, comment: TikTokComments['comments'][number]): FeedComment => ({
   id: comment.id,
   author: {
-    name: comment.author?.name ?? 'Anónimo',
+    name: comment.author?.name ?? t('tiktok.anonymous'),
     handle: comment.author?.username ?? null,
     avatar: comment.author?.avatar_url ?? null,
     verified: false,

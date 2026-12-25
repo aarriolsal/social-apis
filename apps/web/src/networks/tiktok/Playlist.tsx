@@ -6,8 +6,9 @@ import { useApi } from '../../lib/api'
 import { tiktokApi } from './api'
 import { PagedEntries } from '../../components/library/PagedEntries'
 import { videoPages } from './feed'
+import { t } from '../../lib/i18n'
 
-const videoCount = (count: number | null) => (count == null ? null : `${count} ${count === 1 ? 'vídeo' : 'vídeos'}`)
+const videoCount = (count: number | null) => (count == null ? null : t('tiktok.videoCount', { count }))
 
 // A profile's playlists, as covers (like its videos); each one opens its page.
 export const PlaylistGrid = ({ username }: { username: string }) => {
@@ -25,7 +26,7 @@ export const PlaylistGrid = ({ username }: { username: string }) => {
                   ) : (
                     <span className="media-grid-placeholder">{playlist.name}</span>
                   )}
-                  <span className="entry-grid-badge">Lista</span>
+                  <span className="entry-grid-badge">{t('tiktok.list')}</span>
                   <span className="entry-grid-info">
                     <span className="entry-grid-author">{playlist.name}</span>
                     {playlist.video_count != null && <span>{videoCount(playlist.video_count)}</span>}
@@ -35,7 +36,7 @@ export const PlaylistGrid = ({ username }: { username: string }) => {
             ))}
           </ul>
         ) : (
-          <p className="empty">Este perfil no tiene listas de reproducción.</p>
+          <p className="empty">{t('tiktok.noLists')}</p>
         )
       }
     </Async>
@@ -48,11 +49,11 @@ export const TikTokPlaylistPage = () => {
   const playlist = useApi<PlaylistData>(tiktokApi.playlist(id))
   return (
     <>
-      <Async state={playlist} rows={1} notFound={<p className="empty">TikTok no tiene esta lista de reproducción.</p>}>
+      <Async state={playlist} rows={1} notFound={<p className="empty">{t('tiktok.listNotFound')}</p>}>
         {(data) => (
           <header className="page-header">
-            <p className="muted">Lista de reproducción</p>
-            <h1>{data.name || 'Sin nombre'}</h1>
+            <p className="muted">{t('tiktok.playlist')}</p>
+            <h1>{data.name || t('tiktok.noName')}</h1>
             <p className="muted">
               {data.author && <Link to={`/tiktok/@${data.author.username}`}>@{data.author.username}</Link>}
               {data.author && data.video_count != null && ' · '}
@@ -67,7 +68,7 @@ export const TikTokPlaylistPage = () => {
         layout="grid"
         showAuthor
         paced
-        empty="Esta lista no tiene vídeos."
+        empty={t('tiktok.emptyList')}
       />
       <JsonLinks paths={[tiktokApi.playlist(id)]} />
     </>

@@ -13,6 +13,7 @@ import { TikTokPlaylistPage } from './Playlist'
 import { tiktokSearch } from './searchAdapter'
 import { archiveTrends } from './trends'
 import { TIKTOK_LINKS } from './shared'
+import { t } from '../../lib/i18n'
 
 const USERNAME = /^[A-Za-z0-9_.]{2,40}$/
 
@@ -28,15 +29,15 @@ export const tiktok: NetworkDefinition = {
   id: 'tiktok',
   name: 'TikTok',
   color: '#fe2c55',
-  tagline: 'Perfiles con sus vídeos, comentarios, explorar y directos; búsqueda con cuenta.',
+  tagline: t('tiktok.tagline'),
   type: 'media',
   grid: 'portrait',
   profile: tiktokProfile,
   post: tiktokPost,
   sections: [
-    { to: '/tiktok/discover', label: 'Explorar' },
-    { to: '/tiktok/explore', label: 'Tendencias' },
-    { to: '/tiktok/live', label: 'Directos' },
+    { to: '/tiktok/discover', label: t('net.explore') },
+    { to: '/tiktok/explore', label: t('net.trends') },
+    { to: '/tiktok/live', label: t('net.live') },
   ],
   routes: [
     { path: 'discover', element: <TikTokDiscoverPage /> },
@@ -59,22 +60,22 @@ export const tiktok: NetworkDefinition = {
       if (account === null) return null
       if (account) return source(tiktokApi.search(query, 'top'), (data: TikTokSearch) => data.users.map(found))
       const username = query.replace(/^@/, '')
-      if (!USERNAME.test(username)) return { unavailable: 'sin cuenta solo se encuentra un @nombre exacto.' }
+      if (!USERNAME.test(username)) return { unavailable: t('tiktok.exactOnly') }
       return source(tiktokApi.user(username), (data: TikTokProfile) => [found(data)], { emptyOn404: [] })
     },
     posts: (query, { account, kind }) => {
       if (account === null) return null
-      if (!account) return { unavailable: 'sin cuenta no deja buscar vídeos.' }
+      if (!account) return { unavailable: t('tiktok.noSearch') }
       const type = kind === 'top' ? 'top' : 'videos'
       return source(tiktokApi.search(query, type), (data: TikTokSearch) => data.videos.map((video) => tiktokEntry(video)), {
         next: (data: TikTokSearch) => (data.next_cursor ? tiktokApi.search(query, type, data.next_cursor) : null),
       })
     },
-    postsLabel: 'Vídeos',
+    postsLabel: t('net.videos'),
   },
   trends: archiveTrends,
   live: { Rooms: LiveRooms, path: tiktokApi.live() },
   homeFeed: TikTokDiscover,
   useExplore: useTikTokExplore,
-  account: { unlocks: 'Búsqueda de vídeos y usuarios en TikTok (lo demás funciona sin cuenta).', login: 'https://www.tiktok.com/login' },
+  account: { unlocks: t('tiktok.unlocks'), login: 'https://www.tiktok.com/login' },
 }

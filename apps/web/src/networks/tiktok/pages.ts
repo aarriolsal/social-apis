@@ -15,7 +15,7 @@ export const tiktokProfile = defineProfile<TikTokProfile>({
     name: profile.name,
     avatar: profile.avatar_url,
     verified: profile.is_verified,
-    notes: profile.is_private ? ['🔒 Cuenta privada'] : [],
+    notes: profile.is_private ? [t('tiktok.private')] : [],
     bio: profile.bio,
     facts: [
       ...(profile.category ? [{ text: profile.category }] : []),
@@ -24,12 +24,12 @@ export const tiktokProfile = defineProfile<TikTokProfile>({
     stats: [
       { value: profile.followers, label: t('counts.followers') },
       { value: profile.following, label: t('counts.followingVerb') },
-      { value: profile.likes, label: 'me gusta' },
+      { value: profile.likes, label: t('counts.likes') },
       { value: profile.videos, label: t('counts.videos') },
     ],
     url: profile.url,
     live: profile.live_room_id ? `${profile.url}/live` : null,
-    closed: profile.is_private ? 'Los vídeos de esta cuenta son privados.' : null,
+    closed: profile.is_private ? t('tiktok.privateVideos') : null,
   }),
   // «Historias» only when there are some: today's or kept in the archive.
   useTabs: (profile) => {
@@ -38,25 +38,25 @@ export const tiktokProfile = defineProfile<TikTokProfile>({
     const tabs: ProfileTab[] = [
       {
         id: 'videos',
-        label: 'Vídeos',
+        label: t('net.videos'),
         path: tiktokApi.userVideos(profile.username),
         load: videoPages((cursor) => tiktokApi.userVideos(profile.username, cursor), user),
-        empty: 'Este perfil no tiene vídeos públicos.',
+        empty: t('tiktok.noVideos'),
       },
-      { id: 'stories', label: 'Historias', path: tiktokApi.userStories(profile.username), View: StoriesTab },
+      { id: 'stories', label: t('net.stories'), path: tiktokApi.userStories(profile.username), View: StoriesTab },
       {
         id: 'reposts',
-        label: 'Reposts',
+        label: t('net.reposts'),
         path: tiktokApi.userReposts(profile.username),
         load: videoPages((cursor) => tiktokApi.userReposts(profile.username, cursor)),
-        empty: 'Este perfil no ha reposteado nada.',
+        empty: t('tiktok.noReposts'),
         showAuthor: true,
       },
-      { id: 'playlists', label: 'Listas', path: tiktokApi.userPlaylists(profile.username), View: PlaylistGrid },
+      { id: 'playlists', label: t('net.lists'), path: tiktokApi.userPlaylists(profile.username), View: PlaylistGrid },
     ]
     return tabs.filter((tab) => tab.id !== 'stories' || all.length > 0)
   },
-  notFound: (username) => `TikTok no tiene una cuenta pública @${username}: puede que no exista o esté bloqueada.`,
+  notFound: (username) => t('tiktok.profileNotFound', { username }),
   Avatar: StoryAvatar,
 })
 
@@ -71,23 +71,23 @@ export const tiktokPost = definePost<TikTokVideo>({
       audio: video.music ? { title: video.music.title, artist: video.music.author } : undefined,
       facts: [
         ...(video.duration != null && video.kind === 'video' ? [`⏱ ${formatClock(video.duration)}`] : []),
-        ...(video.kind === 'photos' ? [`🖼 ${video.images.length} fotos`] : []),
-        ...(video.ai_generated ? ['Generado con IA'] : []),
-        ...(video.is_ad ? ['Anuncio'] : []),
+        ...(video.kind === 'photos' ? [t('tiktok.photos', { count: video.images.length })] : []),
+        ...(video.ai_generated ? [t('tiktok.ai')] : []),
+        ...(video.is_ad ? [t('tiktok.ad')] : []),
       ],
       chips: video.hashtags.map((tag) => ({ label: `#${tag}`, to: `/tiktok/search?q=${encodeURIComponent(`#${tag}`)}` })),
       url: video.url,
     },
   }),
-  notFound: 'Este vídeo no existe, es privado o lo han borrado.',
+  notFound: t('tiktok.videoNotFound'),
   more: (video) =>
     video.author
       ? [
           {
-            title: `Más de @${video.author.username}`,
+            title: t('net.moreFrom', { username: video.author.username }),
             load: videoPages((cursor) => tiktokApi.userVideos(video.author!.username, cursor)),
             path: tiktokApi.userVideos(video.author.username),
-            empty: 'No tiene más vídeos públicos.',
+            empty: t('net.noMoreVideos'),
           },
         ]
       : [],

@@ -8,6 +8,7 @@ import { tiktokApi } from './api'
 import { EntryGrid } from '../../components/library/EntryGrid'
 import { tiktokEntry } from './feed'
 import { LoadMore } from '../../components/LoadMore'
+import { t } from '../../lib/i18n'
 
 const ALL = 120
 // Each batch is another request to TikTok: enough for a long scroll, not endless.
@@ -46,7 +47,7 @@ export const ExploreVideos = ({ category, limit }: { category: number; limit?: n
         if (limit) return <EntryGrid entries={videos.slice(0, limit)} showAuthor />
         return (
           <>
-            <EntryGrid entries={videos} showAuthor empty="TikTok no ha devuelto vídeos para esta categoría." />
+            <EntryGrid entries={videos} showAuthor empty={t('tiktok.noCategoryVideos')} />
             <LoadMore hasMore={batch < MAX_BATCHES} loading={loading} error={error} onLoad={() => void loadMore()} onlyAfterScroll />
           </>
         )
@@ -66,7 +67,7 @@ export const TikTokExplorePage = () => {
     <>
       <Async state={categories} rows={1}>
         {(data) => (
-          <ul className="chips tab-toolbar" aria-label="Categorías">
+          <ul className="chips tab-toolbar" aria-label={t('tiktok.categories')}>
             {data.categories.map((item) => (
               <li key={item.id}>
                 <button

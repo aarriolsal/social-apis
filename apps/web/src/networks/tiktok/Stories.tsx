@@ -85,9 +85,15 @@ export const StoryViewer = ({ stories, start = 0, onClose }: { stories: Story[];
       }}
       role="dialog"
       aria-modal="true"
-      aria-label={`Historias de @${story.author?.username ?? ''}`}
+      aria-label={t('tiktok.storiesOf', { username: story.author?.username ?? '' })}
     >
-      <button type="button" className="story-arrow previous" onClick={() => go(-1)} disabled={index === 0} aria-label="Historia anterior">
+      <button
+        type="button"
+        className="story-arrow previous"
+        onClick={() => go(-1)}
+        disabled={index === 0}
+        aria-label={t('tiktok.previousStory')}
+      >
         <Icon name="back" size={28} />
       </button>
 
@@ -155,39 +161,39 @@ export const StoryViewer = ({ stories, start = 0, onClose }: { stories: Story[];
             </time>
           )}
           <span className="story-head-actions">
-            <button type="button" onClick={() => setPaused((value) => !value)} aria-label={paused ? 'Seguir' : 'Pausar'}>
+            <button type="button" onClick={() => setPaused((value) => !value)} aria-label={paused ? t('tiktok.resume') : t('tiktok.pause')}>
               <Icon name={paused ? 'play' : 'pause'} size={18} />
             </button>
             {story.video && (
-              <button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Activar sonido' : 'Silenciar'}>
+              <button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? t('player.unmute') : t('player.mute')}>
                 <Icon name={muted ? 'mute' : 'volume'} size={18} />
               </button>
             )}
-            <button ref={closeButton} type="button" onClick={onClose} aria-label="Cerrar">
+            <button ref={closeButton} type="button" onClick={onClose} aria-label={t('common.close')}>
               <Icon name="close" size={20} />
             </button>
           </span>
         </header>
 
         {/* The two halves of the picture: back and on (TikTok's taps). */}
-        <button type="button" className="story-tap previous" onClick={() => go(-1)} aria-label="Historia anterior" tabIndex={-1} />
-        <button type="button" className="story-tap next" onClick={() => go(1)} aria-label="Historia siguiente" tabIndex={-1} />
+        <button type="button" className="story-tap previous" onClick={() => go(-1)} aria-label={t('tiktok.previousStory')} tabIndex={-1} />
+        <button type="button" className="story-tap next" onClick={() => go(1)} aria-label={t('tiktok.nextStory')} tabIndex={-1} />
 
         <footer className="story-info">
           {story.text && <p>{story.text}</p>}
           <p className="story-stats">
             <Stat icon="play" value={story.plays} label={t('counts.plays')} />
-            <Stat icon="heart" value={story.likes} label="me gusta" />
+            <Stat icon="heart" value={story.likes} label={t('counts.likes')} />
             <Stat icon="reply" value={story.comments} label={t('counts.comments')} />
-            <Stat icon="share" value={story.shares} label="veces compartida" />
+            <Stat icon="share" value={story.shares} label={t('counts.timesSharedStory')} />
             <Link to={`/tiktok/video/${story.id}`} className="story-open" onClick={onClose}>
-              Abrir
+              {t('net.open')}
             </Link>
           </p>
         </footer>
       </div>
 
-      <button type="button" className="story-arrow next" onClick={() => go(1)} aria-label="Historia siguiente">
+      <button type="button" className="story-arrow next" onClick={() => go(1)} aria-label={t('tiktok.nextStory')}>
         <Icon name="chevron" size={28} />
       </button>
     </div>,
@@ -198,7 +204,7 @@ export const StoryViewer = ({ stories, start = 0, onClose }: { stories: Story[];
 // Every story kept of a profile (today's too), newest first; each opens the viewer there.
 export const StoryGrid = ({ stories, onOpen }: { stories: Story[]; onOpen: (index: number) => void }) => {
   const [dayAgo] = useState(() => Date.now() - 86_400_000)
-  if (!stories.length) return <p className="empty">No hay historias guardadas de este perfil.</p>
+  if (!stories.length) return <p className="empty">{t('tiktok.noStories')}</p>
   return (
     <ul className="entry-grid">
       {stories.map((story, index) => (
@@ -210,7 +216,9 @@ export const StoryGrid = ({ stories, onOpen }: { stories: Story[]; onOpen: (inde
               <span className="media-grid-placeholder">{story.text.slice(0, 80)}</span>
             )}
             {story.created_at && (
-              <span className="entry-grid-badge">{Date.parse(story.created_at) > dayAgo ? 'Hoy' : formatDay(story.created_at)}</span>
+              <span className="entry-grid-badge">
+                {Date.parse(story.created_at) > dayAgo ? t('tiktok.today') : formatDay(story.created_at)}
+              </span>
             )}
             <span className="entry-grid-info">{story.plays != null && <span>▶ {formatCount(story.plays)}</span>}</span>
           </button>

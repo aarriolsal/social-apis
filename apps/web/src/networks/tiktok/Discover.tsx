@@ -57,18 +57,18 @@ const FeedVideo = ({ video, near }: { video: TikTokVideo; near: boolean }) => (
         {video.description && <RichText text={video.description} links={TIKTOK_LINKS} />}
         <p className="tt-feed-stats">
           <Stat icon="play" value={video.stats.plays} label={t('counts.plays')} />
-          <Stat icon="heart" value={video.stats.likes} label="me gusta" />
+          <Stat icon="heart" value={video.stats.likes} label={t('counts.likes')} />
           <Stat icon="reply" value={video.stats.comments} label={t('counts.comments')} />
-          <Stat icon="share" value={video.stats.shares} label="veces compartido" />
+          <Stat icon="share" value={video.stats.shares} label={t('counts.timesShared')} />
           {video.created_at && <span className="muted">{formatRelative(video.created_at)}</span>}
           <Link to={`/tiktok/video/${video.id}`} className="tt-feed-open">
-            Abrir
+            {t('net.open')}
           </Link>
         </p>
       </div>
     </div>
-    <aside className="tt-feed-comments" aria-label="Comentarios">
-      <h2 className="post-layout-comments-title">Comentarios</h2>
+    <aside className="tt-feed-comments" aria-label={t('common.comments')}>
+      <h2 className="post-layout-comments-title">{t('common.comments')}</h2>
       <div className="post-layout-scroll" data-scroll-root>
         {near ? <CommentList key={video.id} load={tiktokComments(video.id)} network="tiktok" paced /> : null}
       </div>
@@ -178,10 +178,10 @@ export const TikTokDiscover = ({ hint = true }: { hint?: boolean }) => {
   }, [])
 
   return (
-    <section className={hint ? 'tt-discover' : 'tt-discover alone'} aria-label="Descubrir vídeos de TikTok">
+    <section className={hint ? 'tt-discover' : 'tt-discover alone'} aria-label={t('tiktok.discoverLabel')}>
       {hint && (
         <button type="button" className="tt-discover-hint" onClick={() => feed.current?.scrollIntoView({ behavior: 'smooth' })}>
-          <span>Desliza para descubrir vídeos de TikTok</span>
+          <span>{t('tiktok.swipe')}</span>
           <Icon name="chevron" size={22} />
         </button>
       )}
@@ -191,12 +191,12 @@ export const TikTokDiscover = ({ hint = true }: { hint?: boolean }) => {
             <FeedVideo video={video} near={Math.abs(index - current) <= 1} />
           </div>
         ))}
-        {!videos.length && !error && <p className="muted tt-feed-note">Cargando vídeos…</p>}
+        {!videos.length && !error && <p className="muted tt-feed-note">{t('tiktok.loadingVideos')}</p>}
         {error && (
           <div className="tt-feed-note">
-            <p className="error-text">No se pudieron cargar: {error}</p>
+            <p className="error-text">{t('comments.failed', { error })}</p>
             <button type="button" className="primary-button" onClick={() => void loadMore()}>
-              Reintentar
+              {t('common.retry')}
             </button>
           </div>
         )}

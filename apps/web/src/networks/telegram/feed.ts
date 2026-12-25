@@ -4,6 +4,7 @@ import { apiGet } from '../../lib/api'
 import type { CommentPage, FeedComment, FeedEntry, FeedLoader, FeedPage, FeedSource } from '../../lib/feed'
 import { telegramApi } from './api'
 import { resolveTelegramLink } from './links'
+import { t } from '../../lib/i18n'
 
 // Photos and videos of a post (videos Telegram only plays in its app show their cover).
 export const telegramMedia = (post: TelegramPost): GalleryItem[] =>
@@ -17,11 +18,7 @@ export const telegramMedia = (post: TelegramPost): GalleryItem[] =>
 
 // What a post says, also when it is only a link card or a file.
 const postText = (post: TelegramPost) =>
-  post.text ||
-  post.link_preview?.title ||
-  post.document?.title ||
-  post.poll?.question ||
-  (post.incomplete ? 'Solo se ve en la app de Telegram.' : '')
+  post.text || post.link_preview?.title || post.document?.title || post.poll?.question || (post.incomplete ? t('telegram.onlyInApp') : '')
 
 const commentOf = (comment: TelegramComments['comments'][number]): FeedComment => ({
   id: String(comment.id),
@@ -44,7 +41,7 @@ export const telegramComments =
     return {
       comments: data.comments.map(commentOf),
       total: data.total,
-      note: data.available ? 'Nadie ha comentado todavía.' : 'Este canal no tiene comentarios (no tiene un grupo de discusión).',
+      note: data.available ? t('telegram.noComments') : t('telegram.noDiscussion'),
     }
   }
 
@@ -66,14 +63,14 @@ const attachmentsOf = (post: TelegramPost): NonNullable<FeedEntry['attachments']
     ? [
         {
           icon: post.document.kind === 'audio' ? '🎵' : '📄',
-          title: post.document.title ?? 'Archivo',
+          title: post.document.title ?? t('telegram.file'),
           detail: post.document.extra,
           href: post.url,
         },
       ]
     : []),
-  ...(post.voice?.url ? [{ icon: '🎤', title: 'Nota de voz', href: post.url, audio: post.voice.url }] : []),
-  ...(post.location?.url ? [{ icon: '📍', title: 'Ubicación', href: post.location.url }] : []),
+  ...(post.voice?.url ? [{ icon: '🎤', title: t('telegram.voice'), href: post.url, audio: post.voice.url }] : []),
+  ...(post.location?.url ? [{ icon: '📍', title: t('telegram.location'), href: post.location.url }] : []),
 ]
 
 // A channel's post, wherever it's shown.
@@ -121,7 +118,7 @@ export const telegramEntry = (post: TelegramPost): FeedEntry => ({
         load: async (signal) => telegramEntry(await apiGet<TelegramPost>(telegramApi.post(post.channel, post.reply_to!.id!), signal)),
       }
     : null,
-  notice: post.incomplete ? 'Telegram solo enseña este mensaje en su app.' : null,
+  notice: post.incomplete ? t('telegram.incompleteNotice') : null,
   loadComments: telegramComments(post.channel, post.id),
 })
 

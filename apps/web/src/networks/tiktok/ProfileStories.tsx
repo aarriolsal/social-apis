@@ -5,6 +5,7 @@ import { useApi } from '../../lib/api'
 import { tiktokApi } from './api'
 import { inOrder, useProfileStories, type Story } from './stories'
 import { StoryGrid, StoryViewer } from './Stories'
+import { t } from '../../lib/i18n'
 
 // Its picture: with today's stories, TikTok's ring around it, and a click plays them.
 export const StoryAvatar = ({ profile, size }: { profile: TikTokProfile; size: number }) => {
@@ -18,7 +19,7 @@ export const StoryAvatar = ({ profile, size }: { profile: TikTokProfile; size: n
         type="button"
         className="story-ring"
         onClick={() => setOpen(true)}
-        aria-label={`Ver las historias de hoy de @${profile.username}`}
+        aria-label={t('tiktok.todayStories', { username: profile.username })}
       >
         {picture}
       </button>
