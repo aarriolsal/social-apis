@@ -6,7 +6,21 @@
 import type { Context, MiddlewareHandler } from 'hono'
 import { defaultUser, type Database, type User } from '@social-apis/db'
 
-export const currentUser = async (db: Database, _context: Context): Promise<User> => defaultUser(db)
+// Asked on every request (also to pass it on to the networks' services): kept a moment.
+const KEEP_MS = 5000
+let kept: { user: User; at: number } | null = null
+
+export const currentUser = async (db: Database, _context: Context): Promise<User> => {
+  if (kept && Date.now() - kept.at < KEEP_MS) return kept.user
+  const user = await defaultUser(db)
+  kept = { user, at: Date.now() }
+  return user
+}
+
+// After a change to the users (the default one's name, for instance).
+export const forgetCurrentUser = () => {
+  kept = null
+}
 
 // The administration's routes: 503 without a database, 403 for someone who isn't an
 // enabled administrator. The user is kept in the context (`context.get('user')`).

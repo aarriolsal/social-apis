@@ -43,8 +43,10 @@ navegador ──▶ pasarela ┼──▶ instagram :3102
   streaming: vídeos con `Range`); sin ellas, monta la red en su propio proceso. Sin ninguna, es la app entera en un proceso (`bun run start`): desarrollo y la
   instancia del host.
 - **Cuentas:** `GET /api/accounts` junta las de cada servicio; `/api/accounts/<red>/…` va al
-  servicio de esa red. Cada servicio guarda los datos de su cuenta en su propio fichero
-  (`account-<red>.json`), así que nunca se pisan.
+  servicio de esa red, con el usuario de la petición en la cabecera `x-social-apis-user` (la
+  pasarela la pone siempre ella, borrando la que mande el cliente; los servicios solo son
+  accesibles desde la pasarela). Cada usuario tiene sus cuentas y cada servicio guarda las suyas
+  en su propio fichero (`users/<id>/account-<red>.json`), así que nunca se pisan.
 - **Fallos aislados:** si un servicio cae o se reinicia, sus rutas responden `503 Service
 unavailable` y el resto sigue. `GET /api/health` de la pasarela dice el estado de cada uno.
 - **Producción:** `docker-compose.yml`, con un contenedor por servicio desde la misma imagen.
@@ -114,7 +116,8 @@ Una red puede necesitar una cuenta para algunas cosas (buscar en X o TikTok, las
 perfil de X…). El usuario inicia sesión él mismo en la web de la red, en su navegador, y la
 extensión (`apps/extension`) o «Pegar sesión» envían sus cookies. La app nunca ve la
 contraseña. La red comprueba la sesión con una petición y se guarda en
-`DATA_DIR/session-<red>.json`, que solo lee el servicio de esa red. Ver
+`DATA_DIR/users/<id>/session-<red>.json` (cada usuario las suyas), que solo lee el servicio
+de esa red. La recolección usa las del usuario por defecto. Ver
 `packages/accounts/README.md`.
 
 | Ruta                                                                  | Qué hace                                         |
@@ -171,8 +174,9 @@ contraseña. La red comprueba la sesión con una petición y se guarda en
   `apps/api/src/auth.ts`, y las rutas de administración pasan por `requireAdmin` (403 si no es
   un administrador activo). Con login, solo cambiará `currentUser`, no las rutas ni las tablas.
 - **`DATA_DIR`** (por defecto `~/.local/share/social-apis`; `/data` en Docker): la sesión de
-  cada cuenta (`session-<red>.json`) y sus datos (`account-<red>.json`). **No van a la base**:
-  son secretos de esa instancia, y con usuarios de verdad harán falta sesiones por usuario.
+  cada cuenta y sus datos, por usuario (`users/<id>/session-<red>.json`,
+  `users/<id>/account-<red>.json`). **No van a la base**: son secretos de esa instancia. Las
+  conectadas antes de haber cuentas por usuario pasan al usuario por defecto al arrancar.
 - **Copias:** `pg_dump` diario en el volumen `social-apis-backups` (14 últimas).
 
 ## Variables de entorno

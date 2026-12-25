@@ -4,10 +4,10 @@
 // cursor for its next pages and combines a country with a topic, GrokTags lists the topics
 // trending now, and profiles and replies have every tab and order. X renews ct0 in its
 // answers (`set-cookie`): it's kept, as the web does. Answers are cached for a couple of
-// minutes.
+// minutes, apart for each user (each with their own account).
 
 import { AccountError, markExpired, sessionOf, updateSession, cookieHeader } from '@social-apis/accounts'
-import { createCache } from '@social-apis/core/server'
+import { createCache, requestUser } from '@social-apis/core/server'
 import { XApiError, type GraphqlQuery } from './client'
 import { REQUEST_TIMEOUT_MS, USER_AGENT, WEB_BEARER, X_API_URL, X_BASE_URL } from './consts'
 
@@ -58,8 +58,8 @@ export const graphqlWithAccount = <T>(
   if (post) {
     const url = `${X_API_URL}/graphql/${query.id}/${query.name}`
     const payload = JSON.stringify({ queryId: query.id, variables })
-    return cache.get(`${language} ${url} ${payload}`, () => request<T>(query, url, language, payload))
+    return cache.get(`${requestUser()} ${language} ${url} ${payload}`, () => request<T>(query, url, language, payload))
   }
   const url = `${X_API_URL}/graphql/${query.id}/${query.name}?${new URLSearchParams({ variables: JSON.stringify(variables) })}`
-  return cache.get(`${language} ${url}`, () => request<T>(query, url, language))
+  return cache.get(`${requestUser()} ${language} ${url}`, () => request<T>(query, url, language))
 }

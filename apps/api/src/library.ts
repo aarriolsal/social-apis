@@ -30,9 +30,10 @@ let database: Database | null = null
 
 // Connects (and migrates) in the background, trying again until the database answers;
 // the same connection keeps what passes through the networks run in this process.
-export const connectDatabase = () =>
+export const connectDatabase = (onConnect?: (db: Database) => Promise<unknown>) =>
   startRecorder((db) => {
     database = db
+    void onConnect?.(db).catch((error: unknown) => console.error(error))
   })
 
 // The database, once connected (for the other routes of the gateway).

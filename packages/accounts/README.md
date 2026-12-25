@@ -47,7 +47,11 @@ como 412. `sessionHeader(red)` da directamente la cabecera `cookie`.
 ## Qué se guarda y dónde
 
 Todo está en `DATA_DIR` (por defecto `~/.local/share/social-apis`; en Docker, el volumen
-`/data`), con permisos `700`/`600` y fuera del repositorio:
+`/data`), con permisos `700`/`600` y fuera del repositorio, en una carpeta por usuario de la
+app (`users/<id>/`: de quién es la petición lo dice `requestUser()` de `@social-apis/core`).
+Sin base de datos no hay usuarios y van directamente en `DATA_DIR`. Las que había antes en
+`DATA_DIR` pasan al usuario por defecto al arrancar la pasarela (`adoptAccounts`); al borrar un
+usuario se borran las suyas (`forgetUserAccounts`):
 
 - `account-<red>.json`: id, @nombre, fechas y estado. No contiene secretos.
 - `session-<red>.json`: las cookies de la sesión. Solo lo lee el servicio de esa red. Nunca se

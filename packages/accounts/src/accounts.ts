@@ -3,12 +3,15 @@
 // (apps/extension) or pasting its cookies. The app never sees a password and never opens
 // a browser (see CLAUDE.md): it makes the network's requests itself, with those cookies.
 //
-// The session (the cookies) is kept in one file per network in DATA_DIR, readable only by
-// this user, and only the network's own service reads it. It is never logged, returned by
-// the API or stored in the database.
+// Each user of the app connects their own accounts: the session (the cookies) is kept in one
+// file per network in DATA_DIR/users/<user id>/, readable only by this system user, and only
+// the network's own service reads it. Whose request it is comes from the gateway
+// (`requestUser`, @social-apis/core). Without a user (no database to know them), the files are
+// right in DATA_DIR. Sessions are never logged, returned by the API or stored in the database.
 
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { isUserId, requestUser } from '@social-apis/core/server'
 import type { AccountStatus } from './api-types'
 import { parsePastedCookies } from './cookies'
 import { ACCOUNT_NETWORKS, cookieHeader, type AccountNetwork } from './networks'
@@ -28,16 +31,21 @@ type AccountMeta = {
   status: 'ok' | 'expired'
 }
 
+// The request's user's folder (or DATA_DIR itself without one).
+const userDir = (user = requestUser()) =>
+  user ? privateDir(join(privateDir(join(privateDir(DATA_DIR), 'users')), user)) : privateDir(DATA_DIR)
+
 // One file per network: each network's service (packages/<network>/src/server.ts) writes
 // only its own, so two services never overwrite each other's.
-const metaFile = (network: AccountNetwork) => join(privateDir(DATA_DIR), `account-${network}.json`)
-// Before, all of them were in one file: still read, so connected accounts are kept.
+const metaFile = (network: AccountNetwork, user?: string | null) => join(userDir(user), `account-${network}.json`)
+// Before, all of them were in one file in DATA_DIR: still read without a user.
 const legacyFile = () => join(privateDir(DATA_DIR), 'accounts.json')
 
 const readOne = (network: AccountNetwork): AccountMeta | null => {
   try {
     return JSON.parse(readFileSync(metaFile(network), 'utf8'))
   } catch {
+    if (requestUser()) return null
     try {
       return JSON.parse(readFileSync(legacyFile(), 'utf8'))[network] ?? null
     } catch {
@@ -58,7 +66,7 @@ const updateMeta = (network: AccountNetwork, change: Partial<AccountMeta>) => {
 
 // ---- The session: the network's cookies, by name ----
 
-const sessionFile = (network: AccountNetwork) => join(privateDir(DATA_DIR), `session-${network}.json`)
+const sessionFile = (network: AccountNetwork, user?: string | null) => join(userDir(user), `session-${network}.json`)
 
 const readSession = (network: AccountNetwork): Record<string, string> | null => {
   try {
@@ -200,3 +208,35 @@ export const accountsStatus = (networks = Object.keys(ACCOUNT_NETWORKS) as Accou
       checked_at: meta?.checked_at ?? null,
     }
   })
+
+// ---- Users ----
+
+// The accounts connected before each user had their own (right in DATA_DIR) become `user`'s
+// (the default one), unless they already have one of that network.
+export const adoptAccounts = (user: string) => {
+  if (!isUserId(user)) return
+  const legacy = (() => {
+    try {
+      return JSON.parse(readFileSync(legacyFile(), 'utf8')) as Record<string, AccountMeta | null>
+    } catch {
+      return {}
+    }
+  })()
+  for (const network of Object.keys(ACCOUNT_NETWORKS) as AccountNetwork[]) {
+    const session = sessionFile(network, null)
+    if (!existsSync(session) || existsSync(sessionFile(network, user))) continue
+    renameSync(session, sessionFile(network, user))
+    chmodSync(sessionFile(network, user), 0o600)
+    const meta = metaFile(network, null)
+    if (existsSync(meta)) {
+      renameSync(meta, metaFile(network, user))
+      chmodSync(metaFile(network, user), 0o600)
+    } else if (legacy[network]) writeFileSync(metaFile(network, user), JSON.stringify(legacy[network], null, 2), { mode: 0o600 })
+  }
+  rmSync(legacyFile(), { force: true })
+}
+
+// Forgets every account of a user that's removed.
+export const forgetUserAccounts = (user: string) => {
+  if (isUserId(user)) rmSync(join(privateDir(DATA_DIR), 'users', user), { recursive: true, force: true })
+}

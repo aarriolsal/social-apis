@@ -8,15 +8,17 @@ import { existsSync, readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { Hono } from 'hono'
 import { serveStatic } from 'hono/bun'
-import { accountRoutesFor, ACCOUNT_NETWORKS, isAccountNetwork, type AccountNetwork } from '@social-apis/accounts'
+import { accountRoutesFor, ACCOUNT_NETWORKS, adoptAccounts, isAccountNetwork, type AccountNetwork } from '@social-apis/accounts'
 import type { AccountStatus } from '@social-apis/accounts/api-types'
-import { createServer, forward } from '@social-apis/core/server'
+import { createServer, forward, requestUser, USER_HEADER } from '@social-apis/core/server'
 import { NETWORK_APIS } from '@social-apis/networks'
 import { contentRoutes, startRetention } from './content'
 import { downloadRoutes } from './download'
 import { jobRoutes } from './jobs'
 import { statsRoutes } from './stats'
+import { currentUser } from './auth'
 import { connectDatabase, currentDatabase, libraryRoutes } from './library'
+import { defaultUser } from '@social-apis/db'
 import { startWorker } from './worker'
 
 const port = +(process.env.PORT ?? 3001)
@@ -47,7 +49,7 @@ accounts.get('/', async (context) => {
   const lists = await Promise.all([
     localAccounts.length ? Promise.resolve(localAccountRoutes.request('/')).then((answer) => answer.json() as Promise<AccountsList>) : null,
     ...remoteAccounts.map((network) =>
-      fetch(`${serviceUrl(network)}/api/accounts`)
+      fetch(`${serviceUrl(network)}/api/accounts`, { headers: requestUser() ? { [USER_HEADER]: requestUser()! } : {} })
         .then((answer) => (answer.ok ? (answer.json() as Promise<AccountsList>) : null))
         .catch(() => null),
     ),
@@ -75,10 +77,20 @@ accounts.route('/', localAccountRoutes)
 
 // ---------------------------------------------------------------- API
 
-const app = createServer({ apis: local, accounts })
+// Each request is its user's (auth.ts): their accounts, here and in the networks' services.
+// Without a database there are no users: the app's accounts, right in DATA_DIR.
+const app = createServer({
+  apis: local,
+  accounts,
+  userOf: async (context) => {
+    const db = currentDatabase()
+    return db ? (await currentUser(db, context)).id : null
+  },
+})
 
-// Users, what they follow and their history (packages/db).
-connectDatabase()
+// Users, what they follow and their history (packages/db). The accounts connected before
+// each user had their own become the default user's.
+connectDatabase((db) => defaultUser(db).then((user) => adoptAccounts(user.id)))
 app.route('/api', libraryRoutes)
 // Search over what was kept from every network.
 app.route('/api/content', contentRoutes)

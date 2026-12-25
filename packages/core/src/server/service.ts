@@ -1,9 +1,10 @@
 // The HTTP side shared by every service: a network's own service (packages/<network>/src/
 // server.ts) and the gateway (apps/api), which can also run networks in its own process.
 
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 import type { NetworkApi } from './api'
 import { AccountError, errorResponse, NetworkError } from './errors'
+import { isUserId, requestUser, runAsUser, USER_HEADER } from './user'
 
 const IS_DEBUG = Boolean(process.env.DEBUG)
 
@@ -13,8 +14,17 @@ const EXTENSION_ORIGIN = /^(?:chrome|moz|safari-web)-extension:\/\//
 const fromExtension = (origin: string, path: string) => EXTENSION_ORIGIN.test(origin) && /^\/api\/accounts\/[^/]+\/session$/.test(path)
 
 // The routes of some networks (and their accounts), under /api, with the same checks and
-// error answers everywhere.
-export const createServer = ({ apis, accounts }: { apis: NetworkApi[]; accounts?: Hono }) => {
+// error answers everywhere. `userOf`: who the request's user is (the gateway decides it); a
+// network's own service takes the one the gateway sent (USER_HEADER).
+export const createServer = ({
+  apis,
+  accounts,
+  userOf,
+}: {
+  apis: NetworkApi[]
+  accounts?: Hono
+  userOf?: (context: Context) => Promise<string | null>
+}) => {
   const app = new Hono()
 
   // The app has no login: whoever reaches it can use it. Requests that change something
@@ -31,6 +41,12 @@ export const createServer = ({ apis, accounts }: { apis: NetworkApi[]; accounts?
       return context.json({ error: 'Cross-site request refused' }, 403)
     }
     return next()
+  })
+
+  app.use('/api/*', async (context, next) => {
+    const sent = context.req.header(USER_HEADER)
+    const user = userOf ? await userOf(context) : isUserId(sent) ? sent : null
+    await runAsUser(user, next)
   })
 
   if (accounts) app.route('/api/accounts', accounts)
@@ -76,6 +92,10 @@ export const forward = async (request: Request, base: string) => {
   const url = new URL(request.url)
   const headers = new Headers(request.headers)
   for (const name of HOP_HEADERS) headers.delete(name)
+  // Whose request it is: only what this process decided, never what the client sent.
+  headers.delete(USER_HEADER)
+  const user = requestUser()
+  if (user) headers.set(USER_HEADER, user)
   const hasBody = !['GET', 'HEAD'].includes(request.method)
   try {
     const answer = await fetch(new URL(url.pathname + url.search, base), {

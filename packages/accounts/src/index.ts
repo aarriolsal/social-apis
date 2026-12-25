@@ -2,6 +2,8 @@ export {
   AccountError,
   type AccountErrorCode,
   accountsStatus,
+  adoptAccounts,
+  forgetUserAccounts,
   checkAccount,
   disconnectAccount,
   isConnected,

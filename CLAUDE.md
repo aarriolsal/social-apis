@@ -103,8 +103,10 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   las peticiones que cambian algo vengan de la propia web (`Origin`), salvo la de la extensión
   (`/api/accounts/:red/session`).
 - Cuentas de las redes: el usuario inicia sesión él mismo en su navegador y envía la sesión
-  (sus cookies) con la extensión o pegándola. Se guarda en `DATA_DIR/session-<red>.json`
-  (permisos 600), que solo lee el servicio de esa red. Nunca se guardan contraseñas de las
+  (sus cookies) con la extensión o pegándola. Cada usuario de la app tiene las suyas: se
+  guardan en `DATA_DIR/users/<id>/session-<red>.json` (permisos 600), que solo lee el servicio
+  de esa red; de quién es la petición lo decide la pasarela y se lo pasa en `x-social-apis-user`
+  (nunca el que mande el cliente). Nunca se guardan contraseñas de las
   redes, nunca se registran en el log cookies ni sesiones, nunca van a la base de datos y
   nunca salen por la API.
 - Nada de resolver captchas automáticamente, saltarse verificaciones o 2FA, falsear la

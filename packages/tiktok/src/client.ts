@@ -4,7 +4,7 @@
 // TikTok sets on the first visit, nothing else.
 
 import { sessionHeader, updateSession } from '@social-apis/accounts'
-import { createCache, NetworkError, renewable, type NetworkErrorCode } from '@social-apis/core/server'
+import { createCache, NetworkError, renewable, requestUser, type NetworkErrorCode } from '@social-apis/core/server'
 import { REQUEST_TIMEOUT_MS, RESPONSE_CACHE_SIZE, RESPONSE_TTL_MS, TIKTOK_URL, USER_AGENT, VISITOR_TTL_MS, WEB_PARAMS } from './consts'
 
 // TikTok's errors. rate_limited: it answers empty to this server for a while.
@@ -150,5 +150,7 @@ export const getJson = <T>(base: string, path: string, params: Record<string, st
     ...Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)])),
   })
   const url = `${base}${path}?${query}`
-  return fresh ? loadJson<T>(url, who, false) : cache.get(`${who} json ${url}`, () => loadJson<T>(url, who, false))
+  return fresh
+    ? loadJson<T>(url, who, false)
+    : cache.get(`${who === 'account' ? `account ${requestUser()}` : who} json ${url}`, () => loadJson<T>(url, who, false))
 }
