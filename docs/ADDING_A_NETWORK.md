@@ -156,6 +156,10 @@ sube por la cadena hasta el post que la empezó; si la red da la conversación e
 agrupa sola por `replyTo.id`). En los comentarios, `loadReplies` abre las respuestas de uno, y
 `replyTo` dice a quién contesta cada una.
 
+Subtítulos de los vídeos: el `subtitles` de un `GalleryItem` (se pide al reproducirlo) devuelve
+sus pistas, cada una con un WebVTT servido por la API de la red (los CDN no suelen dejar leerlos
+desde otra web); el reproductor enseña entonces su botón de subtítulos.
+
 Todo lo que una red sabe de un post va en su `FeedEntry` (encuesta, reacciones, adjuntos,
 botones, reenviado, fijado, duración, continuación del hilo…), así que sale igual en su página,
 en «Siguiendo», en la búsqueda y en el Archivo.

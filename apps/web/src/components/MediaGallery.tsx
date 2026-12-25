@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { downloadHref, downloadName } from '../lib/download'
-import { isGif, isVideo } from '../lib/media'
+import { isGif, isVideo, type SubtitleTrack } from '../lib/media'
 import { Icon } from './Icons'
 import { Lightbox } from './Lightbox'
 import { VideoPlayer } from './VideoPlayer'
@@ -16,6 +16,8 @@ export type GalleryItem = {
   // post: no request until then). `link`: where to see it if it can't play here.
   load?: () => Promise<string | null>
   link?: string
+  // Its subtitles, asked for when it's played (some networks only say which there are then).
+  subtitles?: () => Promise<SubtitleTrack[]>
 }
 
 const ratioOf = (item: GalleryItem) => (item.width && item.height ? `${item.width} / ${item.height}` : undefined)
@@ -65,6 +67,7 @@ const Tile = ({
           src={item.url}
           load={item.load}
           link={item.link}
+          subtitles={item.subtitles}
           poster={item.thumbnail_url}
           gif={isGif(item)}
           // In a timeline it plays silent while on screen (not a live: asked for only on play).

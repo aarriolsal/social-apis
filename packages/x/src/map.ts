@@ -751,3 +751,13 @@ export const mapHome = ({ feed, data }: { feed: string; data: unknown }) => {
   const { posts } = timelineTweets(organic)
   return { feed, posts, next_cursor: posts.length ? bottomCursor(timeline) : null }
 }
+
+// A subtitle track of a video's HLS playlist (subtitles.ts).
+export type SubtitleTrack = { language: string; name: string; auto: boolean; uri: string }
+
+// What the API says of them: the languages (the files are asked for one by one).
+export const mapSubtitleTracks = ({ id, media, tracks }: { id: string; media: number; tracks: SubtitleTrack[] }) => ({
+  id,
+  media,
+  subtitles: tracks.map(({ language, name, auto }) => ({ language, name, auto })),
+})

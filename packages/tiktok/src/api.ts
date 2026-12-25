@@ -6,6 +6,7 @@ import {
   fetchCategories,
   fetchCommentReplies,
   fetchComments,
+  fetchSubtitles,
   fetchExplore,
   fetchLive,
   fetchUser,
@@ -45,6 +46,10 @@ const playlistId = param.path('ID de una lista de reproducción (de /users/:user
   pattern: PLAYLIST_ID_PATTERN,
 })
 const commentId = param.path('ID del comentario (su id en /videos/<id>/comments)', '7722610857909486358', { pattern: /^\d{8,25}$/ })
+const subtitleLanguage = param.path('Idioma de los subtítulos, como viene en «subtitles» (p. ej. spa-ES)', 'eng-US', {
+  pattern: /^[a-zA-Z]{2,4}(?:-[a-zA-Z0-9]{2,8})*$/,
+  max: 24,
+})
 const cursor = param.optional('next_cursor de la página anterior', '', { pattern: /^\d{1,20}$/, max: 20 })
 
 // Checked first, so an unknown user or video does not start a Chrome.
@@ -200,6 +205,17 @@ export const tiktokApi = defineApi({
           if (value) headers.set(name, value)
         }
         return new Response(response.body, { status: response.status, headers })
+      },
+    }),
+    endpoint({
+      path: '/videos/:id/subtitles/:language',
+      group: 'Vídeos',
+      summary: 'Los subtítulos del vídeo en un idioma (WebVTT, para un <track>): sus idiomas, en «subtitles» de /videos/:id',
+      params: { id: videoId, language: subtitleLanguage },
+      handle: async ({ id, language }, context) => {
+        const text = await fetchSubtitles({ id, language })
+        if (text === null) return context.json({ error: 'Subtitles not found' }, 404)
+        return new Response(text, { headers: { 'content-type': 'text/vtt; charset=utf-8', 'cache-control': 'private, max-age=3600' } })
       },
     }),
     endpoint({

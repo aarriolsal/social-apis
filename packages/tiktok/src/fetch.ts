@@ -49,6 +49,20 @@ export const fetchVideoMedia = async ({ id, range }: { id: string; range: string
   return null
 }
 
+// A video's subtitles in one language (WebVTT), or null when it has none in it. Like the video,
+// their URL comes from a visit to the video: when it no longer works, the page is loaded again.
+export const fetchSubtitles = async ({ id, language }: { id: string; language: string }) => {
+  for (const fresh of [false, true]) {
+    const subtitles = (await fetchVideo({ id, fresh }))?.itemInfo?.itemStruct?.video?.subtitleInfos ?? []
+    const url = subtitles.find((subtitle) => subtitle.LanguageCodeName === language && subtitle.Url)?.Url
+    if (!url) return null
+    const response = await media(url, null)
+    if (response.ok) return response.text()
+    await response.body?.cancel()
+  }
+  return null
+}
+
 export const fetchCategories = () => getJson<{ categoryList?: TikTokCategory[] }>(TIKTOK_URL, '/api/explore/category_list/', {})
 
 export const fetchExplore = ({ category }: { category: number }) =>

@@ -48,6 +48,7 @@ import {
   mapSpace,
   mapTrending,
   mapTrendingPlaces,
+  mapSubtitleTracks,
   mapTweetPage,
   mapUser,
   mapUserHighlights,
@@ -61,9 +62,14 @@ import {
 import { TRENDING_CATEGORIES } from './categories'
 import { TRENDING_PLACES } from './places'
 import { searchUsers } from './search'
+import { fetchSubtitles, fetchSubtitleTracks } from './subtitles'
 import { xPost, xProfile } from './store'
 
 const username = param.path('Nombre de usuario, sin @', 'NASA', { pattern: USERNAME_PATTERN })
+const mediaIndex = param.int(0, 3, 0, 'Qué vídeo del post (0: el primero)')
+const subtitleLanguage = param.path('Idioma, como viene en /posts/:id/subtitles (p. ej. en)', 'en', {
+  pattern: /^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/,
+})
 const postId = (example: string, description = 'ID de /status/<id>') => param.path(description, example, { pattern: ID_PATTERN })
 const communityId = param.path('ID de /i/communities/<id>', '1493446837214187523', { pattern: ID_PATTERN })
 
@@ -245,6 +251,26 @@ export const xApi = defineApi({
       map: mapTweetPage,
       notFound: 'Post not found',
       store: (page) => ({ posts: [page, ...page.parents, ...page.reply_list].map(xPost) }),
+    }),
+    endpoint({
+      path: '/posts/:id/subtitles',
+      group: 'Posts',
+      summary: 'Los idiomas de los subtítulos de un vídeo del post (muchos los genera X): de su lista HLS',
+      params: { id: postId('2136315595142336512'), media: mediaIndex },
+      load: fetchSubtitleTracks,
+      map: (tracks, { id, media }) => mapSubtitleTracks({ id, media, tracks }),
+      notFound: 'Video not found',
+    }),
+    endpoint({
+      path: '/posts/:id/subtitles/:language',
+      group: 'Posts',
+      summary: 'Los subtítulos de un vídeo del post en un idioma, en un solo WebVTT para un <track> (X los da a trozos)',
+      params: { id: postId('2136315595142336512'), language: subtitleLanguage, media: mediaIndex },
+      handle: async ({ id, language, media }, context) => {
+        const text = await fetchSubtitles({ id, language, media })
+        if (text === null) return context.json({ error: 'Subtitles not found' }, 404)
+        return new Response(text, { headers: { 'content-type': 'text/vtt; charset=utf-8', 'cache-control': 'private, max-age=3600' } })
+      },
     }),
     endpoint({
       path: '/posts/:id/replies',

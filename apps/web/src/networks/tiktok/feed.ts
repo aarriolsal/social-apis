@@ -1,6 +1,7 @@
 import type { TikTokCommentReplies, TikTokComments, TikTokVideo } from '@social-apis/tiktok/api-types'
 import type { GalleryItem } from '../../components/MediaGallery'
 import { apiGet } from '../../lib/api'
+import { languageName } from '../../lib/media'
 import { tiktokApi } from './api'
 import type { CommentPage, FeedComment, FeedEntry, FeedLoader, FeedSource } from '../../lib/feed'
 
@@ -15,6 +16,15 @@ const media = (video: TikTokVideo): GalleryItem[] =>
           thumbnail_url: video.cover_url,
           width: video.width ?? 9,
           height: video.height ?? 16,
+          // TikTok gives them with the video (WebVTT), served by this app for the player.
+          subtitles: async () =>
+            video.subtitles
+              .filter((subtitle) => !subtitle.format || subtitle.format === 'webvtt')
+              .map((subtitle) => ({
+                src: tiktokApi.subtitles(video.id, subtitle.language),
+                language: subtitle.language,
+                label: languageName(subtitle.language),
+              })),
         },
       ]
 

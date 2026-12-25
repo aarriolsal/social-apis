@@ -1747,6 +1747,57 @@ span.player-big-play {
   background: rgb(255 255 255 / 0.15);
 }
 
+.player-controls .player-cc {
+  position: relative;
+}
+
+/* On: a bar in the network's colour under it. */
+.player-controls .player-cc.active::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 1px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--network, var(--accent));
+}
+
+/* The subtitles' current lines, above the controls (higher while they're shown). */
+.player-cue {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 14px;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition: bottom 0.2s;
+}
+
+.player:not(.playing) .player-cue,
+.player:hover .player-cue,
+.player:focus-within .player-cue {
+  bottom: 58px;
+}
+
+.player-cue span {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.75);
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: center;
+  white-space: pre-line;
+  box-decoration-break: clone;
+}
+
+.player:fullscreen .player-cue span {
+  font-size: 1.6rem;
+}
+
 .player-time {
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;

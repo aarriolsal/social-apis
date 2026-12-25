@@ -17,6 +17,7 @@ export const tiktokApi = {
   playlist: (id: string, cursor?: string) => `/api/tiktok/playlists/${enc(id)}${cursor ? `?cursor=${enc(cursor)}` : ''}`,
   commentReplies: (id: string, comment: string, cursor?: string) =>
     `/api/tiktok/videos/${enc(id)}/comments/${enc(comment)}/replies${cursor ? `?cursor=${enc(cursor)}` : ''}`,
+  subtitles: (id: string, language: string) => `/api/tiktok/videos/${enc(id)}/subtitles/${enc(language)}`,
   comments: (id: string, cursor?: string) => `/api/tiktok/videos/${enc(id)}/comments${cursor ? `?cursor=${enc(cursor)}` : ''}`,
   // Needs a TikTok account connected in Accounts.
   search: (query: string, type: 'top' | 'videos' | 'users' = 'top', cursor?: string) =>

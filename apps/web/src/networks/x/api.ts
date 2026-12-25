@@ -11,6 +11,8 @@ export const xApi = {
   userTimeline: (username: string, tab: 'posts' | 'replies' | 'reposts' | 'media' = 'posts', cursor?: string | null) =>
     `/api/x/users/${enc(username)}/timeline?tab=${tab}${cursor ? `&cursor=${enc(cursor)}` : ''}`,
   post: (id: string) => `/api/x/posts/${enc(id)}`,
+  subtitles: (id: string, media: number) => `/api/x/posts/${enc(id)}/subtitles?media=${media}`,
+  subtitleFile: (id: string, media: number, language: string) => `/api/x/posts/${enc(id)}/subtitles/${enc(language)}?media=${media}`,
   community: (id: string) => `/api/x/communities/${enc(id)}`,
   communityPosts: (id: string) => `/api/x/communities/${enc(id)}/posts`,
   userHighlights: (username: string, cursor?: string) =>

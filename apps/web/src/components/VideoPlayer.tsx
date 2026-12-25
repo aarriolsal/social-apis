@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Icon } from './Icons'
 import { downloadHref, downloadName } from '../lib/download'
+import type { SubtitleTrack } from '../lib/media'
 
 const time = (seconds: number) => {
   if (!Number.isFinite(seconds)) return '0:00'
@@ -19,6 +20,18 @@ const time = (seconds: number) => {
 
 // Players with sound: when one starts, the others with sound stop (one voice at a time).
 const SOUND_EVENT = 'player:sound'
+// The subtitles' language last chosen ('off': none), for the next videos.
+const SUBTITLES_KEY = 'social-apis:subtitles'
+
+// Which of a video's tracks to show by itself: the one last chosen (or of its language), if any.
+const preferredTrack = (tracks: SubtitleTrack[]) => {
+  const chosen = localStorage.getItem(SUBTITLES_KEY)
+  if (!chosen || chosen === 'off') return null
+  const base = (code: string) => code.split('-')[0].toLowerCase().slice(0, 2)
+  const index = tracks.findIndex((track) => track.language === chosen)
+  const near = index >= 0 ? index : tracks.findIndex((track) => base(track.language) === base(chosen))
+  return near >= 0 ? near : null
+}
 export const VideoPlayer = ({
   src: initialSrc,
   load,
@@ -33,6 +46,7 @@ export const VideoPlayer = ({
   playInView = false,
   download,
   onExpand,
+  subtitles,
 }: {
   src: string | null
   // When there's no `src`: asks for it on play.
@@ -55,6 +69,8 @@ export const VideoPlayer = ({
   download?: { href: string; name: string }
   // «Ver en grande» in the controls (the viewer, with the post beside): the second it was at.
   onExpand?: (at: number) => void
+  // Its subtitles, asked for once it starts: «CC» in the controls when there are any.
+  subtitles?: () => Promise<SubtitleTrack[]>
 }) => {
   const box = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
@@ -103,6 +119,50 @@ export const VideoPlayer = ({
       cancelled = true
     }
   }, [autoPlay, initialSrc, load])
+
+  const [tracks, setTracks] = useState<SubtitleTrack[]>([])
+  const [shown, setShown] = useState<number | null>(null)
+  useEffect(() => {
+    if (!started || !subtitles || gif) return
+    let cancelled = false
+    subtitles()
+      .then((found) => {
+        if (cancelled) return
+        setTracks(found)
+        setShown(preferredTrack(found))
+      })
+      // Without subtitles it plays the same: no «CC».
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [started, subtitles, gif])
+  // The chosen one is read here, not drawn by the browser (it would go under the controls): its
+  // current lines go in the player, above them, in full screen too.
+  const [cue, setCue] = useState('')
+  useEffect(() => {
+    const list = video.current?.textTracks
+    if (!list) return
+    for (let index = 0; index < list.length; index++) list[index].mode = index === shown ? 'hidden' : 'disabled'
+    const track = shown === null ? null : list[shown]
+    setCue('')
+    if (!track) return
+    const onChange = () =>
+      setCue(
+        Array.from(track.activeCues ?? [])
+          .map((item) => (item instanceof VTTCue ? item.text : ''))
+          .join('\n'),
+      )
+    track.addEventListener('cuechange', onChange)
+    onChange()
+    return () => track.removeEventListener('cuechange', onChange)
+  }, [shown, tracks])
+  // Off, then each language in turn.
+  const nextSubtitles = () => {
+    const next = shown === null ? 0 : shown + 1 < tracks.length ? shown + 1 : null
+    setShown(next)
+    localStorage.setItem(SUBTITLES_KEY, next === null ? 'off' : tracks[next].language)
+  }
 
   // In full screen «Ver en grande» has nothing to add: hidden.
   const [full, setFull] = useState(false)
@@ -194,6 +254,7 @@ export const VideoPlayer = ({
         setMuted((value) => !value)
       },
       f: fullscreen,
+      c: () => tracks.length > 0 && nextSubtitles(),
     }
     const action = keys[event.key]
     if (!action) return
@@ -251,7 +312,17 @@ export const VideoPlayer = ({
           if (ranges.length) setBuffered(ranges.end(ranges.length - 1))
         }}
         onError={() => setFailed(true)}
-      />
+      >
+        {tracks.map((track) => (
+          <track key={track.src} kind="subtitles" src={track.src} srcLang={track.language} label={track.label} />
+        ))}
+      </video>
+      {cue && (
+        <div className="player-cue" aria-live="off">
+          {/* Plain text: the tags a cue may carry (voices, italics) are left out. */}
+          <span>{cue.replace(/<[^>]+>/g, '')}</span>
+        </div>
+      )}
       {gif && <span className="player-badge">GIF</span>}
       {!gif && !playing && (
         <button type="button" className="player-big-play" onClick={toggle} aria-label="Reproducir" disabled={loading}>
@@ -294,6 +365,22 @@ export const VideoPlayer = ({
           >
             <Icon name={muted ? 'mute' : 'volume'} size={18} />
           </button>
+          {tracks.length > 0 && (
+            <button
+              type="button"
+              className={shown === null ? 'player-cc' : 'player-cc active'}
+              onClick={nextSubtitles}
+              aria-pressed={shown !== null}
+              aria-label={shown === null ? 'Activar subtítulos' : `Subtítulos: ${tracks[shown].label}`}
+              title={
+                shown === null
+                  ? `Subtítulos (${tracks.map((track) => track.label).join(', ')})`
+                  : `Subtítulos: ${tracks[shown].label}${tracks.length > 1 ? ' (clic: el siguiente idioma)' : ''}`
+              }
+            >
+              <Icon name="subtitles" size={20} />
+            </button>
+          )}
           {file && (
             <a href={file.href} download={file.name} aria-label="Descargar" title="Descargar">
               <Icon name="download" size={18} />

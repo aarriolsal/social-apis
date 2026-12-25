@@ -75,7 +75,6 @@ export const tiktokPost = definePost<TikTokVideo>({
         ...(video.is_ad ? ['Anuncio'] : []),
       ],
       chips: video.hashtags.map((tag) => ({ label: `#${tag}`, to: `/tiktok/search?q=${encodeURIComponent(`#${tag}`)}` })),
-      files: video.subtitles.map((subtitle) => ({ label: subtitle.language, href: subtitle.url })),
       url: video.url,
     },
   }),

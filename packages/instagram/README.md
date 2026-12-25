@@ -81,6 +81,7 @@ Límites de no tener sesión:
 - Ubicaciones: solo las ~15 publicaciones de la página. `/api/graphql` responde siempre «Rate limit exceeded»
   a las consultas de ubicaciones sin sesión, así que no hay paginación.
 - Sin sesión no hay respuestas a comentarios, páginas de audio con datos ni contenido de las historias destacadas.
+- Sin subtítulos de los vídeos: sin sesión, el manifiesto DASH de un reel (`video_dash_manifest`) solo tiene pistas de vídeo y audio, y no hay otro campo con ellos.
 - Cuando Instagram limita la IP («Rate limit exceeded» o 401), la API responde **503** («prueba más tarde»),
   nunca un falso 404.
 - **Sin buscador propio**: la página de búsqueda redirige al login, `/web/search/topsearch/`

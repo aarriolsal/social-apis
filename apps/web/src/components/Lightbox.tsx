@@ -182,6 +182,7 @@ export const Lightbox = ({
               src={item.url}
               load={item.load}
               link={item.link}
+              subtitles={item.subtitles}
               poster={item.thumbnail_url}
               autoPlay
               fit="contain"

@@ -2,6 +2,18 @@
 export const isVideo = (item: { type: string }) => ['video', 'gif', 'animated_gif', 'round_video'].includes(item.type)
 
 // GIFs play by themselves, looping and silent.
+// A video's subtitles in one language, as a <track> plays them (WebVTT from this app's API).
+export type SubtitleTrack = { src: string; language: string; label: string }
+
+// How a language code reads in Spanish («spa-ES», «en» → «español», «inglés»), or the code.
+export const languageName = (code: string) => {
+  try {
+    return new Intl.DisplayNames(['es'], { type: 'language' }).of(code.split('-')[0]) ?? code
+  } catch {
+    return code
+  }
+}
+
 export const isGif = (item: { type: string }) => item.type === 'gif' || item.type === 'animated_gif'
 
 // A single phone-shaped picture (9:16: a reel, a TikTok), not the usual 4:5 photos, which fit above their text.

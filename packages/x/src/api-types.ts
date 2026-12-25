@@ -2,6 +2,7 @@
 // Only depends on ./map, so a frontend can import it with `import type`.
 import type {
   mapArticle,
+  mapSubtitleTracks,
   mapBroadcast,
   mapCommunity,
   mapCommunityMedia,
@@ -32,6 +33,7 @@ export type XUserRef = NonNullable<XPost['author']>
 export type { XPost }
 export type XPostBody = NonNullable<XPost['quoted']>
 export type XMediaItem = XPost['media'][number]
+export type XSubtitles = ReturnType<typeof mapSubtitleTracks>
 export type XUserPosts = ReturnType<typeof mapUserPosts>
 export type XProfileTab = ReturnType<typeof mapProfileTab>
 export type XHome = ReturnType<typeof mapHome>
