@@ -94,7 +94,7 @@ export const SearchPage = ({ network }: { network?: Network }) => {
       >
         {!network && <NetworkFilter current={current} onSelect={(id) => update({ tab: id })} />}
       </SearchHeader>
-      <Tabs tabs={SEARCH_VIEWS} current={view} onSelect={setView} sticky />
+      <Tabs tabs={SEARCH_VIEWS} current={view} onSelect={setView} />
       {/* key: start fresh when switching networks, tabs or queries. */}
       <SearchResults key={`${current?.id ?? 'all'}:${view}:${query}`} networks={current ? [current] : NETWORKS} query={query} view={view} />
     </div>

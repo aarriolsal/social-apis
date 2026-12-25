@@ -82,6 +82,8 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
 - Comentarios que explican el porqué, no el qué; sin comentarios de cambios («ahora…»).
 - Funciones flecha con exports con nombre. Un `.tsx` de componentes solo exporta componentes.
 - Pestañas y filtros de una vista en la URL (`useTab`, `useUpdateParams`); cada página enseña sus rutas con `JsonLinks`.
+  Las pestañas de una vista van con `components/Tabs.tsx`, que se quedan fijas arriba al hacer scroll
+  (salvo `sticky={false}`, p. ej. dentro de un diálogo o de una caja con su propio scroll).
 - Avisos y confirmaciones con `components/Dialog.tsx` (`Dialog`, `ConfirmDialog`), nunca con
   `window.alert`/`confirm`/`prompt`.
 - Commits en español, una línea de resumen y cuerpo con el porqué.

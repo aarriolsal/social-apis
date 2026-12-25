@@ -1,11 +1,12 @@
 import type { Tab } from '../lib/useTab'
 
-// `sticky`: they stay under the top bar while the page scrolls.
+// A view's tabs. They stay under the top bar while the page scrolls (as the networks do), unless
+// `sticky={false}` (tabs inside a dialog or a box that scrolls on its own).
 export function Tabs<T extends string>({
   tabs,
   current,
   onSelect,
-  sticky = false,
+  sticky = true,
 }: {
   tabs: Tab<T>[]
   current: T
