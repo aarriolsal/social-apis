@@ -19,6 +19,7 @@ import { formatCount, formatDate, formatFullCount, formatRelative } from '../lib
 import { useRecordVisit, type LibraryItem } from '../lib/library'
 import type { Network } from '../networks'
 import type { PostDetails, PostMore, PostReplies, PostView } from '../networks/types'
+import { t } from '../lib/i18n'
 
 const libraryItem = (view: PostView): Omit<LibraryItem, 'at'> => ({
   kind: 'post',
@@ -51,7 +52,7 @@ const Details = ({ network, details }: { network: Network; details: PostDetails 
       </p>
     )}
     {details.chips && details.chips.length > 0 && (
-      <ul className="chips" aria-label="Temas">
+      <ul className="chips" aria-label={t('postPage.topics')}>
         {details.chips.map((chip) => (
           <li key={chip.to}>
             <Link to={chip.to} className="chip">
@@ -94,7 +95,7 @@ const Details = ({ network, details }: { network: Network; details: PostDetails 
     )}
     {details.files && details.files.length > 0 && (
       <p className="profile-stats">
-        <span className="muted">Subtítulos:</span>
+        <span className="muted">{t('postPage.subtitles')}</span>
         {details.files.map((file) => (
           <a key={file.href} href={file.href} target="_blank" rel="noreferrer noopener" className="profile-link">
             {file.label}
@@ -129,7 +130,7 @@ const Metrics = ({ entry }: { entry: FeedEntry }) => (
           <Icon name={count.icon} size={16} /> {formatCount(count.value!)}
         </span>
       ))}
-    {entry.views != null && <span className="muted">{formatFullCount(entry.views)} visualizaciones</span>}
+    {entry.views != null && <span className="muted">{t('postPage.views', { count: formatFullCount(entry.views) })}</span>}
   </p>
 )
 
@@ -168,7 +169,13 @@ const MediaIntro = ({ network, view }: { network: Network; view: PostView }) => 
           <span className="post-author">{author}</span>
         )}
         {details.url && (
-          <a href={details.url} target="_blank" rel="noreferrer noopener" className="icon-button" aria-label={`Ver en ${network.name}`}>
+          <a
+            href={details.url}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="icon-button"
+            aria-label={t('postPage.viewOn', { network: network.name })}
+          >
             <Icon name="external" size={16} />
           </a>
         )}
@@ -232,12 +239,12 @@ const CardPost = ({ network, view, data }: { network: Network; view: PostView; d
       <FeedPost entry={parents.length ? { ...entry, replyTo: null } : entry} comments={false} highlight={parents.length > 0} />
       <p className="muted post-detail-meta">
         {entry.created_at && formatDate(entry.created_at)}
-        {entry.views != null && ` · ${formatFullCount(entry.views)} visualizaciones`}
+        {entry.views != null && ` · ${t('postPage.views', { count: formatFullCount(entry.views) })}`}
         {details?.url && (
           <>
             {' · '}
             <a href={details.url} target="_blank" rel="noreferrer noopener">
-              Ver en {network.name}
+              {t('postPage.viewOn', { network: network.name })}
             </a>
           </>
         )}
@@ -251,7 +258,7 @@ const CardPost = ({ network, view, data }: { network: Network; view: PostView; d
 const Replies = ({ network, replies }: { network: Network; replies: PostReplies }) => (
   <>
     {replies.sorts && (
-      <div className="chips replies-sort" role="tablist" aria-label="Orden">
+      <div className="chips replies-sort" role="tablist" aria-label={t('postPage.sort')}>
         {replies.sorts.tabs.map((item) => (
           <button
             key={item.id}
@@ -273,7 +280,7 @@ const Replies = ({ network, replies }: { network: Network; replies: PostReplies 
         id={replies.key}
         load={replies.load.posts}
         layout="list"
-        empty={replies.empty ?? 'Sin respuestas.'}
+        empty={replies.empty ?? t('postPage.noReplies')}
         arrange={nestReplies}
       />
     ) : (
@@ -302,7 +309,7 @@ const PostContent = ({ network, data, view }: { network: Network; data: unknown;
   const replies = (useReplies ?? noReplies)(data) ?? {
     key: view.entry.id,
     load: view.entry.loadComments ? { comments: view.entry.loadComments } : null,
-    empty: 'Sin comentarios.',
+    empty: t('postPage.noComments'),
   }
   const sections = more?.(data) ?? []
   const tall = isPhoneShaped(view.entry.media)
@@ -315,7 +322,7 @@ const PostContent = ({ network, data, view }: { network: Network; data: unknown;
         </>
       }
       intro={tall && <MediaIntro network={network} view={view} />}
-      commentsTitle={replies.title ?? (replies.load && 'posts' in replies.load ? 'Respuestas' : 'Comentarios')}
+      commentsTitle={replies.title ?? (replies.load && 'posts' in replies.load ? t('postPage.replies') : t('common.comments'))}
       comments={<Replies network={network} replies={replies} />}
       moreTitle={sections[0]?.title}
       more={
@@ -354,7 +361,7 @@ export const NetworkPostPage = ({ network }: { network: Network }) => {
         rows={2}
         notFound={
           <div className="error-state" role="status">
-            <strong>No encontrado</strong>
+            <strong>{t('postPage.notFound')}</strong>
             <span>{network.post.notFound}</span>
           </div>
         }

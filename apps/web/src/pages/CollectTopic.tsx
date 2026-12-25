@@ -106,7 +106,7 @@ const Posts = ({ query, sort }: { query: string; sort: 'recent' | 'popular' }) =
       more={paged.more}
       loading={state.status === 'loading' ? [ARCHIVE] : []}
       failed={state.status === 'error' ? [{ network: ARCHIVE, message: state.error.message }] : []}
-      what="las publicaciones"
+      what={t('what.posts')}
       empty={t('collectPage.topicEmpty')}
       paths={sourcePaths(sources)}
     />

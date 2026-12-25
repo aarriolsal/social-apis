@@ -11,6 +11,7 @@ import { useTab } from '../lib/useTab'
 import { useUpdateParams } from '../lib/useUpdateParams'
 import { listNames, NETWORKS, type Network } from '../networks'
 import type { TrendFilterGroup } from '../networks/types'
+import { t } from '../lib/i18n'
 
 // The filters live in the URL: ?redes=x,tiktok (lib/filters) and, for each network, its
 // groups' choices as ?<network>_<group>=value (repeated when several).
@@ -53,9 +54,9 @@ const filterTabs = (groups: Record<string, TrendFilterGroup[]>, params: URLSearc
   return [
     {
       id: 'networks',
-      label: 'Redes',
+      label: t('feedFilters.networks'),
       count: only.length,
-      note: `${NETWORKS_NOTE} Cada una con filtros propios tiene sus pestañas; si eliges alguno, solo salen las redes con filtros elegidos.`,
+      note: t('home.trendsNetworksNote', { note: NETWORKS_NOTE }),
       content: <NetworkChoice networks={TREND_IDS} values={only} onChange={(ids) => update((next) => setChosenNetworks(next, ids))} />,
     },
     ...FILTERABLE.filter((network) => !only.length || only.includes(network.id)).flatMap((network) =>
@@ -71,7 +72,7 @@ const filterTabs = (groups: Record<string, TrendFilterGroup[]>, params: URLSearc
                 <NetworkMark network={network} size={14} /> {network.name}
               </>
             ) : undefined,
-          note: `${group.note ? `${group.note} ` : ''}Sin elegir nada en ${network.name}: ${network.trendFilters!.unfiltered}.`,
+          note: `${group.note ? `${group.note} ` : ''}${t('home.trendsUnfiltered', { network: network.name, unfiltered: network.trendFilters!.unfiltered })}`,
           content: (
             <GroupChoice
               group={group}
@@ -139,16 +140,14 @@ export const HomeTrends = () => {
           </ul>
         )}
         {WITHOUT_TRENDS.length > 0 && !filters && (
-          <span className="muted">
-            {listNames(WITHOUT_TRENDS)} no {WITHOUT_TRENDS.length === 1 ? 'tiene' : 'tienen'} tendencias
-          </span>
+          <span className="muted">{t('home.withoutTrends', { count: WITHOUT_TRENDS.length, networks: listNames(WITHOUT_TRENDS) })}</span>
         )}
       </div>
       <FilterTabsDialog
         open={dialog}
         onClose={() => setDialog(false)}
-        title="Filtrar tendencias"
-        done="Ver tendencias"
+        title={t('home.filterTrends')}
+        done={t('home.seeTrends')}
         tabs={filterTabs(groups, params, update)}
         onClear={() => update(clearFilters)}
       />
@@ -157,8 +156,8 @@ export const HomeTrends = () => {
         more={paged.more}
         loading={status.loading}
         failed={status.failed}
-        what="las tendencias"
-        empty={filters ? 'No hay tendencias con estos filtros en este periodo.' : 'No hay tendencias en este periodo.'}
+        what={t('what.trends')}
+        empty={filters ? t('home.noTrendsFiltered') : t('home.noTrends')}
         paths={sourcePaths(sources)}
       />
     </section>

@@ -1,6 +1,7 @@
 import { JsonLinks } from '../components/JsonLinks'
 import { NetworkMark } from '../components/NetworkMark'
 import { listNames, NETWORKS } from '../networks'
+import { t } from '../lib/i18n'
 
 // «Directos» of the home page: the lives on air of every network that shows them.
 export const HomeLive = () => {
@@ -10,8 +11,8 @@ export const HomeLive = () => {
     <>
       <div className="tab-toolbar">
         <span className="muted">
-          Directos en emisión de {listNames(withLive)}
-          {without.length > 0 && ` (${listNames(without)} no los ${without.length === 1 ? 'enseña' : 'enseñan'} sin cuenta)`}.
+          {t('home.liveIn', { networks: listNames(withLive) })}
+          {without.length > 0 && t('home.liveWithout', { count: without.length, networks: listNames(without) })}.
         </span>
       </div>
       {withLive.map(({ id, name, live }) => (

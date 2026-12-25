@@ -22,6 +22,7 @@ import { useTab } from '../lib/useTab'
 import { useUpdateParams } from '../lib/useUpdateParams'
 import type { Network } from '../networks'
 import type { ProfileTab, ProfileView } from '../networks/types'
+import { t } from '../lib/i18n'
 
 const libraryItem = (network: Network, view: ProfileView): Omit<LibraryItem, 'at'> => ({
   kind: 'profile',
@@ -68,7 +69,7 @@ const ProfileHeader = ({ network, view, data }: { network: Network; view: Profil
         </div>
         {view.live && (
           <a href={view.live} target="_blank" rel="noreferrer noopener" className="live-badge">
-            ● En directo ahora
+            {t('postPage.liveNow')}
           </a>
         )}
         {view.bio && <RichText text={view.bio} links={network.textLinks} />}
@@ -103,12 +104,12 @@ const ProfileHeader = ({ network, view, data }: { network: Network; view: Profil
           {view.followable !== false && <FollowButton network={network.id} item={libraryItem(network, view)} />}
           {view.url && (
             <a href={view.url} target="_blank" rel="noreferrer noopener" className="text-button">
-              <Icon name="external" size={14} /> Ver en {network.name}
+              <Icon name="external" size={14} /> {t('postPage.viewOn', { network: network.name })}
             </a>
           )}
         </div>
         {view.chips && view.chips.length > 0 && (
-          <ul className="chips" aria-label="Temas">
+          <ul className="chips" aria-label={t('postPage.topics')}>
             {view.chips.map((chip) => (
               <li key={chip.to}>
                 <Link to={chip.to} className="chip">
@@ -152,7 +153,7 @@ const KeptPosts = ({ network, username, shown }: { network: Network; username: s
   return (
     <section className="kept-posts">
       <h3 className="kept-posts-title">
-        Guardados <span className="muted">{formatCount(first.data.total)}</span>
+        {t('postPage.kept')} <span className="muted">{formatCount(first.data.total)}</span>
       </h3>
       {network.type === 'media' ? <EntryGrid entries={entries} shape={network.grid} /> : <EntryList entries={entries} />}
       <LoadMore hasMore={all.length < first.data.total} loading={loading} error={error} onLoad={() => void loadMore()} />
@@ -180,7 +181,7 @@ const SearchBox = ({ query, placeholder, onSearch }: { query: string; placeholde
             onSearch('')
           }}
         >
-          Quitar
+          {t('postPage.remove')}
         </button>
       )}
     </form>
@@ -292,7 +293,7 @@ export const NetworkProfilePage = ({ network }: { network: Network }) => {
       rows={2}
       notFound={
         <div className="error-state" role="status">
-          <strong>No encontrado</strong>
+          <strong>{t('postPage.notFound')}</strong>
           <span>{network.profile.notFound(username)}</span>
         </div>
       }

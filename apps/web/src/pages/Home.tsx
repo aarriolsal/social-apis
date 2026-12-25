@@ -14,6 +14,7 @@ import { HomeExplore } from './HomeExplore'
 import { HomeLive } from './HomeLive'
 import { HomeTrends } from './HomeTrends'
 import { listNames, NETWORKS, UPCOMING, type Network, type UpcomingNetwork } from '../networks'
+import { t } from '../lib/i18n'
 
 const NetworkCard = ({ network, account }: { network: Network; account: AccountStatus | undefined }) => (
   <Link to={network.path} className="network-card" style={{ '--network': network.color } as CSSProperties}>
@@ -22,9 +23,12 @@ const NetworkCard = ({ network, account }: { network: Network; account: AccountS
       <span className="network-card-name">
         <strong>{network.name}</strong>
         {account?.status === 'ok' ? (
-          <small className="account-pill ok">Cuenta conectada{account.username ? ` · @${account.username}` : ''}</small>
+          <small className="account-pill ok">
+            {t('home.accountConnected')}
+            {account.username ? ` · @${account.username}` : ''}
+          </small>
         ) : account?.status === 'expired' ? (
-          <small className="account-pill warning">Sesión caducada</small>
+          <small className="account-pill warning">{t('home.sessionExpired')}</small>
         ) : null}
       </span>
       <Icon name="chevron" size={18} />
@@ -40,7 +44,7 @@ const UpcomingCard = ({ network }: { network: UpcomingNetwork }) => (
       <NetworkMark network={network} size={34} />
       <span className="network-card-name">
         <strong>{network.name}</strong>
-        <small className="account-pill soon">Próximamente</small>
+        <small className="account-pill soon">{t('home.soon')}</small>
       </span>
     </span>
     <span className="muted">{network.tagline}</span>
@@ -59,7 +63,7 @@ const Networks = () => {
       </div>
       {UPCOMING.length > 0 && (
         <>
-          <h2 className="section-title">Próximamente</h2>
+          <h2 className="section-title">{t('home.soon')}</h2>
           <div className="network-cards">
             {UPCOMING.map((network) => (
               <UpcomingCard key={network.id} network={network} />
@@ -97,10 +101,8 @@ export const HomePage = () => {
   return (
     <div className="dashboard wide">
       <section className="dashboard-hero">
-        <h1>¿Qué quieres ver?</h1>
-        <p className="muted">
-          Busca a la vez en {listNames(NETWORKS)}, o pega el enlace de un perfil, post o vídeo de cualquiera de ellas.
-        </p>
+        <h1>{t('home.title')}</h1>
+        <p className="muted">{t('home.intro', { networks: listNames(NETWORKS) })}</p>
         <SmartSearch source={globalSearchSource()} size="large" autoFocus />
       </section>
 

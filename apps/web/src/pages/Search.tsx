@@ -8,12 +8,13 @@ import { useTab, type Tab } from '../lib/useTab'
 import { useUpdateParams } from '../lib/useUpdateParams'
 import { listNames, NETWORKS, type Network } from '../networks'
 import { SearchResults, type SearchView } from './SearchResults'
+import { t } from '../lib/i18n'
 
 const SEARCH_VIEWS: Tab<SearchView>[] = [
-  { id: 'top', label: 'Destacados' },
-  { id: 'latest', label: 'Recientes' },
-  { id: 'people', label: 'Perfiles' },
-  { id: 'media', label: 'Multimedia' },
+  { id: 'top', label: t('search.top') },
+  { id: 'latest', label: t('search.latest') },
+  { id: 'people', label: t('search.people') },
+  { id: 'media', label: t('search.media') },
 ]
 
 // What was searched, big and in italics, and where.
@@ -21,7 +22,7 @@ const SearchHeader = ({ query, where, color, children }: { query: string; where:
   <header className="search-header" style={color ? ({ '--network': color } as CSSProperties) : undefined}>
     <div className="search-hero">
       <div className="search-hero-text">
-        <p className="search-hero-eyebrow">Resultados de búsqueda</p>
+        <p className="search-hero-eyebrow">{t('search.eyebrow')}</p>
         <h1>
           <em>{query}</em>
         </h1>
@@ -34,7 +35,7 @@ const SearchHeader = ({ query, where, color, children }: { query: string; where:
 
 // Todas / each network, in the general search.
 const NetworkFilter = ({ current, onSelect }: { current: Network | undefined; onSelect: (id: string | null) => void }) => (
-  <div className="network-filter" role="tablist" aria-label="Redes">
+  <div className="network-filter" role="tablist" aria-label={t('search.networks')}>
     {[undefined, ...NETWORKS].map((network) => (
       <button
         key={network?.id ?? 'all'}
@@ -50,7 +51,7 @@ const NetworkFilter = ({ current, onSelect }: { current: Network | undefined; on
             <NetworkMark network={network} size={18} /> {network.name}
           </>
         ) : (
-          'Todas'
+          t('search.all')
         )}
       </button>
     ))}
@@ -76,21 +77,21 @@ export const SearchPage = ({ network }: { network?: Network }) => {
           kind: 'search',
           key: query,
           label: `«${query}»`,
-          ...(network ? {} : { sublabel: 'Todas las redes' }),
+          ...(network ? {} : { sublabel: t('search.allNetworks') }),
           path: `${network?.path ?? ''}/search?q=${encodeURIComponent(query)}`,
           account: usedAccount || null,
         }
       : null,
   )
 
-  if (!query) return network ? <p className="empty">Escribe algo en el buscador.</p> : <Navigate to="/" replace />
+  if (!query) return network ? <p className="empty">{t('search.typeSomething')}</p> : <Navigate to="/" replace />
 
   return (
     <div className="search-results wide">
       <SearchHeader
         query={query}
         color={current?.color}
-        where={`En ${current ? current.name : listNames(NETWORKS)}${network && account ? ` · con @${account}` : ''}`}
+        where={`${t('search.where', { where: current ? current.name : listNames(NETWORKS) })}${network && account ? t('search.withAccount', { account }) : ''}`}
       >
         {!network && <NetworkFilter current={current} onSelect={(id) => update({ tab: id })} />}
       </SearchHeader>

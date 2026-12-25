@@ -10,6 +10,7 @@ import { LoadMore } from '../components/LoadMore'
 import { interleave, isLoading, usePagedSources, useSources, type Source, type SourceState } from '../lib/sources'
 import type { FoundProfile, Network } from '../networks'
 import type { PostsKind, SearchContext } from '../networks/types'
+import { t } from '../lib/i18n'
 
 // One account in the profiles column, with the networks it is on (Threads and Instagram
 // share accounts: the same @name there is one person; on others it may be someone else).
@@ -51,7 +52,7 @@ const ProfileRows = ({ rows, marks }: { rows: ProfileRow[]; marks: boolean }) =>
         {marks && (
           <span className="mixed-profile-networks">
             {row.networks.map((network) => (
-              <Link key={network.id} to={profilePath(network, row.username)} title={`Ver en ${network.name}`}>
+              <Link key={network.id} to={profilePath(network, row.username)} title={t('postPage.viewOn', { network: network.name })}>
                 <NetworkMark network={network} size={18} />
               </Link>
             ))}
@@ -78,14 +79,12 @@ const Notes = <T,>({
   return (
     <>
       {!single && loading.length > 0 && (
-        <p className="muted load-more">
-          Cargando {what} de {loading.map(({ network }) => network.name).join(', ')}…
-        </p>
+        <p className="muted load-more">{t('search.loading', { what, networks: loading.map(({ network }) => network.name).join(', ') })}</p>
       )}
       {items.map(({ network, state, note }) => {
         const text =
           state.status === 'error'
-            ? `no se pudo cargar (${state.error.message}).`
+            ? t('search.failed', { error: state.error.message })
             : state.status === 'unavailable'
               ? state.reason
               : state.status === 'success' && note
@@ -141,7 +140,11 @@ export const SearchResults = ({ networks, query, view }: { networks: Network[]; 
   const posts = view === 'latest' ? byDate(found) : view === 'media' ? found.filter(hasMedia) : found
   const style = single ? ({ '--network': networks[0].color } as CSSProperties) : undefined
   const profileNotes = (
-    <Notes items={networks.map((network, index) => ({ network, state: profiles.states[index] }))} what="perfiles" single={single} />
+    <Notes
+      items={networks.map((network, index) => ({ network, state: profiles.states[index] }))}
+      what={t('what.profiles')}
+      single={single}
+    />
   )
 
   if (view === 'people')
@@ -152,7 +155,7 @@ export const SearchResults = ({ networks, query, view }: { networks: Network[]; 
         ) : profiles.states.some(isLoading) ? (
           <Loading rows={3} />
         ) : (
-          <p className="empty">No hay perfiles.</p>
+          <p className="empty">{t('search.noProfiles')}</p>
         )}
         {profileNotes}
       </section>
@@ -168,11 +171,11 @@ export const SearchResults = ({ networks, query, view }: { networks: Network[]; 
               (postStates.some(isLoading) ? (
                 <Loading rows={3} />
               ) : (
-                <p className="empty">{view === 'media' ? 'No hay publicaciones con fotos o vídeos.' : 'No hay publicaciones.'}</p>
+                <p className="empty">{view === 'media' ? t('search.noMedia') : t('search.noPosts')}</p>
               ))}
             <Notes
               items={networks.map((network, index) => ({ network, state: postStates[index], note: noteOf(postSources[index]) }))}
-              what="publicaciones"
+              what={t('what.postsShort')}
               single={single}
             />
             {posts.length > 0 && <LoadMore {...paged.more} />}

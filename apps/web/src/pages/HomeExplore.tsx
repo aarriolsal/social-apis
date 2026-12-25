@@ -3,6 +3,7 @@ import { PagedFeed } from '../components/library/PagedFeed'
 import { useFeedFilter } from '../lib/filters'
 import { sourcePaths, summarizeStates, useGrowingInterleave, usePagedSources } from '../lib/sources'
 import { NETWORKS } from '../networks'
+import { t } from '../lib/i18n'
 
 // The networks that give something to discover (fixed: their hooks are always called, in order).
 const EXPLORING = NETWORKS.filter((network) => network.useExplore)
@@ -24,7 +25,7 @@ export const HomeExplore = () => {
         <FeedFilters networks={EXPLORING_IDS} />
         {status.unavailable.map(({ network, reason }) => (
           <span key={network.id} className="muted">
-            Sin {network.name}: {reason}.
+            {t('home.without', { network: network.name, reason })}
           </span>
         ))}
       </div>
@@ -33,8 +34,8 @@ export const HomeExplore = () => {
         more={paged.more}
         loading={status.loading}
         failed={status.failed}
-        what="lo"
-        empty={filters.count ? 'Nada de lo cargado cumple estos filtros.' : 'Nada que explorar ahora.'}
+        what={t('what.explore')}
+        empty={filters.count ? t('home.exploreNoneFiltered') : t('home.exploreNone')}
         paths={sourcePaths(sources)}
       />
     </section>
