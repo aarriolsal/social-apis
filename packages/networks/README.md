@@ -8,7 +8,7 @@ De ahí salen las rutas de la pasarela (`apps/api`), los servicios de `bun run s
 Una red nueva se añade con `bun run new-network <id>` ([docs/ADDING_A_NETWORK.md](../../docs/ADDING_A_NETWORK.md)),
 que la pone aquí y en el resto de sitios.
 
-`src/registry.test.ts` comprueba que cada red está en todos ellos: su paquete y su servicio, su
+`tests/index.test.ts` comprueba que cada red está en todos ellos: su paquete y su servicio, su
 carpeta y definición en la web, su icono, fuera de «Próximamente», su servicio en
 `docker-compose.yml` y, si tiene cuenta, que su servicio la gestiona y la extensión puede leer
 sus cookies.

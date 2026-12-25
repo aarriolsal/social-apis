@@ -37,7 +37,7 @@ navegador ──▶ pasarela ┼──▶ instagram :3102
   ahí salen las rutas de la pasarela, los servicios de `bun run start:services` (cada uno en el
   `port` de su `defineApi`), los servidores de fotos y vídeos que admite `/api/download`
   (`mediaHosts`) y los trabajos en segundo plano. `bun run new-network` crea una red y la
-  registra; `packages/networks/src/registry.test.ts` comprueba que no falte en ningún sitio.
+  registra; `packages/networks/tests/index.test.ts` comprueba que no falte en ningún sitio.
 - **Red a red:** con `<RED>_SERVICE_URL`, o `NETWORK_SERVICE_URL` para todas (`http://{id}:3000`
   en Docker: el servicio se llama como la red), la pasarela reenvía a ese servicio (también en
   streaming: vídeos con `Range`); sin ellas, monta la red en su propio proceso. Sin ninguna, es la app entera en un proceso (`bun run start`): desarrollo y la
@@ -470,7 +470,8 @@ packages/<red>/src/
   store.ts       sus publicaciones y perfiles en el formato común que se guarda (archivo)
   server.ts      su servicio independiente (serveNetwork): puerto, API, su cuenta y startRecorder()
   index.ts       exporta <red>Api, su error y lo que usen otros paquetes
-  *.test.ts      tests sin red
+packages/<red>/tests/
+  <fichero>.test.ts   tests sin red de src/<fichero>.ts (map.test.ts, api.test.ts…)
 ```
 
 Algunas redes tienen además piezas propias: `queries.ts` (ids de consultas GraphQL de Threads

@@ -121,6 +121,14 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   (salvo `sticky={false}`, p. ej. dentro de un diálogo o de una caja con su propio scroll).
 - Avisos y confirmaciones con `components/Dialog.tsx` (`Dialog`, `ConfirmDialog`), nunca con
   `window.alert`/`confirm`/`prompt`.
+- **Tests**: siempre en una carpeta `tests/` al lado de `src/`, con su misma estructura, y un
+  fichero por fichero de código: los de `src/<ruta>/<fichero>.ts` van en
+  `tests/<ruta>/<fichero>.test.ts` (y los que necesitan una base, un NATS o un Garage de
+  pruebas, en `<fichero>.integration.test.ts`). Así se ve qué fichero no tiene tests. Nunca un
+  test dentro de `src/` ni un test con nombre de tema (`x.test.ts`, `misc.test.ts`): si prueba
+  varios ficheros, se parte. Las plantillas de los generadores siguen la misma regla. Lo que no
+  es código (los textos de `src/locales/*.json`) se prueba en el test de su carpeta
+  (`tests/locales/locales.test.ts`).
 - Commits en español, una línea de resumen y cuerpo con el porqué.
 
 ## Límites que hay que respetar

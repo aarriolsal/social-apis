@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "oxlint",
-    "test": "bun test src"
+    "test": "bun test tests"
   },
   "dependencies": {
     "i18next": "^27.2.17",

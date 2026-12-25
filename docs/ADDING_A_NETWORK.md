@@ -216,7 +216,7 @@ docker compose kill -s HUP nats   # NATS conoce la credencial nueva sin reinicia
 docker compose up -d --build      # y abrir http://localhost:3010/mastodon
 ```
 
-`packages/networks/src/registry.test.ts` comprueba que cada red está en todos los sitios: su
+`packages/networks/tests/index.test.ts` comprueba que cada red está en todos los sitios: su
 paquete y servicio, su carpeta y definición en la web, su icono, fuera de «Próximamente», su
 servicio en `docker-compose.yml` (con su propia credencial del bus) y, si tiene cuenta, que su servicio la gestiona y la extensión
 puede leer sus cookies.
