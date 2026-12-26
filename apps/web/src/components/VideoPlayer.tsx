@@ -1,19 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Icon } from './Icons'
-import { PlayerControls, type PlayerControl } from './PlayerControls'
+import { PlayerControls } from './PlayerControls'
+import { PlayerProgress } from './PlayerProgress'
+import { playerButtons } from './playerButtons'
 import { downloadHref, downloadName } from '../lib/download'
 import type { SubtitleTrack } from '../lib/media'
+import { useSubtitles } from '../lib/useSubtitles'
 import { t } from '../lib/i18n'
-import { preferences, setPreference, usePreferences } from '../lib/preferences'
-
-const time = (seconds: number) => {
-  if (!Number.isFinite(seconds)) return '0:00'
-  const whole = Math.floor(seconds)
-  const hours = Math.floor(whole / 3600)
-  const minutes = Math.floor((whole % 3600) / 60)
-  const rest = String(whole % 60).padStart(2, '0')
-  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
-}
+import { usePreferences } from '../lib/preferences'
 
 // The app's own video player: the cover with a big play button in the middle, then the
 // video right there with its controls (play, position, time, sound, full screen). `gif`:
@@ -23,16 +17,7 @@ const time = (seconds: number) => {
 
 // Players with sound: when one starts, the others with sound stop (one voice at a time).
 const SOUND_EVENT = 'player:sound'
-// Which of a video's tracks to show by itself: the one last chosen (or of its language), if any.
-const preferredTrack = (tracks: SubtitleTrack[]) => {
-  // The language last chosen ('off': none), for the next videos.
-  const chosen = preferences().subtitles
-  if (chosen === 'off') return null
-  const base = (code: string) => code.split('-')[0].toLowerCase().slice(0, 2)
-  const index = tracks.findIndex((track) => track.language === chosen)
-  const near = index >= 0 ? index : tracks.findIndex((track) => base(track.language) === base(chosen))
-  return near >= 0 ? near : null
-}
+
 export const VideoPlayer = ({
   src: initialSrc,
   load,
@@ -124,49 +109,7 @@ export const VideoPlayer = ({
     }
   }, [autoPlay, initialSrc, load])
 
-  const [tracks, setTracks] = useState<SubtitleTrack[]>([])
-  const [shown, setShown] = useState<number | null>(null)
-  useEffect(() => {
-    if (!started || !subtitles || gif) return
-    let cancelled = false
-    subtitles()
-      .then((found) => {
-        if (cancelled) return
-        setTracks(found)
-        setShown(preferredTrack(found))
-      })
-      // Without subtitles it plays the same: no «CC».
-      .catch(() => undefined)
-    return () => {
-      cancelled = true
-    }
-  }, [started, subtitles, gif])
-  // The chosen one is read here, not drawn by the browser (it would go under the controls): its
-  // current lines go in the player, above them, in full screen too.
-  const [cue, setCue] = useState('')
-  useEffect(() => {
-    const list = video.current?.textTracks
-    if (!list) return
-    for (let index = 0; index < list.length; index++) list[index].mode = index === shown ? 'hidden' : 'disabled'
-    const track = shown === null ? null : list[shown]
-    setCue('')
-    if (!track) return
-    const onChange = () =>
-      setCue(
-        Array.from(track.activeCues ?? [])
-          .map((item) => (item instanceof VTTCue ? item.text : ''))
-          .join('\n'),
-      )
-    track.addEventListener('cuechange', onChange)
-    onChange()
-    return () => track.removeEventListener('cuechange', onChange)
-  }, [shown, tracks])
-  // Off, then each language in turn.
-  const nextSubtitles = () => {
-    const next = shown === null ? 0 : shown + 1 < tracks.length ? shown + 1 : null
-    setShown(next)
-    setPreference('subtitles', next === null ? 'off' : tracks[next].language)
-  }
+  const { tracks, shown, cue, next: nextSubtitles } = useSubtitles(video, subtitles, started && !gif)
 
   // In full screen «Ver en grande» has nothing to add: hidden.
   const [full, setFull] = useState(false)
@@ -236,9 +179,6 @@ export const VideoPlayer = ({
   const fileName = src ? downloadName(src, 'video', 0, true) : ''
   const file = live ? null : (download ?? (src ? { href: downloadHref(src, fileName), name: fileName } : null))
 
-  // The time under the mouse on the position bar (and where, to show it there).
-  const [hover, setHover] = useState<{ left: number; at: number } | null>(null)
-
   const seek = (to: number) => {
     if (live) return
     if (video.current) video.current.currentTime = Math.max(0, Math.min(duration || 0, to))
@@ -271,62 +211,26 @@ export const VideoPlayer = ({
     action()
   }
 
-  // Its buttons, most important first: those not `important` go to «⋯» when they don't fit.
-  const controls: PlayerControl[] = [
-    {
-      id: 'sound',
-      label: muted ? t('player.unmute') : t('player.mute'),
-      icon: muted ? 'mute' : 'volume',
-      important: true,
-      onSelect: () => {
-        setPreview(false)
-        setMuted((value) => !value)
-      },
+  const controls = playerButtons({
+    muted,
+    onSound: () => {
+      setPreview(false)
+      setMuted((value) => !value)
     },
-    ...(tracks.length > 0
-      ? [
-          {
-            id: 'subtitles',
-            label: shown === null ? t('player.subtitles') : t('player.subtitlesOn', { name: tracks[shown].label }),
-            title:
-              shown === null
-                ? t('player.subtitlesList', { names: tracks.map((track) => track.label).join(', ') })
-                : tracks.length > 1
-                  ? t('player.subtitlesNext', { name: tracks[shown].label })
-                  : t('player.subtitlesOn', { name: tracks[shown].label }),
-            icon: 'subtitles' as const,
-            important: false,
-            pressed: shown !== null,
-            className: shown === null ? 'player-cc' : 'player-cc active',
-            onSelect: nextSubtitles,
-          },
-        ]
-      : []),
-    ...(file
-      ? [{ id: 'download', label: t('common.download'), icon: 'download' as const, important: false, href: file.href, download: file.name }]
-      : []),
-    ...(onExpand && !full
-      ? [
-          {
-            id: 'expand',
-            label: t('gallery.expand'),
-            icon: 'expand' as const,
-            important: true,
-            onSelect: () => {
-              video.current?.pause()
-              onExpand(video.current?.currentTime ?? 0)
-            },
-          },
-        ]
-      : []),
-    {
-      id: 'fullscreen',
-      label: full ? t('player.exitFullscreen') : t('player.fullscreen'),
-      icon: 'fullscreen',
-      important: false,
-      onSelect: fullscreen,
-    },
-  ]
+    tracks,
+    shown,
+    onSubtitles: nextSubtitles,
+    file,
+    onExpand:
+      onExpand && !full
+        ? () => {
+            video.current?.pause()
+            onExpand(video.current?.currentTime ?? 0)
+          }
+        : undefined,
+    full,
+    onFullscreen: fullscreen,
+  })
 
   if (failed)
     return (
@@ -395,47 +299,7 @@ export const VideoPlayer = ({
       )}
       {!gif && started && (
         <PlayerControls
-          track={
-            live ? (
-              <div className="player-progress">
-                <span className="player-live">{t('player.live')}</span>
-              </div>
-            ) : (
-              <div className="player-progress">
-                <span className="player-time">{time(current)}</span>
-                <div
-                  className="player-track"
-                  onPointerMove={(event) => {
-                    if (event.pointerType !== 'mouse' || !duration) return
-                    const rect = event.currentTarget.getBoundingClientRect()
-                    const at = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1)
-                    setHover({ left: at * rect.width, at: at * duration })
-                  }}
-                  onPointerLeave={() => setHover(null)}
-                >
-                  <span className="player-buffered" style={{ width: `${duration ? (buffered / duration) * 100 : 0}%` }} />
-                  <input
-                    type="range"
-                    min={0}
-                    max={duration || 0}
-                    step={0.1}
-                    value={current}
-                    onChange={(event) => seek(Number(event.target.value))}
-                    aria-label={t('player.position')}
-                    aria-valuetext={t('player.positionText', { current: time(current), duration: time(duration) })}
-                    style={{ '--progress': `${duration ? (current / duration) * 100 : 0}%` }}
-                  />
-                  {/* Where a click would take it. */}
-                  {hover && (
-                    <span className="player-hover-time" style={{ left: `${hover.left}px` }} aria-hidden="true">
-                      {time(hover.at)}
-                    </span>
-                  )}
-                </div>
-                <span className="player-time">{time(duration)}</span>
-              </div>
-            )
-          }
+          track={<PlayerProgress live={live} current={current} duration={duration} buffered={buffered} onSeek={seek} />}
           play={
             <button type="button" onClick={toggle} aria-label={playing ? t('player.pause') : t('player.play')}>
               <Icon name={playing ? 'pause' : 'play'} size={18} filled={!playing} />

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { ApiCatalog, ApiEndpoint } from '@social-apis/core'
 import { Icon } from '../components/Icons'
-import { JsonView } from '../components/JsonView'
 import { NetworkMark } from '../components/NetworkMark'
 import { ErrorState, Loading } from '../components/States'
 import { apiGet, apiRaw, type RawAnswer } from '../lib/api'
@@ -11,158 +10,12 @@ import { t } from '../lib/i18n'
 import { localEndpoint } from '../lib/serverText'
 import { isEndpointDisabled } from '../lib/config'
 import { errorMessage } from '../lib/errors'
+import { buildPath, entryId, examples, type ExplorerEntry } from '../lib/explorer'
+import { CopyButton } from '../components/CopyButton'
+import { PathLine } from './ExplorerPath'
+import { ExplorerResponse } from './ExplorerResponse'
 
-type Entry = { network: string; basePath: string; endpoint: ApiEndpoint }
-type Snippet = 'curl' | 'js' | 'python'
-
-const entryId = (entry: Entry) => `${entry.network} ${entry.endpoint.method} ${entry.endpoint.path}`
-
-const buildPath = (entry: Entry, values: Record<string, string>, raw: boolean) => {
-  const path = entry.endpoint.path.replace(/:(\w+)/g, (_, name: string) => encodeURIComponent(values[name] ?? ''))
-  const query = new URLSearchParams()
-  for (const param of entry.endpoint.params) {
-    if (param.in === 'query' && values[param.name]) query.set(param.name, values[param.name])
-  }
-  if (raw) query.set('raw', '1')
-  const search = query.toString()
-  return `${entry.basePath}${path === '/' ? '' : path}${search ? `?${search}` : ''}`
-}
-
-const examples = (endpoint: ApiEndpoint) => Object.fromEntries(endpoint.params.map((param) => [param.name, param.example]))
-
-const formatBytes = (bytes: number) =>
-  bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
-
-const snippet = (kind: Snippet, url: string) => {
-  if (kind === 'curl') return `curl '${url}'`
-  if (kind === 'js') return `const response = await fetch('${url}')\nconst data = await response.json()`
-  return `import requests\n\ndata = requests.get('${url}').json()`
-}
-
-const SNIPPETS: { id: Snippet; label: string }[] = [
-  { id: 'curl', label: 'curl' },
-  { id: 'js', label: 'JavaScript' },
-  { id: 'python', label: 'Python' },
-]
-
-const STATUS_TEXT: Record<number, string> = {
-  0: t('explorer.status.0'),
-  200: t('explorer.status.200'),
-  400: t('explorer.status.400'),
-  401: t('explorer.status.401'),
-  403: t('explorer.status.403'),
-  404: t('explorer.status.404'),
-  429: t('explorer.status.429'),
-  500: t('explorer.status.500'),
-  502: t('explorer.status.502'),
-  503: t('explorer.status.503'),
-}
-
-const CopyButton = ({ text, label = t('explorer.copy') }: { text: string; label?: string }) => {
-  const [copied, setCopied] = useState(false)
-  return (
-    <button
-      type="button"
-      className="text-button"
-      onClick={() =>
-        void navigator.clipboard.writeText(text).then(() => {
-          setCopied(true)
-          setTimeout(() => setCopied(false), 1500)
-        })
-      }
-    >
-      <Icon name={copied ? 'check' : 'copy'} size={14} /> {copied ? t('explorer.copied') : label}
-    </button>
-  )
-}
-
-// The path with its :params highlighted (or, once given, their values).
-const PathLine = ({ entry, values }: { entry: Entry; values?: Record<string, string> }) => (
-  <code className="explorer-path">
-    <span className="muted">{entry.basePath}</span>
-    {entry.endpoint.path.split(/(:\w+)/).map((part, index) =>
-      part.startsWith(':') ? (
-        <span key={index} className="path-param">
-          {values?.[part.slice(1)] || part}
-        </span>
-      ) : (
-        part
-      ),
-    )}
-  </code>
-)
-
-// What came back: the status in words, time and size; the JSON, or how to use it in code.
-const Response = ({ result, url }: { result: RawAnswer | null; url: string }) => {
-  const [view, setView] = useState<'body' | Snippet>('body')
-  const ok = result ? result.status >= 200 && result.status < 300 : false
-  return (
-    <section className="explorer-card explorer-response">
-      <div className="explorer-card-head">
-        <div className="explorer-tabs" role="tablist" aria-label={t('explorer.view')}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'body'}
-            className={view === 'body' ? 'active' : undefined}
-            onClick={() => setView('body')}
-          >
-            {t('explorer.response')}
-          </button>
-          {SNIPPETS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={view === item.id}
-              className={view === item.id ? 'active' : undefined}
-              onClick={() => setView(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        {view === 'body' && result && (
-          <span className="explorer-result-meta">
-            <span className={ok ? 'status ok' : 'status error'}>
-              {result.status || ''} {STATUS_TEXT[result.status] ?? (ok ? t('explorer.ok') : t('explorer.error'))}
-            </span>
-            <span className="muted">
-              {result.ms} ms · {formatBytes(result.bytes)}
-            </span>
-          </span>
-        )}
-        <span className="explorer-card-actions">
-          {view === 'body' && result?.text != null && <CopyButton text={result.text} />}
-          {view === 'body' && result && (
-            <a href={result.url} target="_blank" rel="noreferrer" className="text-button">
-              <Icon name="external" size={14} /> {t('explorer.open')}
-            </a>
-          )}
-          {view !== 'body' && <CopyButton text={snippet(view, url)} />}
-        </span>
-      </div>
-      {view !== 'body' ? (
-        <pre className="snippet">{snippet(view, url)}</pre>
-      ) : !result ? (
-        <div className="explorer-empty">
-          <Icon name="play" size={22} />
-          <p>
-            {t('explorer.emptyBefore')}
-            <strong>{t('explorer.send')}</strong>
-            {t('explorer.emptyAfter')}
-          </p>
-        </div>
-      ) : result.text != null ? (
-        <JsonView text={result.text} />
-      ) : (
-        <p className="hint">{t('explorer.notJson', { type: result.type || t('explorer.binary') })}</p>
-      )}
-    </section>
-  )
-}
-
-const EndpointConsole = ({ entry }: { entry: Entry }) => {
+const EndpointConsole = ({ entry }: { entry: ExplorerEntry }) => {
   const { endpoint } = entry
   const network = networkById(entry.network)
   const [values, setValues] = useState(() => examples(endpoint))
@@ -257,7 +110,7 @@ const EndpointConsole = ({ entry }: { entry: Entry }) => {
         <small className="muted explorer-shortcut">{missing ? t('explorer.missing') : t('explorer.shortcut')}</small>
       </form>
 
-      {pending && !result ? <Loading rows={2} /> : <Response result={result} url={url} />}
+      {pending && !result ? <Loading rows={2} /> : <ExplorerResponse result={result} url={url} />}
     </div>
   )
 }
@@ -278,7 +131,7 @@ export const ExplorerPage = () => {
 
   const wanted = params.get('network')
   const networkId = wanted && NETWORKS.some((network) => network.id === wanted) ? wanted : (NETWORKS[0]?.id ?? '')
-  const all = useMemo<Entry[]>(
+  const all = useMemo<ExplorerEntry[]>(
     () =>
       catalogs
         ? NETWORKS.flatMap((network) =>

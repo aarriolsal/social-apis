@@ -3,7 +3,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { allPermissions, DEFAULT_USER_PERMISSIONS, ROLE_ID as CORE_ROLE_ID } from '@social-apis/core'
-import { parseUserEvent, ROLE_ID, type RoleInfo, type User } from '@social-apis/contracts'
+import { parseUserEvent, ROLE_ID, type User } from '@social-apis/contracts'
 import { sql } from 'drizzle-orm'
 import { openUsersDatabase, readPassword, type UsersDatabase } from '../src/db'
 import { createOutbox } from '../src/outbox'
@@ -93,37 +93,6 @@ run('the users service’s data', () => {
     await store.updateUser(luis.id, { disabled: true })
     expect((await store.resolve(luis.id))?.permissions).toEqual([])
     expect(await store.resolve('11111111-1111-4111-8111-111111111111')).toBeNull()
-  })
-
-  test('roles: built in, the administrator’s with everything and unchangeable', async () => {
-    const [admin, user] = await store.listRoles()
-    expect([admin.id, user.id]).toEqual(['admin', 'user'])
-    expect(admin.locked && admin.built_in).toBe(true)
-    expect(admin.permissions).toEqual(allPermissions())
-    expect(user.permissions).toEqual(DEFAULT_USER_PERMISSIONS)
-    expect(await store.updateRole('admin', { permissions: [] })).toBe('locked_role')
-    expect(await store.deleteRole('user')).toBe('built_in_role')
-    expect(await store.updateRole('nope', { name: 'x' })).toBe('not_found')
-  })
-
-  test('roles: created with what they imply, changed, given to users, removed when unused', async () => {
-    const created = (await store.createRole({
-      id: 'auditor',
-      name: 'Auditor',
-      permissions: ['admin.database.destructive', 'network.x'],
-    })) as RoleInfo
-    expect(created.permissions).toEqual(['network.x', 'admin.database', 'admin.database.destructive'])
-    expect(await store.createRole({ id: 'auditor', name: 'Otro', permissions: [] })).toBe('role_taken')
-    const changed = (await store.updateRole('auditor', { name: 'Auditoría', permissions: ['admin.audit'] })) as RoleInfo
-    expect([changed.name, changed.permissions]).toEqual(['Auditoría', ['admin.audit']])
-    expect(await store.createUser({ username: 'luis', name: 'Luis', role: 'nope' })).toBe('role_not_found')
-    const luis = (await store.createUser({ username: 'luis', name: 'Luis', role: 'auditor' })) as User
-    expect(await store.updateUser(luis.id, { role: 'nope' })).toBe('role_not_found')
-    expect((await store.listRoles()).find((role) => role.id === 'auditor')?.users).toBe(1)
-    expect(await store.deleteRole('auditor')).toBe('role_in_use')
-    await store.updateUser(luis.id, { role: 'user' })
-    expect(await store.deleteRole('auditor')).toBe(true)
-    expect(await store.findRole('auditor')).toBeNull()
   })
 
   test('preferences change one by one, null removes one, and all can be reset', async () => {

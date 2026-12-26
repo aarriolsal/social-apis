@@ -2,14 +2,6 @@
 // Only depends on ./map, so a frontend can import it with `import type`.
 import type {
   mapSubtitleTracks,
-  mapCommunity,
-  mapCommunityMedia,
-  mapCommunityPosts,
-  mapSearch,
-  mapSearchSuggestions,
-  mapSearchUsers,
-  mapTrending,
-  mapTrendingPlaces,
   mapTweetPage,
   mapUser,
   mapUserHighlights,
@@ -17,11 +9,12 @@ import type {
   mapProfileTab,
   mapHome,
   mapPostReplies,
-  mapTrends,
-  mapTrendingCategories,
   XPost,
 } from './map'
 import type { mapArticle } from './mapArticle'
+import type { mapCommunity, mapCommunityMedia, mapCommunityPosts } from './mapCommunity'
+import type { mapSearch, mapSearchSuggestions, mapSearchUsers } from './mapSearch'
+import type { mapTrending, mapTrendingCategories, mapTrendingPlaces, mapTrends } from './mapTrending'
 import type { mapBroadcast, mapSpace } from './mapLive'
 import type { mapNbaGames, mapNflGames, mapNflStandings } from './mapSports'
 

@@ -242,10 +242,7 @@
     {
       "files": [
         "apps/api/src/jobs.ts",
-        "apps/api/src/library.ts",
         "apps/api/src/mediaArchive.ts",
-        "apps/api/src/worker.ts",
-        "apps/users/src/store.ts",
         "apps/web/src/app/Layout.tsx",
         "apps/web/src/components/Lightbox.tsx",
         "apps/web/src/components/MediaGallery.tsx",
@@ -269,13 +266,7 @@
         "apps/web/src/pages/Explorer.tsx",
         "apps/web/src/pages/NetworkProfile.tsx",
         "apps/web/src/pages/ProfileAccounts.tsx",
-        "apps/web/src/pages/Search.tsx",
-        "packages/contracts/src/heartbeat.ts",
-        "packages/core/src/server/api.ts",
-        "packages/db/src/content.ts",
-        "packages/instagram/src/graphql.ts",
-        "packages/service-kit/src/tokens.ts",
-        "packages/x/src/subtitles.ts"
+        "apps/web/src/pages/Search.tsx"
       ],
       "rules": {
         "complexity": "off"
@@ -285,33 +276,6 @@
       "files": [
         "apps/api/src/jobs.ts",
         "apps/api/src/mediaArchive.ts",
-        "apps/web/src/components/VideoPlayer.tsx",
-        "apps/web/src/pages/AdminDatabase.tsx",
-        "apps/web/src/pages/AdminUser.tsx",
-        "apps/web/src/pages/Archive.tsx",
-        "apps/web/src/pages/Explorer.tsx",
-        "apps/web/src/pages/NetworkPost.tsx",
-        "apps/web/src/pages/ProfileSecurity.tsx",
-        "apps/web/src/pages/Stats.tsx",
-        "packages/db/src/jobs.ts",
-        "packages/telegram/src/map.ts",
-        "packages/threads/src/queries.ts",
-        "packages/x/src/api.ts",
-        "packages/x/src/map.ts"
-      ],
-      "rules": {
-        "max-lines": "off"
-      }
-    },
-    {
-      "files": [
-        "apps/api/src/admin.ts",
-        "apps/api/src/jobs.ts",
-        "apps/api/src/mediaArchive.ts",
-        "apps/api/src/worker.ts",
-        "apps/auth/src/login.ts",
-        "apps/users/src/store.ts",
-        "apps/watchdog/src/tracker.ts",
         "apps/web/src/app/App.tsx",
         "apps/web/src/app/Layout.tsx",
         "apps/web/src/components/Lightbox.tsx",
@@ -325,13 +289,10 @@
         "apps/web/src/networks/tiktok/Discover.tsx",
         "apps/web/src/networks/tiktok/Stories.tsx",
         "apps/web/src/networks/x/Trending.tsx",
-        "apps/web/src/pages/AdminDatabase.tsx",
         "apps/web/src/pages/AdminMedia.tsx",
         "apps/web/src/pages/AdminRole.tsx",
         "apps/web/src/pages/AdminRoles.tsx",
-        "apps/web/src/pages/AdminUser.tsx",
         "apps/web/src/pages/AdminUsers.tsx",
-        "apps/web/src/pages/Archive.tsx",
         "apps/web/src/pages/CollectSchedules.tsx",
         "apps/web/src/pages/CollectSettings.tsx",
         "apps/web/src/pages/CollectTargets.tsx",
@@ -341,11 +302,7 @@
         "apps/web/src/pages/NetworkProfile.tsx",
         "apps/web/src/pages/PasteSession.tsx",
         "apps/web/src/pages/ProfileAccounts.tsx",
-        "apps/web/src/pages/ProfileSecurity.tsx",
-        "apps/web/src/pages/ResetPassword.tsx",
-        "packages/db/src/stats.ts",
-        "packages/service-kit/src/bus.ts",
-        "packages/service-kit/src/tokens.ts"
+        "apps/web/src/pages/ResetPassword.tsx"
       ],
       "rules": {
         "max-lines-per-function": "off"

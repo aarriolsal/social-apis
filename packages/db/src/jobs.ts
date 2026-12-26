@@ -29,7 +29,7 @@ export type Target = {
   last_posts?: number | null
 }
 
-type TargetRow = Omit<Target, 'next_run' | 'last_run' | 'last_ok' | 'size'> & {
+export type TargetRow = Omit<Target, 'next_run' | 'last_run' | 'last_ok' | 'size'> & {
   next_run: Date
   last_run: Date | null
   last_ok: Date | null
@@ -41,7 +41,7 @@ const firstTarget = (rows: Iterable<Record<string, unknown>>) => {
   const [row] = rowsAs<TargetRow>(rows)
   return row ? toTarget(row) : null
 }
-const targetsOf = (rows: Iterable<Record<string, unknown>>) => rowsAs<TargetRow>(rows).map((row) => toTarget(row))
+export const targetsOf = (rows: Iterable<Record<string, unknown>>) => rowsAs<TargetRow>(rows).map((row) => toTarget(row))
 
 const toTarget = (row: TargetRow): Target => ({
   ...row,
@@ -298,163 +298,4 @@ export const setSourceInterval = (db: Database, sources: TargetSource[], minutes
       sources.map((source) => sql`${source}`),
       sql`, `,
     )})`,
-  )
-
-// ---------------------------------------------------------------- runs
-
-export type Run = {
-  id: number
-  target_id: number | null
-  network: string
-  kind: string
-  key: string
-  source: TargetSource
-  name: string | null
-  started_at: string
-  duration_ms: number
-  ok: boolean
-  posts: number
-  error: string | null
-}
-
-type RunRow = Omit<Run, 'started_at' | 'id' | 'target_id'> & { id: string | number; target_id: string | number | null; started_at: Date }
-
-export const recordRun = (db: Database, run: { target: Target; startedAt: Date; ok: boolean; posts: number; error?: string | null }) =>
-  db.execute(sql`
-    INSERT INTO crawl_runs (target_id, network, kind, key, source, name, started_at, duration_ms, ok, posts, error)
-    VALUES (${run.target.id}, ${run.target.network}, ${run.target.kind}, ${run.target.key}, ${run.target.source}, ${run.target.name},
-      ${run.startedAt.toISOString()}, ${Date.now() - run.startedAt.getTime()}, ${run.ok}, ${run.posts}, ${run.error?.slice(0, 500) ?? null})`)
-
-// The latest runs (of a network, a job, or only failed ones), newest first.
-export const listRuns = async (
-  db: Database,
-  {
-    network,
-    target,
-    failed,
-    limit = 50,
-    offset = 0,
-  }: { network?: string | null; target?: number | null; failed?: boolean; limit?: number; offset?: number } = {},
-) => {
-  const where = sql.join(
-    [
-      sql`true`,
-      ...(network ? [sql`network = ${network}`] : []),
-      ...(target ? [sql`target_id = ${target}`] : []),
-      ...(failed ? [sql`NOT ok`] : []),
-    ],
-    sql` AND `,
-  )
-  const [rows, total] = await Promise.all([
-    db.execute(sql`
-      SELECT * FROM crawl_runs WHERE ${where} ORDER BY started_at DESC
-      LIMIT ${Math.min(Math.max(limit, 1), 200)} OFFSET ${Math.max(offset, 0)}`),
-    db.execute<{ total: number }>(sql`SELECT count(*)::int AS total FROM crawl_runs WHERE ${where}`),
-  ])
-  return {
-    total: total[0].total,
-    runs: rowsAs<RunRow>(rows).map((row): Run => {
-      return {
-        ...row,
-        id: Number(row.id),
-        target_id: row.target_id == null ? null : Number(row.target_id),
-        started_at: row.started_at.toISOString(),
-      }
-    }),
-  }
-}
-
-export const pruneRuns = async (db: Database, days: number) =>
-  (await db.execute(sql`DELETE FROM crawl_runs WHERE started_at < now() - make_interval(days => ${days}) RETURNING 1`)).length
-
-// For the summary: posts kept per day (two weeks), today's runs, the posts first seen today
-// of followed profiles, and what comes next.
-export const collectionStats = async (db: Database) => {
-  const [days, today, followed, deleted, next] = await Promise.all([
-    db.execute<{ day: string; posts: number }>(sql`
-      SELECT to_char(d, 'YYYY-MM-DD') AS day, (SELECT count(*)::int FROM posts p WHERE p.first_seen >= d AND p.first_seen < d + interval '1 day') AS posts
-      FROM generate_series(date_trunc('day', now()) - interval '13 days', date_trunc('day', now()), interval '1 day') AS d ORDER BY d`),
-    db.execute<{ runs: number; failed: number; posts: number }>(sql`
-      SELECT count(*)::int AS runs, count(*) FILTER (WHERE NOT ok)::int AS failed, coalesce(sum(posts), 0)::int AS posts
-      FROM crawl_runs WHERE started_at >= date_trunc('day', now())`),
-    db.execute<{ network: string; posts: number }>(sql`
-      SELECT p.network, count(*)::int AS posts FROM posts p
-      WHERE p.first_seen >= date_trunc('day', now())
-        AND EXISTS (SELECT 1 FROM follows f WHERE f.network = p.network AND f.kind = 'profile' AND lower(f.key) = lower(p.author_username))
-      GROUP BY p.network ORDER BY posts DESC`),
-    db.execute<{ posts: number }>(sql`SELECT count(*)::int AS posts FROM posts WHERE deleted_at >= date_trunc('day', now())`),
-    db.execute<TargetRow>(sql`
-      SELECT * FROM crawl_targets WHERE state IN ('active', 'pending') ORDER BY next_run LIMIT 6`),
-  ])
-  return {
-    days: [...days],
-    today: today[0],
-    deleted_today: Number(deleted[0]?.posts ?? 0),
-    followed_today: [...followed].map((row) => ({ network: String(row.network), posts: Number(row.posts) })),
-    next: targetsOf(next),
-  }
-}
-
-// ---------------------------------------------------------------- settings
-
-export const readSettings = async (db: Database) => {
-  const rows = await db.execute<{ key: string; value: unknown }>(sql`SELECT key, value FROM job_settings`)
-  return Object.fromEntries(rowsAs<{ key: string; value: unknown }>(rows).map((row) => [row.key, row.value]))
-}
-
-export const saveSettings = async (db: Database, values: Record<string, unknown>) => {
-  for (const [key, value] of Object.entries(values))
-    await db.execute(sql`
-      INSERT INTO job_settings (key, value) VALUES (${key}, ${JSON.stringify(value)}::text::jsonb)
-      ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`)
-}
-
-// ---------------------------------------------------------------- deleted posts
-
-// Posts of followed profiles that may have been deleted: the profile's latest refresh
-// brought its list, and they fell inside it (between the oldest and newest it showed) but
-// weren't in it. Their own page says whether they still exist. Not again within the hour
-// of a first «not found» (a second one confirms it).
-export const goneCandidates = async (db: Database, networks: string[], limit: number) => {
-  if (!networks.length) return []
-  const rows = await db.execute<{ id: number; network: string; external_id: string; url: string | null }>(sql`
-    WITH refreshed AS (
-      SELECT t.network, lower(t.key) AS author, t.last_run,
-        min(p.created_at) AS oldest, max(p.created_at) AS newest
-      FROM crawl_targets t JOIN posts p ON p.network = t.network AND lower(p.author_username) = lower(t.key) AND p.last_seen >= t.last_run
-      WHERE t.source = 'follow' AND t.kind = 'profile' AND t.last_ok >= t.last_run
-        -- What the refresh brought is stored a moment after it answers.
-        AND t.last_ok < now() - interval '2 minutes'
-        AND t.network IN (${sql.join(
-          networks.map((network) => sql`${network}`),
-          sql`, `,
-        )})
-      GROUP BY t.network, lower(t.key), t.last_run
-    )
-    SELECT p.id, p.network, p.external_id, p.url
-    FROM refreshed r JOIN posts p ON p.network = r.network AND lower(p.author_username) = r.author
-    WHERE p.deleted_at IS NULL AND p.last_seen < r.last_run AND p.first_seen < r.last_run
-      AND p.created_at > r.oldest AND p.created_at < r.newest
-      AND p.created_at > now() - interval '30 days'
-      AND (p.missing_at IS NULL OR p.missing_at < now() - interval '1 hour')
-    ORDER BY p.missing_at NULLS LAST, p.created_at DESC
-    LIMIT ${limit}`)
-  return [...rows].map((row) => ({
-    id: Number(row.id),
-    network: String(row.network),
-    externalId: String(row.external_id),
-    url: row.url == null ? null : String(row.url),
-  }))
-}
-
-// What a post's own page answered: there (it stays), or not found (missing the first time,
-// deleted the second).
-export const markChecked = (db: Database, id: number, found: boolean) =>
-  db.execute(
-    found
-      ? sql`UPDATE posts SET missing_at = NULL WHERE id = ${id}`
-      : sql`UPDATE posts SET
-          deleted_at = CASE WHEN missing_at IS NOT NULL THEN now() ELSE NULL END,
-          missing_at = coalesce(missing_at, now())
-        WHERE id = ${id}`,
   )

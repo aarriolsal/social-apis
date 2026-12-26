@@ -1,194 +1,13 @@
 import { useState, type ReactNode } from 'react'
-import { Checkbox } from '../components/Checkbox'
-import { ConfirmDialog, Dialog } from '../components/Dialog'
-import { Icon } from '../components/Icons'
-import { Async, Empty } from '../components/States'
-import { ADMIN_PATH, adminApi, type AdminDatabase, type AdminTable, type Backup } from '../lib/admin'
-import { apiGet, apiSend, invalidate, useApi, type ApiError } from '../lib/api'
-import { formatBytes, formatDate, formatFullCount, formatRelative } from '../lib/format'
+import { Async } from '../components/States'
+import { ADMIN_PATH, adminApi, type AdminDatabase, type AdminTable } from '../lib/admin'
+import { apiGet, apiSend, invalidate, useApi } from '../lib/api'
+import { formatBytes, formatFullCount } from '../lib/format'
 import { t } from '../lib/i18n'
 import { may } from '../lib/access'
+import { Backups } from './AdminBackups'
+import { DangerDialog, type Danger } from './AdminDanger'
 import { MediaArchiveSection } from './AdminMedia'
-
-// What deletes something: says what goes, asks to type a word when it's big, and makes a copy
-// first (unless unticked). `run` gets whether to skip the copy.
-type Danger = {
-  title: string
-  body: ReactNode
-  // To type before it can go ahead (a table's or the database's name).
-  word?: string
-  label: string
-  run: (withoutBackup: boolean) => Promise<unknown>
-}
-
-const DangerDialog = ({
-  danger,
-  backups,
-  onClose,
-  onDone,
-}: {
-  danger: Danger
-  backups: boolean
-  onClose: () => void
-  onDone: () => void
-}) => {
-  const [typed, setTyped] = useState('')
-  const [backup, setBackup] = useState(backups)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const ready = !danger.word || typed === danger.word
-
-  const go = () => {
-    setPending(true)
-    setError(null)
-    danger
-      .run(!backup)
-      .then(() => {
-        onDone()
-        onClose()
-      })
-      .catch((caught: ApiError) => setError(caught.message))
-      .finally(() => setPending(false))
-  }
-
-  return (
-    <Dialog
-      open
-      onClose={pending ? () => undefined : onClose}
-      title={danger.title}
-      size="small"
-      footer={
-        <>
-          <button type="button" className="secondary-button" disabled={pending} onClick={onClose}>
-            {t('common.cancel')}
-          </button>
-          <button type="button" className="primary-button danger" disabled={!ready || pending} onClick={go}>
-            {pending ? (backup ? t('admin.db.backingUp') : t('admin.db.working')) : danger.label}
-          </button>
-        </>
-      }
-    >
-      <div className="admin-danger">
-        {danger.body}
-        <Checkbox checked={backup} onChange={() => setBackup(!backup)}>
-          {backups ? t('admin.db.backupFirst') : t('admin.db.noBackups')}
-        </Checkbox>
-        {!backup && backups && <p className="admin-error">{t('admin.db.withoutBackupWarning')}</p>}
-        {danger.word && (
-          <label className="admin-confirm">
-            <span>{t('admin.db.typeToConfirm', { word: danger.word })}</span>
-            <input
-              className="admin-input"
-              value={typed}
-              onChange={(event) => setTyped(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </label>
-        )}
-        {error && (
-          <p className="admin-error" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-    </Dialog>
-  )
-}
-
-const LABELS: Record<string, string> = {
-  daily: t('admin.db.labels.daily'),
-  manual: t('admin.db.labels.manual'),
-}
-// Why a copy was made: by day, by hand, or before deleting something.
-const labelOf = (label: string) => LABELS[label] ?? (label.startsWith('before-') ? t('admin.db.labels.before') : label)
-
-const Backups = ({ data, onChange }: { data: AdminDatabase; onChange: () => void }) => {
-  const [making, setMaking] = useState(false)
-  const [removing, setRemoving] = useState<Backup | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const make = () => {
-    setMaking(true)
-    setError(null)
-    apiSend('POST', adminApi.backups())
-      .then(onChange)
-      .catch((caught: ApiError) => setError(caught.message))
-      .finally(() => setMaking(false))
-  }
-  return (
-    <section className="admin-card">
-      <header>
-        <h2>{t('admin.db.backups')}</h2>
-        {data.backups_available && (
-          <button type="button" className="secondary-button" disabled={making} onClick={make}>
-            <Icon name="download" size={16} /> {making ? t('admin.db.backingUp') : t('admin.db.backupNow')}
-          </button>
-        )}
-      </header>
-      <p className="muted">{data.backups_available ? t('admin.db.backupsIntro') : t('admin.db.noBackups')}</p>
-      {data.backups_error && (
-        <p className="admin-error" role="alert">
-          {t('admin.db.backupsError', { error: data.backups_error })}
-        </p>
-      )}
-      {error && (
-        <p className="admin-error" role="alert">
-          {error}
-        </p>
-      )}
-      {data.backups.length ? (
-        <ul className="admin-backups">
-          {data.backups.map((backup) => (
-            <li key={backup.name}>
-              <span className="admin-backup-what">
-                <strong>
-                  <time dateTime={backup.created_at} title={formatDate(backup.created_at)}>
-                    {formatDate(backup.created_at)}
-                  </time>
-                </strong>
-                <small className="muted">
-                  {labelOf(backup.label)} · {formatBytes(backup.bytes)} · {formatRelative(backup.created_at)}
-                </small>
-              </span>
-              <a className="secondary-button" href={adminApi.backup(backup.name)} download={backup.name}>
-                {t('admin.db.download')}
-              </a>
-              {may('admin.database.destructive') && (
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={t('admin.db.deleteBackup')}
-                  title={t('admin.db.deleteBackup')}
-                  onClick={() => setRemoving(backup)}
-                >
-                  <Icon name="close" size={16} />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        data.backups_available && !data.backups_error && <Empty>{t('admin.db.noBackupsYet')}</Empty>
-      )}
-      {data.backups.length > 0 && <p className="hint admin-restore-hint">{t('admin.db.restoreHint')}</p>}
-      <ConfirmDialog
-        open={removing !== null}
-        title={t('admin.db.deleteBackupTitle')}
-        confirmLabel={t('admin.db.deleteBackup')}
-        danger
-        onConfirm={() =>
-          removing &&
-          void apiSend('DELETE', adminApi.backup(removing.name))
-            .catch((caught: ApiError) => setError(caught.message))
-            .finally(onChange)
-        }
-        onCancel={() => setRemoving(null)}
-      >
-        <p>{removing && t('admin.db.deleteBackupHint', { date: formatDate(removing.created_at) })}</p>
-      </ConfirmDialog>
-    </section>
-  )
-}
 
 const Tables = ({ data, onDanger }: { data: AdminDatabase; onDanger: (danger: Danger) => void }) => {
   const emptyTable = (table: AdminTable) =>
@@ -262,6 +81,47 @@ const Row = ({ title, note, children }: { title: string; note: string; children:
   </div>
 )
 
+// Deleting all the content or the whole database: each asks to type the database's name.
+const DangerZone = ({ data, onDanger }: { data: AdminDatabase; onDanger: (danger: Danger) => void }) => (
+  <div className="admin-danger-zone">
+    <p className="admin-danger-title">{t('admin.db.dangerZone')}</p>
+    <Row title={t('admin.db.content')} note={t('admin.db.contentHint')}>
+      <button
+        type="button"
+        className="secondary-button danger"
+        onClick={() =>
+          onDanger({
+            title: t('admin.db.content'),
+            label: t('admin.db.contentButton'),
+            word: data.name,
+            body: <p>{t('admin.db.contentHint')}</p>,
+            run: (withoutBackup) => apiSend('POST', adminApi.content(), { confirm: data.name, without_backup: withoutBackup }),
+          })
+        }
+      >
+        {t('admin.db.contentButton')}
+      </button>
+    </Row>
+    <Row title={t('admin.db.reset')} note={t('admin.db.resetHint')}>
+      <button
+        type="button"
+        className="primary-button danger"
+        onClick={() =>
+          onDanger({
+            title: t('admin.db.reset'),
+            label: t('admin.db.resetButton'),
+            word: data.name,
+            body: <p>{t('admin.db.resetHint')}</p>,
+            run: (withoutBackup) => apiSend('POST', adminApi.reset(), { confirm: data.name, without_backup: withoutBackup }),
+          })
+        }
+      >
+        {t('admin.db.resetButton')}
+      </button>
+    </Row>
+  </div>
+)
+
 const Maintenance = ({ data, onDanger, onChange }: { data: AdminDatabase; onDanger: (danger: Danger) => void; onChange: () => void }) => {
   const [days, setDays] = useState(365)
   const [vacuuming, setVacuuming] = useState(false)
@@ -314,43 +174,7 @@ const Maintenance = ({ data, onDanger, onChange }: { data: AdminDatabase; onDang
               </button>
             </span>
           </Row>
-          <div className="admin-danger-zone">
-            <p className="admin-danger-title">{t('admin.db.dangerZone')}</p>
-            <Row title={t('admin.db.content')} note={t('admin.db.contentHint')}>
-              <button
-                type="button"
-                className="secondary-button danger"
-                onClick={() =>
-                  onDanger({
-                    title: t('admin.db.content'),
-                    label: t('admin.db.contentButton'),
-                    word: data.name,
-                    body: <p>{t('admin.db.contentHint')}</p>,
-                    run: (withoutBackup) => apiSend('POST', adminApi.content(), { confirm: data.name, without_backup: withoutBackup }),
-                  })
-                }
-              >
-                {t('admin.db.contentButton')}
-              </button>
-            </Row>
-            <Row title={t('admin.db.reset')} note={t('admin.db.resetHint')}>
-              <button
-                type="button"
-                className="primary-button danger"
-                onClick={() =>
-                  onDanger({
-                    title: t('admin.db.reset'),
-                    label: t('admin.db.resetButton'),
-                    word: data.name,
-                    body: <p>{t('admin.db.resetHint')}</p>,
-                    run: (withoutBackup) => apiSend('POST', adminApi.reset(), { confirm: data.name, without_backup: withoutBackup }),
-                  })
-                }
-              >
-                {t('admin.db.resetButton')}
-              </button>
-            </Row>
-          </div>
+          <DangerZone data={data} onDanger={onDanger} />
         </>
       )}
     </section>

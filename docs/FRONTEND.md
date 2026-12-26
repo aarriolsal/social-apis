@@ -21,6 +21,7 @@ src/
     Network.tsx         Inicio de cualquier red (el mismo componente para todas)
     NetworkProfile.tsx  Perfil de cualquier red (/<red>/@nombre): cabecera y pestañas, en rejilla (tipo media) o lista (tipo text)
     NetworkPost.tsx     Post de cualquier red: su foto o vídeo grande (media) o la conversación (text), comentarios o respuestas al lado y más debajo
+    PostFacts.tsx       De un post: dónde, su sonido, sus temas, quién sale y sus archivos (PostFacts), y sus cifras (PostMetrics)
     Search.tsx          Las búsquedas: la general (/search, filtro Todas / cada red) y la de cada red (/<red>/search), con pestañas Destacados, Recientes, Perfiles, Multimedia
     SearchResults.tsx   Lo de la pestaña actual (perfiles o publicaciones), de una red o de todas mezcladas
     Profile.tsx         «Perfil» (la tarjeta del usuario, abajo del menú), por pestañas: resumen, seguidos, historial (filtro por red), cuentas y ajustes;
@@ -28,13 +29,14 @@ src/
     SignIn.tsx          La página de entrada (antes de la app, `app/SignInApp.tsx`, que `main.tsx` carga sin sesión): contraseña, segundo paso (código o de recuperación),
                         y para un administrador sin segundo factor, configurarlo (TotpSetup.tsx: el QR, el código y los códigos de recuperación)
     ResetPassword.tsx   /reset#<token>: elegir la contraseña con el enlace de un administrador (el token sale de la barra al leerlo)
-    ProfileSecurity.tsx «Seguridad» de los ajustes: contraseña, segundo factor (opcional salvo para administradores), «Tus sesiones», emparejar la extensión y cerrar sesión (`lib/session.ts`; la sesión es una cookie HttpOnly que la web nunca ve)
+    ProfileSecurity.tsx «Seguridad» de los ajustes: contraseña, segundo factor (opcional salvo para administradores), «Tus sesiones», emparejar la extensión y cerrar sesión (`lib/session.ts`; la sesión es una cookie HttpOnly que la web nunca ve);
+                        sus diálogos de contraseña en ProfileSecurityDialogs.tsx, sesiones y extensiones en ProfileSessions.tsx
     ProfileSettings.tsx «Ajustes»: tema (claro, oscuro o del sistema), idioma, menú, vídeos (`lib/preferences.ts`) y privacidad y datos (pausar el historial, exportar mis datos en JSON, borrar el historial, dejar de seguir todo)
     Admin.tsx           «Administración» (/admin, se carga aparte; su enlace va al pie del menú), con las pestañas que permite el rol:
                         resumen (AdminOverview.tsx: el estado de cada servicio según el vigilante y su actividad, refrescado cada 10 s con `useLiveApi`), redes (AdminNetworks.tsx: activar o desactivar redes y endpoints),
                         recolección (AdminCollection.tsx: pausa y ajustes, el formulario de CollectSettings.tsx),
-                        base de datos (AdminDatabase.tsx: tablas, borrados con copia previa, copias de seguridad; AdminMedia.tsx: fotos y vídeos del archivo),
-                        usuarios (AdminUsers.tsx y AdminUser.tsx, ?user=<id>: crear, editar, rol, desactivar, borrar, y ver sus
+                        base de datos (AdminDatabase.tsx: tablas y mantenimiento; AdminDanger.tsx: borrados con copia previa; AdminBackups.tsx: copias de seguridad; AdminMedia.tsx: fotos y vídeos del archivo),
+                        usuarios (AdminUsers.tsx y AdminUser.tsx, ?user=<id>: crear, editar, rol, desactivar, borrar (cómo entra, en AdminUserAccess.tsx), y ver sus
                         seguidos, historial, ajustes y cuentas, gestionadas con `NetworkAccounts` sobre la ruta del panel),
                         roles (AdminRoles.tsx y AdminRole.tsx, ?role=<id>: crear, elegir sus permisos por grupos, borrar;
                         los textos de cada permiso en `permissions.*` de los locales, sus reglas en `lib/roleRules.ts`)
@@ -42,14 +44,16 @@ src/
     ProfileAccounts.tsx Sus cuentas de las redes: conectar, comprobar y desconectar (y el login remoto)
     PasteSession.tsx    Diálogo «Pegar sesión»: conectar con las cookies del propio navegador
     BrowserExtension.tsx La extensión que envía la sesión con un clic: descarga e instalación
-    Archive.tsx         Archivo: buscador, filtros en un diálogo (red, origen, hashtags con o/y, fechas…) y resultados
+    Archive.tsx         Archivo: buscador, filtros en un diálogo (ArchiveFilters.tsx: red, origen, hashtags con o/y, fechas…; en la URL según archiveParams.ts) y resultados
     ArchiveProfile.tsx  Lo guardado de un perfil y cómo cambiaron sus cifras
     Collect.tsx         «Recolección»: lo encontrado hoy, «Qué se recoge» (temas, seguidos, otras recolecciones e
                         índices de las redes que los tengan), «Actividad» y los ajustes en un diálogo
     CollectTopic.tsx    Un tema (/recoleccion/temas/:q): cifras, publicadas por día, quién más publica y sus posts
     Collect*.tsx        Cada parte (lo que se puede recoger sale de /api/jobs/collectors y /api/jobs/topics: sin redes a mano)
     Explorer.tsx        Explorador de la API (catálogo de cada red): pestañas por red y búsqueda en todas; a la izquierda los endpoints por grupo, a la derecha sus datos como formulario, la URL, y la respuesta o el código (curl, JavaScript, Python)
-    Stats.tsx           «Estadísticas» (/estadisticas, se carga aparte): todas las gráficas, con periodo y red arriba
+    ExplorerResponse.tsx Lo que respondió (estado, tiempo, tamaño, el JSON) o el código para pedirlo; ExplorerPath.tsx, la ruta con sus :params
+    Stats.tsx           «Estadísticas» (/estadisticas, se carga aparte): todas las gráficas, con periodo y red arriba (seguidores y
+                        posts que crecen en StatsGrowth.tsx; color y nombre de cada red en statsSeries.ts)
   networks/           Una carpeta por red y el registro
     index.ts            Registro: la lista de redes y funciones para consultarla
     types.ts            El contrato: NetworkDefinition (qué describe una red, su tipo media/text, su perfil y su post)
@@ -69,9 +73,12 @@ src/
     Checkbox.tsx        Checkbox y Radio propios (el input real oculto bajo una caja dibujada)
     Switch.tsx          Interruptor de encendido y apagado (`role="switch"`), para activar y desactivar
     Dialog.tsx          Diálogos propios (Dialog y ConfirmDialog): nunca window.alert/confirm/prompt (size wide y flush para pestañas)
+    CopyButton.tsx      Copia un texto al portapapeles y lo dice un momento
     ReauthDialog.tsx    Pide la contraseña (y el código) cuando la API responde `reauth_required`; `apiSend` espera y repite la petición (`lib/reauth.ts`). Va en el `Layout`
     Lightbox.tsx        Visor a pantalla completa: pasar (flechas, teclado, deslizar), contador, Descargar, ✕ y el post a la derecha
     VideoPlayer.tsx     Reproductor propio: play en el centro, se reproduce en el post; posición, tiempo, sonido, pantalla completa; en los posts (playInView) se reproduce sin sonido al verse, el primer clic le da sonido
+    PlayerProgress.tsx  Su barra de posición: tiempo, lo cargado, adónde lleva un clic y la duración (o «en directo»)
+    playerButtons.ts    Sus botones además de play: sonido, subtítulos, descargar, ver en grande y pantalla completa
     PlayerControls.tsx  Sus controles: la posición con el tiempo y la duración en su fila (al pasar el ratón, el tiempo de ese punto) y debajo los botones (`PlayerControl`, cada uno `important` o no); los no importantes pasan solos al menú «⋯» cuando no caben (`lib/playerControls.ts`)
                         (también directos HLS, y vídeos cuya dirección se pide al pulsar play: `load` en GalleryItem)
     LoadMore.tsx        Final de una lista que sigue sola: al acercarse, carga la siguiente página; sin más, no enseña nada
@@ -103,6 +110,9 @@ src/
     config.ts           Lo que un administrador desactivó (`/api/config`): se carga antes de montar la app; las redes desactivadas salen de `NETWORKS`
     mediaCopies.ts      Una foto o vídeo cuyo enlace de la red falla se pide al archivo (`/api/media?url=`): un solo listener para toda la app, si `/api/config` dice `media_copies`
     preferences.ts      Las preferencias del usuario (tema, idioma, menú, vídeos): en el navegador para aplicarlas al cargar y en `/api/me/settings` para que le sigan a cualquier navegador
+    useSubtitles.ts     Los subtítulos de un vídeo: se piden al empezar, el último idioma elegido y la línea de ahora
+    playerTime.ts       El tiempo de un vídeo como lo enseñan los reproductores (0:07, 1:02:09)
+    explorer.ts         Las piezas del explorador: la ruta para probar un endpoint, los tamaños y el código para pedirlo
     charts.ts           Colores de las series (--series-N, orden fijo), formato de días y números
     unread.ts           Lo nuevo de los seguidos desde la última vez (/api/library/unread): insignias y «Nuevo»
     search.ts           Tipos de los buscadores (SearchAdapter, Suggestion)
@@ -240,7 +250,11 @@ const load = withDom(async () => ({ ...(await import('../../src/components/Dialo
 test('…', () => {
   const { Dialog, render, within, cleanup } = load()
   const screen = within(document.body)
-  render(<Dialog open title="Hola" onClose={() => {}}>…</Dialog>)
+  render(
+    <Dialog open title="Hola" onClose={() => {}}>
+      …
+    </Dialog>,
+  )
   expect(screen.getByRole('heading', { name: 'Hola' })).toBeTruthy()
   cleanup()
 })
@@ -250,4 +264,7 @@ test('…', () => {
 del servidor comparten el proceso y no deben verla. Lo que la necesita (los componentes, y
 `lib/i18n.ts`, que lee el idioma de la página) se importa después. Se consulta con
 `within(document.body)` y no con `screen`: `screen` se queda con la página del primer fichero
-que lo importó.
+que lo importó. Los temporizadores siguen siendo los de Bun: React se queda con los que encuentra
+al cargarse, y los de happy-dom se paran al cerrar la página de un fichero. Las páginas se prueban
+con `tests/pages/answers.ts` (qué responde cada ruta de la API) y `tests/pages/networks.ts` (dos
+redes registradas, sin cargar las de verdad).

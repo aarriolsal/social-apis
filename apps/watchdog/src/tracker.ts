@@ -52,6 +52,28 @@ const eventFor = (from: ServiceState, to: ServiceState): WatchdogEventKind | nul
   return to
 }
 
+// What a heartbeat tells, compared with the copy's previous one (none: it's new).
+const eventsOnBeat = (previous: Instance | undefined, beat: Heartbeat, state: ServiceState): WatchdogEventKind[] => {
+  const andDegraded = state === 'degraded' ? (['degraded'] as const) : []
+  if (!previous) return [state === 'stopped' ? 'stopped' : 'up', ...andDegraded]
+  // The same copy started again: restarted (on purpose or after a crash).
+  if (previous.beat.started_at !== beat.started_at && beat.state === 'running') return ['restarted', ...andDegraded]
+  const kind = eventFor(previous.state, state)
+  if (kind) return [kind]
+  // Another check failing while already degraded is also worth saying.
+  return state === 'degraded' && failing(beat).join() !== failing(previous.beat).join() ? ['degraded'] : []
+}
+
+const toInstanceStatus = (instance: Instance): InstanceStatus => ({
+  instance: instance.beat.instance,
+  state: instance.state,
+  version: instance.beat.version,
+  started_at: instance.beat.started_at,
+  last_seen: new Date(instance.seenAt).toISOString(),
+  memory: instance.beat.memory,
+  checks: instance.beat.checks,
+})
+
 export const createTracker = ({
   now = () => Date.now(),
   maxEvents = 100,
@@ -89,19 +111,7 @@ export const createTracker = ({
     services.set(beat.service, instances)
     const previous = instances.get(beat.instance)
     const state = instanceState(beat, at, at)
-    if (!previous) {
-      record(at, beat, state === 'stopped' ? 'stopped' : 'up')
-      if (state === 'degraded') record(at, beat, 'degraded')
-    } else if (previous.beat.started_at !== beat.started_at && beat.state === 'running') {
-      // The same copy started again: restarted (on purpose or after a crash).
-      record(at, beat, 'restarted')
-      if (state === 'degraded') record(at, beat, 'degraded')
-    } else {
-      const kind = eventFor(previous.state, state)
-      if (kind) record(at, beat, kind)
-      // Another check failing while already degraded is also worth saying.
-      else if (state === 'degraded' && failing(beat).join() !== failing(previous.beat).join()) record(at, beat, 'degraded')
-    }
+    for (const kind of eventsOnBeat(previous, beat, state)) record(at, beat, kind)
     const since = previous && previous.state === state ? previous.since : at
     instances.set(beat.instance, { beat, seenAt: at, state, since })
     settle(beat.service, at)
@@ -133,15 +143,7 @@ export const createTracker = ({
         // Every service with instances has its state (set on the same tick); unknown otherwise.
         state: serviceSince.get(service)?.state ?? 'down',
         since: new Date(serviceSince.get(service)?.since ?? 0).toISOString(),
-        instances: [...instances.values()].map((instance): InstanceStatus => ({
-          instance: instance.beat.instance,
-          state: instance.state,
-          version: instance.beat.version,
-          started_at: instance.beat.started_at,
-          last_seen: new Date(instance.seenAt).toISOString(),
-          memory: instance.beat.memory,
-          checks: instance.beat.checks,
-        })),
+        instances: [...instances.values()].map(toInstanceStatus),
       }))
       .sort((a, b) => a.service.localeCompare(b.service))
     return {

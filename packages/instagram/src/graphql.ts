@@ -3,6 +3,7 @@
 // visit gives (see getSession in ./page), not a login. Note: /graphql/query, the
 // endpoint of the logged-in app, answers 401 to logged-out clients.
 
+import { rawData } from '@social-apis/core/server'
 import { INSTAGRAM_BASE_URL, REQUEST_TIMEOUT_MS, USER_AGENT } from './consts'
 import { getSession, InstagramApiError } from './client'
 
@@ -32,9 +33,11 @@ export const GRAPHQL_QUERIES = {
   LOCATION: { name: 'PolarisExploreLocationsContainerQuery', docId: '28572807415659320' },
 } as const satisfies Record<string, GraphqlQuery>
 
-const post = async <T>(query: GraphqlQuery, variables: Record<string, unknown>, bootstrapPath: string, retry: boolean): Promise<T> => {
-  const session = await getSession(bootstrapPath, retry)
-  const response = await fetch(`${INSTAGRAM_BASE_URL}/api/graphql`, {
+type Session = Awaited<ReturnType<typeof getSession>>
+type Answer<T> = { data?: T; errors?: { message?: string }[]; message?: string; require_login?: boolean }
+
+const send = (query: GraphqlQuery, variables: Record<string, unknown>, session: Session) =>
+  fetch(`${INSTAGRAM_BASE_URL}/api/graphql`, {
     method: 'POST',
     headers: {
       'content-type': 'application/x-www-form-urlencoded',
@@ -59,14 +62,11 @@ const post = async <T>(query: GraphqlQuery, variables: Record<string, unknown>, 
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   })
 
-  const text = await response.text()
-  let body: { data?: T; errors?: { message?: string }[]; message?: string; require_login?: boolean } | null = null
-  try {
-    body = JSON.parse(text)
-  } catch {
-    // Not JSON: handled below.
-  }
+// Its answer as JSON, or null when it isn't (an error page).
+const answerOf = async <T>(response: Response) => rawData<Answer<T> | null>(await response.json().catch(() => null))
 
+// Asking to log in or to wait is said as such: trying again wouldn't help.
+const throwIfRefused = (query: GraphqlQuery, response: Response, body: Answer<unknown> | null) => {
   if (response.status === 401 || body?.require_login) {
     throw new InstagramApiError(body?.message ?? 'Instagram asks to wait or log in', 'login_required')
   }
@@ -74,12 +74,17 @@ const post = async <T>(query: GraphqlQuery, variables: Record<string, unknown>, 
   if (response.status === 429 || (firstError && /rate limit/i.test(firstError))) {
     throw new InstagramApiError(`${query.name}: ${firstError ?? 'Rate limit exceeded'}`, 'rate_limited')
   }
-  if (!response.ok || !body?.data) {
-    // An expired token: try once more with a new one.
-    if (!retry) return post(query, variables, bootstrapPath, true)
-    throw new InstagramApiError(`${query.name}: ${body?.errors?.[0]?.message ?? `HTTP ${response.status}`}`)
-  }
-  return body.data
+}
+
+const post = async <T>(query: GraphqlQuery, variables: Record<string, unknown>, bootstrapPath: string, retry: boolean): Promise<T> => {
+  const session = await getSession(bootstrapPath, retry)
+  const response = await send(query, variables, session)
+  const body = await answerOf<T>(response)
+  throwIfRefused(query, response, body)
+  if (response.ok && body?.data) return body.data
+  // An expired token: try once more with a new one.
+  if (!retry) return post(query, variables, bootstrapPath, true)
+  throw new InstagramApiError(`${query.name}: ${body?.errors?.[0]?.message ?? `HTTP ${response.status}`}`)
 }
 
 // `bootstrapPath`: page to visit for a session token if there is none yet

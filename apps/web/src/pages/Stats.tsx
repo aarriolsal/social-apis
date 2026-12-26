@@ -1,19 +1,18 @@
 import type { Stats } from '@social-apis/db/apiTypes'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Avatar } from '../components/Avatar'
-import { BarList, ChartCard, DayColumns, DayLines, HeatGrid, Sparkline } from '../components/charts/Charts'
+import { BarList, ChartCard, DayColumns, DayLines, HeatGrid } from '../components/charts/Charts'
 import { JsonLinks } from '../components/JsonLinks'
-import { NetworkMark } from '../components/NetworkMark'
 import { Async } from '../components/States'
-import { profilePath } from '../components/library/accounts'
 import { useApi } from '../lib/api'
 import { formatDay, formatValue, seriesColor, viewerTimeZone, type Series } from '../lib/charts'
 import { formatCount } from '../lib/format'
 import { useUpdateParams } from '../lib/useUpdateParams'
-import { NETWORKS, networkById } from '../networks'
+import { NETWORKS } from '../networks'
 import { NetworkChips } from './CollectParts'
 import { language, t } from '../lib/i18n'
+import { Followers, Growing, Mark } from './StatsGrowth'
+import { byDay, networkColor, networkName } from './statsSeries'
 
 const PERIODS = [
   { days: '7', label: t('stats.days', { count: 7 }) },
@@ -38,28 +37,6 @@ const WEEKDAYS = Array.from({ length: 7 }, (_, index) => {
   return name.slice(0, 1).toUpperCase() + name.slice(1)
 })
 const HOURS = Array.from({ length: 24 }, (_, hour) => `${hour}h`)
-
-// A network's mark, if the network is registered (old rows may name one that no longer is).
-const Mark = ({ network }: { network: string }) => {
-  const known = networkById(network)
-  return known ? <NetworkMark network={known} size={14} /> : null
-}
-// Each network keeps its colour (its place among all networks), whatever is shown.
-const networkColor = (id: string) =>
-  seriesColor(
-    Math.max(
-      0,
-      NETWORKS.findIndex((network) => network.id === id),
-    ),
-  )
-const networkName = (id: string) => networkById(id)?.name ?? id
-
-// Rows of a chart by day: { day, <key>: value… }, with every day of the period (zeros too).
-const byDay = (days: string[], values: { day: string; key: string; value: number }[], keys: string[]): Record<string, string | number>[] =>
-  days.map((day) => ({
-    day,
-    ...Object.fromEntries(keys.map((key) => [key, values.find((item) => item.day === day && item.key === key)?.value ?? 0])),
-  }))
 
 const Tiles = ({ stats, period }: { stats: Stats; period: string }) => (
   <dl className="stat-tiles">
@@ -229,117 +206,6 @@ const Topics = ({ stats }: { stats: Stats }) => {
     </ChartCard>
   )
 }
-
-// One small chart per followed profile, each on its own scale (their sizes differ too much
-// to share an axis).
-const Followers = ({ stats }: { stats: Stats }) => {
-  if (!stats.followers.length) return null
-  return (
-    <ChartCard
-      wide
-      title={t('stats.followersTitle')}
-      subtitle={t('stats.followersSubtitle')}
-      table={{
-        columns: [t('stats.profile'), t('stats.network'), t('stats.firstValue'), t('stats.lastValue'), t('stats.change')],
-        rows: stats.followers.map((profile) => {
-          const first = profile.points[0]?.followers
-          const last = profile.points.at(-1)?.followers
-          return [
-            `@${profile.username}`,
-            networkName(profile.network),
-            first ?? '—',
-            last ?? '—',
-            first != null && last != null ? last - first : '—',
-          ]
-        }),
-      }}
-    >
-      <ul className="follower-cards">
-        {stats.followers.map((profile) => {
-          const network = networkById(profile.network)
-          const first = profile.points[0]?.followers
-          const last = profile.points.at(-1)?.followers
-          const change = first != null && last != null ? last - first : null
-          const path = profilePath(profile.network, profile.username)
-          const who = (
-            <>
-              <Avatar src={profile.avatar_url} name={profile.name ?? profile.username} size={32} />
-              <span className="follower-name">
-                <strong>{profile.name ?? profile.username}</strong>
-                <span className="muted">
-                  {network && <NetworkMark network={network} size={12} />} @{profile.username}
-                </span>
-              </span>
-            </>
-          )
-          return (
-            <li key={`${profile.network}:${profile.username}`} className="follower-card">
-              {path ? (
-                <Link to={path} className="follower-who">
-                  {who}
-                </Link>
-              ) : (
-                <span className="follower-who">{who}</span>
-              )}
-              <p className="follower-figures">
-                <strong>{last != null ? formatCount(last) : '—'}</strong>
-                {change != null && (
-                  <span className={change > 0 ? 'delta up' : change < 0 ? 'delta down' : 'delta'}>
-                    {change > 0 ? '+' : ''}
-                    {formatValue(change)}
-                  </span>
-                )}
-              </p>
-              {profile.points.length ? (
-                <Sparkline
-                  points={profile.points.map((point) => ({ day: point.day, value: point.followers }))}
-                  color={networkColor(profile.network)}
-                  label={t('stats.followers')}
-                />
-              ) : (
-                <p className="muted follower-empty">{t('stats.noValues')}</p>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-    </ChartCard>
-  )
-}
-
-const Growing = ({ stats }: { stats: Stats }) =>
-  stats.growing.length ? (
-    <ChartCard
-      wide
-      title={t('stats.growingTitle')}
-      subtitle={t('stats.growingSubtitle')}
-      table={{
-        columns: [t('stats.post'), t('stats.network'), t('stats.gained'), t('stats.views')],
-        rows: stats.growing.map((post) => [
-          `${post.author ? `@${post.author}: ` : ''}${post.text}`,
-          networkName(post.network),
-          post.gained,
-          post.views,
-        ]),
-      }}
-    >
-      <BarList
-        rows={stats.growing.map((post) => ({
-          key: `${post.network}:${post.id}`,
-          label: (
-            <Link to={post.path} className="bar-list-post">
-              <Mark network={post.network} />
-              <strong>{post.author ? `@${post.author}` : networkName(post.network)}</strong>
-              <span className="muted">{post.text || t('stats.noText')}</span>
-            </Link>
-          ),
-          value: post.gained,
-          color: networkColor(post.network),
-          title: t('stats.gainedCell', { gained: formatValue(post.gained), views: formatValue(post.views) }),
-        }))}
-      />
-    </ChartCard>
-  ) : null
 
 const Runs = ({ stats }: { stats: Stats }) => {
   const runs: Series[] = [

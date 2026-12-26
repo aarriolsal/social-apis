@@ -23,7 +23,7 @@ import {
   type Database,
   type Target,
 } from '@social-apis/db'
-import type { NetworkApi } from '@social-apis/core/server'
+import type { Backfill, NetworkApi } from '@social-apis/core/server'
 import { errorMessage, log as rootLog } from '@social-apis/runtime'
 import { loadAppConfig } from './appConfig'
 import { config } from './config'
@@ -131,6 +131,148 @@ export const jobPaths = (api: NetworkApi | undefined, target: Target) => {
   return api.refresh[target.kind]?.(target.key) ?? null
 }
 
+// What every job needs: the networks, a way to ask the gateway, and the settings of this round.
+type Jobs = { byId: Map<string, NetworkApi>; get: (path: string) => Promise<Fetched>; settings: () => JobSettings }
+
+const finish = async (db: Database, target: Target, outcome: Outcome, change: Parameters<typeof finishTarget>[2]) => {
+  await finishTarget(db, target.id, change)
+  return outcome
+}
+
+// A found item enters its network's index only if the network accepts it (its `index.accept`).
+const checkCandidate = async (
+  jobs: Jobs,
+  db: Database,
+  { api, target, path }: { api: NetworkApi; target: Target; path: string },
+): Promise<Outcome> => {
+  const card = await jobs.get(`/api/${target.network}${path}`)
+  if (card.status === 404) return finish(db, target, { ok: true, posts: 0 }, { ok: true, state: 'rejected', note: 'not_found' })
+  if (card.status !== 200 || !card.body || !api.index)
+    return finish(db, target, { ok: false, error: `HTTP ${card.status}`, posts: 0 }, { ok: false, error: `HTTP ${card.status}` })
+  const { size, reason } = api.index.accept(card.body, jobs.settings().indexMinSize)
+  return finish(
+    db,
+    target,
+    { ok: true, posts: 0 },
+    { ok: true, state: reason ? 'rejected' : 'active', note: reason, size, delayMinutes: reason ? undefined : 0 },
+  )
+}
+
+// The items of the same index its posts mention or link to, while there's room.
+const discover = async (jobs: Jobs, db: Database, api: NetworkApi, target: Target) => {
+  const index = api.index
+  if (!index || target.kind !== index.kind) return
+  const settings = jobs.settings()
+  const room = settings.indexMax - (await indexSize(db, api.id))
+  if (room <= 0) return
+  const found = await indexCandidates(db, {
+    network: api.id,
+    kind: index.kind,
+    author: target.key,
+    key: index.key,
+    links: index.links,
+    limit: Math.min(room, DISCOVER_PER_RUN),
+  })
+  for (const candidate of found) {
+    await addTarget(db, {
+      network: api.id,
+      kind: index.kind,
+      key: candidate.username,
+      source: 'discovered',
+      state: 'pending',
+      intervalMinutes: settings.indexMinutes,
+      note: `mentioned_by:${target.key}`,
+    })
+  }
+}
+
+// Each of the job's paths, paced. The first is the item itself: without it there's nothing to
+// keep up to date.
+const readPaths = async (jobs: Jobs, target: Target, paths: string[]) => {
+  let size: number | null = null
+  let posts = 0
+  for (const [index, path] of paths.entries()) {
+    if (index) await sleep(jobs.settings().paceMs)
+    const answer = await jobs.get(`/api/${target.network}${path}`)
+    if (answer.status === 404 && index === 0) return { error: 'No encontrado', posts }
+    if (answer.status >= 500 || (answer.status >= 400 && answer.status !== 404)) return { error: `HTTP ${answer.status} en ${path}`, posts }
+    posts += countPosts(answer.body)
+    if (index === 0) size = sizeOf(answer.body)
+  }
+  return { size, posts }
+}
+
+// An index's channel: its history, a few pages a run, from where the last run left it.
+const readHistory = async (jobs: Jobs, target: Target, backfill: Backfill) => {
+  let cursor = target.cursor
+  let posts = 0
+  for (let page = 0; page < BACKFILL_PER_RUN && (cursor.pages ?? 0) < backfill.pages; page++) {
+    await sleep(jobs.settings().paceMs)
+    const answer = await jobs.get(`/api/${target.network}${backfill.path(target.key, cursor.before ?? null)}`)
+    if (answer.status !== 200) break
+    posts += countPosts(answer.body)
+    const next = backfill.next(answer.body)
+    cursor = { before: next, pages: next ? (cursor.pages ?? 0) + 1 : backfill.pages }
+  }
+  return { cursor, posts, reading: (cursor.pages ?? 0) < backfill.pages }
+}
+
+const runJob = async (jobs: Jobs, db: Database, target: Target): Promise<Outcome> => {
+  const api = jobs.byId.get(target.network)
+  const paths = jobPaths(api, target)
+  if (!api || !paths) return finish(db, target, { ok: true, posts: 0 }, { ok: true, state: 'paused', note: 'not_refreshed' })
+  if (target.state === 'pending') return checkCandidate(jobs, db, { api, target, path: paths[0] })
+  const read = await readPaths(jobs, target, paths)
+  if ('error' in read) return finish(db, target, { ok: false, error: read.error, posts: read.posts }, { ok: false, error: read.error })
+  const indexed = target.source === 'seed' || target.source === 'discovered'
+  const backfill = indexed ? api.backfill[target.kind] : undefined
+  const history = backfill ? await readHistory(jobs, target, backfill) : { cursor: target.cursor, posts: 0, reading: false }
+  if (indexed) await discover(jobs, db, api, target)
+  const posts = read.posts + history.posts
+  return finish(
+    db,
+    target,
+    { ok: true, posts },
+    { ok: true, size: read.size, cursor: history.cursor, delayMinutes: history.reading ? 5 : undefined },
+  )
+}
+
+// Posts that followed profiles' lists stopped showing: is their own page still there?
+// One request each, paced like any other of that network.
+const checkGone = async (jobs: Jobs, db: Database) => {
+  const disabled = (await loadAppConfig(db)).disabled_networks
+  const checkable = [...jobs.byId.values()].filter((api) => api.postPath && !disabled.includes(api.id)).map((api) => api.id)
+  const candidates = await goneCandidates(db, checkable, GONE_PER_ROUND)
+  await Promise.all(
+    [...Map.groupBy(candidates, (post) => post.network).values()].map(async (posts) => {
+      for (const post of posts) {
+        const path = jobs.byId.get(post.network)?.postPath?.({ id: post.externalId, url: post.url })
+        if (!path) continue
+        // After the round's jobs too: never faster than the pace with a network.
+        await sleep(jobs.settings().paceMs)
+        const answer = await jobs.get(`/api/${post.network}${path}`)
+        // Only a «not found» counts: an error says nothing about the post.
+        if (answer.status === 404) await markChecked(db, post.id, false)
+        else if (answer.status < 400) await markChecked(db, post.id, true)
+      }
+    }),
+  )
+}
+
+// One network's due jobs, one at a time, paced; each one's run recorded.
+const runNetwork = async (jobs: Jobs, db: Database, targets: Target[]) => {
+  for (const [index, target] of targets.entries()) {
+    if (index) await sleep(jobs.settings().paceMs)
+    const startedAt = new Date()
+    const outcome = await runJob(jobs, db, target).catch(async (error: unknown): Promise<Outcome> => {
+      const message = errorMessage(error)
+      await finishTarget(db, target.id, { ok: false, error: message })
+      return { ok: false, error: message, posts: 0 }
+    })
+    await recordRun(db, { target, startedAt, ...outcome }).catch((error: unknown) => log.error('Could not record a run', { error }))
+  }
+}
+
 export const startWorker = ({
   apis,
   fetch,
@@ -147,129 +289,17 @@ export const startWorker = ({
   const networks = apis.filter((api) => Object.keys(api.refresh).length || Object.keys(api.collect).length).map((api) => api.id)
   let settings = DEFAULT_SETTINGS
 
-  const get = async (path: string): Promise<Fetched> => {
-    const response = await fetch(path)
-    return { status: response.status, body: await response.json().catch(() => null) }
-  }
-
-  // A found item enters its network's index only if the network accepts it (its `index.accept`).
-  const check = async (db: Database, api: NetworkApi, target: Target, path: string): Promise<Outcome> => {
-    const card = await get(`/api/${target.network}${path}`)
-    if (card.status === 404) {
-      await finishTarget(db, target.id, { ok: true, state: 'rejected', note: 'not_found' })
-      return { ok: true, posts: 0 }
-    }
-    if (card.status !== 200 || !card.body || !api.index) {
-      await finishTarget(db, target.id, { ok: false, error: `HTTP ${card.status}` })
-      return { ok: false, error: `HTTP ${card.status}`, posts: 0 }
-    }
-    const { size, reason } = api.index.accept(card.body, settings.indexMinSize)
-    await finishTarget(db, target.id, {
-      ok: true,
-      state: reason ? 'rejected' : 'active',
-      note: reason,
-      size,
-      delayMinutes: reason ? undefined : 0,
-    })
-    return { ok: true, posts: 0 }
-  }
-
-  // The items of the same index its posts mention or link to, while there's room.
-  const discover = async (db: Database, api: NetworkApi, target: Target) => {
-    const index = api.index
-    if (!index || target.kind !== index.kind) return
-    const room = settings.indexMax - (await indexSize(db, api.id))
-    if (room <= 0) return
-    const found = await indexCandidates(db, {
-      network: api.id,
-      kind: index.kind,
-      author: target.key,
-      key: index.key,
-      links: index.links,
-      limit: Math.min(room, DISCOVER_PER_RUN),
-    })
-    for (const candidate of found) {
-      await addTarget(db, {
-        network: api.id,
-        kind: index.kind,
-        key: candidate.username,
-        source: 'discovered',
-        state: 'pending',
-        intervalMinutes: settings.indexMinutes,
-        note: `mentioned_by:${target.key}`,
-      })
-    }
-  }
-
-  const run = async (db: Database, target: Target): Promise<Outcome> => {
-    const api = byId.get(target.network)
-    const paths = jobPaths(api, target)
-    if (!api || !paths) {
-      await finishTarget(db, target.id, { ok: true, state: 'paused', note: 'not_refreshed' })
-      return { ok: true, posts: 0 }
-    }
-    if (target.state === 'pending') return check(db, api, target, paths[0])
-
-    const fail = async (error: string, posts: number): Promise<Outcome> => {
-      await finishTarget(db, target.id, { ok: false, error })
-      return { ok: false, error, posts }
-    }
-    let size: number | null = null
-    let posts = 0
-    for (const [index, path] of paths.entries()) {
-      if (index) await sleep(settings.paceMs)
-      const answer = await get(`/api/${target.network}${path}`)
-      // The first path is the item itself: without it there's nothing to keep up to date.
-      if (answer.status === 404 && index === 0) return fail('No encontrado', posts)
-      if (answer.status >= 500 || (answer.status >= 400 && answer.status !== 404)) return fail(`HTTP ${answer.status} en ${path}`, posts)
-      posts += countPosts(answer.body)
-      if (index === 0) size = sizeOf(answer.body)
-    }
-
-    // An index's channel: its history, a few pages a run, and the channels it mentions.
-    const indexed = target.source === 'seed' || target.source === 'discovered'
-    const backfill = indexed ? api.backfill[target.kind] : undefined
-    let cursor = target.cursor
-    if (backfill && (cursor.pages ?? 0) < backfill.pages) {
-      for (let page = 0; page < BACKFILL_PER_RUN && (cursor.pages ?? 0) < backfill.pages; page++) {
-        await sleep(settings.paceMs)
-        const answer = await get(`/api/${target.network}${backfill.path(target.key, cursor.before ?? null)}`)
-        if (answer.status !== 200) break
-        posts += countPosts(answer.body)
-        const next = backfill.next(answer.body)
-        cursor = { before: next, pages: next ? (cursor.pages ?? 0) + 1 : backfill.pages }
-      }
-    }
-    if (indexed) await discover(db, api, target)
-    const reading = backfill ? (cursor.pages ?? 0) < backfill.pages : false
-    await finishTarget(db, target.id, { ok: true, size, cursor, delayMinutes: reading ? 5 : undefined })
-    return { ok: true, posts }
+  const jobs: Jobs = {
+    byId,
+    get: async (path) => {
+      const response = await fetch(path)
+      return { status: response.status, body: await response.json().catch(() => null) }
+    },
+    settings: () => settings,
   }
 
   let busy = false
   let lastPrune = 0
-  // Posts that followed profiles' lists stopped showing: is their own page still there?
-  // One request each, paced like any other of that network.
-  const checkGone = async (db: Database) => {
-    const disabled = (await loadAppConfig(db)).disabled_networks
-    const checkable = apis.filter((api) => api.postPath && !disabled.includes(api.id)).map((api) => api.id)
-    const candidates = await goneCandidates(db, checkable, GONE_PER_ROUND)
-    await Promise.all(
-      [...Map.groupBy(candidates, (post) => post.network).values()].map(async (posts) => {
-        for (const post of posts) {
-          const path = byId.get(post.network)?.postPath?.({ id: post.externalId, url: post.url })
-          if (!path) continue
-          // After the round's jobs too: never faster than the pace with a network.
-          await sleep(settings.paceMs)
-          const answer = await get(`/api/${post.network}${path}`)
-          // Only a «not found» counts: an error says nothing about the post.
-          if (answer.status === 404) await markChecked(db, post.id, false)
-          else if (answer.status < 400) await markChecked(db, post.id, true)
-        }
-      }),
-    )
-  }
-
   const tick = async () => {
     const db = database()
     if (!db || busy) return
@@ -292,22 +322,8 @@ export const startWorker = ({
         networks.filter((id) => !disabled.includes(id)),
       )
       // Networks in parallel; within one, one job at a time, paced.
-      const groups = Map.groupBy(due, (target) => target.network)
-      await Promise.all(
-        [...groups.values()].map(async (targets) => {
-          for (const [index, target] of targets.entries()) {
-            if (index) await sleep(settings.paceMs)
-            const startedAt = new Date()
-            const outcome = await run(db, target).catch(async (error: unknown): Promise<Outcome> => {
-              const message = errorMessage(error)
-              await finishTarget(db, target.id, { ok: false, error: message })
-              return { ok: false, error: message, posts: 0 }
-            })
-            await recordRun(db, { target, startedAt, ...outcome }).catch((error: unknown) => log.error('Could not record a run', { error }))
-          }
-        }),
-      )
-      await checkGone(db)
+      await Promise.all([...Map.groupBy(due, (target) => target.network).values()].map((targets) => runNetwork(jobs, db, targets)))
+      await checkGone(jobs, db)
     } catch (error) {
       log.error('Round failed', { error })
     } finally {

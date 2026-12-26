@@ -1,12 +1,8 @@
 import { rawData, required } from '@social-apis/core'
 import { X_BASE_URL } from './consts'
-import { placeNames } from './places'
 import type {
   XArticle,
   XCard,
-  XCommunityData,
-  XCommunityPostsData,
-  XCommunityResult,
   XMediaEntity,
   XTimeline,
   XTimelineData,
@@ -19,9 +15,8 @@ import type {
   XUserPostsData,
   XUserResult,
 } from './types'
-import { TRENDING_CATEGORIES } from './categories'
 
-const isoDate = (ms?: number) => (ms ? new Date(ms).toISOString() : null)
+export const isoDate = (ms?: number) => (ms ? new Date(ms).toISOString() : null)
 
 // A time X gives as milliseconds (a number or a string), as an ISO date; null if none.
 export const ms = (value: string | number | null | undefined) => {
@@ -230,12 +225,12 @@ const tweetOfItem = (content: unknown) => {
   return tweet ? mapTweet(tweet) : null
 }
 
-const instructionsOf = (timeline: XTimeline | null | undefined): XTimelineInstruction[] => timeline?.instructions ?? []
+export const instructionsOf = (timeline: XTimeline | null | undefined): XTimelineInstruction[] => timeline?.instructions ?? []
 
 // Tweets of a timeline, in order, and the pinned one apart.
 // What X mixes into a timeline that isn't of it: «Discover more» under a post's replies (other
 // accounts' posts) and ads.
-const NOT_OURS = /^(tweetdetailrelatedtweets|promoted-tweet|promotedtweet)/
+export const NOT_OURS = /^(tweetdetailrelatedtweets|promoted-tweet|promotedtweet)/
 
 export const timelineTweets = (timeline: XTimeline | null | undefined) => {
   let pinned: XPost | null = null
@@ -312,31 +307,6 @@ export const mapTweetPage = ({ tweet, detail }: { tweet: XTweetData; detail: XTw
   }
 }
 
-const bannerOf = (community: XCommunityResult) =>
-  community.custom_banner_media_results?.result?.media_info?.original_img_url ??
-  community.default_banner_media_results?.result?.media_info?.original_img_url ??
-  null
-
-export const mapCommunity = (data: XCommunityData) => {
-  const community = required(data.community_results_by_rest_id?.result, 'community_results_by_rest_id.result')
-  return {
-    id: community.rest_id,
-    name: community.name ?? '',
-    url: `${X_BASE_URL}/i/communities/${community.rest_id}`,
-    description: community.description ?? '',
-    question: community.question ?? null,
-    topic: community.primary_community_topic?.topic_name ?? null,
-    members: community.member_count ?? null,
-    created_at: isoDate(community.created_at),
-    is_open: community.join_policy === 'Open',
-    is_nsfw: community.is_nsfw ?? false,
-    banner_url: bannerOf(community),
-    creator: mapUserRef(community.creator_results?.result),
-    member_sample: (community.members_facepile_results ?? []).map((member) => mapUserRef(member.result)).filter((user) => user != null),
-    rules: (community.rules ?? []).map((rule) => ({ name: rule.name ?? '', description: rule.description ?? null })),
-  }
-}
-
 // The timeline is a few levels down; found by its `instructions`.
 export const findTimeline = (value: unknown, depth = 0): XTimeline | null => {
   if (!value || typeof value !== 'object' || depth > 8) return null
@@ -346,66 +316,6 @@ export const findTimeline = (value: unknown, depth = 0): XTimeline | null => {
     if (found) return found
   }
   return null
-}
-
-export const mapCommunityPosts = ({ id, data }: { id: string; data: XCommunityPostsData }) => ({
-  id,
-  posts: timelineTweets(findTimeline(data)).posts,
-})
-
-// Profiles for a search (X has no logged-out search: these are exact @names that exist).
-export const mapSearchUsers = ({ query, users }: { query: string; users: XUserData[] }) => ({
-  query,
-  profiles: users.map(mapUser),
-})
-
-// Profiles in a timeline (the "people" tab of a search).
-export const timelineUsers = (timeline: XTimeline | null | undefined) => {
-  const users: ReturnType<typeof mapUserSummary>[] = []
-  for (const instruction of instructionsOf(timeline)) {
-    for (const entry of instruction.entries ?? []) {
-      if (NOT_OURS.test(entry.entry_id ?? '')) continue
-      const items = rawData<{ items?: { item?: unknown }[] }>(entry.content).items
-      for (const content of items ? items.map((item) => item.item) : [entry.content]) {
-        const user = rawData<{ itemContent?: { user_results?: { result?: XUserResult | null } } } | undefined>(content)?.itemContent
-          ?.user_results?.result
-        if (user && mapUserRef(user) && !users.some((known) => known.id === user.rest_id)) users.push(mapUserSummary(user))
-      }
-    }
-  }
-  return users
-}
-
-// A page of search results: posts, or people for the people search.
-export const mapSearch = ({ query, type, data }: { query: string; type: string; data: unknown }) => {
-  const timeline = findTimeline(data)
-  const posts = timelineTweets(timeline).posts
-  const users = timelineUsers(timeline)
-  return {
-    query,
-    type,
-    source: 'account' as const,
-    posts,
-    users,
-    next_cursor: posts.length || users.length ? bottomCursor(timeline) : null,
-  }
-}
-
-type TypeaheadItem = { __typename?: string; query?: string; user_results?: { result?: XUserResult | null } }
-
-// The suggestions of x.com's search box: searches to make, and profiles.
-export const mapSearchSuggestions = ({ query, data }: { query: string; data: unknown }) => {
-  const items =
-    rawData<{ viewer?: { search_search_by_raw_query?: { global_search_typeahead?: { items?: TypeaheadItem[] } } } }>(data).viewer
-      ?.search_search_by_raw_query?.global_search_typeahead?.items ?? []
-  return {
-    query,
-    queries: [...new Set(items.flatMap((item) => (item.__typename === 'TypeaheadQuerySuggestionItem' && item.query ? [item.query] : [])))],
-    users: items.flatMap((item) => {
-      const user = item.user_results?.result
-      return user && mapUserRef(user) ? [mapUserSummary(user)] : []
-    }),
-  }
 }
 
 // The cursor of a timeline's next page, if it has one.
@@ -425,55 +335,6 @@ export const mapUserHighlights = ({ username, data }: { username: string; data: 
   // X keeps giving a cursor after the last page: only follow it while posts come.
   return { username, posts, next_cursor: posts.length ? bottomCursor(timeline) : null }
 }
-
-export const mapTrending = ({
-  period,
-  language,
-  place = null,
-  topic = null,
-  category = null,
-  data,
-}: {
-  period: string
-  language: string
-  place?: string | null
-  topic?: string | null
-  category?: string | null
-  data: XTimelineData
-}) => ({
-  period,
-  language,
-  place,
-  topic,
-  category,
-  ...pageOf(findTimeline(data)),
-})
-
-// A page of a timeline: its posts, and the cursor of the next one (only while it brings posts).
-const pageOf = (timeline: XTimeline | null) => {
-  const posts = timelineTweets(timeline).posts
-  return { posts, next_cursor: posts.length ? bottomCursor(timeline) : null }
-}
-
-export const mapTrendingPlaces = (language: string) => ({ places: placeNames(language) })
-
-// A community's latest posts with photos or videos.
-export const mapCommunityMedia = ({ id, data }: { id: string; data: XTimelineData }) => ({
-  id,
-  posts: timelineTweets(findTimeline(data)).posts,
-})
-
-// The topics trending now (accountTrends.ts), in X's order, and its categories by name.
-export const mapTrends = (data: { topics: string[]; categories: { id: string; name: string }[] }) => ({
-  topics: [...new Set(data.topics)],
-  categories: TRENDING_CATEGORIES.map((category) => ({
-    id: category.id,
-    name: category.name,
-    known: data.categories.some((live) => live.id === category.id),
-  })),
-})
-
-export const mapTrendingCategories = () => ({ categories: TRENDING_CATEGORIES.map(({ id, name }) => ({ id, name })) })
 
 // A page of the account's home (accountHome.ts), without its ads (promoted-tweet entries).
 export const mapHome = ({ feed, data }: { feed: string; data: unknown }) => {

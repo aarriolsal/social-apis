@@ -2,21 +2,26 @@
 
 Lectura de X (Twitter) **sin iniciar sesión**: perfiles, posts y comunidades públicas.
 
-| Archivo                            | Qué hace                                                                                                            |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `src/client.ts`                    | Token de invitado, llamadas GraphQL a `api.x.com`, caché breve y errores                                            |
-| `src/queries.ts`                   | Consultas persistidas que la web usa sin sesión y sus _provided variables_                                          |
-| `src/fetch.ts`                     | Perfil, posts del perfil, post con conversación, comunidad y sus posts                                              |
-| `src/map.ts`                       | Conversión al JSON limpio que devuelve la API                                                                       |
-| `src/search.ts`                    | «Búsqueda» de perfiles por @nombre exacto                                                                           |
-| `src/accountSearch.ts`             | Búsqueda con la cuenta (`SearchByRawQuery`) y las sugerencias de su buscador (`globalSearchTypeaheadQuery`)         |
-| `src/accountReplies.ts`            | Las respuestas de un post con la cuenta, con cursor y orden                                                         |
-| `src/accountTrends.ts`             | Global Trending con la cuenta: temas (GrokTags) y posts con cursor                                                  |
-| `src/categories.ts`                | Las categorías de Global Trending con su id                                                                         |
-| `src/accountProfile.ts`            | Las pestañas de un perfil (posts, respuestas, reposts, multimedia) con la cuenta, con cursor                        |
-| `src/accountGraphql.ts`            | Consultas GraphQL con la sesión de la cuenta: peticiones directas con sus cookies, como las de x.com                |
-| `src/api.ts`                       | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/x` |
-| `src/types.ts` / `src/apiTypes.ts` | Tipos de los datos de X / del JSON de la API                                                                        |
+| Archivo                                                     | Qué hace                                                                                                            |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `src/client.ts`                                             | Token de invitado, llamadas GraphQL a `api.x.com`, caché breve y errores                                            |
+| `src/queries.ts`                                            | Consultas persistidas que la web usa sin sesión y sus _provided variables_                                          |
+| `src/fetch.ts`                                              | Perfil, posts del perfil, post con conversación, comunidad y sus posts                                              |
+| `src/map.ts`                                                | Conversión al JSON limpio que devuelve la API                                                                       |
+| `src/mapCommunity.ts`                                       | Comunidades: su página y sus posts                                                                                  |
+| `src/mapSearch.ts`                                          | Búsqueda: resultados (posts y personas), sugerencias y perfiles exactos                                             |
+| `src/mapTrending.ts`                                        | Tendencias: por periodo, lugar y tema, los temas de ahora y las categorías                                          |
+| `src/search.ts`                                             | «Búsqueda» de perfiles por @nombre exacto                                                                           |
+| `src/accountSearch.ts`                                      | Búsqueda con la cuenta (`SearchByRawQuery`) y las sugerencias de su buscador (`globalSearchTypeaheadQuery`)         |
+| `src/accountReplies.ts`                                     | Las respuestas de un post con la cuenta, con cursor y orden                                                         |
+| `src/accountTrends.ts`                                      | Global Trending con la cuenta: temas (GrokTags) y posts con cursor                                                  |
+| `src/categories.ts`                                         | Las categorías de Global Trending con su id                                                                         |
+| `src/accountProfile.ts`                                     | Las pestañas de un perfil (posts, respuestas, reposts, multimedia) con la cuenta, con cursor                        |
+| `src/accountGraphql.ts`                                     | Consultas GraphQL con la sesión de la cuenta: peticiones directas con sus cookies, como las de x.com                |
+| `src/api.ts`                                                | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/x` |
+| `src/apiProfiles.ts`, `src/apiPosts.ts`, `src/apiTrends.ts` | Los endpoints de perfiles y búsqueda, de posts y comunidades, y de tendencias (`api.ts` los junta)                  |
+| `src/apiParams.ts`                                          | Los parámetros que comparten                                                                                        |
+| `src/types.ts` / `src/apiTypes.ts`                          | Tipos de los datos de X / del JSON de la API                                                                        |
 
 ## Endpoints
 

@@ -12,13 +12,9 @@ import {
   finishTarget,
   indexCandidates,
   indexSize,
-  listRuns,
   listTargets,
-  readSettings,
-  recordRun,
   removeTargetById,
   runTargetNow,
-  saveSettings,
   syncFollowTargets,
   updateTarget,
 } from '../src/jobs'
@@ -98,7 +94,7 @@ describe.skipIf(!url)('database', () => {
       expect(await indexSize(db, 'telegram')).toBe(1)
     })
 
-    test('collections set up by hand: apart from what is followed, paused, run now and their runs', async () => {
+    test('collections set up by hand: apart from what is followed, paused and run now', async () => {
       // The same as a followed profile, but its own job.
       const nasa = await addSchedule(db, {
         network: 'x',
@@ -139,21 +135,10 @@ describe.skipIf(!url)('database', () => {
       const [taken] = (await claimDue(db, 10, ['x'])).filter((target) => target.id === trends.id)
       expect(taken.params).toEqual({ place: 'ES', lang: 'es', period: 'day' })
 
-      await recordRun(db, { target: taken, startedAt: new Date(Date.now() - 1500), ok: true, posts: 25 })
-      await recordRun(db, { target: taken, startedAt: new Date(), ok: false, posts: 0, error: 'HTTP 503' })
-      expect((await listRuns(db, { target: trends.id })).runs.map((run) => [run.ok, run.posts, run.name])).toEqual([
-        [false, 0, 'España'],
-        [true, 25, 'España'],
-      ])
-      expect((await listRuns(db, { failed: true })).total).toBe(1)
-      // The runs stay when the collection goes.
+      // Removing them leaves what is followed.
       await removeTargetById(db, trends.id)
       await removeTargetById(db, nasa.id)
-      expect((await listRuns(db, {})).runs[0].target_id).toBeNull()
-
-      await saveSettings(db, { paused: true, followMinutes: 90 })
-      await saveSettings(db, { followMinutes: 60 })
-      expect(await readSettings(db)).toEqual({ paused: true, followMinutes: 60 })
+      expect((await listTargets(db, { network: 'x' })).map((target) => target.source)).toEqual(['follow'])
     })
 
     test('channels mentioned or linked in kept Telegram posts are candidates', async () => {

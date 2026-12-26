@@ -16,6 +16,9 @@ historial y el archivo; cada servicio de red guarda en ella lo que pasa por él 
 | `src/contentText.ts`     | Hashtags, menciones y enlaces de un texto                                                                                             |
 | `src/contentValues.ts`   | Cifras y fechas tal como se guardan                                                                                                   |
 | `src/jobs.ts`            | La lista de trabajos: sincronizar con lo seguido, coger lo que toca sin repetir, anotar el resultado, índice y candidatos de Telegram |
+| `src/jobsRuns.ts`        | Cada ejecución de un trabajo: guardarla, listarla, podarla y el resumen de la recolección                                             |
+| `src/jobsSettings.ts`    | Los ajustes de los trabajos cambiados desde la web                                                                                    |
+| `src/jobsGone.ts`        | Posts de perfiles seguidos que quizá se borraron, y lo que respondió su página                                                        |
 | `src/recorder.ts`        | `startRecorder()`: abre la base (reintentando) y guarda lo que devuelven los endpoints con `store`                                    |
 | `src/apiTypes.ts`        | Tipos de las respuestas de `/api/content/*` (sin código, para la web)                                                                 |
 | `drizzle/`               | Migraciones SQL versionadas (generadas desde `schema.ts`)                                                                             |

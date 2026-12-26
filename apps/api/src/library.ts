@@ -57,27 +57,35 @@ const KINDS = ['profile', 'post', 'tag', 'search', 'place', 'community']
 
 const text = (value: unknown, max: number) => (typeof value === 'string' && value.length > 0 && value.length <= max ? value : null)
 
+// A text that may be missing (null), or null too when it doesn't fit.
+const optional = (value: unknown, max: number) => (value == null ? null : text(value, max))
+
+// What every item must have: a network, a known kind, its key, a label and a path in the app.
+const required = (raw: Record<string, unknown>) => {
+  const fields = {
+    network: text(raw.network, 40),
+    kind: text(raw.kind, 20),
+    key: text(raw.key, 500),
+    label: text(raw.label, 500),
+    path: text(raw.path, 1000),
+  }
+  const { network, kind, key, label, path } = fields
+  if (!network || !/^[a-z0-9-]+$/.test(network) || !kind || !KINDS.includes(kind) || !key || !label || !path?.startsWith('/')) return null
+  return { network, kind, key, label, path }
+}
+
 // An item as the web sends it, checked; null when something doesn't fit.
 const parseItem = (value: unknown): LibraryItem | null => {
   if (!isBody(value)) return null
-  const raw = value
-  const network = text(raw.network, 40)
-  const kind = text(raw.kind, 20)
-  const key = text(raw.key, 500)
-  const label = text(raw.label, 500)
-  const path = text(raw.path, 1000)
-  if (!network || !/^[a-z0-9-]+$/.test(network) || !kind || !KINDS.includes(kind) || !key || !label || !path?.startsWith('/')) return null
-  const image = raw.image == null ? null : text(raw.image, 2000)
-  const at = typeof raw.at === 'number' && Number.isFinite(raw.at) && raw.at > 0 ? raw.at : undefined
+  const fields = required(value)
+  if (!fields) return null
+  const image = optional(value.image, 2000)
+  const at = typeof value.at === 'number' && Number.isFinite(value.at) && value.at > 0 ? value.at : undefined
   return {
-    network,
-    kind,
-    key,
-    label,
-    sublabel: raw.sublabel == null ? null : text(raw.sublabel, 500),
+    ...fields,
+    sublabel: optional(value.sublabel, 500),
     image: image && /^(https?:)?\/\//.test(image) ? image : null,
-    path,
-    account: raw.account == null ? null : text(raw.account, 200),
+    account: optional(value.account, 200),
     at,
   }
 }

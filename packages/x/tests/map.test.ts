@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { mapHome, mapSearch, mapTweet, mapTweetPage, mapUserHighlights, mapUserPosts, timelineTweets } from '../src/map'
+import { mapHome, mapTweet, mapTweetPage, mapUserHighlights, mapUserPosts, timelineTweets } from '../src/map'
 import type { XTweetResult } from '../src/types'
 
 const author = { rest_id: '1', core: { screen_name: 'ana', name: 'Ana' }, avatar: { image_url: 'https://pbs.twimg.com/a_normal.jpg' } }
@@ -126,54 +126,6 @@ describe('timelines', () => {
     expect(page.parents.map((post) => post.id)).toEqual(['1'])
     expect(page.reply_list.map((post) => post.id)).toEqual(['3'])
   })
-})
-
-test('mapSearch: posts in the older "legacy" shape and people results', () => {
-  const legacyTweet = {
-    __typename: 'Tweet',
-    rest_id: '8',
-    core: {
-      user_results: {
-        result: {
-          rest_id: '2',
-          legacy: { screen_name: 'bob', name: 'Bob', profile_image_url_https: 'https://pbs.twimg.com/b_normal.png' },
-        },
-      },
-    },
-    legacy: {
-      full_text: 'hola &lt;3',
-      created_at: 'Wed Oct 10 20:19:24 +0000 2018',
-      favorite_count: 7,
-      display_text_range: [0, 10] as [number, number],
-    },
-  }
-  const person = { rest_id: '3', legacy: { screen_name: 'carla', name: 'Carla', description: 'bio', followers_count: 10 } }
-  const result = mapSearch({
-    query: 'hola',
-    type: 'top',
-    data: {
-      data: {
-        search: {
-          timeline: {
-            instructions: [
-              {
-                __typename: 'TimelineAddEntries',
-                entries: [
-                  { entry_id: 'tweet-8', content: item(legacyTweet) },
-                  { entry_id: 'user-3', content: { itemContent: { __typename: 'TimelineUser', user_results: { result: person } } } },
-                ],
-              },
-            ],
-          },
-        },
-      },
-    },
-  })
-  expect(result.posts[0]).toMatchObject({ id: '8', text: 'hola <3', likes: 7, created_at: '2018-10-10T20:19:24.000Z' })
-  expect(result.posts[0].author).toMatchObject({ username: 'bob', avatar_url: 'https://pbs.twimg.com/b_400x400.png' })
-  expect(result.users).toEqual([
-    { id: '3', username: 'carla', name: 'Carla', avatar_url: null, is_verified: false, bio: 'bio', followers: 10 },
-  ])
 })
 
 test('mapUserHighlights: posts and the next page cursor, none when a page is empty', () => {

@@ -33,6 +33,37 @@ export type Checked = { ok: true; claims: TokenClaims } | { ok: false; reason: s
 const SAME_KEY_AGAIN_MS = 5000
 const ASK_FLOOR_MS = 250
 
+// The id of the key that signed it (undefined: it doesn't say), or null if it isn't a token.
+const kidOf = (token: string) => {
+  try {
+    return decodeProtectedHeader(token).kid
+  } catch {
+    return null
+  }
+}
+
+// Signed by one of those keys, for this audience, still good, and with the claims it must have.
+const verify = async (token: string, keys: JWTVerifyGetKey, { audience, now }: { audience: string; now: number }): Promise<Checked> => {
+  try {
+    const { payload } = await jwtVerify(token, keys, {
+      issuer: TOKEN_ISSUER,
+      audience,
+      algorithms: [TOKEN_ALGORITHM],
+      requiredClaims: ['exp', 'iat', 'jti', 'azp'],
+      // Never one made to last longer than the auth service makes them.
+      maxTokenAge: TOKEN_TTL_S + 30,
+      clockTolerance: 5,
+      currentDate: new Date(now),
+    })
+    const sub = payload.sub ?? null
+    if (sub !== null && !isUserId(sub)) return { ok: false, reason: 'bad subject' }
+    if (typeof payload.azp !== 'string' || typeof payload.jti !== 'string') return { ok: false, reason: 'bad claims' }
+    return { ok: true, claims: { sub, azp: payload.azp, jti: payload.jti } }
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : 'invalid token' }
+  }
+}
+
 export const createTokenVerifier = ({
   bus,
   audience,
@@ -76,46 +107,30 @@ export const createTokenVerifier = ({
 
   const hasKey = (kid: string | undefined) => Boolean(kid && known?.keys.some((key) => key.kid === kid))
 
+  // A key it doesn't have: asked for, unless it was a moment ago or someone is already asking.
+  const fetchKey = async (kid: string) => {
+    if (asking) {
+      await asking
+      return
+    }
+    if (now() - (tried.get(kid) ?? -Infinity) < SAME_KEY_AGAIN_MS) return
+    if (tried.size > 100) tried.clear()
+    tried.set(kid, now())
+    const wait = ASK_FLOOR_MS - (now() - askedAt)
+    if (wait > 0) await sleep(wait)
+    // Read again: another call may have started asking while this one slept.
+    const pending = inFlight()
+    if (pending) await pending
+    else if (!hasKey(kid)) await ask()
+  }
+
   const check = async (token: string | null | undefined): Promise<Checked> => {
     if (!token) return { ok: false, reason: 'no token' }
-    let kid: string | undefined
-    try {
-      kid = decodeProtectedHeader(token).kid
-    } catch {
-      return { ok: false, reason: 'malformed token' }
-    }
-    if (kid && !hasKey(kid)) {
-      if (asking) await asking
-      else if (now() - (tried.get(kid) ?? -Infinity) >= SAME_KEY_AGAIN_MS) {
-        if (tried.size > 100) tried.clear()
-        tried.set(kid, now())
-        const wait = ASK_FLOOR_MS - (now() - askedAt)
-        if (wait > 0) await sleep(wait)
-        // Read again: another call may have started asking while this one slept.
-        const pending = inFlight()
-        if (pending) await pending
-        else if (!hasKey(kid)) await ask()
-      }
-    }
+    const kid = kidOf(token)
+    if (kid === null) return { ok: false, reason: 'malformed token' }
+    if (kid && !hasKey(kid)) await fetchKey(kid)
     if (!keys || !hasKey(kid)) return { ok: false, reason: 'unknown signing key' }
-    try {
-      const { payload } = await jwtVerify(token, keys, {
-        issuer: TOKEN_ISSUER,
-        audience,
-        algorithms: [TOKEN_ALGORITHM],
-        requiredClaims: ['exp', 'iat', 'jti', 'azp'],
-        // Never one made to last longer than the auth service makes them.
-        maxTokenAge: TOKEN_TTL_S + 30,
-        clockTolerance: 5,
-        currentDate: new Date(now()),
-      })
-      const sub = payload.sub ?? null
-      if (sub !== null && !isUserId(sub)) return { ok: false, reason: 'bad subject' }
-      if (typeof payload.azp !== 'string' || typeof payload.jti !== 'string') return { ok: false, reason: 'bad claims' }
-      return { ok: true, claims: { sub, azp: payload.azp, jti: payload.jti } }
-    } catch (error) {
-      return { ok: false, reason: error instanceof Error ? error.message : 'invalid token' }
-    }
+    return verify(token, keys, { audience, now: now() })
   }
 
   return {

@@ -16,10 +16,25 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator'
 // cleans up after itself instead.
 process.env.RTL_SKIP_AUTO_CLEANUP = 'true'
 
+// Bun's own timers stay: React keeps the ones it finds when it first loads, and happy-dom's
+// stop when its page closes after a file's tests, so the next file's effects would never run.
+const TIMERS = [
+  'setTimeout',
+  'clearTimeout',
+  'setInterval',
+  'clearInterval',
+  'setImmediate',
+  'clearImmediate',
+  'queueMicrotask',
+  'MessageChannel',
+] as const
+
 export const withDom = <T>(importer: () => Promise<T>) => {
   let loaded: T | null = null
   beforeAll(async () => {
+    const own = TIMERS.map((name) => [name, Reflect.get(globalThis, name)] as const)
     GlobalRegistrator.register({ url: 'http://localhost:3010/', width: 1280, height: 900 })
+    for (const [name, value] of own) Reflect.set(globalThis, name, value)
     loaded = await importer()
   })
   afterAll(async () => {

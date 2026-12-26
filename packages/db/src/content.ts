@@ -58,9 +58,8 @@ const authorId = async (db: Executor, post: PostRecord) => {
   return rows[0].id
 }
 
-const upsertPost = async (db: Executor, post: PostRecord, source?: ContentSource) => {
-  const text = post.text.slice(0, MAX_TEXT)
-  const media = JSON.stringify(
+const mediaJson = (post: PostRecord) =>
+  JSON.stringify(
     (post.media ?? []).map((item) => ({
       type: item.type,
       url: item.url,
@@ -68,6 +67,42 @@ const upsertPost = async (db: Executor, post: PostRecord, source?: ContentSource
       ...(item.width && item.height ? { width: item.width, height: item.height } : {}),
     })),
   )
+
+// What the text contains, from scratch (it may have grown or been edited): hashtags, mentions
+// and links, from the text kept and from what the network said apart.
+const storeTextParts = async (db: Executor, id: number, kept: string, post: PostRecord) => {
+  await db.execute(sql`DELETE FROM post_hashtags WHERE post_id = ${id}`)
+  const tags = new Set([
+    ...extractHashtags(kept),
+    ...(post.hashtags ?? []).map(normalizeTag).filter((tag) => tag.length > 0 && tag.length <= 100),
+  ])
+  for (const tag of tags) {
+    await db.execute(sql`
+      WITH tag AS (
+        INSERT INTO hashtags (tag) VALUES (${tag}) ON CONFLICT (tag) DO UPDATE SET tag = excluded.tag RETURNING id
+      )
+      INSERT INTO post_hashtags (post_id, hashtag_id) SELECT ${id}, id FROM tag ON CONFLICT DO NOTHING`)
+  }
+  await db.execute(sql`DELETE FROM post_mentions WHERE post_id = ${id}`)
+  for (const username of new Set([...extractMentions(kept), ...(post.mentions ?? []).filter((name) => /^[\w.]{1,40}$/.test(name))]))
+    await db.execute(sql`INSERT INTO post_mentions (post_id, username) VALUES (${id}, ${username}) ON CONFLICT DO NOTHING`)
+  await db.execute(sql`DELETE FROM post_links WHERE post_id = ${id}`)
+  for (const link of extractLinks([kept, ...(post.links ?? [])].join(' ')))
+    await db.execute(sql`INSERT INTO post_links (post_id, url, domain) VALUES (${id}, ${link.url}, ${link.domain}) ON CONFLICT DO NOTHING`)
+}
+
+// Its counts now, at most one snapshot per SNAPSHOT_EVERY (for growth over time).
+const snapshotMetrics = async (db: Executor, id: number, post: PostRecord) => {
+  if (![post.likes, post.replies, post.reposts, post.views].some((value) => value != null)) return
+  await db.execute(sql`
+    INSERT INTO metric_snapshots (post_id, likes, replies, reposts, views)
+    SELECT ${id}, ${count(post.likes)}, ${count(post.replies)}, ${count(post.reposts)}, ${count(post.views)}
+    WHERE NOT EXISTS (SELECT 1 FROM metric_snapshots WHERE post_id = ${id} AND at > now() - ${SNAPSHOT_EVERY}::interval)`)
+}
+
+const upsertPost = async (db: Executor, post: PostRecord, source?: ContentSource) => {
+  const text = post.text.slice(0, MAX_TEXT)
+  const media = mediaJson(post)
   const profileId = await authorId(db, post)
   const rows = await db.execute<{ id: number }>(sql`
     INSERT INTO posts (network, external_id, profile_id, author_username, author_name, text, created_at, url, path, media, likes, replies, reposts, views)
@@ -94,37 +129,14 @@ const upsertPost = async (db: Executor, post: PostRecord, source?: ContentSource
     RETURNING id, text`)
   const [{ id, text: kept }] = rowsAs<{ id: number; text: string }>(rows)
 
-  // What the text contains, from scratch (it may have grown or been edited).
-  await db.execute(sql`DELETE FROM post_hashtags WHERE post_id = ${id}`)
-  const tags = new Set([
-    ...extractHashtags(kept),
-    ...(post.hashtags ?? []).map(normalizeTag).filter((tag) => tag.length > 0 && tag.length <= 100),
-  ])
-  for (const tag of tags) {
-    await db.execute(sql`
-      WITH tag AS (
-        INSERT INTO hashtags (tag) VALUES (${tag}) ON CONFLICT (tag) DO UPDATE SET tag = excluded.tag RETURNING id
-      )
-      INSERT INTO post_hashtags (post_id, hashtag_id) SELECT ${id}, id FROM tag ON CONFLICT DO NOTHING`)
-  }
-  await db.execute(sql`DELETE FROM post_mentions WHERE post_id = ${id}`)
-  for (const username of new Set([...extractMentions(kept), ...(post.mentions ?? []).filter((name) => /^[\w.]{1,40}$/.test(name))]))
-    await db.execute(sql`INSERT INTO post_mentions (post_id, username) VALUES (${id}, ${username}) ON CONFLICT DO NOTHING`)
-  await db.execute(sql`DELETE FROM post_links WHERE post_id = ${id}`)
-  for (const link of extractLinks([kept, ...(post.links ?? [])].join(' ')))
-    await db.execute(sql`INSERT INTO post_links (post_id, url, domain) VALUES (${id}, ${link.url}, ${link.domain}) ON CONFLICT DO NOTHING`)
+  await storeTextParts(db, id, kept, post)
 
   if (source?.kind && source.key) {
     await db.execute(sql`
       INSERT INTO post_sources (post_id, network, kind, key) VALUES (${id}, ${post.network}, ${source.kind}, ${source.key}) ON CONFLICT DO NOTHING`)
   }
 
-  if ([post.likes, post.replies, post.reposts, post.views].some((value) => value != null)) {
-    await db.execute(sql`
-      INSERT INTO metric_snapshots (post_id, likes, replies, reposts, views)
-      SELECT ${id}, ${count(post.likes)}, ${count(post.replies)}, ${count(post.reposts)}, ${count(post.views)}
-      WHERE NOT EXISTS (SELECT 1 FROM metric_snapshots WHERE post_id = ${id} AND at > now() - ${SNAPSHOT_EVERY}::interval)`)
-  }
+  await snapshotMetrics(db, id, post)
 }
 
 // Keeps what an answer contained. Each item in its own transaction: a bad one doesn't

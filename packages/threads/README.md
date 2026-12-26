@@ -2,15 +2,16 @@
 
 Cliente no oficial de Threads: lo usa la API (`apps/api`) bajo `/api/threads` y la web importa sus tipos desde `@social-apis/threads/apiTypes`.
 
-| Fichero           | Contenido                                                                                                                 |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `src/queries.ts`  | Consultas GraphQL persistidas (`doc_id` y _provided variables_)                                                           |
-| `src/client.ts`   | Token `lsd`, llamadas GraphQL a threads.com, caché breve y errores                                                        |
-| `src/fetch.ts`    | Perfiles (por @nombre), posts, búsqueda y tags: datos crudos de Threads                                                   |
-| `src/map.ts`      | Conversión de las respuestas de Threads al JSON simplificado                                                              |
-| `src/api.ts`      | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/threads` |
-| `src/types.ts`    | Tipos de las respuestas de Threads                                                                                        |
-| `src/apiTypes.ts` | Tipos del JSON que devuelven los endpoints                                                                                |
+| Fichero                | Contenido                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `src/queries.ts`       | Consultas GraphQL persistidas (`doc_id` y _provided variables_)                                                           |
+| `src/queries<Área>.ts` | Las consultas de cada área (`Profile`, `ProfileTabs`, `Post`, `Search`), que `queries.ts` junta                           |
+| `src/client.ts`        | Token `lsd`, llamadas GraphQL a threads.com, caché breve y errores                                                        |
+| `src/fetch.ts`         | Perfiles (por @nombre), posts, búsqueda y tags: datos crudos de Threads                                                   |
+| `src/map.ts`           | Conversión de las respuestas de Threads al JSON simplificado                                                              |
+| `src/api.ts`           | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/threads` |
+| `src/types.ts`         | Tipos de las respuestas de Threads                                                                                        |
+| `src/apiTypes.ts`      | Tipos del JSON que devuelven los endpoints                                                                                |
 
 ## Endpoints
 
@@ -89,4 +90,4 @@ Las peticiones van a `https://www.threads.com/api/graphql` como lo hace la web s
 1. Se lee un token `lsd` de una página pública de Threads. Se guarda 30 minutos y se renueva si una petición falla.
 2. Se envía la consulta persistida (`doc_id`) junto con sus variables y las _provided variables_ de Relay (`__relay_internal__pv__*`), todas a `false`.
 
-Meta cambia los `doc_id` y la lista de _provided variables_ cada vez que despliega la web. Cuando una consulta empiece a fallar con `missing_required_variable_value` o `GraphQLError`, hay que actualizar `src/queries.ts`: los valores están en el módulo `<NombreConsulta>.threads.graphql` de los bundles JS de threads.com.
+Meta cambia los `doc_id` y la lista de _provided variables_ cada vez que despliega la web. Cuando una consulta empiece a fallar con `missing_required_variable_value` o `GraphQLError`, hay que actualizar su `src/queries<Área>.ts`: los valores están en el módulo `<NombreConsulta>.threads.graphql` de los bundles JS de threads.com.

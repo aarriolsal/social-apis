@@ -48,16 +48,26 @@ const isChecks = (value: unknown): value is Checks =>
   Object.keys(value).length <= MAX_CHECKS &&
   Object.entries(value).every(([name, ok]) => /^[a-z][a-z0-9-]{0,31}$/.test(name) && typeof ok === 'boolean')
 
+const isInterval = (value: unknown): value is number => isCount(value) && value >= 1000 && value <= 300_000
+
+const isMemory = (value: unknown): value is Heartbeat['memory'] => isObject(value) && isCount(value.rss) && isCount(value.heap)
+
+// Who sends it and since when: the part every heartbeat has.
+const isIdentity = (
+  value: Record<string, unknown>,
+): value is Record<string, unknown> & Pick<Heartbeat, 'service' | 'instance' | 'version' | 'state' | 'started_at' | 'at'> =>
+  isServiceName(value.service) &&
+  isText(value.instance, 100) &&
+  isText(value.version, 60) &&
+  isOneOf(HEARTBEAT_STATES, value.state) &&
+  isDate(value.started_at) &&
+  isDate(value.at)
+
 // A heartbeat as it came from the bus, or null if it isn't a valid one.
 export const parseHeartbeat = (value: unknown): Heartbeat | null => {
-  if (!isObject(value) || value.v !== HEARTBEAT_VERSION) return null
+  if (!isObject(value) || value.v !== HEARTBEAT_VERSION || !isIdentity(value)) return null
   const { service, instance, state, version, started_at, at, interval_ms, memory, checks, http } = value
-  if (!isServiceName(service) || !isText(instance, 100) || !isText(version, 60)) return null
-  if (!isOneOf(HEARTBEAT_STATES, state)) return null
-  if (!isDate(started_at) || !isDate(at)) return null
-  if (!isCount(interval_ms) || interval_ms < 1000 || interval_ms > 300_000) return null
-  if (!isObject(memory) || !isCount(memory.rss) || !isCount(memory.heap)) return null
-  if (!isChecks(checks)) return null
+  if (!isInterval(interval_ms) || !isMemory(memory) || !isChecks(checks)) return null
   if (http !== undefined && !isServiceHttp(http)) return null
   return {
     v: HEARTBEAT_VERSION,

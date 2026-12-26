@@ -10,6 +10,8 @@ cookies, login ni claves de API: lee las páginas HTML de `t.me` y sus widgets.
 | `src/client.ts`                    | Descarga de páginas de `t.me`, caché breve y errores (`TelegramApiError`)                                                  |
 | `src/fetch.ts`                     | Ficha, vista pública de un canal, búsqueda, mensaje y comentarios: las páginas tal cual                                    |
 | `src/map.ts`                       | Lectura del HTML (con `node-html-parser`) al JSON de la API                                                                |
+| `src/mapPost.ts`                   | Un mensaje: texto, fotos, vídeos, encuesta, respuesta, reenvío y reacciones                                                |
+| `src/mapHtml.ts`                   | Lo común para leer el HTML: texto, cifras, estilos y texto enriquecido                                                     |
 | `src/api.ts`                       | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/telegram` |
 | `src/types.ts` / `src/apiTypes.ts` | Página cruda (`{ url, html }`) / tipos del JSON de la API                                                                  |
 

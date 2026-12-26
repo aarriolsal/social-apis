@@ -16,17 +16,20 @@ export type StatsQuery = {
 
 const int = (value: unknown) => Number(value ?? 0)
 
-export const statsOverview = async (db: Database, userId: string, query: StatsQuery): Promise<Stats> => {
-  const { days, network, timeZone } = query
-  const since = sql`(date_trunc('day', now() AT TIME ZONE ${timeZone}) - make_interval(days => ${days - 1})) AT TIME ZONE ${timeZone}`
-  const day = (column: SQL) => sql`to_char(${column} AT TIME ZONE ${timeZone}, 'YYYY-MM-DD')`
-  const onNetwork = (column: SQL) => (network ? sql`AND ${column} = ${network}` : sql``)
+// The period asked for, in the user's time zone, and the network it's narrowed to (if any).
+const scopeOf = ({ days, network, timeZone }: StatsQuery) => ({
+  days,
+  network,
+  timeZone,
+  since: sql`(date_trunc('day', now() AT TIME ZONE ${timeZone}) - make_interval(days => ${days - 1})) AT TIME ZONE ${timeZone}`,
+  day: (column: SQL) => sql`to_char(${column} AT TIME ZONE ${timeZone}, 'YYYY-MM-DD')`,
+  onNetwork: (column: SQL) => (network ? sql`AND ${column} = ${network}` : sql``),
+})
+type Scope = ReturnType<typeof scopeOf>
 
-  const topicQueries = await db.execute<{ q: string }>(sql`
-    SELECT DISTINCT ON (lower(params->>'q')) params->>'q' AS q FROM crawl_targets
-    WHERE source = 'schedule' AND kind = 'search' AND params->>'q' IS NOT NULL ORDER BY lower(params->>'q'), id`)
-
-  const [dayList, totals, daily, origins, hashtags, hours, engagement, followers, growing, runs, ...topics] = await Promise.all([
+// What the archive gathered in the period: days, totals, by day, origin, hashtag, hour and network.
+const contentQueries = (db: Database, { days, timeZone, since, day, onNetwork }: Scope) =>
+  Promise.all([
     db.execute<{ day: string }>(sql`
       SELECT to_char(d, 'YYYY-MM-DD') AS day
       FROM generate_series(date_trunc('day', now() AT TIME ZONE ${timeZone}) - make_interval(days => ${days - 1}),
@@ -57,6 +60,11 @@ export const statsOverview = async (db: Database, userId: string, query: StatsQu
     db.execute(sql`
       SELECT p.network, count(*) AS posts, round(avg(p.likes)) AS likes, round(avg(p.views)) AS views
       FROM posts p WHERE p.created_at >= ${since} ${onNetwork(sql`p.network`)} GROUP BY p.network ORDER BY p.network`),
+  ])
+
+// What the user follows grew, the posts that gained most views, and how the collection went.
+const growthQueries = (db: Database, userId: string, { since, day, onNetwork }: Scope) =>
+  Promise.all([
     db.execute(sql`
       SELECT pr.network, pr.username, pr.name, pr.avatar_url,
         coalesce(json_agg(json_build_object('day', s.day, 'followers', s.followers) ORDER BY s.day)
@@ -83,16 +91,63 @@ export const statsOverview = async (db: Database, userId: string, query: StatsQu
       SELECT ${day(sql`r.started_at`)} AS day, count(*) FILTER (WHERE r.ok) AS ok, count(*) FILTER (WHERE NOT r.ok) AS failed,
         coalesce(sum(r.posts), 0) AS posts
       FROM crawl_runs r WHERE r.started_at >= ${since} ${onNetwork(sql`r.network`)} GROUP BY 1`),
-    ...[...topicQueries].map((topic) => {
+  ])
+
+// The topics being collected (scheduled searches): each one's posts by day.
+const topicQueries = async (db: Database, { network, since, day }: Scope) => {
+  const queries = await db.execute<{ q: string }>(sql`
+    SELECT DISTINCT ON (lower(params->>'q')) params->>'q' AS q FROM crawl_targets
+    WHERE source = 'schedule' AND kind = 'search' AND params->>'q' IS NOT NULL ORDER BY lower(params->>'q'), id`)
+  return Promise.all(
+    [...queries].map(async (topic) => {
       const { conditions } = postFilter({ query: String(topic.q), network })
       const where = sql.join(
         [sql`p.created_at >= ${since}`, ...conditions.filter((condition): condition is SQL => condition !== null)],
         sql` AND `,
       )
-      return db.execute(sql`SELECT ${day(sql`p.created_at`)} AS day, count(*) AS posts FROM posts p WHERE ${where} GROUP BY 1`)
+      const rows = await db.execute(sql`SELECT ${day(sql`p.created_at`)} AS day, count(*) AS posts FROM posts p WHERE ${where} GROUP BY 1`)
+      return { query: String(topic.q), days: [...rows].map((row) => ({ day: String(row.day), posts: int(row.posts) })) }
     }),
-  ])
+  )
+}
 
+type FollowerRow = {
+  network: string
+  username: string
+  name: string | null
+  avatar_url: string | null
+  points: { day: string; followers: number | string }[]
+}
+
+const toFollowers = (rows: Iterable<Record<string, unknown>>) =>
+  rowsAs<FollowerRow>(rows).map((row) => ({
+    network: String(row.network),
+    username: String(row.username),
+    name: row.name ?? null,
+    avatar_url: row.avatar_url ?? null,
+    points: row.points.map((point) => ({ day: point.day, followers: int(point.followers) })),
+  }))
+
+type GrowingRow = { network: string; id: string; path: string; author: string | null; text: string | null; gained: string; views: string }
+
+const toGrowing = (rows: Iterable<Record<string, unknown>>) =>
+  rowsAs<GrowingRow>(rows).map((row) => ({
+    network: String(row.network),
+    id: String(row.id),
+    path: String(row.path),
+    author: row.author ?? null,
+    text: row.text ?? '',
+    gained: int(row.gained),
+    views: int(row.views),
+  }))
+
+export const statsOverview = async (db: Database, userId: string, query: StatsQuery): Promise<Stats> => {
+  const scope = scopeOf(query)
+  const [[dayList, totals, daily, origins, hashtags, hours, engagement], [followers, growing, runs], topics] = await Promise.all([
+    contentQueries(db, scope),
+    growthQueries(db, userId, scope),
+    topicQueries(db, scope),
+  ])
   const total = totals[0] ?? {}
   return {
     days: [...dayList].map((row) => String(row.day)),
@@ -113,35 +168,9 @@ export const statsOverview = async (db: Database, userId: string, query: StatsQu
       likes: row.likes == null ? null : int(row.likes),
       views: row.views == null ? null : int(row.views),
     })),
-    topics: [...topicQueries].map((topic, index) => ({
-      query: String(topic.q),
-      days: [...topics[index]].map((row) => ({ day: String(row.day), posts: int(row.posts) })),
-    })),
-    followers: rowsAs<{
-      network: string
-      username: string
-      name: string | null
-      avatar_url: string | null
-      points: { day: string; followers: number | string }[]
-    }>(followers).map((row) => ({
-      network: String(row.network),
-      username: String(row.username),
-      name: row.name ?? null,
-      avatar_url: row.avatar_url ?? null,
-      points: row.points.map((point) => ({
-        day: point.day,
-        followers: int(point.followers),
-      })),
-    })),
-    growing: [...growing].map((row) => ({
-      network: String(row.network),
-      id: String(row.id),
-      path: String(row.path),
-      author: row.author == null ? null : String(row.author),
-      text: String(row.text ?? ''),
-      gained: int(row.gained),
-      views: int(row.views),
-    })),
+    topics,
+    followers: toFollowers(followers),
+    growing: toGrowing(growing),
     runs: [...runs].map((row) => ({ day: String(row.day), ok: int(row.ok), failed: int(row.failed), posts: int(row.posts) })),
   }
 }

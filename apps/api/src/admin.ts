@@ -22,53 +22,12 @@ const STARTED_AT = new Date().toISOString()
 
 export type ServicesHealth = () => Promise<{ in_process: string[]; services: Record<string, 'ok' | 'down'> }>
 
-export const adminRoutes = ({
-  apis,
-  health,
-  status,
-  accountsAs,
-  media,
-}: {
-  apis: NetworkApi[]
-  // The copies of the archive's photos and videos (mediaArchive.ts).
-  media?: MediaArchive
-  health: ServicesHealth
-  // How every service is, from the watchdog (services.ts).
-  status: () => Promise<ServicesStatus>
-  accountsAs: AccountsAs
-}) => {
+const toggle = (list: string[], item: string, enabled: boolean) =>
+  enabled ? list.filter((each) => each !== item) : [...new Set([...list, item])]
+
+// The networks: each one on or off, and each of its endpoints.
+const adminNetworkRoutes = (routes: Hono<AdminEnv>, { apis, health }: { apis: NetworkApi[]; health: ServicesHealth }) => {
   const byId = new Map(apis.map((api) => [api.id, api]))
-  const routes = new Hono<AdminEnv>()
-  // The user and the database for every route (403 for who may not enter at all; each part's
-  // own permission was checked before, by access.ts).
-  routes.use('*', requirePermission(currentDatabase))
-
-  // How the app is: its services, the database, the users and the jobs.
-  routes.get('/overview', async (context) => {
-    const db = context.get('db')
-    const [services, size, summary, jobs, users] = await Promise.all([
-      status(),
-      databaseSize(db),
-      adminSummary(db),
-      currentSettings(db),
-      listUsers().catch(() => null),
-    ])
-    return context.json({
-      started_at: STARTED_AT,
-      runtime: `Bun ${Bun.version}`,
-      services,
-      database: { bytes: size.bytes, tables: size.tables.length },
-      ...summary,
-      // The users service not answering doesn't keep the rest from showing.
-      users: users && {
-        total: users.length,
-        admins: users.filter((user) => user.role === 'admin' && !user.disabled_at).length,
-        disabled: users.filter((user) => user.disabled_at).length,
-      },
-      jobs: { enabled: jobs.enabled, paused: jobs.paused },
-    })
-  })
-
   // Every network: whether it's on, whether its service answers, and its endpoints (each on
   // or off).
   routes.get('/networks', async (context) => {
@@ -87,9 +46,6 @@ export const adminRoutes = ({
       })),
     })
   })
-
-  const toggle = (list: string[], item: string, enabled: boolean) =>
-    enabled ? list.filter((each) => each !== item) : [...new Set([...list, item])]
 
   // Body { enabled }.
   routes.put('/networks/:id', async (context) => {
@@ -131,7 +87,55 @@ export const adminRoutes = ({
     })
     return context.json({ ok: true })
   })
+}
 
+export const adminRoutes = ({
+  apis,
+  health,
+  status,
+  accountsAs,
+  media,
+}: {
+  apis: NetworkApi[]
+  // The copies of the archive's photos and videos (mediaArchive.ts).
+  media?: MediaArchive
+  health: ServicesHealth
+  // How every service is, from the watchdog (services.ts).
+  status: () => Promise<ServicesStatus>
+  accountsAs: AccountsAs
+}) => {
+  const routes = new Hono<AdminEnv>()
+  // The user and the database for every route (403 for who may not enter at all; each part's
+  // own permission was checked before, by access.ts).
+  routes.use('*', requirePermission(currentDatabase))
+
+  // How the app is: its services, the database, the users and the jobs.
+  routes.get('/overview', async (context) => {
+    const db = context.get('db')
+    const [services, size, summary, jobs, users] = await Promise.all([
+      status(),
+      databaseSize(db),
+      adminSummary(db),
+      currentSettings(db),
+      listUsers().catch(() => null),
+    ])
+    return context.json({
+      started_at: STARTED_AT,
+      runtime: `Bun ${Bun.version}`,
+      services,
+      database: { bytes: size.bytes, tables: size.tables.length },
+      ...summary,
+      // The users service not answering doesn't keep the rest from showing.
+      users: users && {
+        total: users.length,
+        admins: users.filter((user) => user.role === 'admin' && !user.disabled_at).length,
+        disabled: users.filter((user) => user.disabled_at).length,
+      },
+      jobs: { enabled: jobs.enabled, paused: jobs.paused },
+    })
+  })
+
+  adminNetworkRoutes(routes, { apis, health })
   adminUserRoutes(routes, { accountsAs })
   adminRoleRoutes(routes, { apis })
   adminDatabaseRoutes(routes, { apis, media })

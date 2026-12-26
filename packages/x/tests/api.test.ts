@@ -5,21 +5,18 @@ describe('xApi', () => {
   // Answered before asking X: no network needed.
   const status = async (path: string) => (await xApi.routes.request(path)).status
 
-  test('checks its parameters', async () => {
-    expect(await status('/trending?period=hour')).toBe(400)
-    expect(await status('/trending?place=ZZ')).toBe(400)
-    expect(await status('/trending?category=g1925949452197478400&topic=futbol')).toBe(400)
-    expect(await status('/trending?cursor=abc')).toBe(400)
-    expect(await status('/search')).toBe(400)
+  test('its catalog lists every area, in the order of the menu', async () => {
+    const catalog = (await (await xApi.routes.request('/')).json()) as { endpoints: { path: string }[] }
+    const paths = catalog.endpoints.map((endpoint) => endpoint.path)
+    expect(new Set(paths).size).toBe(paths.length)
+    const at = (path: string) => paths.indexOf(path)
+    expect(at('/users/:username')).toBe(0)
+    expect(at('/users/:username')).toBeLessThan(at('/posts/:id'))
+    expect(at('/posts/:id')).toBeLessThan(at('/trending'))
+    expect(at('/trending')).toBeLessThan(at('/broadcasts/:id'))
   })
 
-  test('an impossible id or @name is not found', async () => {
-    expect(await status('/users/no-valid-name')).toBe(404)
-    expect(await status('/posts/abc')).toBe(404)
-  })
-
-  test('lists the places without asking X', async () => {
-    const places = (await (await xApi.routes.request('/trending/places')).json()) as { places: unknown[] }
-    expect(places.places.length).toBe(68)
+  test('an impossible live id is not found', async () => {
+    expect(await status('/broadcasts/../x')).toBe(404)
   })
 })

@@ -239,6 +239,37 @@ export type NetworkApi = {
 const isPathValues = (value: unknown): value is Record<string, string> =>
   typeof value === 'object' && value !== null && Object.values(value).every((item) => typeof item === 'string')
 
+// The endpoint's parameters, parsed and checked, or the answer that refuses them.
+const readValues = (definition: Endpoint, context: Context): Record<string, unknown> | Response => {
+  const params: unknown = context.req.param()
+  const pathValues: Record<string, string | undefined> = isPathValues(params) ? params : {}
+  const values: Record<string, unknown> = {}
+  for (const [name, item] of Object.entries(definition.params ?? {})) {
+    const parsed = item.parse(item.in === 'path' ? pathValues[name] : context.req.query(name))
+    if ('error' in parsed) {
+      // A path that can't name anything (an impossible id) is «not found»; a bad option, a 400.
+      if (item.in === 'path') return json({ error: ('notFound' in definition && definition.notFound) || 'Not found' }, 404)
+      return json({ error: `Invalid ${name}: ${parsed.error}` }, 400)
+    }
+    values[name] = parsed.value
+  }
+  const problem = definition.check?.(values)
+  return problem ? json({ error: problem }, 400) : values
+}
+
+// What a loaded endpoint answers: the raw data with ?raw=1, else mapped (and kept, with `store`).
+const answerLoaded = async (definition: Loaded<Params, unknown>, values: Record<string, unknown>, context: Context) => {
+  const notFound = { error: definition.notFound ?? 'Not found' }
+  const data = await definition.load(values)
+  if (data == null) return json(notFound, 404)
+  if (definition.map && wantsRaw(context)) return json(definition.raw ? definition.raw(data) : data)
+  const answer = definition.map ? definition.map(data, values) : data
+  if (answer == null) return json(notFound, 404)
+  const store = definition.store
+  if (store) record(() => store(answer, values))
+  return json(answer)
+}
+
 export const defineApi = ({
   id,
   endpoints,
@@ -269,32 +300,10 @@ export const defineApi = ({
     catalog.endpoints.push(describe(definition))
 
     routes.get(definition.path, async (context) => {
-      const params: unknown = context.req.param()
-      const pathValues: Record<string, string | undefined> = isPathValues(params) ? params : {}
-      const values: Record<string, unknown> = {}
-      for (const [name, item] of Object.entries(definition.params ?? {})) {
-        const parsed = item.parse(item.in === 'path' ? pathValues[name] : context.req.query(name))
-        if ('error' in parsed) {
-          // A path that can't name anything (an impossible id) is «not found»; a bad option, a 400.
-          if (item.in === 'path') return json({ error: ('notFound' in definition && definition.notFound) || 'Not found' }, 404)
-          return json({ error: `Invalid ${name}: ${parsed.error}` }, 400)
-        }
-        values[name] = parsed.value
-      }
-      const problem = definition.check?.(values)
-      if (problem) return json({ error: problem }, 400)
-
-      if ('handle' in definition) return definition.handle(values, context)
-
-      const notFound = { error: definition.notFound ?? 'Not found' }
-      const data = await definition.load(values)
-      if (data == null) return json(notFound, 404)
-      if (definition.map && wantsRaw(context)) return json(definition.raw ? definition.raw(data) : data)
-      const answer = definition.map ? definition.map(data, values) : data
-      if (answer == null) return json(notFound, 404)
-      const store = definition.store
-      if (store) record(() => store(answer, values))
-      return json(answer)
+      const read = readValues(definition, context)
+      if (read instanceof Response) return read
+      if ('handle' in definition) return definition.handle(read, context)
+      return answerLoaded(definition, read, context)
     })
   }
   return { id, routes, catalog, refresh, backfill, collect, postPath, index, port, mediaHosts }

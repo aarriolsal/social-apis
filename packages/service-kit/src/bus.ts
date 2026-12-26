@@ -41,6 +41,91 @@ export const readSeed = (path: string) => {
   return new TextEncoder().encode(seed)
 }
 
+// The service's own NKey seed, or null (it then runs without the bus).
+const credential = (service: string, seedFile: string | undefined) => {
+  try {
+    if (!seedFile) throw new Error('NATS_NKEY_FILE is not set')
+    return readSeed(seedFile)
+  } catch (error) {
+    // Never the seed itself: only that it couldn't be read.
+    log.error('No credential: running without the bus', { service, error })
+    return null
+  }
+}
+
+// Connects for good: started before NATS, or NATS restarted, it keeps trying. `connected` runs
+// on connecting and on every reconnection.
+const openConnection = async ({
+  service,
+  url,
+  seed,
+  connected,
+}: {
+  service: string
+  url: string
+  seed: Uint8Array
+  connected: () => void
+}) => {
+  const opened = await connect({
+    servers: url,
+    name: service,
+    authenticator: nkeyAuthenticator(seed),
+    // Answers only to its own inbox, the one its permissions let it read.
+    inboxPrefix: subjects.inbox(service),
+    waitOnFirstConnect: true,
+    maxReconnectAttempts: -1,
+    reconnectTimeWait: 2000,
+  })
+  log.info('Connected', { service, server: opened.getServer() })
+  // After the subscriptions asked for before connecting are in place (they start once this
+  // resolves), so what's sent on connecting can already be heard, by this service too.
+  setTimeout(connected, 0)
+  void (async () => {
+    for await (const status of opened.status()) {
+      if (status.type === 'disconnect' || status.type === 'reconnect' || status.type === 'error') {
+        log.warn(`Bus ${status.type}`, 'error' in status && status.error ? { error: status.error } : {})
+      }
+      if (status.type === 'reconnect') connected()
+    }
+  })()
+  return opened
+}
+
+// Subscriptions once connected. One the server refused (its permissions) is over: it's tried
+// again after `retryMs`, in case the server's configuration is being updated.
+const subscriber =
+  (ready: Promise<NatsConnection>, retryMs: number): Bus['subscribe'] =>
+  (subject, handler) => {
+    let stopped = false
+    let unsubscribe = () => {}
+    let retry: Timer | undefined
+    const start = (opened: NatsConnection) => {
+      if (stopped || opened.isClosed()) return
+      const subscription = opened.subscribe(subject, {
+        callback: (error, message) => {
+          if (error) {
+            log.error('Subscription refused; trying again', { subject, retry_s: retryMs / 1000, error })
+            clearTimeout(retry)
+            retry = setTimeout(() => start(opened), retryMs)
+            return
+          }
+          handler({
+            subject: message.subject,
+            data: parseJson(message.data),
+            respond: (answer) => void message.respond(encode(answer)),
+          })
+        },
+      })
+      unsubscribe = () => subscription.unsubscribe()
+    }
+    void ready.then(start)
+    return () => {
+      stopped = true
+      clearTimeout(retry)
+      unsubscribe()
+    }
+  }
+
 export const connectBus = ({
   service,
   url = serviceKitConfig().natsUrl,
@@ -54,45 +139,16 @@ export const connectBus = ({
   retryMs?: number
 }): Bus | null => {
   if (!url) return null
-  let seed: Uint8Array
-  try {
-    if (!seedFile) throw new Error('NATS_NKEY_FILE is not set')
-    seed = readSeed(seedFile)
-  } catch (error) {
-    // Never the seed itself: only that it couldn't be read.
-    log.error('No credential: running without the bus', { service, error })
-    return null
-  }
+  const seed = credential(service, seedFile)
+  if (!seed) return null
 
   let connection: NatsConnection | null = null
   const connectHandlers: (() => void)[] = []
   const connected = () => {
     for (const handler of connectHandlers) handler()
   }
-  const ready = connect({
-    servers: url,
-    name: service,
-    authenticator: nkeyAuthenticator(seed),
-    // Answers only to its own inbox, the one its permissions let it read.
-    inboxPrefix: subjects.inbox(service),
-    // Started before NATS, or NATS restarted: keeps trying, for ever.
-    waitOnFirstConnect: true,
-    maxReconnectAttempts: -1,
-    reconnectTimeWait: 2000,
-  }).then(async (opened) => {
+  const ready = openConnection({ service, url, seed, connected }).then((opened) => {
     connection = opened
-    log.info('Connected', { service, server: opened.getServer() })
-    // After the subscriptions asked for before connecting are in place (they start once this
-    // resolves), so what's sent on connecting can already be heard, by this service too.
-    setTimeout(connected, 0)
-    void (async () => {
-      for await (const status of opened.status()) {
-        if (status.type === 'disconnect' || status.type === 'reconnect' || status.type === 'error') {
-          log.warn(`Bus ${status.type}`, 'error' in status && status.error ? { error: status.error } : {})
-        }
-        if (status.type === 'reconnect') connected()
-      }
-    })()
     return opened
   })
   ready.catch((error: unknown) => log.error('Could not connect', { error }))
@@ -111,38 +167,7 @@ export const connectBus = ({
       const answer = await current.request(subject, encode(data), { timeout: timeoutMs })
       return parseJson(answer.data)
     },
-    subscribe: (subject, handler) => {
-      let stopped = false
-      let unsubscribe = () => {}
-      let retry: Timer | undefined
-      const start = (opened: NatsConnection) => {
-        if (stopped || opened.isClosed()) return
-        const subscription = opened.subscribe(subject, {
-          callback: (error, message) => {
-            if (error) {
-              // Refused (its permissions): the subscription is over; try again in a while, in
-              // case the server's configuration is being updated.
-              log.error('Subscription refused; trying again', { subject, retry_s: retryMs / 1000, error })
-              clearTimeout(retry)
-              retry = setTimeout(() => start(opened), retryMs)
-              return
-            }
-            handler({
-              subject: message.subject,
-              data: parseJson(message.data),
-              respond: (answer) => void message.respond(encode(answer)),
-            })
-          },
-        })
-        unsubscribe = () => subscription.unsubscribe()
-      }
-      void ready.then(start)
-      return () => {
-        stopped = true
-        clearTimeout(retry)
-        unsubscribe()
-      }
-    },
+    subscribe: subscriber(ready, retryMs),
     connected: () => open() !== null,
     onConnect: (handler) => void connectHandlers.push(handler),
     connection: () => ready,

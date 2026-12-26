@@ -17,82 +17,22 @@ import {
   saveSettings,
   setSourceInterval,
   updateTarget,
-  type Target,
   type TargetSource,
 } from '@social-apis/db'
-import type { CollectParam, NetworkApi } from '@social-apis/core/server'
+import type { NetworkApi } from '@social-apis/core/server'
 import { audited } from './adminCommon'
 import { requirePermission } from './auth'
 import { currentDatabase } from './library'
 import { currentSettings, MIN_PACE_MS, RUNS_KEPT_DAYS, SETTING_LIMITS } from './worker'
 import { isBody, readBody } from '@social-apis/core/server'
+import { collectorsOf, ITEM_KINDS } from './jobCollectors'
+import { cleanQuery, sameQuery, TOPIC_KIND, topicKey, topicsOf, type Topic } from './jobTopics'
 
 const unavailable = (context: Context) =>
   context.json({ error: 'database_unavailable', message: 'No database (or not answering yet)' }, 503)
 
 // How often a collection can run: from every half hour to once a week.
 const INTERVAL = [30, 7 * 24 * 60] as const
-
-// Items a network refreshes (followed or collected by hand): what to ask for them.
-const ITEM_KINDS: Record<string, { label: string; param: CollectParam; prefix: string }> = {
-  profile: { label: 'Perfil', param: { name: 'key', label: 'Usuario', placeholder: '@usuario' }, prefix: '@' },
-  tag: { label: 'Hashtag o tema', param: { name: 'key', label: 'Hashtag', placeholder: '#tema' }, prefix: '#' },
-  place: { label: 'Lugar', param: { name: 'key', label: 'ID del lugar', placeholder: '212988663' }, prefix: '' },
-  community: { label: 'Comunidad', param: { name: 'key', label: 'ID de la comunidad', placeholder: '1493446837214187523' }, prefix: '' },
-}
-
-export type CollectorInfo = {
-  network: string
-  kind: string
-  group: 'trend' | 'search' | 'item'
-  label: string
-  params: CollectParam[]
-  account?: boolean
-}
-
-const collectorsOf = (apis: NetworkApi[]): CollectorInfo[] =>
-  apis.flatMap((api) => [
-    ...Object.entries(api.collect).map(([kind, collector]) => ({
-      network: api.id,
-      kind,
-      group: collector.group,
-      label: collector.label,
-      params: collector.params,
-      account: collector.account ?? false,
-    })),
-    ...Object.keys(api.refresh)
-      .filter((kind) => ITEM_KINDS[kind])
-      .map((kind) => ({ network: api.id, kind, group: 'item' as const, label: ITEM_KINDS[kind].label, params: [ITEM_KINDS[kind].param] })),
-  ])
-
-// A topic: the same query collected in several networks, each with its `search` collector.
-// They are collections (source 'schedule', kind 'search'), one per network, keyed by the query.
-const TOPIC_KIND = 'search'
-const topicKey = (query: string) => `q=${query}`
-const cleanQuery = (value: unknown) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '')
-const sameQuery = (target: Target, query: string) => (target.params.q ?? '').toLowerCase() === query.toLowerCase()
-
-export type Topic = {
-  query: string
-  interval_minutes: number
-  targets: Target[]
-  // Its posts published today, in the last 7 days and on a usual day of the 7 before today.
-  found?: { today: number; week: number; usual: number }
-}
-
-// The topics, from the collections of kind `search`, by query (as first written).
-const topicsOf = (targets: Target[]): Topic[] => {
-  const topics = new Map<string, Topic>()
-  for (const target of targets) {
-    if (target.kind !== TOPIC_KIND || !target.params.q) continue
-    const id = target.params.q.toLowerCase()
-    const topic = topics.get(id) ?? { query: target.params.q, interval_minutes: target.interval_minutes, targets: [] }
-    topic.targets.push(target)
-    topic.interval_minutes = Math.min(topic.interval_minutes, target.interval_minutes)
-    topics.set(id, topic)
-  }
-  return [...topics.values()].sort((a, b) => a.query.localeCompare(b.query, 'es'))
-}
 
 const intParam = (value: string | undefined, fallback: number) => {
   const number = Number(value)

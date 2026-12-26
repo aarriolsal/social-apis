@@ -398,7 +398,7 @@ de esa red. La recolección usa las del usuario por defecto. Ver
   `STORAGE_ACCESS` (`packages/storage/src/access.ts`). Las claves las crea Garage y el script
   las escribe directamente en su fichero, sin pasarlas como argumento (no salen en `ps` ni en
   `docker events`).
-- **Fotos y vídeos del archivo** (`apps/api/src/mediaArchive.ts`, cubo `media`, desactivado por
+- **Fotos y vídeos del archivo** (`apps/api/src/mediaArchive.ts`, y `mediaServing.ts` para servirlas, cubo `media`, desactivado por
   defecto; ajustes en `app_settings.media_archive`): cada 30 s, donde está la recolección
   (`JOBS_WORKER=1`), toma de cada red elegida hasta 10 direcciones de lo guardado sin copia (las
   fotos de los posts, las portadas de los vídeos, los vídeos si se pide y, al final, las fotos de

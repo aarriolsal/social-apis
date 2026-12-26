@@ -54,14 +54,21 @@ const getText = async (url: string) => {
   return response.text()
 }
 
+type Tweet = NonNullable<ReturnType<typeof unwrapTweet>>
+type MediaItem = ReturnType<typeof mediaOf>[number] | undefined
+
+// A post's photos and videos, wherever this answer put them.
+const mediaOf = (tweet: Tweet) => tweet.media_entities2 ?? tweet.legacy?.extended_entities?.media ?? tweet.legacy?.entities?.media ?? []
+
+const hlsUrl = (item: MediaItem) =>
+  item?.video_info?.variants?.find((variant) => variant.content_type === 'application/x-mpegURL')?.url ?? null
+
 // The HLS playlist of a post's video (`media`: its place among the post's photos and videos).
 const videoPlaylist = async (id: string, media: number) => {
   const data = await graphql<XTweetData>(QUERIES.TWEET, { restId: id, withFocalTweet: true, ...TWEET_FLAGS })
   const tweet = unwrapTweet(data.tweet_result_by_rest_id?.result)
   if (!tweet) return null
-  const original = unwrapTweet(tweet.legacy?.retweeted_status_results?.result) ?? tweet
-  const items = original.media_entities2 ?? original.legacy?.extended_entities?.media ?? original.legacy?.entities?.media ?? []
-  return items[media]?.video_info?.variants?.find((variant) => variant.content_type === 'application/x-mpegURL')?.url ?? null
+  return hlsUrl(mediaOf(unwrapTweet(tweet.legacy?.retweeted_status_results?.result) ?? tweet)[media])
 }
 
 // The subtitle tracks of a post's video: null when there's no such post or video.

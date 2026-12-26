@@ -219,7 +219,6 @@
   "packages/db/src/media.ts",
   "packages/db/src/recorder.ts",
   "packages/db/src/schema.ts",
-  "packages/db/src/stats.ts",
   "packages/instagram/src/graphql.ts",
   "packages/instagram/src/search.ts",
   "packages/instagram/src/store.ts",

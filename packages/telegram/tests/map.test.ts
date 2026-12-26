@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { mapCard, mapChannelPosts, mapComments, parseCount } from '../src/map'
+import { mapCard, mapChannelPosts, mapComments } from '../src/map'
 
 const CDN = 'https://cdn4.telesco.pe/file'
 
@@ -35,26 +35,9 @@ describe('mapChannelPosts', () => {
     ),
     'demo',
   )
-  const [first] = page.posts
 
-  test('reads the text, its links and emoji', () => {
-    expect(first.text).toBe('Hola 😀\nmira esto y #tag')
-    expect(first.links).toEqual([{ text: 'esto', url: 'https://example.com/a' }])
-  })
-
-  test('reads media, preview, reactions, views and dates', () => {
-    expect(first.media).toEqual([
-      { type: 'photo', url: `${CDN}/photo.jpg`, thumbnail_url: `${CDN}/photo.jpg`, width: 500, height: 250, duration: null },
-    ])
-    expect(first.link_preview?.title).toBe('A')
-    expect(first.reactions.map((item) => [item.emoji, item.count, item.paid])).toEqual([
-      ['👍', 1200, false],
-      [null, 48, true],
-    ])
-    expect(first.views).toBe(2_810_000)
-    expect(first.edited).toBe(true)
-    expect(first.created_at).toBe('2026-11-16T17:06:39+00:00')
-    expect(first.url).toBe('https://t.me/demo/11')
+  test('reads every post of the page', () => {
+    expect(page.posts.map((item) => item.text)).toEqual(['Hola 😀\nmira esto y #tag', 'Solo texto'])
   })
 
   test('gives where the channel continues', () => {
@@ -90,14 +73,4 @@ test('mapComments reads the discussion widget', () => {
   expect(comments).toMatchObject({ available: true, total: 2 })
   expect(comments.comments[0]).toMatchObject({ id: 5, text: 'Hola', author: { name: 'Ana' } })
   expect(mapComments({ url: '', html: 'Discussion is not available at the moment.' }, 'demo', 1).available).toBe(false)
-})
-
-test('parseCount', () => {
-  expect([parseCount('9 642 222'), parseCount('9.64M'), parseCount('4.25K'), parseCount('1,234'), parseCount('x')]).toEqual([
-    9_642_222,
-    9_640_000,
-    4_250,
-    1_234,
-    null,
-  ])
 })

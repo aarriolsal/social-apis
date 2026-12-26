@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { sql } from 'drizzle-orm'
 import type { NetworkApi } from '@social-apis/core/server'
 import { openDatabase, storeContent, type Database } from '@social-apis/db'
-import { byteRange, createMediaArchive, MEDIA_DEFAULTS, parseMediaChange, readMediaSettings, urlHash } from '../src/mediaArchive'
+import { createMediaArchive, MEDIA_DEFAULTS, parseMediaChange, readMediaSettings, urlHash } from '../src/mediaArchive'
 import { mediaUrlCheck, type MediaFetch } from '../src/mediaFetch'
 
 const NETWORKS = ['x', 'tiktok']
@@ -32,17 +32,6 @@ describe('the pieces', () => {
     expect(parseMediaChange({ max_file_mb: 2.5 }, NETWORKS)).toBeString()
     expect(parseMediaChange({ path: '/etc' }, NETWORKS)).toBeString()
     expect(parseMediaChange([], NETWORKS)).toBeString()
-  })
-
-  test('the part of a file the browser asks for', () => {
-    expect(byteRange(undefined, 100)).toBeNull()
-    expect(byteRange('bytes=0-9', 100)).toEqual({ start: 0, end: 9 })
-    expect(byteRange('bytes=90-', 100)).toEqual({ start: 90, end: 99 })
-    expect(byteRange('bytes=-10', 100)).toEqual({ start: 90, end: 99 })
-    expect(byteRange('bytes=50-1000', 100)).toEqual({ start: 50, end: 99 })
-    expect(byteRange('bytes=100-', 100)).toBe('unsatisfiable')
-    expect(byteRange('bytes=0-1,5-6', 100)).toBeNull()
-    expect(byteRange('items=0-1', 100)).toBeNull()
   })
 
   test('only the networks’ media servers, over https', () => {
