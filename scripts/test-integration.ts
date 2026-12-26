@@ -4,7 +4,7 @@
 // test is skipped: here none may be.
 //
 //   bun run test:integration
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -120,6 +120,31 @@ const startGarage = async (dir: string) => {
 }
 
 // The test environment: which test server and which credential file for each.
+// The share of functions and lines every test reaches, from bun's report, against the least
+// in scripts/coverage.json. That least only goes up: raise it when tests are added.
+export const totalCoverage = (report: string) => {
+  const found = /^All files\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)/m.exec(report)
+  return found ? { functions: Number(found[1]), lines: Number(found[2]) } : null
+}
+
+const checkCoverage = (report: string) => {
+  const least: { functions: number; lines: number } = JSON.parse(readFileSync(join(import.meta.dir, 'coverage.json'), 'utf8'))
+  const total = totalCoverage(report)
+  if (!total) {
+    console.error('No coverage in the report of bun test')
+    return 1
+  }
+  const below = (['functions', 'lines'] as const).filter((kind) => total[kind] < least[kind])
+  if (below.length) {
+    console.error(
+      `Coverage below the least (scripts/coverage.json): ${below.map((kind) => `${kind} ${total[kind]} % < ${least[kind]} %`).join(', ')}`,
+    )
+    return 1
+  }
+  console.log(`✓ Coverage: ${total.functions} % of functions, ${total.lines} % of lines (least ${least.functions} % and ${least.lines} %)`)
+  return 0
+}
+
 const testEnv = (dir: string) => {
   const db = (user: string, database: string) => `postgres://${user}@127.0.0.1:${PORTS.db}/${database}`
   return {
@@ -142,7 +167,12 @@ const main = async () => {
   try {
     console.log('Starting PostgreSQL, NATS and Garage for the tests…')
     await Promise.all([startDatabase(dir), startNats(dir), startGarage(dir)])
-    const tests = Bun.spawn(['bun', 'test'], { cwd: ROOT, env: { ...process.env, ...testEnv(dir) }, stdout: 'inherit', stderr: 'pipe' })
+    const tests = Bun.spawn(['bun', 'test', '--coverage'], {
+      cwd: ROOT,
+      env: { ...process.env, ...testEnv(dir) },
+      stdout: 'inherit',
+      stderr: 'pipe',
+    })
     // bun test reports on stderr: shown as it comes, and read for the skipped ones.
     let report = ''
     for await (const chunk of tests.stderr) {
@@ -156,11 +186,11 @@ const main = async () => {
       console.error(`${skipped} tests were skipped: with every test server up, none should be.`)
       return 1
     }
-    return 0
+    return checkCoverage(report)
   } finally {
     removeContainers()
     rmSync(dir, { recursive: true, force: true })
   }
 }
 
-process.exit(await main())
+if (import.meta.main) process.exit(await main())

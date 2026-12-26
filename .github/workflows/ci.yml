@@ -29,6 +29,7 @@ jobs:
       - run: bun run lint
       - run: bun run lint:baseline --check
       - run: bun run names
+      - run: bun run tests:check
       - run: bun run typecheck
       - run: bun run build
 

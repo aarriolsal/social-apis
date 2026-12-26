@@ -19,7 +19,9 @@
     "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@happy-dom/global-registrator": "^20.14.6",
     "@social-apis/accounts": "workspace:*",
+    "@social-apis/contracts": "workspace:*",
     "@social-apis/core": "workspace:*",
     "@social-apis/db": "workspace:*",
     "@social-apis/instagram": "workspace:*",
@@ -27,12 +29,13 @@
     "@social-apis/threads": "workspace:*",
     "@social-apis/tiktok": "workspace:*",
     "@social-apis/x": "workspace:*",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "typescript": "~7.1.2",
-    "vite": "^8.4.5",
-    "@social-apis/contracts": "workspace:*"
+    "vite": "^8.4.5"
   }
 }

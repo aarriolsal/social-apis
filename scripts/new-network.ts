@@ -202,7 +202,9 @@ console.log(`
 Falta:
 ${existsSync(at(icon)) ? '' : `  - Su icono en ${icon} (128×128, de su propia web): sin él falla el test del registro.\n`}  - Sus peticiones reales en packages/${id}/src/fetch.ts y sus respuestas en types.ts y map.ts.
   - Sus pestañas del perfil y lo que enseñan sus posts en apps/web/src/networks/${id}/pages.ts.
-  - Su README (packages/${id}/README.md): endpoints, límites y de dónde sale cada dato.${
+  - Su README (packages/${id}/README.md): endpoints, límites y de dónde sale cada dato.
+  - Los tests de cada fichero que aún no tiene (bun run tests:check dice cuáles).
+  - Los tests de cada fichero que aún no tiene (bun run tests:check dice cuáles).${
     account ? `\n  - Su sesión en packages/accounts/src/networks.ts: sessionCookies, userIdCookie y check.` : ''
   }
 

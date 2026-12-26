@@ -226,3 +226,28 @@ Solo en «Estadísticas» (el resto de páginas da cifras, no gráficas). Con Re
   rejilla y ejes en líneas finas continuas (`--chart-grid`, `--chart-axis`).
 - Los textos van en los colores de texto, nunca en el de la serie. Cada gráfica tiene leyenda
   si hay más de una serie, un tooltip con el valor y «Ver tabla» con los mismos datos.
+
+## Tests
+
+En `apps/web/tests/`, con la misma estructura que `src/`. La lógica (`lib/`) se prueba como
+cualquier módulo; los componentes, con Testing Library sobre happy-dom:
+
+```tsx
+import { withDom } from '../dom'
+
+const load = withDom(async () => ({ ...(await import('../../src/components/Dialog')), ...(await import('@testing-library/react')) }))
+
+test('…', () => {
+  const { Dialog, render, within, cleanup } = load()
+  const screen = within(document.body)
+  render(<Dialog open title="Hola" onClose={() => {}}>…</Dialog>)
+  expect(screen.getByRole('heading', { name: 'Hola' })).toBeTruthy()
+  cleanup()
+})
+```
+
+`withDom` pone una página (happy-dom) solo mientras corren los tests de ese fichero, porque los
+del servidor comparten el proceso y no deben verla. Lo que la necesita (los componentes, y
+`lib/i18n.ts`, que lee el idioma de la página) se importa después. Se consulta con
+`within(document.body)` y no con `screen`: `screen` se queda con la página del primer fichero
+que lo importó.

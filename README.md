@@ -249,6 +249,10 @@ leer una copia.
   (`--check`). Nunca se añade un fichero.
 - **Nombres de fichero:** módulos en camelCase, componentes en PascalCase y los programas de
   `scripts/` en kebab-case (`bun run names`, en `check`).
+- **Tests:** cada fichero de código tiene el suyo (`bun run tests:check`; los que aún no, en
+  `scripts/untested.json`, una lista que solo encoge) y la cobertura de todos los tests no baja
+  del mínimo de `scripts/coverage.json` (hoy 66 % de funciones y 76 % de líneas), que solo sube. Los
+  componentes de la web, con Testing Library sobre happy-dom.
 - **Tests de integración:** `bun run test:integration` levanta PostgreSQL, NATS y Garage de
   prueba en contenedores (puertos 5433, 4223 y 3910), con credenciales nuevas en una carpeta
   temporal que nunca se imprime, pasa todos los tests y lo borra todo; falla si alguno se salta.

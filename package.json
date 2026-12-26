@@ -24,11 +24,12 @@
     "db:setup": "bun run scripts/db-setup.ts",
     "auth:setup": "bun run scripts/auth-setup.ts",
     "lint": "oxlint --type-aware --deny-warnings",
-    "check": "bun run format:check && bun run lint && bun run lint:baseline --check && bun run names && bun run typecheck && bun test && bun run build",
+    "check": "bun run format:check && bun run lint && bun run lint:baseline --check && bun run names && bun run tests:check && bun run typecheck && bun test && bun run build",
     "lint:baseline": "bun run scripts/lint-baseline.ts",
     "test:integration": "bun run scripts/test-integration.ts",
     "prepare": "lefthook install",
-    "names": "bun run scripts/check-names.ts"
+    "names": "bun run scripts/check-names.ts",
+    "tests:check": "bun run scripts/check-tests.ts"
   },
   "devDependencies": {
     "@social-apis/contracts": "workspace:*",

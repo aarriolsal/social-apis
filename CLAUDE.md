@@ -22,6 +22,7 @@ bun run test:integration        # todos, con PostgreSQL, NATS y Garage de prueba
 bun run lint                    # oxlint de todo el repo, con tipos (.oxlintrc.json)
 bun run lint:baseline           # quita de la línea base del lint los ficheros que ya cumplen
 bun run names                   # comprueba los nombres de los ficheros (ver «Convenciones»)
+bun run tests:check             # cada fichero de código tiene su test (ver «Tests»)
 bun run check                   # lo que comprueba la CI: formato, lint, línea base, tipos, tests y build
 bun run format                  # Prettier (sin ;, comillas simples, 140 columnas)
 bun run build                   # web en apps/web/dist
@@ -144,7 +145,13 @@ Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado:
   test dentro de `src/` ni un test con nombre de tema (`x.test.ts`, `misc.test.ts`): si prueba
   varios ficheros, se parte. Las plantillas de los generadores siguen la misma regla. Lo que no
   es código (los textos de `src/locales/*.json`) se prueba en el test de su carpeta
-  (`tests/locales/locales.test.ts`).
+  (`tests/locales/locales.test.ts`). Un fichero nuevo no entra sin su test: `bun run tests:check`
+  (en `check`) falla si falta, salvo que no tenga nada que se ejecute (solo tipos, datos o
+  reexportaciones); los que no lo tenían están en `scripts/untested.json`, que solo encoge
+  (`--update`). La cobertura de `bun run test:integration` no baja del mínimo de `scripts/coverage.json`:
+  súbelo cuando añadas tests, nunca lo bajes. Los componentes de la web se prueban con Testing
+  Library sobre happy-dom (`apps/web/tests/dom.ts`: `withDom`, y `within(document.body)` en vez de
+  `screen`).
 - Commits en español, una línea de resumen y cuerpo con el porqué.
 
 ## Límites que hay que respetar
