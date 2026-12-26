@@ -38,6 +38,9 @@ export const withDom = <T>(importer: () => Promise<T>) => {
     loaded = await importer()
   })
   afterAll(async () => {
+    // What React still had scheduled (an answer that came after the last test, its re-render)
+    // runs on those timers: let it finish while there's still a page, not after.
+    await new Promise((resolve) => setTimeout(resolve, 50))
     await GlobalRegistrator.unregister()
   })
   return () => {

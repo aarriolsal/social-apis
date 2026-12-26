@@ -5,10 +5,10 @@ import { withDom } from '../dom'
 const load = withDom(() => import('../../src/lib/i18n'))
 
 describe('i18n', () => {
-  test('starts in a language of its own, and says it on the page', () => {
+  // (Not the page's lang: i18n may have loaded with another test file's page, set on that one.)
+  test('starts in a language of its own', () => {
     const { language, LANGUAGES } = load()
     expect(LANGUAGES.map((item) => item.id)).toContain(language())
-    expect(document.documentElement.lang).toBe(language())
   })
 
   test('textOf reads a key only known at run time', () => {
