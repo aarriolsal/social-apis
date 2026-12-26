@@ -29,6 +29,62 @@ const downloadOf = (item: GalleryItem, name: string, index: number) => {
   return { href: downloadHref(item.url, file), name: file }
 }
 
+// A video that plays right there. In a timeline it plays silent while on screen (not a live:
+// asked for only on play).
+const VideoTile = ({
+  item,
+  single,
+  download,
+  onOpen,
+}: {
+  item: GalleryItem
+  single: boolean
+  download?: { href: string; name: string }
+  onOpen: (at?: number) => void
+}) => (
+  <div className="mosaic-tile">
+    <VideoPlayer
+      src={item.url}
+      load={item.load}
+      link={item.link}
+      subtitles={item.subtitles}
+      poster={item.thumbnail_url}
+      gif={isGif(item)}
+      playInView={Boolean(item.url)}
+      ratio={single ? ratioOf(item) : undefined}
+      fit={single ? 'contain' : 'cover'}
+      download={download}
+      onExpand={onOpen}
+    />
+  </div>
+)
+
+// A tile's picture (a video's cover), or a note that there's none.
+const Picture = ({
+  item,
+  single,
+  onMeasure,
+}: {
+  item: GalleryItem
+  single: boolean
+  onMeasure?: (size: { width: number; height: number }) => void
+}) => {
+  const picture = item.url ?? item.thumbnail_url
+  if (!picture) return <span className="mosaic-missing">{t('gallery.noPreview')}</span>
+  return (
+    <img
+      src={isVideo(item) ? (item.thumbnail_url ?? picture) : picture}
+      alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      style={single ? { aspectRatio: ratioOf(item) } : undefined}
+      onLoad={
+        onMeasure ? (event) => onMeasure({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight }) : undefined
+      }
+    />
+  )
+}
+
 // One tile: a photo opens the viewer; a video plays right there (its cover until then).
 // `more`: how many aren't shown (the last tile, blurred, says «+N» and opens the viewer).
 const Tile = ({
@@ -48,26 +104,8 @@ const Tile = ({
   // A photo alone whose size wasn't known: its size once loaded.
   onMeasure?: (size: { width: number; height: number }) => void
 }) => {
-  const picture = item.url ?? item.thumbnail_url
   if (isVideo(item) && (item.url || item.load) && !more)
-    return (
-      <div className="mosaic-tile">
-        <VideoPlayer
-          src={item.url}
-          load={item.load}
-          link={item.link}
-          subtitles={item.subtitles}
-          poster={item.thumbnail_url}
-          gif={isGif(item)}
-          // In a timeline it plays silent while on screen (not a live: asked for only on play).
-          playInView={Boolean(item.url)}
-          ratio={single ? ratioOf(item) : undefined}
-          fit={single ? 'contain' : 'cover'}
-          download={download}
-          onExpand={onOpen}
-        />
-      </div>
-    )
+    return <VideoTile item={item} single={single} download={download} onOpen={onOpen} />
   return (
     <button
       type="button"
@@ -75,22 +113,7 @@ const Tile = ({
       onClick={() => onOpen()}
       aria-label={more ? t('gallery.more', { count: more }) : t('gallery.expand')}
     >
-      {picture ? (
-        <img
-          src={isVideo(item) ? (item.thumbnail_url ?? picture) : picture}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          style={single ? { aspectRatio: ratioOf(item) } : undefined}
-          onLoad={
-            onMeasure
-              ? (event) => onMeasure({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })
-              : undefined
-          }
-        />
-      ) : (
-        <span className="mosaic-missing">{t('gallery.noPreview')}</span>
-      )}
+      <Picture item={item} single={single} onMeasure={onMeasure} />
       {isVideo(item) && !more && (
         <span className="player-big-play" aria-hidden="true">
           <Icon name="play" size={30} filled />

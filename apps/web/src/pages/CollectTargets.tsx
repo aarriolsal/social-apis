@@ -104,6 +104,27 @@ const AddToIndex = ({ index, onAdded }: { index: CollectIndex; onAdded: () => vo
   )
 }
 
+// One item of the index: its name, state, size, how far its history was read and why.
+const IndexRow = ({ network, target, onChange }: { network: string; target: Target; onChange: () => void }) => (
+  <tr className={target.state === 'rejected' ? 'muted' : undefined}>
+    <td>
+      <Link to={`/${network}/@${target.key}`}>
+        <TargetName target={target} />
+      </Link>
+    </td>
+    <td title={target.state === 'rejected' ? (noteText(target.note) ?? undefined) : undefined}>
+      <StateTag target={target} />
+    </td>
+    <td>{target.size != null ? formatCount(target.size) : '—'}</td>
+    <td>{target.cursor.pages ?? '—'}</td>
+    <td>{target.last_ok ? formatRelative(target.last_ok) : '—'}</td>
+    <td className="muted">{noteText(target.note)}</td>
+    <td>
+      <TargetActions target={target} onChange={onChange} />
+    </td>
+  </tr>
+)
+
 // A network's index (e.g. Telegram's public channels): items read regularly (and their
 // history), so the Archive can search them without naming them. Grows with those they mention.
 export const IndexTab = ({
@@ -158,23 +179,7 @@ export const IndexTab = ({
                   </thead>
                   <tbody>
                     {[...live, ...rejected].map((target) => (
-                      <tr key={target.id} className={target.state === 'rejected' ? 'muted' : undefined}>
-                        <td>
-                          <Link to={`/${index.network}/@${target.key}`}>
-                            <TargetName target={target} />
-                          </Link>
-                        </td>
-                        <td title={target.state === 'rejected' ? (noteText(target.note) ?? undefined) : undefined}>
-                          <StateTag target={target} />
-                        </td>
-                        <td>{target.size != null ? formatCount(target.size) : '—'}</td>
-                        <td>{target.cursor.pages ?? '—'}</td>
-                        <td>{target.last_ok ? formatRelative(target.last_ok) : '—'}</td>
-                        <td className="muted">{noteText(target.note)}</td>
-                        <td>
-                          <TargetActions target={target} onChange={onChange} />
-                        </td>
-                      </tr>
+                      <IndexRow key={target.id} network={index.network} target={target} onChange={onChange} />
                     ))}
                   </tbody>
                 </table>

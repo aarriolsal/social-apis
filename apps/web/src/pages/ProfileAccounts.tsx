@@ -21,6 +21,78 @@ const ORDER = NETWORKS.map((network) => network.id)
 
 const fetchAccounts = (base: string) => apiGetFresh<AccountsList>(base)
 
+const statusText = (account: AccountStatus) => {
+  if (account.status === 'ok') return t('profile.connected')
+  return account.status === 'expired' ? t('accounts.sessionExpired') : t('profile.notConnected')
+}
+
+// The network, the account connected (and since when) and how it is.
+const AccountHead = ({ account }: { account: AccountStatus }) => {
+  const about = ACCOUNTS[account.network]
+  const badge = account.status === 'ok' ? 'ok' : account.connected ? 'warn' : ''
+  return (
+    <div className="net-account-head">
+      <NetworkMark network={{ id: account.network, name: account.name }} size={36} />
+      <div className="net-account-title">
+        {about ? (
+          <a
+            href={about.login}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="net-account-name"
+            title={t('accounts.login', { network: account.name })}
+          >
+            {account.name}
+          </a>
+        ) : (
+          <strong className="net-account-name">{account.name}</strong>
+        )}
+        {account.connected && (
+          <small className="muted">
+            {account.username && `@${account.username} · `}
+            {account.connected_at ? t('accounts.connectedAt', { when: formatRelative(account.connected_at) }) : t('accounts.connected')}
+            {account.checked_at && t('accounts.checkedAt', { when: formatRelative(account.checked_at) })}
+          </small>
+        )}
+      </div>
+      <span className={`account-badge ${badge}`}>{statusText(account)}</span>
+    </div>
+  )
+}
+
+// Disconnect or check a connected one; paste a session when it has none that works.
+const AccountActions = ({
+  account,
+  busy,
+  onDisconnect,
+  onCheck,
+  onPaste,
+}: {
+  account: AccountStatus
+  busy: string | null
+  onDisconnect: () => void
+  onCheck: () => void
+  onPaste: () => void
+}) => (
+  <div className="net-account-actions">
+    {account.connected && (
+      <button type="button" className="text-button danger" disabled={Boolean(busy)} onClick={onDisconnect}>
+        {t('accounts.disconnect')}
+      </button>
+    )}
+    {account.connected && (
+      <button type="button" className="secondary-button small" disabled={Boolean(busy)} onClick={onCheck}>
+        {busy === 'check' ? t('paste.checking') : t('accounts.check')}
+      </button>
+    )}
+    {account.status !== 'ok' && (
+      <button type="button" className="primary-button small" disabled={Boolean(busy)} onClick={onPaste}>
+        {t('accounts.paste')}
+      </button>
+    )}
+  </div>
+)
+
 const AccountRow = ({
   account,
   base: accountsBase,
@@ -54,69 +126,21 @@ const AccountRow = ({
 
   const base = `${accountsBase}/${account.network}`
 
-  const status =
-    account.status === 'ok'
-      ? t('profile.connected')
-      : account.status === 'expired'
-        ? t('accounts.sessionExpired')
-        : t('profile.notConnected')
-
   const about = ACCOUNTS[account.network]
-  const badge = account.status === 'ok' ? 'ok' : account.connected ? 'warn' : ''
 
   return (
     <li className="net-account">
-      <div className="net-account-head">
-        <NetworkMark network={{ id: account.network, name: account.name }} size={36} />
-        <div className="net-account-title">
-          {about ? (
-            <a
-              href={about.login}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="net-account-name"
-              title={t('accounts.login', { network: account.name })}
-            >
-              {account.name}
-            </a>
-          ) : (
-            <strong className="net-account-name">{account.name}</strong>
-          )}
-          {account.connected && (
-            <small className="muted">
-              {account.username && `@${account.username} · `}
-              {account.connected_at ? t('accounts.connectedAt', { when: formatRelative(account.connected_at) }) : t('accounts.connected')}
-              {account.checked_at && t('accounts.checkedAt', { when: formatRelative(account.checked_at) })}
-            </small>
-          )}
-        </div>
-        <span className={`account-badge ${badge}`}>{status}</span>
-      </div>
+      <AccountHead account={account} />
       <p className="net-account-unlocks">{about?.unlocks ?? t('accounts.unused')}</p>
       {error && <p className="error-text">{error}</p>}
       {manage && (
-        <div className="net-account-actions">
-          {account.connected && (
-            <button type="button" className="text-button danger" disabled={Boolean(busy)} onClick={() => setConfirming(true)}>
-              {t('accounts.disconnect')}
-            </button>
-          )}
-          {account.connected && (
-            <button
-              type="button"
-              className="secondary-button small"
-              disabled={Boolean(busy)}
-              onClick={() => void act('check', 'POST', `${base}/check`)}
-            >
-              {busy === 'check' ? t('paste.checking') : t('accounts.check')}
-            </button>
-          )}
-          {account.status !== 'ok' && (
-            <button type="button" className="primary-button small" disabled={Boolean(busy)} onClick={() => setPasting(true)}>
-              {t('accounts.paste')}
-            </button>
-          )}
-        </div>
+        <AccountActions
+          account={account}
+          busy={busy}
+          onDisconnect={() => setConfirming(true)}
+          onCheck={() => void act('check', 'POST', `${base}/check`)}
+          onPaste={() => setPasting(true)}
+        />
       )}
       <ConfirmDialog
         open={confirming}

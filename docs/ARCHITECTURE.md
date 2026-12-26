@@ -157,7 +157,7 @@ navegador ──GET /api/x/users/NASA──▶ pasarela (apps/api) ──▶ ser
 
 - **Iniciar sesión** (servicio `auth`, `apps/auth/src/login.ts`, con su propia base
   `social_apis_auth`; el segundo factor en `loginSecondFactor.ts`, los enlaces en `loginResets.ts`,
-  las sesiones en `loginSessions.ts`, la extensión en `loginPairing.ts` y lo común en `loginCore.ts`). Sin sesión, la API solo responde `/api/health` y `/api/auth/…`, y la web
+  las sesiones en `loginSessions.ts`, la extensión en `loginPairing.ts`, la entrada en `loginSignIn.ts`, lo que se oye del servicio de usuarios y la limpieza en `loginUserEvents.ts` y lo común en `loginCore.ts`). Sin sesión, la API solo responde `/api/health` y `/api/auth/…`, y la web
   solo enseña la página de entrada (`SignInApp`, que se carga antes que la app).
   - **El navegador solo tiene una cookie** `__Host-session`, `HttpOnly`, `Secure` y
     `SameSite=Strict`, con un valor aleatorio de 256 bits. `auth` guarda solo su SHA-256. La
@@ -359,7 +359,7 @@ de esa red. La recolección usa las del usuario por defecto. Ver
     (`admin.overview`, `admin.networks`, `admin.collection`, `admin.database`,
     `admin.database.destructive`, `admin.users`, `admin.roles`, `admin.audit`). Algunos llevan
     otros (`implies`: borrar en la base de datos necesita verla).
-  - Los **roles** están en la tabla `roles` del servicio de usuarios (`apps/users/src/store.ts`): `admin` (siempre todos
+  - Los **roles** están en la tabla `roles` del servicio de usuarios (`apps/users/src/storeRoles.ts`; los usuarios en `store.ts`): `admin` (siempre todos
     los permisos; no se puede cambiar ni borrar, así siempre hay quien gestione el resto),
     `user` (el de los usuarios nuevos; se puede cambiar, no borrar) y los que se creen. Un rol
     que tiene algún usuario no se puede borrar (`users.role` es clave ajena).
@@ -398,7 +398,7 @@ de esa red. La recolección usa las del usuario por defecto. Ver
   `STORAGE_ACCESS` (`packages/storage/src/access.ts`). Las claves las crea Garage y el script
   las escribe directamente en su fichero, sin pasarlas como argumento (no salen en `ps` ni en
   `docker events`).
-- **Fotos y vídeos del archivo** (`apps/api/src/mediaArchive.ts`, y `mediaServing.ts` para servirlas, cubo `media`, desactivado por
+- **Fotos y vídeos del archivo** (`apps/api/src/mediaArchive.ts`, sus ajustes en `mediaSettings.ts` y `mediaServing.ts` para servirlas, cubo `media`, desactivado por
   defecto; ajustes en `app_settings.media_archive`): cada 30 s, donde está la recolección
   (`JOBS_WORKER=1`), toma de cada red elegida hasta 10 direcciones de lo guardado sin copia (las
   fotos de los posts, las portadas de los vídeos, los vídeos si se pide y, al final, las fotos de

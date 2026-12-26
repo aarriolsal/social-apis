@@ -1,16 +1,12 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { useAllLibrary } from '../lib/library'
+import { useRecentSearches, useSuggestions } from '../lib/useSuggestions'
 import type { SearchSource, Suggestion, SuggestionGroup } from '../lib/search'
 import { Avatar, VerifiedBadge } from './Avatar'
 import { Icon } from './Icons'
 import { t } from '../lib/i18n'
 
-const DEBOUNCE_MS = 250
-// Searches listed when the box is empty.
-const RECENT = 5
 const HISTORY_PATH = '/perfil?tab=history'
-const NO_HISTORY: string[] = []
 
 const KIND_LABEL: Record<Suggestion['kind'], string> = {
   profile: t('smartSearch.profile'),
@@ -22,6 +18,112 @@ const KIND_LABEL: Record<Suggestion['kind'], string> = {
 const SuggestionIcon = ({ suggestion }: { suggestion: Suggestion }) => {
   if (suggestion.kind === 'profile' || suggestion.image) return <Avatar src={suggestion.image} name={suggestion.label} size={32} />
   return <span className="suggestion-icon">{suggestion.kind === 'tag' ? '#' : <Icon name="search" size={16} />}</span>
+}
+
+const Option = ({
+  suggestion,
+  id,
+  active,
+  onChoose,
+  onHover,
+}: {
+  suggestion: Suggestion
+  id: string
+  active: boolean
+  onChoose: () => void
+  onHover: () => void
+}) => (
+  <div
+    id={id}
+    role="option"
+    aria-selected={active}
+    className={active ? 'suggestion active' : 'suggestion'}
+    onMouseDown={(event) => event.preventDefault()}
+    onClick={onChoose}
+    onMouseEnter={onHover}
+  >
+    <SuggestionIcon suggestion={suggestion} />
+    <span className="suggestion-text">
+      <span className="suggestion-label">
+        {suggestion.label}
+        {suggestion.verified && <VerifiedBadge />}
+      </span>
+      {suggestion.sublabel && <span className="muted">{suggestion.sublabel}</span>}
+    </span>
+    <small className="suggestion-kind">{KIND_LABEL[suggestion.kind]}</small>
+  </div>
+)
+
+// The list under the box: the last searches (with a link to the history) while empty, else
+// the suggestions by group. `active`: the one the keyboard is on, counted across groups.
+const SuggestionList = ({
+  listId,
+  listed,
+  active,
+  setActive,
+  go,
+  loading,
+  empty,
+}: {
+  listId: string
+  listed: SuggestionGroup[]
+  active: number
+  setActive: (index: number) => void
+  go: (path: string) => void
+  loading: boolean
+  empty: boolean
+}) => {
+  // Position of each group's first item in the whole list.
+  const offsets = listed.map((_, groupIndex) => listed.slice(0, groupIndex).reduce((count, group) => count + group.items.length, 0))
+  const none = listed.every((group) => !group.items.length)
+  return (
+    <div className="suggestions" id={listId} role="listbox">
+      {empty && (
+        <div className="suggestions-head">
+          <p className="suggestion-group">{t('smartSearch.recent')}</p>
+          <Link to={HISTORY_PATH} onMouseDown={(event) => event.preventDefault()} onClick={() => go(HISTORY_PATH)}>
+            {t('smartSearch.history')}
+          </Link>
+        </div>
+      )}
+      {listed.map((group, groupIndex) => (
+        <div key={group.title ?? groupIndex} role="group" aria-label={group.title}>
+          {group.title && <p className="suggestion-group">{group.title}</p>}
+          {group.items.map((suggestion, position) => {
+            const itemIndex = offsets[groupIndex] + position
+            return (
+              <Option
+                key={suggestion.id}
+                suggestion={suggestion}
+                id={`${listId}-${itemIndex}`}
+                active={itemIndex === active}
+                onChoose={() => go(suggestion.path)}
+                onHover={() => setActive(itemIndex)}
+              />
+            )
+          })}
+        </div>
+      ))}
+      {!empty && loading && none && <p className="suggestion muted">{t('smartSearch.searching')}</p>}
+      {empty && none && <p className="suggestion muted">{t('smartSearch.noneYet')}</p>}
+    </div>
+  )
+}
+
+// The arrows go through the suggestions (round), Escape closes them.
+const moveActive = (
+  event: KeyboardEvent<HTMLInputElement>,
+  count: number,
+  { setOpen, setActive }: { setOpen: (open: boolean) => void; setActive: (change: (index: number) => number) => void },
+) => {
+  if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && count) {
+    event.preventDefault()
+    if (event.key === 'ArrowDown') setOpen(true)
+    setActive((index) => (event.key === 'ArrowDown' ? (index + 1) % count : index <= 0 ? count - 1 : index - 1))
+  } else if (event.key === 'Escape') {
+    setOpen(false)
+    setActive(() => -1)
+  }
 }
 
 // Search box with live suggestions, optionally grouped (combobox pattern:
@@ -48,65 +150,15 @@ export const SmartSearch = ({
     setShownFor(location.key)
     setValue(searched)
   }
-  const [groups, setGroups] = useState<SuggestionGroup[]>([])
-  const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
-
-  // Empty, the box lists the last searches made in it (of its networks), newest first.
-  const history = useAllLibrary(source.history ?? NO_HISTORY, 'history')
-  const recent = useMemo(() => {
-    const seen = new Set<string>()
-    const items: Suggestion[] = []
-    for (const item of history) {
-      if (item.kind !== 'search' || seen.has(item.path) || items.length >= RECENT) continue
-      seen.add(item.path)
-      items.push({
-        id: `recent:${item.path}`,
-        kind: 'search',
-        label: item.key,
-        sublabel: item.sublabel ?? source.historyLabel?.(item.network),
-        path: item.path,
-      })
-    }
-    return items
-  }, [history, source])
+  const recent = useRecentSearches(source)
+  const { groups, loading } = useSuggestions(source, value, () => setActive(-1))
   const empty = !value.trim()
   const listed = empty ? (recent.length ? [{ items: recent }] : []) : groups
 
   // Keyboard navigation goes through all groups as one list.
   const flat = listed.flatMap((group) => group.items)
-
-  useEffect(() => {
-    const query = value.trim()
-    const controller = new AbortController()
-    const timer = setTimeout(() => {
-      if (!query) {
-        setGroups([])
-        setLoading(false)
-        return
-      }
-      setLoading(true)
-      const show = (result: SuggestionGroup[]) => {
-        if (!controller.signal.aborted) setGroups(result.filter((group) => group.items.length > 0))
-      }
-      setActive(-1)
-      source
-        .suggest(query, controller.signal, show)
-        .then(show)
-        .catch(() => {
-          if (!controller.signal.aborted) setGroups([])
-        })
-        .finally(() => {
-          if (!controller.signal.aborted) setLoading(false)
-        })
-    }, DEBOUNCE_MS)
-
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [source, value])
 
   const go = (path: string) => {
     setOpen(false)
@@ -120,23 +172,9 @@ export const SmartSearch = ({
     if (target) go(target)
   }
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown' && flat.length) {
-      event.preventDefault()
-      setOpen(true)
-      setActive((index) => (index + 1) % flat.length)
-    } else if (event.key === 'ArrowUp' && flat.length) {
-      event.preventDefault()
-      setActive((index) => (index <= 0 ? flat.length - 1 : index - 1))
-    } else if (event.key === 'Escape') {
-      setOpen(false)
-      setActive(-1)
-    }
-  }
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => moveActive(event, flat.length, { setOpen, setActive })
 
   const showList = open && (empty ? Boolean(source.history) : flat.length > 0 || loading)
-  // Position of each group's first item in `flat`.
-  const offsets = listed.map((_, groupIndex) => listed.slice(0, groupIndex).reduce((count, group) => count + group.items.length, 0))
 
   return (
     <form className={`search-box ${size}`} onSubmit={submit} role="search">
@@ -165,48 +203,7 @@ export const SmartSearch = ({
       />
       {loading && <span className="search-spinner" aria-hidden="true" />}
       {showList && (
-        <div className="suggestions" id={listId} role="listbox">
-          {empty && (
-            <div className="suggestions-head">
-              <p className="suggestion-group">{t('smartSearch.recent')}</p>
-              <Link to={HISTORY_PATH} onMouseDown={(event) => event.preventDefault()} onClick={() => go(HISTORY_PATH)}>
-                {t('smartSearch.history')}
-              </Link>
-            </div>
-          )}
-          {listed.map((group, groupIndex) => (
-            <div key={group.title ?? groupIndex} role="group" aria-label={group.title}>
-              {group.title && <p className="suggestion-group">{group.title}</p>}
-              {group.items.map((suggestion, position) => {
-                const itemIndex = offsets[groupIndex] + position
-                return (
-                  <div
-                    key={suggestion.id}
-                    id={`${listId}-${itemIndex}`}
-                    role="option"
-                    aria-selected={itemIndex === active}
-                    className={itemIndex === active ? 'suggestion active' : 'suggestion'}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => go(suggestion.path)}
-                    onMouseEnter={() => setActive(itemIndex)}
-                  >
-                    <SuggestionIcon suggestion={suggestion} />
-                    <span className="suggestion-text">
-                      <span className="suggestion-label">
-                        {suggestion.label}
-                        {suggestion.verified && <VerifiedBadge />}
-                      </span>
-                      {suggestion.sublabel && <span className="muted">{suggestion.sublabel}</span>}
-                    </span>
-                    <small className="suggestion-kind">{KIND_LABEL[suggestion.kind]}</small>
-                  </div>
-                )
-              })}
-            </div>
-          ))}
-          {!empty && loading && !flat.length && <p className="suggestion muted">{t('smartSearch.searching')}</p>}
-          {empty && !recent.length && <p className="suggestion muted">{t('smartSearch.noneYet')}</p>}
-        </div>
+        <SuggestionList listId={listId} listed={listed} active={active} setActive={setActive} go={go} loading={loading} empty={empty} />
       )}
     </form>
   )

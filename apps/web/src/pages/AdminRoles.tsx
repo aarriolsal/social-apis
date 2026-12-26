@@ -11,6 +11,37 @@ import { useUpdateParams } from '../lib/useUpdateParams'
 import { roleName } from '../lib/user'
 import { RoleDetail } from './AdminRole'
 
+// The role's id (made from its name until edited), and whether another role has it.
+const IdField = ({ id, taken, onChange }: { id: string; taken: boolean; onChange: (id: string) => void }) => (
+  <label className="admin-confirm">
+    <span>{t('adminRoles.id')}</span>
+    <input
+      className="admin-input"
+      value={id}
+      maxLength={32}
+      autoComplete="off"
+      spellCheck={false}
+      onChange={(event) => onChange(event.target.value.toLowerCase())}
+    />
+    <small className="muted">{taken ? t('adminRoles.idTaken') : t('adminRoles.idHint')}</small>
+  </label>
+)
+
+// Whose permissions the new role starts with (or none).
+const BaseField = ({ roles, base, onChange }: { roles: AdminRole[]; base: string; onChange: (id: string) => void }) => (
+  <label className="admin-confirm">
+    <span>{t('adminRoles.basedOn')}</span>
+    <select className="admin-input" value={base} onChange={(event) => onChange(event.target.value)}>
+      <option value="">{t('adminRoles.noPermissions')}</option>
+      {roles.map((role) => (
+        <option key={role.id} value={role.id}>
+          {roleName(role.id, role.name)}
+        </option>
+      ))}
+    </select>
+  </label>
+)
+
 const NewRole = ({ roles, onClose, onCreated }: { roles: AdminRole[]; onClose: () => void; onCreated: (id: string) => void }) => {
   const [name, setName] = useState('')
   const [id, setId] = useState('')
@@ -57,21 +88,14 @@ const NewRole = ({ roles, onClose, onCreated }: { roles: AdminRole[]; onClose: (
             <span>{t('profile.name')}</span>
             <input className="admin-input" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} />
           </label>
-          <label className="admin-confirm">
-            <span>{t('adminRoles.id')}</span>
-            <input
-              className="admin-input"
-              value={shownId}
-              maxLength={32}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(event) => {
-                setIdTouched(true)
-                setId(event.target.value.toLowerCase())
-              }}
-            />
-            <small className="muted">{roles.some((role) => role.id === shownId) ? t('adminRoles.idTaken') : t('adminRoles.idHint')}</small>
-          </label>
+          <IdField
+            id={shownId}
+            taken={roles.some((role) => role.id === shownId)}
+            onChange={(value) => {
+              setIdTouched(true)
+              setId(value)
+            }}
+          />
           <label className="admin-confirm">
             <span>{t('adminRoles.description')}</span>
             <textarea
@@ -82,17 +106,7 @@ const NewRole = ({ roles, onClose, onCreated }: { roles: AdminRole[]; onClose: (
               onChange={(event) => setDescription(event.target.value)}
             />
           </label>
-          <label className="admin-confirm">
-            <span>{t('adminRoles.basedOn')}</span>
-            <select className="admin-input" value={base} onChange={(event) => setBase(event.target.value)}>
-              <option value="">{t('adminRoles.noPermissions')}</option>
-              {roles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {roleName(role.id, role.name)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <BaseField roles={roles} base={base} onChange={setBase} />
         </div>
         {error && (
           <p className="admin-error" role="alert">

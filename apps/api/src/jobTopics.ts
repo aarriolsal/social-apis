@@ -1,6 +1,7 @@
 // The collection page's topics, made of the collections of kind `search`.
 
 import type { Target } from '@social-apis/db'
+import { INTERVAL_ERROR, readInterval } from './jobCollectors'
 
 // A topic: the same query collected in several networks, each with its `search` collector.
 // They are collections (source 'schedule', kind 'search'), one per network, keyed by the query.
@@ -29,4 +30,14 @@ export const topicsOf = (targets: Target[]): Topic[] => {
     topics.set(id, topic)
   }
   return [...topics.values()].sort((a, b) => a.query.localeCompare(b.query, 'es'))
+}
+
+// A topic as the web sends it (query, networks that can search it, interval), or why not.
+export const readTopic = (body: Record<string, unknown> | null, searchable: Set<string>) => {
+  const query = cleanQuery(body?.query)
+  if (!query || query.length > 100) return 'Invalid query: 1-100 characters'
+  const networks = Array.isArray(body?.networks) ? [...new Set(body.networks.filter((id): id is string => typeof id === 'string'))] : []
+  if (!networks.length || networks.some((id) => !searchable.has(id))) return 'Invalid networks'
+  const interval = readInterval(body?.interval)
+  return interval === null ? INTERVAL_ERROR : { query, networks, interval }
 }

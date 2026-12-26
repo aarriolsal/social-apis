@@ -24,6 +24,38 @@ const StatsPage = lazy(() => import('../pages/Stats').then((module) => ({ defaul
 // Only administrators open it.
 const AdminPage = lazy(() => import('../pages/Admin').then((module) => ({ default: module.AdminPage })))
 
+// Each network's routes (React Router wants them as <Route> elements, not inside a component):
+// those turned off or not allowed say so; the others, their home, search, post, profile and
+// own pages.
+const networkRoutes = () => [
+  ...DISABLED_NETWORKS.map((network) => (
+    <Route
+      key={`off-${network.id}`}
+      path={`${network.id}/*`}
+      element={<NotFound title={t('admin.networkOff', { name: network.name })} />}
+    />
+  )),
+  ...FORBIDDEN_NETWORKS.map((network) => (
+    <Route
+      key={`forbidden-${network.id}`}
+      path={`${network.id}/*`}
+      element={<NotFound title={t('access.network', { name: network.name })} />}
+    />
+  )),
+  ...NETWORKS.map((network) => (
+    <Route key={network.id} path={network.id} element={<NetworkLayout network={network} />}>
+      <Route index element={<NetworkHomePage network={network} />} />
+      <Route path="perfil" element={<Navigate to={`/perfil?tab=following&red=${network.id}`} replace />} />
+      <Route path="search" element={<SearchPage network={network} />} />
+      {network.routes.map((route) => (
+        <Route key={route.path} path={route.path} element={route.element} />
+      ))}
+      <Route path={network.post.route} element={<NetworkPostPage network={network} />} />
+      <Route path=":handle" element={<NetworkProfilePage network={network} />} />
+    </Route>
+  )),
+]
+
 // Every page of the app. A network's pages come from its definition (src/networks/<id>):
 // /<id> is its home, /<id>/@username its profile, its post page at `post.route`, and the rest
 // its own routes. /perfil: the accounts, what you follow and
@@ -88,24 +120,7 @@ export const App = () => (
           }
         />
         <Route path="accounts" element={<Navigate to="/perfil?tab=accounts" replace />} />
-        {DISABLED_NETWORKS.map((network) => (
-          <Route key={network.id} path={`${network.id}/*`} element={<NotFound title={t('admin.networkOff', { name: network.name })} />} />
-        ))}
-        {FORBIDDEN_NETWORKS.map((network) => (
-          <Route key={network.id} path={`${network.id}/*`} element={<NotFound title={t('access.network', { name: network.name })} />} />
-        ))}
-        {NETWORKS.map((network) => (
-          <Route key={network.id} path={network.id} element={<NetworkLayout network={network} />}>
-            <Route index element={<NetworkHomePage network={network} />} />
-            <Route path="perfil" element={<Navigate to={`/perfil?tab=following&red=${network.id}`} replace />} />
-            <Route path="search" element={<SearchPage network={network} />} />
-            {network.routes.map((route) => (
-              <Route key={route.path} path={route.path} element={route.element} />
-            ))}
-            <Route path={network.post.route} element={<NetworkPostPage network={network} />} />
-            <Route path=":handle" element={<NetworkProfilePage network={network} />} />
-          </Route>
-        ))}
+        {networkRoutes()}
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

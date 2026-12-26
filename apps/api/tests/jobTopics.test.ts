@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Target } from '@social-apis/db'
-import { cleanQuery, sameQuery, TOPIC_KIND, topicKey, topicsOf } from '../src/jobTopics'
+import { cleanQuery, readTopic, sameQuery, TOPIC_KIND, topicKey, topicsOf } from '../src/jobTopics'
 
 const target = (
   id: number,
@@ -47,5 +47,23 @@ describe('topics', () => {
       ['Albacete', 60, [3]],
       ['Luna', 60, [1, 2]],
     ])
+  })
+})
+
+describe('a topic as the web sends it', () => {
+  const searchable = new Set(['x', 'threads'])
+  test('a query, networks that can search it and an interval', () => {
+    expect(readTopic({ query: ' la  luna ', networks: ['x', 'x', 'threads'], interval: 60 }, searchable)).toEqual({
+      query: 'la luna',
+      networks: ['x', 'threads'],
+      interval: 60,
+    })
+  })
+  test('anything else, said why', () => {
+    expect(readTopic({ query: '', networks: ['x'], interval: 60 }, searchable)).toBe('Invalid query: 1-100 characters')
+    expect(readTopic({ query: 'luna', networks: ['tiktok'], interval: 60 }, searchable)).toBe('Invalid networks')
+    expect(readTopic({ query: 'luna', networks: [], interval: 60 }, searchable)).toBe('Invalid networks')
+    expect(readTopic({ query: 'luna', networks: ['x'], interval: 5 }, searchable)).toContain('Invalid interval')
+    expect(readTopic(null, searchable)).toBe('Invalid query: 1-100 characters')
   })
 })

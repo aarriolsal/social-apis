@@ -15,6 +15,32 @@ import { t } from '../../lib/i18n'
 // Who the messages name (a network doesn't import the list of networks).
 const X = { id: NETWORK, name: 'X' }
 
+// Without the account the topics can't be listed: they're typed in.
+const TopicForm = ({ onAdd }: { onAdd: (topic: string) => void }) => {
+  const [draft, setDraft] = useState('')
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    const topic = draft.trim()
+    if (!topic) return
+    onAdd(topic)
+    setDraft('')
+  }
+  return (
+    <form className="trending-topic" onSubmit={submit} role="search">
+      <input
+        type="search"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        placeholder={t('x.topicPlaceholder')}
+        aria-label={t('x.topic')}
+      />
+      <button type="submit" className="text-button" disabled={!draft.trim()}>
+        {t('x.see')}
+      </button>
+    </form>
+  )
+}
+
 // X's trends: Global Trending of the period, filtered as in the home page's «Tendencias»
 // (country, language, category, topics) but with X's groups only, each one ?<group>=value.
 export const XTrendingPage = () => {
@@ -26,7 +52,6 @@ export const XTrendingPage = () => {
   for (const id of X_TREND_GROUPS) if (params.getAll(id).length) chosen[id] = params.getAll(id)
   const groups = useXTrendGroups(chosen)
   const [dialog, setDialog] = useState(false)
-  const [draft, setDraft] = useState('')
 
   const setValues = (key: string, values: string[]) => update((next) => setParamValues(next, key, values))
 
@@ -38,12 +63,8 @@ export const XTrendingPage = () => {
   const entries = useGrowingInterleave(paged.lists, !status.loading.length)
 
   // A topic typed in: one more of the topics (X finds the posts trending about any text).
-  const addTopic = (event: FormEvent) => {
-    event.preventDefault()
-    const topic = draft.trim()
-    if (!topic) return
+  const addTopic = (topic: string) => {
     if (!params.getAll('topic').includes(topic)) update((next) => next.append('topic', topic))
-    setDraft('')
   }
 
   return (
@@ -52,20 +73,7 @@ export const XTrendingPage = () => {
         <div className="trending-controls">
           <PeriodChips period={period} onSelect={setPeriod} />
           <FilterButton count={count} onClick={() => setDialog(true)} />
-          {connected === false && (
-            <form className="trending-topic" onSubmit={addTopic} role="search">
-              <input
-                type="search"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder={t('x.topicPlaceholder')}
-                aria-label={t('x.topic')}
-              />
-              <button type="submit" className="text-button" disabled={!draft.trim()}>
-                {t('x.see')}
-              </button>
-            </form>
-          )}
+          {connected === false && <TopicForm onAdd={addTopic} />}
         </div>
         {count > 0 && (
           <ul className="trend-filter-pills">

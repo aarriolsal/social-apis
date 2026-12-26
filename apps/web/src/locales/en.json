@@ -146,6 +146,8 @@
   "comments": {
     "showReplies_one": "See {{count}} reply",
     "showReplies_other": "See {{formatted}} replies",
+    "replyCount_one": "{{formatted}} reply",
+    "replyCount_other": "{{formatted}} replies",
     "loadingReplies": "Loading replies…",
     "failed": "Couldn't load them: {{error}}",
     "moreReplies": "See more replies",
@@ -810,6 +812,7 @@
     "links": "links",
     "posts": "posts",
     "likes": "likes",
+    "replies": "replies",
     "timesShared": "shares",
     "timesSharedStory": "shares",
     "online": "online"

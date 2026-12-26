@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/Avatar'
 import { Icon } from '../../components/Icons'
 import { formatCount, formatDate, formatDay, formatFullCount, formatRelative } from '../../lib/format'
 import type { Story } from './stories'
+import { playOrSilent, usePlayback, useViewerKeys } from './storyViewer'
 import { t } from '../../lib/i18n'
 
 // How long a photo story stays before the next one, as on TikTok.
@@ -17,6 +18,143 @@ const Stat = ({ icon, value, label }: { icon: 'play' | 'heart' | 'reply' | 'shar
     </span>
   )
 
+type Controls = {
+  story: Story
+  paused: boolean
+  muted: boolean
+  setPaused: (change: (value: boolean) => boolean) => void
+  setMuted: (change: (value: boolean) => boolean) => void
+  onClose: () => void
+}
+
+// The story itself: its video, its photo, or only its text.
+const StoryMedia = ({
+  story,
+  paused,
+  muted,
+  videoRef,
+  onProgress,
+  onEnded,
+  onSilenced,
+}: {
+  story: Story
+  paused: boolean
+  muted: boolean
+  videoRef: RefObject<HTMLVideoElement | null>
+  onProgress: (progress: number) => void
+  onEnded: () => void
+  onSilenced: () => void
+}) => {
+  if (story.video)
+    return (
+      <video
+        key={story.id}
+        className="story-media"
+        src={story.video}
+        poster={story.image ?? undefined}
+        autoPlay
+        playsInline
+        muted={muted}
+        ref={videoRef}
+        onTimeUpdate={(event) => onProgress(event.currentTarget.currentTime / (event.currentTarget.duration || 1))}
+        onEnded={onEnded}
+        onLoadedData={(event) => {
+          if (!paused && event.currentTarget.paused) playOrSilent(event.currentTarget, onSilenced)
+        }}
+      />
+    )
+  if (story.image)
+    return <img key={story.id} className="story-media" src={story.image} alt={story.text.slice(0, 120)} referrerPolicy="no-referrer" />
+  return <p className="story-media story-text">{story.text}</p>
+}
+
+// One bar per story: the ones seen full, the current one filling (a video as it plays; a
+// photo by itself, and when it's full, the next story).
+const StoryBars = ({
+  stories,
+  index,
+  progress,
+  paused,
+  onPhotoEnd,
+}: {
+  stories: Story[]
+  index: number
+  progress: number
+  paused: boolean
+  onPhotoEnd: () => void
+}) => {
+  const story = stories[index]
+  const current = story.video ? (
+    <i style={{ width: `${progress * 100}%` }} />
+  ) : (
+    <i
+      key={story.id}
+      className="filling"
+      style={{ animationDuration: `${PHOTO_MS}ms`, animationPlayState: paused ? 'paused' : 'running' }}
+      onAnimationEnd={onPhotoEnd}
+    />
+  )
+  return (
+    <div className="story-progress" aria-hidden="true">
+      {stories.map((item, position) => (
+        <span key={item.id}>{position < index ? <i style={{ width: '100%' }} /> : position === index ? current : null}</span>
+      ))}
+    </div>
+  )
+}
+
+const StoryHead = ({
+  story,
+  paused,
+  muted,
+  setPaused,
+  setMuted,
+  onClose,
+  closeButton,
+}: Controls & { closeButton: RefObject<HTMLButtonElement | null> }) => (
+  <header className="story-head">
+    {story.author && (
+      <Link to={`/tiktok/@${story.author.username}`} className="story-author" onClick={onClose}>
+        <Avatar src={story.author.avatar} name={story.author.username} size={32} />
+        <strong>{story.author.username}</strong>
+      </Link>
+    )}
+    {story.created_at && (
+      <time dateTime={story.created_at} title={formatDate(story.created_at)}>
+        {formatRelative(story.created_at)}
+      </time>
+    )}
+    <span className="story-head-actions">
+      <button type="button" onClick={() => setPaused((value) => !value)} aria-label={paused ? t('tiktok.resume') : t('tiktok.pause')}>
+        <Icon name={paused ? 'play' : 'pause'} size={18} />
+      </button>
+      {story.video && (
+        <button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? t('player.unmute') : t('player.mute')}>
+          <Icon name={muted ? 'mute' : 'volume'} size={18} />
+        </button>
+      )}
+      <button ref={closeButton} type="button" onClick={onClose} aria-label={t('common.close')}>
+        <Icon name="close" size={20} />
+      </button>
+    </span>
+  </header>
+)
+
+const StoryInfo = ({ story, onClose }: { story: Story; onClose: () => void }) => (
+  <footer className="story-info">
+    {story.text && <p>{story.text}</p>}
+    <p className="story-stats">
+      <Stat icon="play" value={story.plays} label={t('counts.plays')} />
+      <Stat icon="heart" value={story.likes} label={t('counts.likes')} />
+      <Stat icon="reply" value={story.comments} label={t('counts.comments')} />
+      <Stat icon="share" value={story.shares} label={t('counts.timesSharedStory')} />
+      <Link to={`/tiktok/video/${story.id}`} className="story-open" onClick={onClose}>
+        {t('net.open')}
+      </Link>
+    </p>
+  </footer>
+)
+
 // Stories one after another over the page, as TikTok shows them: bars on top for each one,
 // a tap on the left or right half (or the arrow keys) to go back or on, and their counts on
 // the picture itself. A video goes on to the next one when it ends; a photo after 5 seconds.
@@ -26,6 +164,7 @@ export const StoryViewer = ({ stories, start = 0, onClose }: { stories: Story[];
   const [paused, setPaused] = useState(false)
   const [muted, setMuted] = useState(false)
   const closeButton = useRef<HTMLButtonElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
   const story = stories[index]
 
   const go = (step: number) => {
@@ -35,46 +174,12 @@ export const StoryViewer = ({ stories, start = 0, onClose }: { stories: Story[];
     setProgress(0)
     setPaused(false)
   }
-  // Read by the key handler, which is set up once.
-  const goRef = useRef(go)
-  useEffect(() => {
-    goRef.current = go
-  })
-
-  const videoRef = useRef<HTMLVideoElement>(null)
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-    if (paused) video.pause()
-    else if (video.paused && !video.ended)
-      // Browsers may not let it start with sound: then it starts silent (the button turns it on).
-      video.play().catch(() => {
-        video.muted = true
-        setMuted(true)
-        void video.play().catch(() => {})
-      })
-  }, [paused, index])
-
-  useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    closeButton.current?.focus()
-    for (const video of document.querySelectorAll('video')) video.pause()
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-      else if (event.key === 'ArrowRight') goRef.current(1)
-      else if (event.key === 'ArrowLeft') goRef.current(-1)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = overflow
-      previous?.focus?.()
-    }
-  }, [onClose])
+  const silenced = () => setMuted(true)
+  usePlayback(videoRef, { paused, index, onSilenced: silenced })
+  useViewerKeys({ go, onClose, closeButton })
 
   if (!story) return null
+  const controls: Controls = { story, paused, muted, setPaused, setMuted, onClose }
 
   return createPortal(
     <div
@@ -98,99 +203,23 @@ export const StoryViewer = ({ stories, start = 0, onClose }: { stories: Story[];
       </button>
 
       <div className="story-frame">
-        {story.video ? (
-          <video
-            key={story.id}
-            className="story-media"
-            src={story.video}
-            poster={story.image ?? undefined}
-            autoPlay
-            playsInline
-            muted={muted}
-            ref={videoRef}
-            onTimeUpdate={(event) => setProgress(event.currentTarget.currentTime / (event.currentTarget.duration || 1))}
-            onEnded={() => go(1)}
-            onLoadedData={(event) => {
-              const video = event.currentTarget
-              if (!paused && video.paused)
-                video.play().catch(() => {
-                  video.muted = true
-                  setMuted(true)
-                  void video.play().catch(() => {})
-                })
-            }}
-          />
-        ) : story.image ? (
-          <img key={story.id} className="story-media" src={story.image} alt={story.text.slice(0, 120)} referrerPolicy="no-referrer" />
-        ) : (
-          <p className="story-media story-text">{story.text}</p>
-        )}
-
-        <div className="story-progress" aria-hidden="true">
-          {stories.map((item, position) => (
-            <span key={item.id}>
-              {position < index ? (
-                <i style={{ width: '100%' }} />
-              ) : position === index ? (
-                story.video ? (
-                  <i style={{ width: `${progress * 100}%` }} />
-                ) : (
-                  // A photo's bar fills by itself; when it's full, the next story.
-                  <i
-                    key={story.id}
-                    className="filling"
-                    style={{ animationDuration: `${PHOTO_MS}ms`, animationPlayState: paused ? 'paused' : 'running' }}
-                    onAnimationEnd={() => go(1)}
-                  />
-                )
-              ) : null}
-            </span>
-          ))}
-        </div>
-
-        <header className="story-head">
-          {story.author && (
-            <Link to={`/tiktok/@${story.author.username}`} className="story-author" onClick={onClose}>
-              <Avatar src={story.author.avatar} name={story.author.username} size={32} />
-              <strong>{story.author.username}</strong>
-            </Link>
-          )}
-          {story.created_at && (
-            <time dateTime={story.created_at} title={formatDate(story.created_at)}>
-              {formatRelative(story.created_at)}
-            </time>
-          )}
-          <span className="story-head-actions">
-            <button type="button" onClick={() => setPaused((value) => !value)} aria-label={paused ? t('tiktok.resume') : t('tiktok.pause')}>
-              <Icon name={paused ? 'play' : 'pause'} size={18} />
-            </button>
-            {story.video && (
-              <button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? t('player.unmute') : t('player.mute')}>
-                <Icon name={muted ? 'mute' : 'volume'} size={18} />
-              </button>
-            )}
-            <button ref={closeButton} type="button" onClick={onClose} aria-label={t('common.close')}>
-              <Icon name="close" size={20} />
-            </button>
-          </span>
-        </header>
+        <StoryMedia
+          story={story}
+          paused={paused}
+          muted={muted}
+          videoRef={videoRef}
+          onProgress={setProgress}
+          onEnded={() => go(1)}
+          onSilenced={silenced}
+        />
+        <StoryBars stories={stories} index={index} progress={progress} paused={paused} onPhotoEnd={() => go(1)} />
+        <StoryHead {...controls} closeButton={closeButton} />
 
         {/* The two halves of the picture: back and on (TikTok's taps). */}
         <button type="button" className="story-tap previous" onClick={() => go(-1)} aria-label={t('tiktok.previousStory')} tabIndex={-1} />
         <button type="button" className="story-tap next" onClick={() => go(1)} aria-label={t('tiktok.nextStory')} tabIndex={-1} />
 
-        <footer className="story-info">
-          {story.text && <p>{story.text}</p>}
-          <p className="story-stats">
-            <Stat icon="play" value={story.plays} label={t('counts.plays')} />
-            <Stat icon="heart" value={story.likes} label={t('counts.likes')} />
-            <Stat icon="reply" value={story.comments} label={t('counts.comments')} />
-            <Stat icon="share" value={story.shares} label={t('counts.timesSharedStory')} />
-            <Link to={`/tiktok/video/${story.id}`} className="story-open" onClick={onClose}>
-              {t('net.open')}
-            </Link>
-          </p>
-        </footer>
+        <StoryInfo story={story} onClose={onClose} />
       </div>
 
       <button type="button" className="story-arrow next" onClick={() => go(1)} aria-label={t('tiktok.nextStory')}>

@@ -170,6 +170,91 @@ const oldestDate = (entries: FeedEntry[]) =>
     null,
   )
 
+type States = Record<string, ItemState>
+
+// An item's first page, kept as done or failed (unless the round was given up).
+const loadFirstPage = ({
+  item,
+  key,
+  loader,
+  signal,
+  setStates,
+}: {
+  item: NetworkLibraryItem
+  key: string
+  loader: FeedLoader
+  signal: AbortSignal
+  setStates: (change: (current: States) => States) => void
+}) => {
+  loader(item, signal)
+    .then((page) =>
+      setStates((current) => ({ ...current, [key]: { status: 'done', entries: page.entries, extra: page.extra ?? [], next: page.next } })),
+    )
+    .catch((error: unknown) => {
+      if (signal.aborted) return
+      setStates((current) => ({ ...current, [key]: { status: 'error', message: errorMessage(error) } }))
+    })
+}
+
+// What arrived live of an item (a network may give only a few: X logged out, 5 a profile), and
+// everything kept of it before, which adds up over time. Live first: it wins a repeat.
+const shownOf = (state: ItemState | undefined, kept: FeedEntry[] = []) => [
+  ...(state?.status === 'done' ? [...state.entries, ...state.extra] : []),
+  ...kept,
+]
+
+// Every item's posts without repeats, and how the items are: loading, failed, with more pages
+// (with the oldest post loaded of each).
+const gather = ({ items, states, kept, keyOf }: FeedInput) => {
+  const seen = new Set<string>()
+  const all: FeedEntry[] = []
+  const failed: NetworkLibraryItem[] = []
+  const paging: { key: string; oldest: string | null }[] = []
+  let loading = 0
+  for (const item of items) {
+    const state = states[keyOf(item)]
+    if (!state || state.status === 'loading') loading++
+    else if (state.status === 'error') failed.push(item)
+    else if (state.next) paging.push({ key: keyOf(item), oldest: oldestDate(state.entries) })
+    for (const entry of shownOf(state, kept[itemKey(item)])) {
+      const id = `${entry.network}:${entry.id}`
+      if (seen.has(id)) continue
+      seen.add(id)
+      all.push(entry)
+    }
+  }
+  return { all: newestFirst(all), failed, paging, loading }
+}
+
+type FeedInput = {
+  items: NetworkLibraryItem[]
+  states: States
+  kept: Record<string, FeedEntry[]>
+  keyOf: (item: NetworkLibraryItem) => string
+}
+
+// The list as shown: down to the frontier (see useFeed), and how loading more goes.
+const feedOf = (input: FeedInput) => {
+  const { items, states, keyOf } = input
+  const { all, failed, paging, loading } = gather(input)
+  const next = paging.reduce<(typeof paging)[number] | null>(
+    (newest, item) => (!newest || (item.oldest ?? '') > (newest.oldest ?? '') ? item : newest),
+    null,
+  )
+  const frontier = next?.oldest ?? null
+  const entries = next ? all.filter((entry) => frontier !== null && entry.created_at !== null && entry.created_at >= frontier) : all
+  const done = items.map((item) => states[keyOf(item)]).filter((state) => state?.status === 'done')
+  return {
+    entries,
+    loading,
+    failed,
+    total: items.length,
+    next: next?.key ?? null,
+    busy: done.some((state) => state.loadingMore),
+    moreError: done.find((state) => state.moreError)?.moreError ?? null,
+  }
+}
+
 // «Siguiendo»: what the followed items have published, newest first, page after page. Loads
 // the first page of every item at once (the API caches; TikTok paces itself) and shows each
 // as soon as it arrives. `kept`: what the database already had of each item
@@ -191,77 +276,18 @@ export const useFeed = (
     const controller = new AbortController()
     for (const item of items) {
       const loader = loaderOf(item.network)
-      if (!loader) continue
       // Keyed by reload round too: a new round has no state yet, so it shows as loading.
       const key = `${reload}|${itemKey(item)}`
-      if (states[key]?.status === 'done') continue
-      loader(item, controller.signal)
-        .then((page) =>
-          setStates((current) => ({
-            ...current,
-            [key]: { status: 'done', entries: page.entries, extra: page.extra ?? [], next: page.next },
-          })),
-        )
-        .catch((error: unknown) => {
-          if (controller.signal.aborted) return
-          setStates((current) => ({
-            ...current,
-            [key]: { status: 'error', message: errorMessage(error) },
-          }))
-        })
+      if (loader && states[key]?.status !== 'done') loadFirstPage({ item, key, loader, signal: controller.signal, setStates })
     }
     return () => controller.abort()
     // `states` is read only to skip finished items; reacting to it would reload in a loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, loaderOf, reload])
 
-  const feed = useMemo(() => {
-    const seen = new Set<string>()
-    const all: FeedEntry[] = []
-    let loading = 0
-    const failed: NetworkLibraryItem[] = []
-    // The items with more pages, with the oldest post loaded of each.
-    const paging: { key: string; oldest: string | null }[] = []
-    for (const item of items) {
-      const state = states[stateKey(item)]
-      if (!state || state.status === 'loading') loading++
-      else if (state.status === 'error') failed.push(item)
-      else if (state.next) paging.push({ key: stateKey(item), oldest: oldestDate(state.entries) })
-      // What arrived live (a network may give only a few: X logged out, 5 a profile), and
-      // everything kept of it before, which adds up over time. Live first: it wins a repeat.
-      const shown = [...(state?.status === 'done' ? [...state.entries, ...state.extra] : []), ...(kept[itemKey(item)] ?? [])]
-      for (const entry of shown) {
-        const id = `${entry.network}:${entry.id}`
-        if (!seen.has(id)) {
-          seen.add(id)
-          all.push(entry)
-        }
-      }
-    }
-    newestFirst(all)
-    const next = paging.reduce<(typeof paging)[number] | null>(
-      (newest, item) => (!newest || (item.oldest ?? '') > (newest.oldest ?? '') ? item : newest),
-      null,
-    )
-    const frontier = next?.oldest ?? null
-    const entries = next ? all.filter((entry) => frontier !== null && entry.created_at !== null && entry.created_at >= frontier) : all
-    const busy = items.some((item) => {
-      const state = states[stateKey(item)]
-      return state?.status === 'done' && state.loadingMore
-    })
-    const moreError = items.map((item) => states[stateKey(item)]).find((state) => state?.status === 'done' && state.moreError)
-    return {
-      entries,
-      loading,
-      failed,
-      total: items.length,
-      next: next?.key ?? null,
-      busy,
-      moreError: moreError?.status === 'done' ? (moreError.moreError ?? null) : null,
-    }
-    // stateKey depends only on `reload`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, states, reload, kept])
+  // stateKey depends only on `reload`.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const feed = useMemo(() => feedOf({ items, states, kept, keyOf: stateKey }), [items, states, reload, kept])
 
   // The next page of the item that holds the list back (the frontier's).
   const loadMore = () => {

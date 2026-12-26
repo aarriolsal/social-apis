@@ -64,49 +64,53 @@ export const instagramComments =
   async (signal: AbortSignal): Promise<CommentPage> =>
     postComments(await detail(code, signal))
 
+// The followed profile fills in what its own posts leave out; a collab's author is someone
+// else (their name and picture, not the profile's).
+const authorOf = (post: InstagramMediaSummary, fallback?: InstagramProfile): FeedEntry['author'] => {
+  const author = post.author
+  if (author && author.username !== fallback?.username)
+    return {
+      name: author.full_name || author.username,
+      handle: author.username,
+      avatar: author.profile_pic_url ?? null,
+      verified: Boolean(author.is_verified),
+    }
+  // The post's own author first, then the profile, for each thing either may leave out.
+  const people = [author, fallback].filter((person) => person != null)
+  return {
+    name: people.map((person) => person.full_name).find(Boolean) || people.map((person) => person.username).find(Boolean) || 'Instagram',
+    handle: people[0]?.username ?? null,
+    avatar: people.map((person) => person.profile_pic_url).find((url) => url != null) ?? null,
+    verified: people.some((person) => person.is_verified),
+  }
+}
+
+// Profile grids bring only the cover, without counts: the post itself has them (and the same
+// request then serves its comments, from the API's cache).
+const detailLoader = (post: InstagramMediaSummary): FeedEntry['loadDetail'] =>
+  post.media.length && post.likes != null && post.comments != null
+    ? undefined
+    : async (signal) => {
+        const full = await detail(post.code, signal)
+        return { media: full.media, likes: full.likes, replies: full.comments, views: full.plays, created_at: full.created_at ?? undefined }
+      }
+
+const FORMATS: Record<string, FeedEntry['format']> = { carousel: 'carousel', video: 'video' }
+
 export const instagramEntry = (post: InstagramMediaSummary, fallbackAuthor?: InstagramProfile): FeedEntry => ({
   id: post.id,
   network: 'instagram',
   path: `/instagram/p/${post.code}`,
-  // The followed profile fills in what its own posts leave out; a collab's author is
-  // someone else (their name and picture, not the profile's).
-  author:
-    post.author && post.author.username !== fallbackAuthor?.username
-      ? {
-          name: post.author.full_name || post.author.username,
-          handle: post.author.username,
-          avatar: post.author.profile_pic_url ?? null,
-          verified: Boolean(post.author.is_verified),
-        }
-      : {
-          name: post.author?.full_name || fallbackAuthor?.full_name || post.author?.username || fallbackAuthor?.username || 'Instagram',
-          handle: post.author?.username ?? fallbackAuthor?.username ?? null,
-          avatar: post.author?.profile_pic_url ?? fallbackAuthor?.profile_pic_url ?? null,
-          verified: Boolean(post.author?.is_verified || fallbackAuthor?.is_verified),
-        },
+  author: authorOf(post, fallbackAuthor),
   text: post.caption ?? '',
   created_at: post.created_at ?? dateFromId(post.id),
   media: post.media,
-  // Profile grids bring only the cover, without counts: the post itself has them (and the
-  // same request then serves its comments, from the API's cache).
-  loadDetail:
-    post.media.length && post.likes != null && post.comments != null
-      ? undefined
-      : async (signal) => {
-          const full = await detail(post.code, signal)
-          return {
-            media: full.media,
-            likes: full.likes,
-            replies: full.comments,
-            views: full.plays,
-            created_at: full.created_at ?? undefined,
-          }
-        },
+  loadDetail: detailLoader(post),
   cover: post.thumbnail_url,
   likes: post.likes,
   replies: post.comments,
   views: post.plays,
-  format: post.kind === 'carousel' ? 'carousel' : post.kind === 'video' ? 'video' : null,
+  format: FORMATS[post.kind ?? ''] ?? null,
   loadComments: instagramComments(post.code),
 })
 

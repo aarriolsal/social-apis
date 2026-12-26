@@ -47,6 +47,42 @@ const NoPopularPage = ({ keyword }: { keyword: string }) => {
   )
 }
 
+// What Instagram says the topic is, and where it took it from.
+const TopicDescription = ({ description }: { description: NonNullable<InstagramPopular['description']> }) => (
+  <section className="topic-description">
+    <p>{description.text}</p>
+    {description.sources.length > 0 && (
+      <p className="muted">
+        {t('instagram.sources')}{' '}
+        {description.sources.map((source, index) => (
+          <span key={source}>
+            {index > 0 && ', '}
+            <a href={source} target="_blank" rel="noreferrer noopener">
+              {sourceName(source)}
+            </a>
+          </span>
+        ))}
+      </p>
+    )}
+  </section>
+)
+
+const RelatedSearches = ({ related }: { related: InstagramPopular['related'] }) =>
+  related.length > 0 && (
+    <>
+      <h2 className="section-title">{t('instagram.relatedSearches')}</h2>
+      <ul className="chips">
+        {related.map((item) => (
+          <li key={item.keyword}>
+            <Link to={`/instagram/popular/${encodeURIComponent(popularSlug(item.keyword))}`} className="chip">
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+
 export const InstagramPopularPage = () => {
   const { keyword: raw = '' } = useParams()
   const keyword = popularSlug(raw)
@@ -80,24 +116,7 @@ export const InstagramPopularPage = () => {
       <Async state={data} rows={2} notFound={<NoPopularPage keyword={keyword} />}>
         {(result) => (
           <>
-            {result.description && (
-              <section className="topic-description">
-                <p>{result.description.text}</p>
-                {result.description.sources.length > 0 && (
-                  <p className="muted">
-                    {t('instagram.sources')}{' '}
-                    {result.description.sources.map((source, index) => (
-                      <span key={source}>
-                        {index > 0 && ', '}
-                        <a href={source} target="_blank" rel="noreferrer noopener">
-                          {sourceName(source)}
-                        </a>
-                      </span>
-                    ))}
-                  </p>
-                )}
-              </section>
-            )}
+            {result.description && <TopicDescription description={result.description} />}
             <h2 className="section-title">
               {t('instagram.topReels')}{' '}
               <span className="muted">· {t('instagram.reelsPlays', { reels: result.reels.length, plays: formatCount(totalPlays) })}</span>
@@ -109,20 +128,7 @@ export const InstagramPopularPage = () => {
               empty={t('instagram.noReels')}
             />
             {result.incomplete && <p className="hint-inline muted">{t('instagram.incomplete', { count: result.reels.length })}</p>}
-            {result.related.length > 0 && (
-              <>
-                <h2 className="section-title">{t('instagram.relatedSearches')}</h2>
-                <ul className="chips">
-                  {result.related.map((related) => (
-                    <li key={related.keyword}>
-                      <Link to={`/instagram/popular/${encodeURIComponent(popularSlug(related.keyword))}`} className="chip">
-                        {related.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
+            <RelatedSearches related={result.related} />
           </>
         )}
       </Async>

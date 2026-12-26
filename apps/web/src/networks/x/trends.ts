@@ -1,6 +1,6 @@
 import type { XTrending, XTrendingCategories, XTrendingPlaces, XTrends } from '@social-apis/x/apiTypes'
 import { useConnected } from '../../lib/accounts'
-import { useApi } from '../../lib/api'
+import { useApi, type ApiState } from '../../lib/api'
 import { languageName } from '../../lib/media'
 import type { TrendPeriod } from '../../lib/periods'
 import { source } from '../../lib/sources'
@@ -25,6 +25,31 @@ export const GLOBAL_LANGUAGE = 'en'
 // The ids of X's filter groups (each one a URL parameter in X's trends page).
 export const X_TREND_GROUPS = ['place', 'lang', 'category', 'topic'] as const
 
+// A group's options, once its list has come (none until then).
+const optionsOf = <T>(state: ApiState<T>, options: (data: T) => { value: string; label: string }[]) =>
+  state.status === 'success' ? options(state.data) : []
+
+// What the list of topics says: connect for it, it failed, where and of what it is, or loading.
+export const topicsNoteOf = ({
+  connected,
+  trends,
+  placeName,
+  categoryName,
+}: {
+  connected: boolean | null | undefined
+  trends: ApiState<XTrends>
+  placeName?: string | null
+  categoryName?: string | null
+}) => {
+  if (connected === false) return t('x.connectForTopics')
+  if (trends.status === 'error') return t('comments.failed', { error: trends.error.message })
+  if (trends.status !== 'success') return t('x.loadingTopics')
+  return t('x.trendingNow', {
+    where: placeName ? t('x.inPlace', { place: placeName }) : t('x.worldwide'),
+    category: categoryName ? t('x.inCategory', { category: categoryName }) : '',
+  })
+}
+
 // X's Global Trending: its categories (any time), and the topics trending now (its web lists
 // them only logged in, so with the account). Each topic's posts are read without it.
 export const useXTrendGroups = (chosen: Record<string, string[]> = {}): TrendFilterGroup[] => {
@@ -35,26 +60,19 @@ export const useXTrendGroups = (chosen: Record<string, string[]> = {}): TrendFil
   const places = useApi<XTrendingPlaces>(xApi.trendingPlaces())
   // The topics of the country and category chosen: they change with them, as in x.com.
   const trends = useApi<XTrends>(connected ? xApi.trends({ place, category }) : null)
-  const placeName = places.status === 'success' ? places.data.places.find((item) => item.code === place)?.name : null
-  const categoryName = categories.status === 'success' ? categories.data.categories.find((item) => item.id === category)?.name : null
-  const topicsNote =
-    connected === false
-      ? t('x.connectForTopics')
-      : trends.status === 'error'
-        ? t('comments.failed', { error: trends.error.message })
-        : trends.status === 'success'
-          ? t('x.trendingNow', {
-              where: placeName ? t('x.inPlace', { place: placeName }) : t('x.worldwide'),
-              category: categoryName ? t('x.inCategory', { category: categoryName }) : '',
-            })
-          : t('x.loadingTopics')
+  const topicsNote = topicsNoteOf({
+    connected,
+    trends,
+    placeName: places.status === 'success' ? places.data.places.find((item) => item.code === place)?.name : null,
+    categoryName: categories.status === 'success' ? categories.data.categories.find((item) => item.id === category)?.name : null,
+  })
   return [
     {
       id: 'place',
       label: t('x.country'),
       multiple: false,
       none: t('x.global'),
-      options: places.status === 'success' ? places.data.places.map((item) => ({ value: item.code, label: item.name })) : [],
+      options: optionsOf(places, (data) => data.places.map((item) => ({ value: item.code, label: item.name }))),
       note: t('x.countryNote'),
     },
     {
@@ -71,14 +89,14 @@ export const useXTrendGroups = (chosen: Record<string, string[]> = {}): TrendFil
       id: 'category',
       label: t('x.category'),
       multiple: false,
-      options: categories.status === 'success' ? categories.data.categories.map((item) => ({ value: item.id, label: item.name })) : [],
+      options: optionsOf(categories, (data) => data.categories.map((item) => ({ value: item.id, label: item.name }))),
     },
     {
       id: 'topic',
       label: t('x.topicsNow'),
       multiple: true,
       pills: true,
-      options: trends.status === 'success' ? trends.data.topics.map((topic) => ({ value: topic, label: topic })) : [],
+      options: optionsOf(trends, (data) => data.topics.map((topic) => ({ value: topic, label: topic }))),
       note: topicsNote,
     },
   ]

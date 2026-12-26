@@ -243,8 +243,9 @@ leer una copia.
   `readBody`/`readJson` (`@social-apis/core/server`) y cada campo se comprueba antes de usarlo,
   y los logs son estructurados, con el id de la petición y los secretos ocultos
   ([`packages/runtime`](packages/runtime/README.md)).
-- **Línea base:** las reglas que llegaron con código que ya las incumplía lo excusan solo en los
-  ficheros que lo hacían, nombrados uno a uno al final de `.oxlintrc.json`. Esa lista solo
+- **Línea base:** vacía. Las reglas que llegaron con código que ya las incumplía lo excusaban
+  solo en los ficheros que lo hacían, nombrados uno a uno al final de `.oxlintrc.json`; hoy todo
+  el código las cumple y no queda ninguno. Si una regla nueva lo necesitara, esa lista solo
   encoge: `bun run lint:baseline` quita los que ya cumplen y la CI falla si alguno sigue en ella
   (`--check`). Nunca se añade un fichero.
 - **Nombres de fichero:** módulos en camelCase, componentes en PascalCase y los programas de

@@ -28,17 +28,20 @@ const media = (video: TikTokVideo): GalleryItem[] =>
         },
       ]
 
+// Who made it; `fallback` when TikTok leaves the author out.
+const authorOf = (video: TikTokVideo, fallback?: { key: string; image?: string | null }): FeedEntry['author'] => ({
+  name: video.author?.name ?? fallback?.key ?? 'TikTok',
+  handle: video.author?.username ?? fallback?.key ?? null,
+  avatar: video.author?.avatar_url ?? fallback?.image ?? null,
+  verified: Boolean(video.author?.is_verified),
+})
+
 // A TikTok video in a timeline. `fallback`: who to show when TikTok leaves out the author.
 export const tiktokEntry = (video: TikTokVideo, fallback?: { key: string; image?: string | null }): FeedEntry => ({
   id: video.id,
   network: 'tiktok',
   path: `/tiktok/video/${video.id}`,
-  author: {
-    name: video.author?.name ?? fallback?.key ?? 'TikTok',
-    handle: video.author?.username ?? fallback?.key ?? null,
-    avatar: video.author?.avatar_url ?? fallback?.image ?? null,
-    verified: Boolean(video.author?.is_verified),
-  },
+  author: authorOf(video, fallback),
   text: video.description,
   created_at: video.created_at,
   media: media(video),

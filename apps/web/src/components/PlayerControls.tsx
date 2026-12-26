@@ -19,6 +19,38 @@ export type PlayerControl = {
   className?: string
 } & ({ onSelect: () => void } | { href: string; download: string })
 
+// One of the menu's actions: a link (a download) or a button, checked when it's a toggle.
+const MenuItem = ({ control, close }: { control: PlayerControl; close: () => void }) => {
+  const content = (
+    <>
+      <Icon name={control.icon} size={16} />
+      <span>{control.label}</span>
+      {control.pressed && <Icon name="check" size={14} />}
+    </>
+  )
+  const role = control.pressed === undefined ? 'menuitem' : 'menuitemcheckbox'
+  if ('href' in control)
+    return (
+      <a role={role} tabIndex={-1} href={control.href} download={control.download} onClick={() => close()}>
+        {content}
+      </a>
+    )
+  return (
+    <button
+      type="button"
+      role={role}
+      tabIndex={-1}
+      aria-checked={control.pressed}
+      onClick={() => {
+        control.onSelect()
+        close()
+      }}
+    >
+      {content}
+    </button>
+  )
+}
+
 // The «⋯» menu: a list of actions the keyboard can go through (arrows, Home, End), closed with
 // Escape, a click outside or once an action is chosen, the focus then back on «⋯».
 const ControlsMenu = ({ controls }: { controls: PlayerControl[] }) => {
@@ -73,35 +105,9 @@ const ControlsMenu = ({ controls }: { controls: PlayerControl[] }) => {
       </button>
       {open && (
         <div ref={menu} className="player-menu" role="menu" aria-label={t('player.moreOptions')} onKeyDown={onKeyDown}>
-          {controls.map((control) => {
-            const content = (
-              <>
-                <Icon name={control.icon} size={16} />
-                <span>{control.label}</span>
-                {control.pressed && <Icon name="check" size={14} />}
-              </>
-            )
-            const role = control.pressed === undefined ? 'menuitem' : 'menuitemcheckbox'
-            return 'href' in control ? (
-              <a key={control.id} role={role} tabIndex={-1} href={control.href} download={control.download} onClick={() => close()}>
-                {content}
-              </a>
-            ) : (
-              <button
-                key={control.id}
-                type="button"
-                role={role}
-                tabIndex={-1}
-                aria-checked={control.pressed}
-                onClick={() => {
-                  control.onSelect()
-                  close()
-                }}
-              >
-                {content}
-              </button>
-            )
-          })}
+          {controls.map((control) => (
+            <MenuItem key={control.id} control={control} close={close} />
+          ))}
         </div>
       )}
     </div>

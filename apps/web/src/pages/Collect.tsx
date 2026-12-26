@@ -12,6 +12,7 @@ import {
   topicChange,
   topicPath,
   type CollectIndex,
+  type JobSettings,
   type Jobs,
   type TargetSource,
   type Topic,
@@ -169,6 +170,12 @@ const Errors = ({ errors }: { errors: Jobs['errors'] }) => {
   )
 }
 
+// Whether the collection runs: off (the server's choice), paused (an administrator's) or on.
+const statusOf = (settings: JobSettings) => {
+  if (!settings.enabled) return { label: t('collectPage.off'), tone: 'outline' }
+  return settings.paused ? { label: t('collectPage.paused'), tone: 'warn' } : { label: t('collectPage.active'), tone: 'ok' }
+}
+
 // /recoleccion: what the server collects on its own (topics, followed items, other
 // collections, the networks' indexes), what that found today, its activity and its settings.
 export const CollectPage = () => {
@@ -191,13 +198,7 @@ export const CollectPage = () => {
     reload()
   }
 
-  const status = !settings
-    ? null
-    : !settings.enabled
-      ? { label: t('collectPage.off'), tone: 'outline' }
-      : settings.paused
-        ? { label: t('collectPage.paused'), tone: 'warn' }
-        : { label: t('collectPage.active'), tone: 'ok' }
+  const status = settings && statusOf(settings)
 
   return (
     <div className="profile-page collect-page wide">

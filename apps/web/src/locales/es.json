@@ -146,6 +146,8 @@
   "comments": {
     "showReplies_one": "Ver {{count}} respuesta",
     "showReplies_other": "Ver {{formatted}} respuestas",
+    "replyCount_one": "{{formatted}} respuesta",
+    "replyCount_other": "{{formatted}} respuestas",
     "loadingReplies": "Cargando respuestas…",
     "failed": "No se pudieron cargar: {{error}}",
     "moreReplies": "Ver más respuestas",
@@ -810,6 +812,7 @@
     "links": "enlaces",
     "posts": "posts",
     "likes": "me gusta",
+    "replies": "respuestas",
     "timesShared": "veces compartido",
     "timesSharedStory": "veces compartida",
     "online": "en línea"

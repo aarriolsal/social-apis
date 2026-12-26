@@ -90,50 +90,68 @@ const Replies = ({ comment, network }: { comment: FeedComment; network: string }
   )
 }
 
-const Comment = ({ comment, network }: { comment: FeedComment; network: string }) => {
-  const path = profilePath(network, comment.author.handle)
-  const meta = [
+// How many replies it has when they aren't loaded here, and whether the post's author liked it.
+const metaOf = (comment: FeedComment) =>
+  [
     comment.replies && !comment.loadReplies
-      ? `${formatCount(comment.replies)} ${comment.replies === 1 ? 'respuesta' : 'respuestas'}`
+      ? t('comments.replyCount', { count: comment.replies, formatted: formatCount(comment.replies) })
       : null,
     comment.likedByAuthor ? t('comments.likedByAuthor') : null,
   ].filter(Boolean)
+
+// Its reactions, else its likes (none: nothing).
+const Appreciation = ({ comment }: { comment: FeedComment }) => {
+  if (comment.reactions?.length) return <Reactions reactions={comment.reactions} />
+  if (!comment.likes) return null
+  return (
+    <>
+      <Icon name="heart" size={12} /> {formatCount(comment.likes)}
+    </>
+  )
+}
+
+const CommentFooter = ({ comment }: { comment: FeedComment }) => {
+  const meta = metaOf(comment)
+  const appreciated = Boolean(comment.reactions?.length) || Boolean(comment.likes && comment.likes > 0)
+  if (!appreciated && !meta.length) return null
+  return (
+    <small className="muted feed-comment-likes">
+      <Appreciation comment={comment} />
+      {meta.length > 0 && ` ${appreciated ? '· ' : ''}${meta.join(' · ')}`}
+    </small>
+  )
+}
+
+const CommentHead = ({ comment, path }: { comment: FeedComment; path: string | null }) => (
+  <>
+    <p className="feed-comment-head">
+      <AuthorLink comment={comment} path={path}>
+        <strong>{comment.author.name}</strong>
+      </AuthorLink>
+      {comment.author.verified && <VerifiedBadge />}
+      {comment.created_at && <span className="muted">· {formatRelative(comment.created_at)}</span>}
+    </p>
+    {comment.replyTo && (
+      <p className="muted comment-reply-to">
+        <Icon name="reply" size={12} /> {t('comments.replyingTo', { handle: comment.replyTo })}
+      </p>
+    )}
+  </>
+)
+
+const Comment = ({ comment, network }: { comment: FeedComment; network: string }) => {
+  const path = profilePath(network, comment.author.handle)
   return (
     <li className="feed-comment">
       <AuthorLink comment={comment} path={path}>
         <Avatar src={comment.author.avatar} name={comment.author.name} size={30} />
       </AuthorLink>
       <div>
-        <p className="feed-comment-head">
-          <AuthorLink comment={comment} path={path}>
-            <strong>{comment.author.name}</strong>
-          </AuthorLink>
-          {comment.author.verified && <VerifiedBadge />}
-          {comment.created_at && <span className="muted">· {formatRelative(comment.created_at)}</span>}
-        </p>
-        {comment.replyTo && (
-          <p className="muted comment-reply-to">
-            <Icon name="reply" size={12} /> {t('comments.replyingTo', { handle: comment.replyTo })}
-          </p>
-        )}
+        <CommentHead comment={comment} path={path} />
         {comment.text && <RichText text={comment.text} links={textLinksOf(network)} />}
         {comment.image && <img className="comment-gif" src={comment.image} alt="GIF" loading="lazy" />}
         {comment.media && comment.media.length > 0 && <MediaGallery media={comment.media} />}
-        {(comment.reactions?.length || (comment.likes != null && comment.likes > 0) || meta.length > 0) && (
-          <small className="muted feed-comment-likes">
-            {comment.reactions?.length ? (
-              <Reactions reactions={comment.reactions} />
-            ) : (
-              comment.likes != null &&
-              comment.likes > 0 && (
-                <>
-                  <Icon name="heart" size={12} /> {formatCount(comment.likes)}
-                </>
-              )
-            )}
-            {meta.length > 0 && ` ${comment.likes || comment.reactions?.length ? '· ' : ''}${meta.join(' · ')}`}
-          </small>
-        )}
+        <CommentFooter comment={comment} />
         {comment.loadReplies && Boolean(comment.replies) && <Replies comment={comment} network={network} />}
       </div>
     </li>

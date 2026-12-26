@@ -174,13 +174,19 @@ export const ReplyParent = ({ replyTo }: { replyTo: NonNullable<FeedEntry['reply
   )
 }
 
-// One post of the conversation under another: compact, saying whom it answers when it isn't
-// its own author; a click opens it.
-const ThreadReply = ({ entry }: { entry: FeedEntry }) => {
-  const opens = useOpenOnClick(entry.path)
-  const authorPath = profilePath(entry.network, entry.author.handle)
-  const answers = entry.replyTo?.handle && entry.replyTo.handle !== entry.author.handle ? entry.replyTo.handle : null
-  const answersPath = answers ? profilePath(entry.network, answers) : null
+// Its author's picture, a link to their profile when there's one.
+const ReplyAvatar = ({ entry, path }: { entry: FeedEntry; path: string | null }) => {
+  const avatar = <Avatar src={entry.author.avatar} name={entry.author.name} size={28} />
+  return path ? (
+    <Link to={path} className="thread-reply-avatar" aria-label={entry.author.name}>
+      {avatar}
+    </Link>
+  ) : (
+    <span className="thread-reply-avatar">{avatar}</span>
+  )
+}
+
+const ReplyHead = ({ entry, path }: { entry: FeedEntry; path: string | null }) => {
   const name = (
     <>
       <strong>{entry.author.name}</strong>
@@ -188,61 +194,75 @@ const ThreadReply = ({ entry }: { entry: FeedEntry }) => {
     </>
   )
   return (
-    <article className={`thread-reply ${opens.className}`} onClick={opens.onClick} onAuxClick={opens.onAuxClick}>
-      {authorPath ? (
-        <Link to={authorPath} className="thread-reply-avatar" aria-label={entry.author.name}>
-          <Avatar src={entry.author.avatar} name={entry.author.name} size={28} />
+    <p className="thread-reply-head">
+      {path ? (
+        <Link to={path} className="account-link">
+          {name}
         </Link>
       ) : (
-        <span className="thread-reply-avatar">
-          <Avatar src={entry.author.avatar} name={entry.author.name} size={28} />
-        </span>
+        name
       )}
-      <div className="thread-reply-body">
-        <p className="thread-reply-head">
-          {authorPath ? (
-            <Link to={authorPath} className="account-link">
-              {name}
-            </Link>
-          ) : (
-            name
-          )}
-          <span className="muted">
-            {entry.author.handle && entry.author.handle !== entry.author.name ? `@${entry.author.handle}` : ''}
-            {entry.created_at && (
-              <>
-                {' · '}
-                <time dateTime={entry.created_at} title={formatDate(entry.created_at)}>
-                  {formatRelative(entry.created_at)}
-                </time>
-              </>
-            )}
-          </span>
-        </p>
-        {answers && (
-          <p className="thread-reply-to muted">
-            <Icon name="reply" size={12} /> {t('comments.replyingToLabel')}{' '}
-            {answersPath ? <Link to={answersPath}>@{answers}</Link> : `@${answers}`}
-          </p>
+      <span className="muted">
+        {entry.author.handle && entry.author.handle !== entry.author.name ? `@${entry.author.handle}` : ''}
+        {entry.created_at && (
+          <>
+            {' · '}
+            <time dateTime={entry.created_at} title={formatDate(entry.created_at)}>
+              {formatRelative(entry.created_at)}
+            </time>
+          </>
         )}
+      </span>
+    </p>
+  )
+}
+
+// Whom it answers, when it isn't its own author.
+const ReplyingTo = ({ entry }: { entry: FeedEntry }) => {
+  const answers = entry.replyTo?.handle && entry.replyTo.handle !== entry.author.handle ? entry.replyTo.handle : null
+  if (!answers) return null
+  const path = profilePath(entry.network, answers)
+  return (
+    <p className="thread-reply-to muted">
+      <Icon name="reply" size={12} /> {t('comments.replyingToLabel')} {path ? <Link to={path}>@{answers}</Link> : `@${answers}`}
+    </p>
+  )
+}
+
+const ReplyMetrics = ({ entry }: { entry: FeedEntry }) => {
+  if (!entry.likes && !entry.replies) return null
+  return (
+    <p className="thread-reply-metrics muted">
+      {entry.likes ? (
+        <span title={`${formatFullCount(entry.likes)} ${t('counts.likes')}`}>
+          <Icon name="heart" size={13} /> {formatCount(entry.likes)}
+        </span>
+      ) : null}
+      {entry.replies ? (
+        <span title={`${formatFullCount(entry.replies)} ${t('counts.replies')}`}>
+          <Icon name="reply" size={13} /> {formatCount(entry.replies)}
+        </span>
+      ) : null}
+    </p>
+  )
+}
+
+// One post of the conversation under another: compact, saying whom it answers when it isn't
+// its own author; a click opens it.
+const ThreadReply = ({ entry }: { entry: FeedEntry }) => {
+  const opens = useOpenOnClick(entry.path)
+  const authorPath = profilePath(entry.network, entry.author.handle)
+  return (
+    <article className={`thread-reply ${opens.className}`} onClick={opens.onClick} onAuxClick={opens.onAuxClick}>
+      <ReplyAvatar entry={entry} path={authorPath} />
+      <div className="thread-reply-body">
+        <ReplyHead entry={entry} path={authorPath} />
+        <ReplyingTo entry={entry} />
         {entry.text && <RichText text={entry.text} links={textLinksOf(entry.network)} />}
         {entry.media.length > 0 && (
           <MediaGallery media={entry.media} name={`${entry.network}-${entry.author.handle ?? 'post'}-${entry.id}`} />
         )}
-        {(Boolean(entry.likes) || Boolean(entry.replies)) && (
-          <p className="thread-reply-metrics muted">
-            {entry.likes ? (
-              <span title={`${formatFullCount(entry.likes)} me gusta`}>
-                <Icon name="heart" size={13} /> {formatCount(entry.likes)}
-              </span>
-            ) : null}
-            {entry.replies ? (
-              <span title={`${formatFullCount(entry.replies)} respuestas`}>
-                <Icon name="reply" size={13} /> {formatCount(entry.replies)}
-              </span>
-            ) : null}
-          </p>
-        )}
+        <ReplyMetrics entry={entry} />
       </div>
     </article>
   )

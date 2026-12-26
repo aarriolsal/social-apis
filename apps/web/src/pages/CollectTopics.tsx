@@ -6,12 +6,61 @@ import { NetworkMark } from '../components/NetworkMark'
 import { Async } from '../components/States'
 import { useAccounts } from '../lib/accounts'
 import { apiSend, useApi } from '../lib/api'
-import { collectApi, formatInterval, INTERVALS, topicPath, topicTag, type Topic, type Topics } from '../lib/collect'
+import { collectApi, formatInterval, topicPath, topicTag, type Topic, type Topics } from '../lib/collect'
 import { formatCount, formatRelative } from '../lib/format'
 import { networkById } from '../networks'
 import { t } from '../lib/i18n'
 import { may } from '../lib/access'
 import { errorMessage } from '../lib/errors'
+import { IntervalPicker } from './CollectScheduleFields'
+
+// Where to search it: the networks with a search; one that needs an account, only with it.
+const TopicNetworks = ({
+  networks,
+  chosen,
+  connected,
+  onToggle,
+}: {
+  networks: Topics['networks']
+  chosen: string[]
+  connected: (network: string) => boolean
+  onToggle: (network: string) => void
+}) => (
+  <section className="filter-panel-section">
+    <h3>{t('collectPage.where')}</h3>
+    <div className="filter-options">
+      {networks.map((item) => {
+        const network = networkById(item.network)
+        const blocked = item.account && !connected(item.network)
+        return (
+          <button
+            key={item.network}
+            type="button"
+            className={chosen.includes(item.network) ? 'filter-option active' : 'filter-option'}
+            aria-pressed={chosen.includes(item.network)}
+            disabled={blocked}
+            title={blocked ? t('collectPage.needsAccount', { network: network?.name ?? item.network }) : undefined}
+            onClick={() => onToggle(item.network)}
+          >
+            {network && <NetworkMark network={network} size={16} />} {network?.name ?? item.network}
+            {item.account && <small className="muted">{t('collectPage.withAccount')}</small>}
+          </button>
+        )
+      })}
+    </div>
+    {networks.some((item) => item.account) && (
+      <p className="muted filter-tabs-note">
+        {t('collectPage.accountNote')}
+        {networks.some((item) => item.account && !connected(item.network)) && (
+          <>
+            {' '}
+            {t('collectPage.withoutIt')} <Link to="/perfil?tab=accounts">{t('collectPage.connectIt')}</Link>.
+          </>
+        )}
+      </p>
+    )}
+  </section>
+)
 
 // A topic, new (`topic` null) or changed: what to search, in which networks and how often.
 // Networks whose search needs their account can't be chosen without it, and even with it
@@ -85,57 +134,8 @@ export const TopicDialog = ({
             />
           </label>
         </section>
-        <section className="filter-panel-section">
-          <h3>{t('collectPage.where')}</h3>
-          <div className="filter-options">
-            {networks.map((item) => {
-              const network = networkById(item.network)
-              const blocked = item.account && !connected(item.network)
-              return (
-                <button
-                  key={item.network}
-                  type="button"
-                  className={chosen.includes(item.network) ? 'filter-option active' : 'filter-option'}
-                  aria-pressed={chosen.includes(item.network)}
-                  disabled={blocked}
-                  title={blocked ? t('collectPage.needsAccount', { network: network?.name ?? item.network }) : undefined}
-                  onClick={() => toggle(item.network)}
-                >
-                  {network && <NetworkMark network={network} size={16} />} {network?.name ?? item.network}
-                  {item.account && <small className="muted">{t('collectPage.withAccount')}</small>}
-                </button>
-              )
-            })}
-          </div>
-          {networks.some((item) => item.account) && (
-            <p className="muted filter-tabs-note">
-              {t('collectPage.accountNote')}
-              {networks.some((item) => item.account && !connected(item.network)) && (
-                <>
-                  {' '}
-                  {t('collectPage.withoutIt')} <Link to="/perfil?tab=accounts">{t('collectPage.connectIt')}</Link>.
-                </>
-              )}
-            </p>
-          )}
-        </section>
-        <section className="filter-panel-section">
-          <h3>{t('collectPage.every')}</h3>
-          <div className="segmented" role="tablist" aria-label={t('collectPage.every')}>
-            {INTERVALS.map((item) => (
-              <button
-                key={item.minutes}
-                type="button"
-                role="tab"
-                aria-selected={interval === item.minutes}
-                className={interval === item.minutes ? 'active' : undefined}
-                onClick={() => setInterval(item.minutes)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </section>
+        <TopicNetworks networks={networks} chosen={chosen} connected={connected} onToggle={toggle} />
+        <IntervalPicker value={interval} onChange={setInterval} />
         {error && <p className="error-text">{error}</p>}
       </form>
     </Dialog>

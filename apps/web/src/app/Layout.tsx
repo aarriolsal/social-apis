@@ -96,6 +96,101 @@ const UserCard = () => {
   )
 }
 
+// The app's own pages, each for whoever may see it.
+const GeneralLinks = () => (
+  <nav className="nav-group" aria-label={t('layout.general')}>
+    <p className="nav-title">{t('layout.general')}</p>
+    <MainLink to="/" end icon="home" label={t('layout.home')} badge={<UnreadBadge />} />
+    {may('stats.view') && <MainLink to="/estadisticas" icon="chart" label={t('layout.stats')} />}
+    {may('archive.view') && <MainLink to="/archivo" icon="clock" label={t('layout.archive')} />}
+    {may('collect.view') && <MainLink to="/recoleccion" icon="refresh" label={t('layout.collect')} />}
+    {may('explorer.view') && <MainLink to="/explorer" icon="terminal" label={t('layout.explorer')} />}
+  </nav>
+)
+
+// The networks, and those on their way: not links yet, folded so they don't push the rest down.
+const NetworkLinks = () => (
+  <>
+    <nav className="nav-group" aria-label={t('layout.networks')}>
+      <p className="nav-title">{t('layout.networks')}</p>
+      {NETWORKS.map((network) => (
+        <NavLink
+          key={network.id}
+          to={network.path}
+          className="nav-item nav-network"
+          title={network.name}
+          style={{ '--network': network.color }}
+        >
+          <NetworkMark network={network} />
+          <span>{network.name}</span>
+        </NavLink>
+      ))}
+    </nav>
+
+    <details className="nav-group nav-upcoming">
+      <summary className="nav-title">{t('layout.upcoming', { count: UPCOMING.length })}</summary>
+      {UPCOMING.map((network) => (
+        <span
+          key={network.id}
+          className="nav-item nav-network upcoming"
+          title={t('layout.upcomingNetwork', { name: network.name })}
+          aria-disabled="true"
+        >
+          <NetworkMark network={network} />
+          <span>{network.name}</span>
+        </span>
+      ))}
+    </details>
+  </>
+)
+
+// Who is using the app, the administration and folding the menu (icons only).
+const SidebarFooter = ({ collapsed }: { collapsed: boolean }) => {
+  const toggleCollapsed = () => setPreference('sidebar', collapsed ? 'expanded' : 'collapsed')
+  return (
+    <nav className="nav-group sidebar-footer" aria-label={t('layout.app')}>
+      <UserCard />
+      {mayAdminister() && <AdminLink />}
+      <button
+        type="button"
+        className="nav-item collapse-button"
+        onClick={toggleCollapsed}
+        aria-expanded={!collapsed}
+        title={collapsed ? t('layout.expand') : t('layout.collapse')}
+      >
+        <Icon name="sidebar" size={18} />
+        <span>{collapsed ? t('layout.expand') : t('layout.collapse')}</span>
+      </button>
+    </nav>
+  )
+}
+
+// The bar on top: the menu button, a network's (or home's) tabs and the search. Once
+// something is followed, the home page works like a network's; until then it has its own
+// big search box, and the bar only the name. Inside a network it searches that network;
+// elsewhere, all of them.
+const Topbar = ({ current, homeTabs, onMenu }: { current: ReturnType<typeof networkOfPath>; homeTabs: boolean; onMenu: () => void }) => {
+  const { pathname } = useLocation()
+  const showSearch = pathname !== '/' || homeTabs
+  const search = current ? networkSearch(current) : globalSearchSource()
+  return (
+    <header className={showSearch ? (current || homeTabs ? 'topbar with-tabs' : 'topbar') : 'topbar bare'}>
+      <button type="button" className="icon-button menu-button" aria-label={t('layout.openMenu')} onClick={onMenu}>
+        <Icon name="menu" size={20} />
+      </button>
+      {current && <NetworkTabs network={current} />}
+      {homeTabs && <HomeTabsBar />}
+      {showSearch ? (
+        <SmartSearch key={current?.id ?? 'all'} source={search} />
+      ) : (
+        <Link to="/" className="topbar-brand">
+          Social APIs
+        </Link>
+      )}
+    </header>
+  )
+}
+
 export const Layout = () => {
   const { pathname } = useLocation()
   // The menu stays open only on the page where it was opened: navigating closes it.
@@ -104,16 +199,12 @@ export const Layout = () => {
   const setMenuOpen = (open: boolean) => setOpenAt(open ? pathname : null)
   // Collapsed (icons only) or not: one of the user's preferences.
   const collapsed = usePreferences().sidebar === 'collapsed'
-  const toggleCollapsed = () => setPreference('sidebar', collapsed ? 'expanded' : 'collapsed')
   const current = networkOfPath(pathname)
   // Once something is followed, the home page works like a network's: tabs and search on top.
   // Until then it has its own big search box.
   const atHome = pathname === '/'
   const followsAnything = useFollowsAnything()
   const homeTabs = atHome && followsAnything
-  const showSearch = !atHome || homeTabs
-  // Inside a network, it searches that network; elsewhere, all of them.
-  const search = current ? networkSearch(current) : globalSearchSource()
 
   return (
     <div className={collapsed ? 'app collapsed' : 'app'} style={current ? { '--network': current.color } : undefined}>
@@ -125,81 +216,16 @@ export const Layout = () => {
           </Link>
         </div>
 
-        <nav className="nav-group" aria-label={t('layout.general')}>
-          <p className="nav-title">{t('layout.general')}</p>
-          <MainLink to="/" end icon="home" label={t('layout.home')} badge={<UnreadBadge />} />
-          {may('stats.view') && <MainLink to="/estadisticas" icon="chart" label={t('layout.stats')} />}
-          {may('archive.view') && <MainLink to="/archivo" icon="clock" label={t('layout.archive')} />}
-          {may('collect.view') && <MainLink to="/recoleccion" icon="refresh" label={t('layout.collect')} />}
-          {may('explorer.view') && <MainLink to="/explorer" icon="terminal" label={t('layout.explorer')} />}
-        </nav>
-
-        <nav className="nav-group" aria-label={t('layout.networks')}>
-          <p className="nav-title">{t('layout.networks')}</p>
-          {NETWORKS.map((network) => (
-            <NavLink
-              key={network.id}
-              to={network.path}
-              className="nav-item nav-network"
-              title={network.name}
-              style={{ '--network': network.color }}
-            >
-              <NetworkMark network={network} />
-              <span>{network.name}</span>
-            </NavLink>
-          ))}
-        </nav>
-
-        {/* Networks on their way: not links yet, folded so they don't push the rest down. */}
-        <details className="nav-group nav-upcoming">
-          <summary className="nav-title">{t('layout.upcoming', { count: UPCOMING.length })}</summary>
-          {UPCOMING.map((network) => (
-            <span
-              key={network.id}
-              className="nav-item nav-network upcoming"
-              title={t('layout.upcomingNetwork', { name: network.name })}
-              aria-disabled="true"
-            >
-              <NetworkMark network={network} />
-              <span>{network.name}</span>
-            </span>
-          ))}
-        </details>
-
-        <nav className="nav-group sidebar-footer" aria-label={t('layout.app')}>
-          <UserCard />
-          {mayAdminister() && <AdminLink />}
-          <button
-            type="button"
-            className="nav-item collapse-button"
-            onClick={toggleCollapsed}
-            aria-expanded={!collapsed}
-            title={collapsed ? t('layout.expand') : t('layout.collapse')}
-          >
-            <Icon name="sidebar" size={18} />
-            <span>{collapsed ? t('layout.expand') : t('layout.collapse')}</span>
-          </button>
-        </nav>
+        <GeneralLinks />
+        <NetworkLinks />
+        <SidebarFooter collapsed={collapsed} />
       </aside>
       {menuOpen && (
         <button type="button" className="sidebar-backdrop" aria-label={t('layout.closeMenu')} onClick={() => setMenuOpen(false)} />
       )}
 
       <div className="content">
-        <header className={showSearch ? (current || homeTabs ? 'topbar with-tabs' : 'topbar') : 'topbar bare'}>
-          <button type="button" className="icon-button menu-button" aria-label={t('layout.openMenu')} onClick={() => setMenuOpen(true)}>
-            <Icon name="menu" size={20} />
-          </button>
-          {current && <NetworkTabs network={current} />}
-          {homeTabs && <HomeTabsBar />}
-          {showSearch ? (
-            <SmartSearch key={current?.id ?? 'all'} source={search} />
-          ) : (
-            <Link to="/" className="topbar-brand">
-              Social APIs
-            </Link>
-          )}
-        </header>
+        <Topbar current={current} homeTabs={homeTabs} onMenu={() => setMenuOpen(true)} />
         <main className="page">
           <Outlet />
           <ReauthDialog />

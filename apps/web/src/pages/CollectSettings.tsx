@@ -25,6 +25,58 @@ const Interval = ({ value, onChange, label }: { value: number; onChange: (minute
   </div>
 )
 
+// A number within its limits, with what it is.
+const NumberSetting = ({
+  label,
+  limits: [min, max],
+  step,
+  value,
+  onChange,
+}: {
+  label: string
+  limits: readonly [number, number]
+  step?: number
+  value: number
+  onChange: (value: number) => void
+}) => (
+  <label className="collect-setting">
+    <span>{label}</span>
+    <input type="number" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
+  </label>
+)
+
+// The networks' indexes: how often each item is read, how many at most and how big at least.
+const IndexSettings = ({
+  draft,
+  limits,
+  set,
+}: {
+  draft: Editable
+  limits: SettingsAnswer['limits']
+  set: (change: Partial<Editable>) => void
+}) => (
+  <section className="profile-card">
+    <h2 className="archive-block-title">{t('collectPage.index')}</h2>
+    <div className="collect-setting">
+      <span>{t('collectPage.every')}</span>
+      <Interval label={t('collectPage.indexEvery')} value={draft.indexMinutes} onChange={(indexMinutes) => set({ indexMinutes })} />
+    </div>
+    <NumberSetting
+      label={t('collectPage.maxItems')}
+      limits={limits.indexMax}
+      value={draft.indexMax}
+      onChange={(indexMax) => set({ indexMax })}
+    />
+    <NumberSetting
+      label={t('collectPage.minSize')}
+      limits={limits.indexMinSize}
+      step={100}
+      value={draft.indexMinSize}
+      onChange={(indexMinSize) => set({ indexMinSize })}
+    />
+  </section>
+)
+
 const SettingsForm = ({ answer, onSaved }: { answer: SettingsAnswer; onSaved: () => void }) => {
   const [draft, setDraft] = useState<Editable>(answer.settings)
   const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle')
@@ -69,34 +121,7 @@ const SettingsForm = ({ answer, onSaved }: { answer: SettingsAnswer; onSaved: ()
           />
         </div>
       </section>
-      <section className="profile-card">
-        <h2 className="archive-block-title">{t('collectPage.index')}</h2>
-        <div className="collect-setting">
-          <span>{t('collectPage.every')}</span>
-          <Interval label={t('collectPage.indexEvery')} value={draft.indexMinutes} onChange={(indexMinutes) => set({ indexMinutes })} />
-        </div>
-        <label className="collect-setting">
-          <span>{t('collectPage.maxItems')}</span>
-          <input
-            type="number"
-            min={answer.limits.indexMax[0]}
-            max={answer.limits.indexMax[1]}
-            value={draft.indexMax}
-            onChange={(event) => set({ indexMax: Number(event.target.value) })}
-          />
-        </label>
-        <label className="collect-setting">
-          <span>{t('collectPage.minSize')}</span>
-          <input
-            type="number"
-            min={answer.limits.indexMinSize[0]}
-            max={answer.limits.indexMinSize[1]}
-            step={100}
-            value={draft.indexMinSize}
-            onChange={(event) => set({ indexMinSize: Number(event.target.value) })}
-          />
-        </label>
-      </section>
+      <IndexSettings draft={draft} limits={answer.limits} set={set} />
       <section className="profile-card">
         <h2 className="archive-block-title">{t('collectPage.pace')}</h2>
         <label className="collect-setting">

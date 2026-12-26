@@ -1,6 +1,29 @@
 // A TikTok @name.
 const TIKTOK_USERNAME = /^[A-Za-z0-9_.]{1,40}$/
 
+type Parts = { first: string; second?: string; third?: string; query: string }
+
+// A profile, or one of its videos or photo posts.
+const profileLink = ({ first, second, third }: Parts) => {
+  const username = first.slice(1)
+  if ((second === 'video' || second === 'photo') && third && /^\d+$/.test(third)) return `/tiktok/video/${third}`
+  return TIKTOK_USERNAME.test(username) ? `/tiktok/@${username}` : null
+}
+
+const searchLink = ({ query }: Parts) => {
+  const q = new URLSearchParams(query).get('q')
+  return q ? `/tiktok/search?q=${encodeURIComponent(q)}` : null
+}
+
+// By the link's first segment ('@' for any profile).
+const BY_FIRST: Record<string, (parts: Parts) => string | null> = {
+  '@': profileLink,
+  explore: () => '/tiktok/explore',
+  live: () => '/tiktok/live',
+  tag: ({ second }) => (second ? `/tiktok/search?q=${encodeURIComponent(`#${decodeURIComponent(second)}`)}` : null),
+  search: searchLink,
+}
+
 // Page of this app for a tiktok.com link, or null.
 export const resolveTikTokLink = (input: string): string | null => {
   const url = input.trim().match(/(?:^|\/\/|\.)tiktok\.com\/([^#\s]*)/)
@@ -8,19 +31,7 @@ export const resolveTikTokLink = (input: string): string | null => {
   const [path, query = ''] = url[1].split('?')
   const [first, second, third] = path.split('/').filter(Boolean)
   if (!first) return '/tiktok'
-  if (first.startsWith('@')) {
-    const username = first.slice(1)
-    if ((second === 'video' || second === 'photo') && third && /^\d+$/.test(third)) return `/tiktok/video/${third}`
-    return TIKTOK_USERNAME.test(username) ? `/tiktok/@${username}` : null
-  }
-  if (first === 'explore') return '/tiktok/explore'
-  if (first === 'live') return '/tiktok/live'
-  if (first === 'tag' && second) return `/tiktok/search?q=${encodeURIComponent(`#${decodeURIComponent(second)}`)}`
-  if (first === 'search') {
-    const q = new URLSearchParams(query).get('q')
-    return q ? `/tiktok/search?q=${encodeURIComponent(q)}` : null
-  }
-  return null
+  return BY_FIRST[first.startsWith('@') ? '@' : first]?.({ first, second, third, query }) ?? null
 }
 
 // What typed text opens in the TikTok section: a link, @user, a video id; else TikTok's

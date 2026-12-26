@@ -132,7 +132,8 @@ Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado:
   `window.alert`/`confirm`/`prompt`.
 - **Calidad** (README, «Calidad»): TypeScript estricto y el lint de `.oxlintrc.json` sin avisos.
   No desactives una regla ni añadas un fichero a la línea base (las listas de ficheros al final de
-  `.oxlintrc.json`): esa lista solo encoge (`bun run lint:baseline`). Si una regla no encaja, se
+  `.oxlintrc.json`, hoy vacía: todo el código cumple todas las reglas): esa lista solo encoge
+  (`bun run lint:baseline`). Si una regla no encaja, se
   cambia en la configuración para todos, con su motivo. Las capas de la web las comprueba el lint
   (`no-restricted-imports`). Configuración solo en el `src/config.ts` de cada app o librería
   (`readConfig`; nunca `process.env` suelto), logs solo con `log` de `@social-apis/runtime` (nunca

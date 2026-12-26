@@ -52,6 +52,38 @@ const NewUser = ({ onClose, onCreated }: { onClose: () => void; onCreated: (id: 
   )
 }
 
+// One user in the list: who, their role and state, and how much they keep.
+const UserRow = ({ user, onOpen }: { user: AdminUser; onOpen: () => void }) => (
+  <li>
+    <button type="button" className={user.disabled_at ? 'admin-user-row disabled' : 'admin-user-row'} onClick={onOpen}>
+      <span className="me-avatar small" aria-hidden="true">
+        {user.name[0]?.toUpperCase()}
+      </span>
+      <span className="admin-user-who">
+        <strong>
+          {user.name}
+          <span className={`me-role ${user.role}`}>
+            <RoleName id={user.role} />
+          </span>
+          {user.is_default && <span className="account-badge outline">{t('adminUsers.default')}</span>}
+          {user.disabled_at && <span className="account-badge warn">{t('adminUsers.disabled')}</span>}
+          {user.credentials && !user.credentials.password && (
+            <span className="account-badge outline">{t('adminUsers.noPasswordBadge')}</span>
+          )}
+        </strong>
+        <small className="muted">
+          @{user.username} · {t('adminUsers.since', { date: formatDay(user.created_at) })}
+        </small>
+      </span>
+      <span className="admin-user-counts muted">
+        {t('adminUsers.follows', { count: user.follows, formatted: formatFullCount(user.follows) })} ·{' '}
+        {t('adminUsers.visits', { count: user.visits, formatted: formatFullCount(user.visits) })}
+      </span>
+      <Icon name="chevron" size={16} />
+    </button>
+  </li>
+)
+
 // «Usuarios»: everyone, creating them, and each one's page (?user=<id>) with everything of theirs.
 export const UsersTab = () => {
   const [params, update] = useUpdateParams()
@@ -89,38 +121,7 @@ export const UsersTab = () => {
         {(data) => (
           <ul className="admin-user-list">
             {(fresh ?? data.users).map((user) => (
-              <li key={user.id}>
-                <button
-                  type="button"
-                  className={user.disabled_at ? 'admin-user-row disabled' : 'admin-user-row'}
-                  onClick={() => update({ user: user.id })}
-                >
-                  <span className="me-avatar small" aria-hidden="true">
-                    {user.name[0]?.toUpperCase()}
-                  </span>
-                  <span className="admin-user-who">
-                    <strong>
-                      {user.name}
-                      <span className={`me-role ${user.role}`}>
-                        <RoleName id={user.role} />
-                      </span>
-                      {user.is_default && <span className="account-badge outline">{t('adminUsers.default')}</span>}
-                      {user.disabled_at && <span className="account-badge warn">{t('adminUsers.disabled')}</span>}
-                      {user.credentials && !user.credentials.password && (
-                        <span className="account-badge outline">{t('adminUsers.noPasswordBadge')}</span>
-                      )}
-                    </strong>
-                    <small className="muted">
-                      @{user.username} · {t('adminUsers.since', { date: formatDay(user.created_at) })}
-                    </small>
-                  </span>
-                  <span className="admin-user-counts muted">
-                    {t('adminUsers.follows', { count: user.follows, formatted: formatFullCount(user.follows) })} ·{' '}
-                    {t('adminUsers.visits', { count: user.visits, formatted: formatFullCount(user.visits) })}
-                  </span>
-                  <Icon name="chevron" size={16} />
-                </button>
-              </li>
+              <UserRow key={user.id} user={user} onOpen={() => update({ user: user.id })} />
             ))}
           </ul>
         )}

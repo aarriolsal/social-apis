@@ -56,20 +56,28 @@ const describe = (status: number, code: string | null, detail: string) => {
   return detail
 }
 
+// The session ended (signed out elsewhere, expired): the page reloads into the sign-in.
+const sessionEnded = (status: number, body: { error?: unknown } | null) =>
+  (status === 401 && body?.error === 'unauthenticated') || (status === 403 && body?.error === 'totp_required')
+
+// The error a refused answer is: `error` is a code for some answers (account_required...);
+// `message` explains it.
+const apiError = (status: number, body: { error?: unknown; message?: unknown; retry_after?: unknown } | null) => {
+  const code = typeof body?.error === 'string' ? body.error : null
+  const detail = typeof body?.message === 'string' ? body.message : (code ?? `HTTP ${status}`)
+  const error = new ApiError(describe(status, code, detail), status)
+  error.code = code
+  error.detail = detail
+  error.retryAfter = typeof body?.retry_after === 'number' ? body.retry_after : null
+  return error
+}
+
 const parse = async <T>(response: Response): Promise<T> => {
-  const body = await response.json().catch(() => null)
+  const body: unknown = await response.json().catch(() => null)
   if (!response.ok) {
-    // The session ended (signed out elsewhere, expired): to the sign-in page.
-    if ((response.status === 401 && body?.error === 'unauthenticated') || (response.status === 403 && body?.error === 'totp_required'))
-      window.location.reload()
-    // `error` is a code for some answers (account_required...); `message` explains it.
-    const detail: string = body?.message ?? body?.error ?? `HTTP ${response.status}`
-    const code = typeof body?.error === 'string' ? body.error : null
-    const error = new ApiError(describe(response.status, code, detail), response.status)
-    error.code = code
-    error.detail = detail
-    error.retryAfter = typeof body?.retry_after === 'number' ? body.retry_after : null
-    throw error
+    const refused = typeof body === 'object' && body !== null ? body : null
+    if (sessionEnded(response.status, refused)) window.location.reload()
+    throw apiError(response.status, refused)
   }
   return ownAnswer<T>(body)
 }

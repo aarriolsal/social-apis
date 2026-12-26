@@ -34,52 +34,69 @@ const NotFound = ({ text }: { text: string }) => (
 const canPlayHls = () =>
   typeof document !== 'undefined' && document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== ''
 
+type Host = NonNullable<XBroadcast['host']>
+
+const LiveState = ({ state, live }: { state: string | null; live: boolean }) =>
+  state && (
+    <span className={live ? 'live-state on' : 'live-state'}>
+      {live ? '● ' : ''}
+      {state}
+    </span>
+  )
+
+const HostLink = ({ host, size }: { host: Host; size: number }) => (
+  <Link to={`/x/@${host.username}`} className="live-host-link">
+    <Avatar src={host.avatar_url} name={host.username} size={size} />
+    {host.name} <span className="muted">@{host.username}</span>
+  </Link>
+)
+
+// Playable here when it has a stream (live or recorded) and the browser plays HLS.
+const BroadcastPlayer = ({ broadcast }: { broadcast: XBroadcast }) => {
+  const recorded = broadcast.stream_url && (broadcast.is_live || broadcast.has_replay)
+  if (!recorded || !canPlayHls())
+    return (
+      <div className="live-player live-player-off">
+        {broadcast.cover_url && <img src={broadcast.cover_url} alt="" />}
+        <p>{recorded ? t('x.noHls') : t('x.noRecording')}</p>
+      </div>
+    )
+  return (
+    <div className="live-player">
+      {/* Live: starts by itself, silent (browsers don't let it start with sound). */}
+      <VideoPlayer
+        src={broadcast.stream_url}
+        poster={broadcast.cover_url}
+        autoPlay={broadcast.is_live}
+        startMuted={broadcast.is_live}
+        fit="contain"
+        ratio={broadcast.width && broadcast.height ? `${broadcast.width} / ${broadcast.height}` : '16 / 9'}
+      />
+    </div>
+  )
+}
+
+// How many watch (or watched) it, and when it started or is to start.
+const BroadcastFacts = ({ broadcast }: { broadcast: XBroadcast }) => (
+  <p className="muted">
+    {broadcast.is_live
+      ? broadcast.watching != null && t('x.watching', { count: formatFullCount(broadcast.watching) })
+      : broadcast.watched != null && t('x.watched', { count: formatFullCount(broadcast.watched) })}
+    {broadcast.started_at && t(broadcast.is_live ? 'x.startedOn' : 'x.airedOn', { date: formatDate(broadcast.started_at) })}
+    {!broadcast.started_at && broadcast.scheduled_at && t('x.scheduledFor', { date: formatDate(broadcast.scheduled_at) })}
+  </p>
+)
+
 const BroadcastView = ({ broadcast }: { broadcast: XBroadcast }) => {
-  const playable = broadcast.stream_url && (broadcast.is_live || broadcast.has_replay) && canPlayHls()
   const state = broadcast.state ? (BROADCAST_STATES[broadcast.state] ?? broadcast.state) : null
   return (
     <article className="live-page">
-      {playable ? (
-        <div className="live-player">
-          {/* Live: starts by itself, silent (browsers don't let it start with sound). */}
-          <VideoPlayer
-            src={broadcast.stream_url}
-            poster={broadcast.cover_url}
-            autoPlay={broadcast.is_live}
-            startMuted={broadcast.is_live}
-            fit="contain"
-            ratio={broadcast.width && broadcast.height ? `${broadcast.width} / ${broadcast.height}` : '16 / 9'}
-          />
-        </div>
-      ) : (
-        <div className="live-player live-player-off">
-          {broadcast.cover_url && <img src={broadcast.cover_url} alt="" />}
-          <p>{!broadcast.stream_url || (!broadcast.is_live && !broadcast.has_replay) ? t('x.noRecording') : t('x.noHls')}</p>
-        </div>
-      )}
+      <BroadcastPlayer broadcast={broadcast} />
       <header className="live-head">
-        {state && (
-          <span className={broadcast.is_live ? 'live-state on' : 'live-state'}>
-            {broadcast.is_live ? '● ' : ''}
-            {state}
-          </span>
-        )}
+        <LiveState state={state} live={broadcast.is_live} />
         <h1>{broadcast.title || t('x.broadcastTitle')}</h1>
-        <p className="muted">
-          {broadcast.host ? (
-            <Link to={`/x/@${broadcast.host.username}`} className="live-host-link">
-              <Avatar src={broadcast.host.avatar_url} name={broadcast.host.username} size={24} />
-              {broadcast.host.name} <span className="muted">@{broadcast.host.username}</span>
-            </Link>
-          ) : null}
-        </p>
-        <p className="muted">
-          {broadcast.is_live
-            ? broadcast.watching != null && t('x.watching', { count: formatFullCount(broadcast.watching) })
-            : broadcast.watched != null && t('x.watched', { count: formatFullCount(broadcast.watched) })}
-          {broadcast.started_at && t(broadcast.is_live ? 'x.startedOn' : 'x.airedOn', { date: formatDate(broadcast.started_at) })}
-          {!broadcast.started_at && broadcast.scheduled_at && t('x.scheduledFor', { date: formatDate(broadcast.scheduled_at) })}
-        </p>
+        <p className="muted">{broadcast.host && <HostLink host={broadcast.host} size={24} />}</p>
+        <BroadcastFacts broadcast={broadcast} />
         <div className="profile-actions">
           {broadcast.post_id && (
             <Link to={`/x/status/${broadcast.post_id}`} className="text-button">
@@ -109,6 +126,45 @@ export const XBroadcastPage = () => {
   )
 }
 
+// How many listen now, or listened live and to the replay.
+const listenersText = (space: XSpace, live: boolean) => {
+  if (live) return space.live_listeners != null && t('x.listening', { count: formatFullCount(space.live_listeners) })
+  return [
+    space.live_listeners != null && t('x.liveListeners', { count: formatFullCount(space.live_listeners) }),
+    space.replay_listens != null && space.replay_listens > 0 && t('x.replayListens', { count: formatFullCount(space.replay_listens) }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+const SpaceTimes = ({ space, live }: { space: XSpace; live: boolean }) => (
+  <p className="muted">
+    {space.started_at && t(live ? 'x.spaceStarted' : 'x.spaceWas', { date: formatDate(space.started_at) })}
+    {!space.started_at && space.scheduled_at && t('x.spaceScheduled', { date: formatDate(space.scheduled_at) })}
+    {space.ended_at && t('x.spaceEnded', { date: formatDate(space.ended_at) })}
+  </p>
+)
+
+const SpacePeople = ({ people }: { people: XSpace['admins'] }) =>
+  people.length > 0 && (
+    <section>
+      <h2 className="section-title">{t('x.hosts')}</h2>
+      <ul className="space-people">
+        {people.map((person, index) => (
+          <li key={person.id ?? index} title={person.name ?? undefined}>
+            <Avatar src={person.avatar_url?.replace('_normal', '_200x200') ?? null} name={person.name ?? '?'} size={56} />
+          </li>
+        ))}
+      </ul>
+      <p className="hint-inline muted">{t('x.hostsNote')}</p>
+    </section>
+  )
+
+const listenLabel = (space: XSpace, live: boolean) => {
+  if (live) return t('x.listen')
+  return space.has_replay ? t('x.listenReplay') : t('net.viewOnNetwork', { network: 'X' })
+}
+
 const SpaceView = ({ space }: { space: XSpace }) => {
   const state = space.state ? (SPACE_STATES[space.state] ?? space.state) : null
   const live = space.state === 'Running'
@@ -116,59 +172,23 @@ const SpaceView = ({ space }: { space: XSpace }) => {
   return (
     <article className="live-page space-page">
       <header className="live-head">
-        {state && (
-          <span className={live ? 'live-state on' : 'live-state'}>
-            {live ? '● ' : ''}
-            {state}
-          </span>
-        )}
+        <LiveState state={state} live={live} />
         <p className="muted">{t('x.spaceKind')}</p>
         <h1>{space.title || t('x.spaceTitle')}</h1>
         {space.host && (
           <p>
-            <Link to={`/x/@${space.host.username}`} className="live-host-link">
-              <Avatar src={space.host.avatar_url} name={space.host.username} size={28} />
-              {space.host.name} <span className="muted">@{space.host.username}</span>
-            </Link>
+            <HostLink host={space.host} size={28} />
           </p>
         )}
-        <p className="muted">
-          {live
-            ? space.live_listeners != null && t('x.listening', { count: formatFullCount(space.live_listeners) })
-            : [
-                space.live_listeners != null && t('x.liveListeners', { count: formatFullCount(space.live_listeners) }),
-                space.replay_listens != null &&
-                  space.replay_listens > 0 &&
-                  t('x.replayListens', { count: formatFullCount(space.replay_listens) }),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-        </p>
-        <p className="muted">
-          {space.started_at && t(live ? 'x.spaceStarted' : 'x.spaceWas', { date: formatDate(space.started_at) })}
-          {!space.started_at && space.scheduled_at && t('x.spaceScheduled', { date: formatDate(space.scheduled_at) })}
-          {space.ended_at && t('x.spaceEnded', { date: formatDate(space.ended_at) })}
-        </p>
+        <p className="muted">{listenersText(space, live)}</p>
+        <SpaceTimes space={space} live={live} />
       </header>
 
-      {people.length > 0 && (
-        <section>
-          <h2 className="section-title">{t('x.hosts')}</h2>
-          <ul className="space-people">
-            {people.map((person, index) => (
-              <li key={person.id ?? index} title={person.name ?? undefined}>
-                <Avatar src={person.avatar_url?.replace('_normal', '_200x200') ?? null} name={person.name ?? '?'} size={56} />
-              </li>
-            ))}
-          </ul>
-          <p className="hint-inline muted">{t('x.hostsNote')}</p>
-        </section>
-      )}
+      <SpacePeople people={people} />
 
       <div className="profile-actions">
         <a href={space.url} target="_blank" rel="noreferrer noopener" className="primary-button">
-          <Icon name="external" size={14} />{' '}
-          {live ? t('x.listen') : space.has_replay ? t('x.listenReplay') : t('net.viewOnNetwork', { network: 'X' })}
+          <Icon name="external" size={14} /> {listenLabel(space, live)}
         </a>
       </div>
       <p className="hint-inline muted">{t('x.noAudio')}</p>

@@ -1,22 +1,18 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import type { ContentSearch, StoredPost } from '@social-apis/db/apiTypes'
-import { Avatar, VerifiedBadge } from '../components/Avatar'
-import { FollowButton } from '../components/FollowButton'
 import { Icon } from '../components/Icons'
 import { JsonLinks } from '../components/JsonLinks'
 import { EntryGrid } from '../components/library/EntryGrid'
 import { EntryList, PagedEntries } from '../components/library/PagedEntries'
 import { LoadMore } from '../components/LoadMore'
 import { NotFound } from '../components/NotFound'
-import { ProfileLinks } from '../components/ProfileLinks'
-import { RichText } from '../components/RichText'
 import { Async } from '../components/States'
 import { Tabs } from '../components/Tabs'
 import { apiGet, useApi } from '../lib/api'
 import { archiveApi, storedEntry } from '../networks/archive'
 import type { FeedEntry } from '../lib/feed'
-import { formatCount, formatFullCount } from '../lib/format'
+import { formatCount } from '../lib/format'
 import { useFollowing, useRecordVisit, type LibraryItem } from '../lib/library'
 import { useTab } from '../lib/useTab'
 import { useUpdateParams } from '../lib/useUpdateParams'
@@ -24,6 +20,7 @@ import type { Network } from '../networks'
 import type { ProfileTab, ProfileView } from '../networks/types'
 import { t } from '../lib/i18n'
 import { errorMessage } from '../lib/errors'
+import { ProfileHeader } from './ProfileHeader'
 
 const libraryItem = (network: Network, view: ProfileView): Omit<LibraryItem, 'at'> => ({
   kind: 'profile',
@@ -33,99 +30,6 @@ const libraryItem = (network: Network, view: ProfileView): Omit<LibraryItem, 'at
   image: view.avatar ?? undefined,
   path: `/${network.id}/@${view.username}`,
 })
-
-const Stat = ({ value, label }: { value: number | null | undefined; label: string }) =>
-  value == null ? null : (
-    <span>
-      <strong title={formatFullCount(value)}>{formatCount(value)}</strong> {label}
-    </span>
-  )
-
-// A profile's header, the same in every network: who it is, what it says, its counts and
-// links. Media networks show its picture big beside it, as Instagram and TikTok do.
-const ProfileHeader = ({ network, view, data }: { network: Network; view: ProfileView; data: unknown }) => {
-  const { Avatar: CustomAvatar, Extra } = network.profile
-  const media = network.type === 'media'
-  const size = media ? 112 : 84
-  const picture = CustomAvatar ? <CustomAvatar profile={data} size={size} /> : <Avatar src={view.avatar} name={view.username} size={size} />
-  return (
-    <section className={media ? 'profile-header with-photo' : 'profile-header'}>
-      {view.banner && <img className="profile-banner" src={view.banner} alt="" referrerPolicy="no-referrer" />}
-      <div className="profile-main">
-        <div className="profile-top">
-          <div>
-            <h1>{view.name || view.username}</h1>
-            <p className="profile-handle">
-              @{view.username}
-              {view.verified && <VerifiedBadge />}
-              {view.notes?.map((note) => (
-                <span key={note} className="muted">
-                  {' '}
-                  · {note}
-                </span>
-              ))}
-            </p>
-          </div>
-          {!media && picture}
-        </div>
-        {view.live && (
-          <a href={view.live} target="_blank" rel="noreferrer noopener" className="live-badge">
-            {t('postPage.liveNow')}
-          </a>
-        )}
-        {view.bio && <RichText text={view.bio} links={network.textLinks} />}
-        {view.links && view.links.length > 0 && (
-          <div>
-            <ProfileLinks links={view.links} />
-          </div>
-        )}
-        {view.facts && view.facts.length > 0 && (
-          <p className="profile-stats">
-            {view.facts.map((fact) =>
-              fact.href ? (
-                <a key={fact.text} href={fact.href} target="_blank" rel="noreferrer noopener" className="profile-link">
-                  {fact.icon && <Icon name={fact.icon} size={14} />} {fact.text}
-                </a>
-              ) : (
-                <span key={fact.text} className={fact.muted ? 'muted' : undefined}>
-                  {fact.text}
-                </span>
-              ),
-            )}
-          </p>
-        )}
-        {view.stats.some((stat) => stat.value != null) && (
-          <p className="profile-stats">
-            {view.stats.map((stat) => (
-              <Stat key={stat.label} value={stat.value} label={stat.label} />
-            ))}
-          </p>
-        )}
-        <div className="profile-actions">
-          {view.followable !== false && <FollowButton network={network.id} item={libraryItem(network, view)} />}
-          {view.url && (
-            <a href={view.url} target="_blank" rel="noreferrer noopener" className="text-button">
-              <Icon name="external" size={14} /> {t('postPage.viewOn', { network: network.name })}
-            </a>
-          )}
-        </div>
-        {view.chips && view.chips.length > 0 && (
-          <ul className="chips" aria-label={t('postPage.topics')}>
-            {view.chips.map((chip) => (
-              <li key={chip.to}>
-                <Link to={chip.to} className="chip">
-                  {chip.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        {Extra && <Extra profile={data} />}
-      </div>
-      {media && picture}
-    </section>
-  )
-}
 
 // What the archive kept of the profile (newest first) but those shown above, 20 at a time.
 const KeptPosts = ({ network, username, shown }: { network: Network; username: string; shown: FeedEntry[] }) => {
@@ -232,6 +136,28 @@ const TabPosts = ({
   )
 }
 
+// The endpoint a tab shows: its search's when it's searched.
+const tabPath = (tab: ProfileTab, query: string) => (tab.search && query ? tab.search.path(query) : tab.path)
+
+// What a tab shows: why it can't, its own view, or its posts.
+const TabBody = ({
+  network,
+  tab,
+  username,
+  query,
+  onSearch,
+}: {
+  network: Network
+  tab: ProfileTab
+  username: string
+  query: string
+  onSearch: (query: string) => void
+}) => {
+  if (tab.unavailable) return <p className="empty">{tab.unavailable}</p>
+  if (tab.View) return <tab.View key={`${username}:${tab.id}`} username={username} />
+  return <TabPosts key={`${username}:${tab.id}`} network={network} tab={tab} username={username} query={query} onSearch={onSearch} />
+}
+
 const ProfileContent = ({ network, data, view }: { network: Network; data: unknown; view: ProfileView }) => {
   const { Below, useTabs, paths, path } = network.profile
   const tabs = useTabs(data)
@@ -241,7 +167,7 @@ const ProfileContent = ({ network, data, view }: { network: Network; data: unkno
   const shown = tabs.find((item) => item.id === current)
   return (
     <>
-      <ProfileHeader network={network} view={view} data={data} />
+      <ProfileHeader network={network} view={view} data={data} item={libraryItem(network, view)} />
       {Below && <Below profile={data} />}
       {view.closed ? (
         <p className="hint">{view.closed}</p>
@@ -249,29 +175,18 @@ const ProfileContent = ({ network, data, view }: { network: Network; data: unkno
         shown && (
           <>
             {tabs.length > 1 && <Tabs tabs={tabs} current={current} onSelect={select} />}
-            {shown.unavailable ? (
-              <p className="empty">{shown.unavailable}</p>
-            ) : shown.View ? (
-              <shown.View key={`${view.username}:${shown.id}`} username={view.username} />
-            ) : (
-              <TabPosts
-                key={`${view.username}:${shown.id}`}
-                network={network}
-                tab={shown}
-                username={view.username}
-                query={query}
-                onSearch={(next) => update({ q: next || null })}
-              />
-            )}
+            <TabBody
+              network={network}
+              tab={shown}
+              username={view.username}
+              query={query}
+              onSearch={(next) => update({ q: next || null })}
+            />
           </>
         )
       )}
       <JsonLinks
-        paths={[
-          path(view.username),
-          ...(shown && !view.closed ? [shown.search && query ? shown.search.path(query) : shown.path] : []),
-          ...(paths?.(view.username) ?? []),
-        ]}
+        paths={[path(view.username), ...(shown && !view.closed ? [tabPath(shown, query)] : []), ...(paths?.(view.username) ?? [])]}
       />
     </>
   )

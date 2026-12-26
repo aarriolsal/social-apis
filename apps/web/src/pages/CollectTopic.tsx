@@ -11,7 +11,7 @@ import { Async } from '../components/States'
 import { profilePath } from '../components/library/accounts'
 import { apiSend, invalidate, useApi } from '../lib/api'
 import { archiveApi, archiveSource } from '../networks/archive'
-import { collectApi, formatInterval, JOBS_PATH, topicChange, topicTag, type Topics } from '../lib/collect'
+import { collectApi, formatInterval, JOBS_PATH, topicChange, topicTag, type Topic, type Topics } from '../lib/collect'
 import { formatCount, formatRelative } from '../lib/format'
 import { sourcePaths, usePagedSources } from '../lib/sources'
 import { useTab, type Tab } from '../lib/useTab'
@@ -20,7 +20,8 @@ import { TopicDialog } from './CollectTopics'
 import { t } from '../lib/i18n'
 import { may } from '../lib/access'
 
-const TABS: Tab<'recent' | 'popular'>[] = [
+type TabId = 'recent' | 'popular'
+const TABS: Tab<TabId>[] = [
   { id: 'recent', label: t('collectPage.recent') },
   { id: 'popular', label: t('collectPage.popular') },
 ]
@@ -114,6 +115,85 @@ const Posts = ({ query, sort }: { query: string; sort: 'recent' | 'popular' }) =
   )
 }
 
+// What it searches, how often and where; or that it isn't being collected.
+const TopicSummary = ({ query, topic, known }: { query: string; topic: Topic | null | undefined; known: boolean }) => (
+  <div>
+    <h1>{query}</h1>
+    {topic ? (
+      <p className="muted">
+        <span className={`account-badge ${topicTag(topic).tone}`}>{topicTag(topic).label}</span>{' '}
+        {t('collectPage.searchedEvery', {
+          interval: formatInterval(topic.interval_minutes),
+          networks: topic.targets.map((target) => networkById(target.network)?.name ?? target.network).join(', '),
+        })}
+      </p>
+    ) : (
+      known && <p className="muted">{t('collectPage.notCollecting')}</p>
+    )}
+  </div>
+)
+
+const TopicActions = ({
+  paused,
+  onRun,
+  onPause,
+  onEdit,
+  onRemove,
+}: {
+  paused: boolean
+  onRun: () => void
+  onPause: () => void
+  onEdit: () => void
+  onRemove: () => void
+}) => (
+  <div className="collect-topic-actions">
+    <button type="button" className="secondary-button" onClick={onRun}>
+      <Icon name="refresh" size={16} /> {t('collectPage.searchNow')}
+    </button>
+    <button type="button" className="secondary-button" onClick={onPause}>
+      {paused ? t('collectPage.resume') : t('collectPage.pause')}
+    </button>
+    <button type="button" className="secondary-button" onClick={onEdit}>
+      {t('collectPage.edit')}
+    </button>
+    <button type="button" className="text-button danger" onClick={onRemove}>
+      {t('collectPage.remove')}
+    </button>
+  </div>
+)
+
+// What failed last time in each network, if anything.
+const TopicErrors = ({ topic }: { topic: Topic }) =>
+  topic.targets.some((target) => target.last_error) && (
+    <ul className="collect-topic-errors">
+      {topic.targets
+        .filter((target) => target.last_error)
+        .map((target) => (
+          <li key={target.id} className="collect-card-error">
+            {networkById(target.network)?.name ?? target.network}: {target.last_error}
+            {target.last_run && <span className="muted"> ({formatRelative(target.last_run)})</span>}
+          </li>
+        ))}
+    </ul>
+  )
+
+const SortTabs = ({ current, onSelect }: { current: TabId; onSelect: (id: TabId) => void }) => (
+  <div className="segmented" role="tablist" aria-label={t('collectPage.sort')}>
+    {TABS.map((item) => (
+      <button
+        key={item.id}
+        type="button"
+        role="tab"
+        aria-selected={current === item.id}
+        className={current === item.id ? 'active' : undefined}
+        onClick={() => onSelect(item.id)}
+      >
+        {item.label}
+      </button>
+    ))}
+  </div>
+)
+
 // A topic: what it found per day and in each network, who publishes most about it, and its
 // posts; and editing, pausing or removing it.
 export const CollectTopicPage = () => {
@@ -146,53 +226,18 @@ export const CollectTopicPage = () => {
         <Icon name="back" size={14} /> {t('collectPage.title')}
       </Link>
       <header className="collect-topic-head">
-        <div>
-          <h1>{query}</h1>
-          {topic ? (
-            <p className="muted">
-              <span className={`account-badge ${topicTag(topic).tone}`}>{topicTag(topic).label}</span>{' '}
-              {t('collectPage.searchedEvery', {
-                interval: formatInterval(topic.interval_minutes),
-                networks: topic.targets.map((target) => networkById(target.network)?.name ?? target.network).join(', '),
-              })}
-            </p>
-          ) : (
-            topics.status === 'success' && <p className="muted">{t('collectPage.notCollecting')}</p>
-          )}
-        </div>
+        <TopicSummary query={query} topic={topic} known={topics.status === 'success'} />
         {topic && may('collect.manage') && (
-          <div className="collect-topic-actions">
-            <button type="button" className="secondary-button" onClick={() => void act('POST', collectApi.runTopic(topic.query))}>
-              <Icon name="refresh" size={16} /> {t('collectPage.searchNow')}
-            </button>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => void act('PATCH', collectApi.topic(topic.query), { state: paused ? 'active' : 'paused' })}
-            >
-              {paused ? t('collectPage.resume') : t('collectPage.pause')}
-            </button>
-            <button type="button" className="secondary-button" onClick={() => setEditing(true)}>
-              {t('collectPage.edit')}
-            </button>
-            <button type="button" className="text-button danger" onClick={() => setRemoving(true)}>
-              {t('collectPage.remove')}
-            </button>
-          </div>
+          <TopicActions
+            paused={paused}
+            onRun={() => void act('POST', collectApi.runTopic(topic.query))}
+            onPause={() => void act('PATCH', collectApi.topic(topic.query), { state: paused ? 'active' : 'paused' })}
+            onEdit={() => setEditing(true)}
+            onRemove={() => setRemoving(true)}
+          />
         )}
       </header>
-      {topic?.targets.some((target) => target.last_error) && (
-        <ul className="collect-topic-errors">
-          {topic.targets
-            .filter((target) => target.last_error)
-            .map((target) => (
-              <li key={target.id} className="collect-card-error">
-                {networkById(target.network)?.name ?? target.network}: {target.last_error}
-                {target.last_run && <span className="muted"> ({formatRelative(target.last_run)})</span>}
-              </li>
-            ))}
-        </ul>
-      )}
+      {topic && <TopicErrors topic={topic} />}
       <Async state={stats} rows={2}>
         {(data) => (
           <>
@@ -201,20 +246,7 @@ export const CollectTopicPage = () => {
           </>
         )}
       </Async>
-      <div className="segmented" role="tablist" aria-label={t('collectPage.sort')}>
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            className={tab === item.id ? 'active' : undefined}
-            onClick={() => setTab(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <SortTabs current={tab} onSelect={setTab} />
       <Posts key={`${query}:${tab}:${round}`} query={query} sort={tab} />
       <JsonLinks paths={[collectApi.topics(), statsPath]} />
       {editing && topic && topics.status === 'success' && (

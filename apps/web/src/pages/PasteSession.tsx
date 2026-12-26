@@ -9,6 +9,39 @@ import { t } from '../lib/i18n'
 // Whether a cookie name shows up in what was pasted (header, JSON or cookies.txt).
 const mentions = (text: string, name: string) => new RegExp(`(^|[\\s;"\\t])${name}(=|"|\\t)`).test(text)
 
+// Why the session wasn't taken, in words: cookies missing, or the network refused it.
+const refusalText = (caught: unknown, account: AccountStatus) => {
+  const body = caught instanceof ApiError ? (caught.detail ?? caught.message) : String(caught)
+  if (body.startsWith('Missing cookies'))
+    return t('paste.missingCookies', { domain: account.domain, names: body.replace('Missing cookies: ', '') })
+  if (body.includes('did not accept')) return t('paste.notAccepted', { network: account.name })
+  return caught instanceof ApiError ? caught.message : body
+}
+
+// How to copy the cookies from their own browser.
+const Steps = ({ domain }: { domain: string }) => (
+  <ol className="paste-steps">
+    <li>
+      <Trans i18nKey="paste.step1" values={{ domain }} components={{ strong: <strong />, code: <code />, kbd: <kbd /> }} />
+    </li>
+    <li>
+      <Trans i18nKey="paste.step2" values={{ domain }} components={{ strong: <strong />, code: <code />, kbd: <kbd /> }} />
+    </li>
+    <li>{t('paste.step3')}</li>
+  </ol>
+)
+
+// The cookies a session needs, each marked once it's in what was pasted.
+const Needed = ({ names, found }: { names: string[]; found: string[] }) => (
+  <ul className="paste-needed" aria-label={t('paste.needed')}>
+    {names.map((name) => (
+      <li key={name} className={found.includes(name) ? 'account-badge ok' : 'account-badge outline'}>
+        {found.includes(name) && <Icon name="check" size={12} />} {name}
+      </li>
+    ))}
+  </ul>
+)
+
 // Connects an account with the session of the user's own browser: they copy its cookies
 // (the `cookie` header, a cookie extension's JSON or cookies.txt) and paste them here.
 export const PasteSession = ({
@@ -48,16 +81,7 @@ export const PasteSession = ({
       onDone()
       onClose()
     } catch (caught) {
-      const body = caught instanceof ApiError ? (caught.detail ?? caught.message) : String(caught)
-      setError(
-        body.startsWith('Missing cookies')
-          ? t('paste.missingCookies', { domain: account.domain, names: body.replace('Missing cookies: ', '') })
-          : body.includes('did not accept')
-            ? t('paste.notAccepted', { network: account.name })
-            : caught instanceof ApiError
-              ? caught.message
-              : body,
-      )
+      setError(refusalText(caught, account))
     } finally {
       setSaving(false)
     }
@@ -80,23 +104,7 @@ export const PasteSession = ({
       }
     >
       <div className="paste-session">
-        <ol className="paste-steps">
-          <li>
-            <Trans
-              i18nKey="paste.step1"
-              values={{ domain: account.domain }}
-              components={{ strong: <strong />, code: <code />, kbd: <kbd /> }}
-            />
-          </li>
-          <li>
-            <Trans
-              i18nKey="paste.step2"
-              values={{ domain: account.domain }}
-              components={{ strong: <strong />, code: <code />, kbd: <kbd /> }}
-            />
-          </li>
-          <li>{t('paste.step3')}</li>
-        </ol>
+        <Steps domain={account.domain} />
         <p className="paste-note muted">{t('paste.extensionNote')}</p>
         <textarea
           className="paste-input"
@@ -110,13 +118,7 @@ export const PasteSession = ({
           autoComplete="off"
           rows={5}
         />
-        <ul className="paste-needed" aria-label={t('paste.needed')}>
-          {account.session_cookies.map((name) => (
-            <li key={name} className={found.includes(name) ? 'account-badge ok' : 'account-badge outline'}>
-              {found.includes(name) && <Icon name="check" size={12} />} {name}
-            </li>
-          ))}
-        </ul>
+        <Needed names={account.session_cookies} found={found} />
         <p className="paste-note muted">{t('paste.lastNote')}</p>
         {error && <p className="error-text">{error}</p>}
       </div>

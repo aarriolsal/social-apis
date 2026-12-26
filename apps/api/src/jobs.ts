@@ -24,111 +24,26 @@ import { audited } from './adminCommon'
 import { requirePermission } from './auth'
 import { currentDatabase } from './library'
 import { currentSettings, MIN_PACE_MS, RUNS_KEPT_DAYS, SETTING_LIMITS } from './worker'
-import { isBody, readBody } from '@social-apis/core/server'
-import { collectorsOf, ITEM_KINDS } from './jobCollectors'
-import { cleanQuery, sameQuery, TOPIC_KIND, topicKey, topicsOf, type Topic } from './jobTopics'
+import { readBody } from '@social-apis/core/server'
+import { collectorsOf, collectorValues, INTERVAL_ERROR, readInterval, scheduleName, type CollectorInfo } from './jobCollectors'
+import { cleanQuery, readTopic, sameQuery, TOPIC_KIND, topicKey, topicsOf, type Topic } from './jobTopics'
 
 const unavailable = (context: Context) =>
   context.json({ error: 'database_unavailable', message: 'No database (or not answering yet)' }, 503)
-
-// How often a collection can run: from every half hour to once a week.
-const INTERVAL = [30, 7 * 24 * 60] as const
 
 const intParam = (value: string | undefined, fallback: number) => {
   const number = Number(value)
   return Number.isInteger(number) && number >= 0 ? number : fallback
 }
 
-export const jobRoutes = (apis: NetworkApi[]) => {
-  const routes = new Hono()
-  const byId = new Map(apis.map((api) => [api.id, api]))
-  const collectors = collectorsOf(apis)
+type Database = NonNullable<ReturnType<typeof currentDatabase>>
 
-  // The summary: settings, jobs by network and source, latest errors, posts per day and
-  // what comes next.
-  routes.get('/', async (context) => {
-    const db = currentDatabase()
-    if (!db) return unavailable(context)
-    const [settings, stats, collection] = await Promise.all([currentSettings(db), jobStats(db), collectionStats(db)])
-    return context.json({ settings, ...stats, ...collection })
-  })
+const schedules = async (db: Database) => listTargets(db, { sources: ['schedule'] })
+const topicOf = async (db: Database, query: string) =>
+  topicsOf(await schedules(db)).find((topic) => topic.query.toLowerCase() === query.toLowerCase()) ?? null
 
-  // What can be collected by hand, by network.
-  routes.get('/collectors', (context) => context.json({ collectors }))
-
-  // The networks' indexes (those whose defineApi has `index`): what the web shows of each.
-  routes.get('/indexes', (context) =>
-    context.json({
-      indexes: apis.flatMap(({ id, index }) =>
-        index ? [{ network: id, title: index.title, item: index.item, placeholder: index.placeholder, size_label: index.sizeLabel }] : [],
-      ),
-    }),
-  )
-
-  // Jobs of a kind: ?source=follow | schedule | index (an index), &network=.
-  routes.get('/targets', async (context) => {
-    const db = currentDatabase()
-    if (!db) return unavailable(context)
-    const source = context.req.query('source')
-    const sources: TargetSource[] | undefined =
-      source === 'index' ? ['seed', 'discovered'] : source === 'follow' || source === 'schedule' ? [source] : undefined
-    const network = context.req.query('network') || null
-    return context.json({ targets: await listTargets(db, { network, sources }) })
-  })
-
-  // A new collection: body { network, kind, values, interval } (minutes).
-  routes.post('/schedules', async (context) => {
-    const db = currentDatabase()
-    if (!db) return unavailable(context)
-    const body = await readBody(context)
-    const collector = collectors.find((item) => item.network === body?.network && item.kind === body?.kind)
-    if (!collector) return context.json({ error: 'Unknown collector' }, 400)
-    const given = isBody(body?.values) ? body.values : {}
-    const values: Record<string, string> = {}
-    for (const param of collector.params) {
-      const value = given[param.name]
-      const raw = typeof value === 'string' ? value.trim() : (param.default ?? '')
-      if (param.options && !param.options.some((option) => option.value === raw))
-        return context.json({ error: `Invalid ${param.name}` }, 400)
-      if (!param.options && (!raw || raw.length > 100)) return context.json({ error: `Invalid ${param.name}` }, 400)
-      values[param.name] = raw
-    }
-    const interval = Number(body?.interval)
-    if (!Number.isInteger(interval) || interval < INTERVAL[0] || interval > INTERVAL[1])
-      return context.json({ error: `Invalid interval: ${INTERVAL[0]}-${INTERVAL[1]} minutes` }, 400)
-
-    const api = byId.get(collector.network)
-    if (!api) return context.json({ error: 'Unknown collector' }, 400)
-    let key: string
-    let name: string
-    if (collector.group === 'item') {
-      const item = ITEM_KINDS[collector.kind]
-      key = values.key.replace(/^[@#]/, '')
-      if (!/^[\p{L}\p{N}_.-]{1,100}$/u.test(key)) return context.json({ error: 'Invalid key' }, 400)
-      name = `${item.prefix}${key}`
-      values.key = key
-    } else {
-      // The values make the key: the same collection twice is the same one.
-      key = collector.params.map((param) => `${param.name}=${values[param.name]}`).join('&')
-      name = api.collect[collector.kind].title(values)
-    }
-    const target = await addSchedule(db, {
-      network: collector.network,
-      kind: collector.kind,
-      key,
-      name,
-      params: values,
-      intervalMinutes: interval,
-    })
-    return context.json({ ok: true, target }, 201)
-  })
-
-  // ------------------------------------------------------------------ topics
-
-  const schedules = async (db: NonNullable<ReturnType<typeof currentDatabase>>) => listTargets(db, { sources: ['schedule'] })
-  const topicOf = async (db: NonNullable<ReturnType<typeof currentDatabase>>, query: string) =>
-    topicsOf(await schedules(db)).find((topic) => topic.query.toLowerCase() === query.toLowerCase()) ?? null
-
+// The topics: a search collected in several networks at once.
+const topicRoutes = (routes: Hono, collectors: CollectorInfo[]) => {
   // The topics, and in which networks a topic can be searched (the `search` collectors).
   routes.get('/topics', async (context) => {
     const db = currentDatabase()
@@ -160,15 +75,10 @@ export const jobRoutes = (apis: NetworkApi[]) => {
   routes.put('/topics', async (context) => {
     const db = currentDatabase()
     if (!db) return unavailable(context)
-    const body = await readBody(context)
-    const query = cleanQuery(body?.query)
-    if (!query || query.length > 100) return context.json({ error: 'Invalid query: 1-100 characters' }, 400)
     const searchable = new Set(collectors.filter((item) => item.kind === TOPIC_KIND).map((item) => item.network))
-    const networks = Array.isArray(body?.networks) ? [...new Set(body.networks.filter((id): id is string => typeof id === 'string'))] : []
-    if (!networks.length || networks.some((id) => !searchable.has(id))) return context.json({ error: 'Invalid networks' }, 400)
-    const interval = Number(body?.interval)
-    if (!Number.isInteger(interval) || interval < INTERVAL[0] || interval > INTERVAL[1])
-      return context.json({ error: `Invalid interval: ${INTERVAL[0]}-${INTERVAL[1]} minutes` }, 400)
+    const topic = readTopic(await readBody(context), searchable)
+    if (typeof topic === 'string') return context.json({ error: topic }, 400)
+    const { query, networks, interval } = topic
 
     for (const target of (await topicOf(db, query))?.targets ?? [])
       if (!networks.includes(target.network)) await removeTargetById(db, target.id)
@@ -215,7 +125,10 @@ export const jobRoutes = (apis: NetworkApi[]) => {
     for (const target of topic.targets) if (sameQuery(target, topic.query)) await removeTargetById(db, target.id)
     return context.json({ ok: true })
   })
+}
 
+// Each job: paused, resumed, run now, removed; and an index's items added or taken out by hand.
+const targetRoutes = (routes: Hono, byId: Map<string, NetworkApi>) => {
   // Pauses or resumes a job, or changes a collection's interval: body { state?, interval? }.
   routes.patch('/targets/:id', async (context) => {
     const db = currentDatabase()
@@ -223,9 +136,8 @@ export const jobRoutes = (apis: NetworkApi[]) => {
     const id = intParam(context.req.param('id'), 0)
     const body = await readBody(context)
     const state = body?.state === 'active' || body?.state === 'paused' ? body.state : undefined
-    const interval = body?.interval === undefined ? undefined : Number(body.interval)
-    if (interval !== undefined && (!Number.isInteger(interval) || interval < INTERVAL[0] || interval > INTERVAL[1]))
-      return context.json({ error: 'Invalid interval' }, 400)
+    const interval = body?.interval === undefined ? undefined : readInterval(body.interval)
+    if (interval === null) return context.json({ error: 'Invalid interval' }, 400)
     const target = await updateTarget(db, id, { state, intervalMinutes: interval })
     return target ? context.json({ ok: true, target }) : context.json({ error: 'Not found' }, 404)
   })
@@ -287,7 +199,10 @@ export const jobRoutes = (apis: NetworkApi[]) => {
     await removeTarget(db, { network, kind, key })
     return context.json({ ok: true })
   })
+}
 
+// The latest runs, and the settings (changed only from the administration, audited).
+const runAndSettingRoutes = (routes: Hono) => {
   // The latest runs: ?network=&target=&failed=1&offset=&limit=.
   routes.get('/runs', async (context) => {
     const db = currentDatabase()
@@ -344,6 +259,73 @@ export const jobRoutes = (apis: NetworkApi[]) => {
     })
     return context.json({ ok: true, settings: await currentSettings(db) })
   })
+}
 
+export const jobRoutes = (apis: NetworkApi[]) => {
+  const routes = new Hono()
+  const byId = new Map(apis.map((api) => [api.id, api]))
+  const collectors = collectorsOf(apis)
+
+  // The summary: settings, jobs by network and source, latest errors, posts per day and
+  // what comes next.
+  routes.get('/', async (context) => {
+    const db = currentDatabase()
+    if (!db) return unavailable(context)
+    const [settings, stats, collection] = await Promise.all([currentSettings(db), jobStats(db), collectionStats(db)])
+    return context.json({ settings, ...stats, ...collection })
+  })
+
+  // What can be collected by hand, by network.
+  routes.get('/collectors', (context) => context.json({ collectors }))
+
+  // The networks' indexes (those whose defineApi has `index`): what the web shows of each.
+  routes.get('/indexes', (context) =>
+    context.json({
+      indexes: apis.flatMap(({ id, index }) =>
+        index ? [{ network: id, title: index.title, item: index.item, placeholder: index.placeholder, size_label: index.sizeLabel }] : [],
+      ),
+    }),
+  )
+
+  // Jobs of a kind: ?source=follow | schedule | index (an index), &network=.
+  routes.get('/targets', async (context) => {
+    const db = currentDatabase()
+    if (!db) return unavailable(context)
+    const source = context.req.query('source')
+    const sources: TargetSource[] | undefined =
+      source === 'index' ? ['seed', 'discovered'] : source === 'follow' || source === 'schedule' ? [source] : undefined
+    const network = context.req.query('network') || null
+    return context.json({ targets: await listTargets(db, { network, sources }) })
+  })
+
+  // A new collection: body { network, kind, values, interval } (minutes).
+  routes.post('/schedules', async (context) => {
+    const db = currentDatabase()
+    if (!db) return unavailable(context)
+    const body = await readBody(context)
+    const collector = collectors.find((item) => item.network === body?.network && item.kind === body?.kind)
+    const api = collector && byId.get(collector.network)
+    if (!collector || !api) return context.json({ error: 'Unknown collector' }, 400)
+    const values = collectorValues(collector, body?.values)
+    if (typeof values === 'string') return context.json({ error: values }, 400)
+    const interval = readInterval(body?.interval)
+    if (interval === null) return context.json({ error: INTERVAL_ERROR }, 400)
+    const named = scheduleName(collector, api, values)
+    if (!named) return context.json({ error: 'Invalid key' }, 400)
+    const { key, name } = named
+    const target = await addSchedule(db, {
+      network: collector.network,
+      kind: collector.kind,
+      key,
+      name,
+      params: values,
+      intervalMinutes: interval,
+    })
+    return context.json({ ok: true, target }, 201)
+  })
+
+  topicRoutes(routes, collectors)
+  targetRoutes(routes, byId)
+  runAndSettingRoutes(routes)
   return routes
 }

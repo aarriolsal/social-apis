@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { downloadHref, downloadName } from '../lib/download'
@@ -75,6 +75,105 @@ const ZoomableImage = ({ src }: { src: string }) => {
 
 const ZOOM = 2
 
+// While open: the page behind doesn't scroll and the focus is on ✕; closed, both as they were.
+const useModal = (closeButton: RefObject<HTMLButtonElement | null>) =>
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeButton.current?.focus()
+    return () => {
+      document.body.style.overflow = overflow
+      previous?.focus?.()
+    }
+  }, [closeButton])
+
+// Escape closes it; the arrows go through the photos and videos.
+const useViewerKeys = (count: number, onClose: () => void, setIndex: (change: (current: number) => number) => void) =>
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+      else if (event.key === 'ArrowRight' && count > 1) setIndex((current) => (current + 1) % count)
+      else if (event.key === 'ArrowLeft' && count > 1) setIndex((current) => (current - 1 + count) % count)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [count, onClose, setIndex])
+
+// The one shown: a video plays (from where it was, if it was playing), a photo can be zoomed.
+const Stage = ({
+  item,
+  index,
+  startAt,
+  url,
+  name,
+}: {
+  item: GalleryItem
+  index: number
+  startAt: number
+  url: string | null
+  name: string
+}) => {
+  if (isVideo(item) && (item.url || item.load)) {
+    const file = url ? downloadName(url, name, index, true) : null
+    return (
+      <VideoPlayer
+        key={index}
+        src={item.url}
+        load={item.load}
+        link={item.link}
+        subtitles={item.subtitles}
+        poster={item.thumbnail_url}
+        autoPlay
+        fit="contain"
+        gif={isGif(item)}
+        startAt={startAt}
+        download={url && file ? { href: downloadHref(url, file), name: file } : undefined}
+      />
+    )
+  }
+  return url ? <ZoomableImage key={index} src={url} /> : null
+}
+
+// «Descargar» (photos: a video has its own, in its player) and ✕.
+const TopBar = ({
+  url,
+  file,
+  closeRef,
+  onClose,
+}: {
+  url: string | null
+  file: string | null
+  closeRef: RefObject<HTMLButtonElement | null>
+  onClose: () => void
+}) => (
+  <div className="lightbox-bar">
+    {url && file && (
+      <a className="lightbox-button" href={downloadHref(url, file)} download={file}>
+        <Icon name="download" size={18} /> {t('common.download')}
+      </a>
+    )}
+    <button ref={closeRef} type="button" className="lightbox-button lightbox-close" onClick={onClose} aria-label={t('common.close')}>
+      <Icon name="close" size={22} />
+    </button>
+  </div>
+)
+
+// Previous and next, and which one of how many.
+const Arrows = ({ index, count, go }: { index: number; count: number; go: (step: number) => void }) => (
+  <>
+    <button type="button" className="lightbox-arrow lightbox-prev" onClick={() => go(-1)} aria-label={t('common.previous')}>
+      <Icon name="back" size={26} />
+    </button>
+    <button type="button" className="lightbox-arrow lightbox-next" onClick={() => go(1)} aria-label={t('common.next')}>
+      <Icon name="chevron" size={26} />
+    </button>
+    <div className="lightbox-count" aria-live="polite">
+      {index + 1} / {count}
+    </div>
+  </>
+)
+
 // The photos and videos of a post in big: one at a time, with arrows (and the keyboard or a
 // swipe) to go through them, how many there are below, and «Descargar» and ✕ at the top.
 // `aside`: shown on the right, as X does (the post and its comments); not on small screens.
@@ -114,26 +213,8 @@ export const Lightbox = ({
     for (const video of document.querySelectorAll('video')) if (!root.current?.contains(video)) video.pause()
   }, [index])
 
-  useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    closeButton.current?.focus()
-    return () => {
-      document.body.style.overflow = overflow
-      previous?.focus?.()
-    }
-  }, [])
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-      else if (event.key === 'ArrowRight' && count > 1) setIndex((current) => (current + 1) % count)
-      else if (event.key === 'ArrowLeft' && count > 1) setIndex((current) => (current - 1 + count) % count)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [count, onClose])
+  useModal(closeButton)
+  useViewerKeys(count, onClose, setIndex)
 
   if (!item) return null
   // Streams loaded on play (lives) are not files: nothing to download.
@@ -161,64 +242,18 @@ export const Lightbox = ({
           if (Math.abs(moved) > 60) go(moved < 0 ? 1 : -1)
         }}
       >
-        <div className="lightbox-bar">
-          {url && !video && (
-            <a
-              className="lightbox-button"
-              href={downloadHref(url, downloadName(url, name, index, video))}
-              download={downloadName(url, name, index, video)}
-            >
-              <Icon name="download" size={18} /> {t('common.download')}
-            </a>
-          )}
-          <button
-            ref={closeButton}
-            type="button"
-            className="lightbox-button lightbox-close"
-            onClick={onClose}
-            aria-label={t('common.close')}
-          >
-            <Icon name="close" size={22} />
-          </button>
-        </div>
+        <TopBar
+          url={video ? null : url}
+          file={url ? downloadName(url, name, index, video) : null}
+          closeRef={closeButton}
+          onClose={onClose}
+        />
 
         <div className="lightbox-stage" onClick={(event) => event.target === event.currentTarget && onClose()}>
-          {video && (item.url || item.load) ? (
-            <VideoPlayer
-              key={index}
-              src={item.url}
-              load={item.load}
-              link={item.link}
-              subtitles={item.subtitles}
-              poster={item.thumbnail_url}
-              autoPlay
-              fit="contain"
-              gif={isGif(item)}
-              startAt={index === start ? startAt : 0}
-              download={
-                url
-                  ? { href: downloadHref(url, downloadName(url, name, index, true)), name: downloadName(url, name, index, true) }
-                  : undefined
-              }
-            />
-          ) : (
-            url && <ZoomableImage key={index} src={url} />
-          )}
+          <Stage item={item} index={index} startAt={index === start ? startAt : 0} url={url} name={name} />
         </div>
 
-        {count > 1 && (
-          <>
-            <button type="button" className="lightbox-arrow lightbox-prev" onClick={() => go(-1)} aria-label={t('common.previous')}>
-              <Icon name="back" size={26} />
-            </button>
-            <button type="button" className="lightbox-arrow lightbox-next" onClick={() => go(1)} aria-label={t('common.next')}>
-              <Icon name="chevron" size={26} />
-            </button>
-            <div className="lightbox-count" aria-live="polite">
-              {index + 1} / {count}
-            </div>
-          </>
-        )}
+        {count > 1 && <Arrows index={index} count={count} go={go} />}
       </div>
       {aside && <aside className="lightbox-aside">{aside}</aside>}
     </div>,

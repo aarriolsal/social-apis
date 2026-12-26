@@ -58,15 +58,13 @@ const NetworkFilter = ({ current, onSelect }: { current: Network | undefined; on
   </div>
 )
 
-// A search's results in tabs: the most relevant, the latest, profiles and media. With
-// `network`, that network's search (/<network>/search?q=); without it, the general one
-// (/search?q=), of all networks mixed («Todas») or of the one chosen in its filter (?tab=).
-export const SearchPage = ({ network }: { network?: Network }) => {
-  const [params, update] = useUpdateParams()
-  const query = params.get('q')?.trim() ?? ''
-  const current = network ?? NETWORKS.find((item) => item.id === params.get('tab'))
-  const [view, setView] = useTab(SEARCH_VIEWS, 'ver')
-  // The account(s) its results use: the network's, or those of every network that has one.
+// Where it searches (a network or all of them) and with whose account, if one.
+const whereText = (current: Network | undefined, account: string | null | undefined) =>
+  `${t('search.where', { where: current ? current.name : listNames(NETWORKS) })}${account ? t('search.withAccount', { account }) : ''}`
+
+// Keeps the search in the history, once it's known which account(s) its results use: the
+// network's, or those of every network that has one. Gives the network's account.
+const useSearchVisit = (network: Network | undefined, query: string) => {
   const account = useAccountName(network?.id ?? '')
   const accounts = useAccountNames(NETWORKS.filter((item) => item.account).map((item) => item.id))
   const usedAccount = network ? account : accounts
@@ -83,16 +81,24 @@ export const SearchPage = ({ network }: { network?: Network }) => {
         }
       : null,
   )
+  return account
+}
+
+// A search's results in tabs: the most relevant, the latest, profiles and media. With
+// `network`, that network's search (/<network>/search?q=); without it, the general one
+// (/search?q=), of all networks mixed («Todas») or of the one chosen in its filter (?tab=).
+export const SearchPage = ({ network }: { network?: Network }) => {
+  const [params, update] = useUpdateParams()
+  const query = params.get('q')?.trim() ?? ''
+  const current = network ?? NETWORKS.find((item) => item.id === params.get('tab'))
+  const [view, setView] = useTab(SEARCH_VIEWS, 'ver')
+  const account = useSearchVisit(network, query)
 
   if (!query) return network ? <p className="empty">{t('search.typeSomething')}</p> : <Navigate to="/" replace />
 
   return (
     <div className="search-results wide">
-      <SearchHeader
-        query={query}
-        color={current?.color}
-        where={`${t('search.where', { where: current ? current.name : listNames(NETWORKS) })}${network && account ? t('search.withAccount', { account }) : ''}`}
-      >
+      <SearchHeader query={query} color={current?.color} where={whereText(current, network ? account : undefined)}>
         {!network && <NetworkFilter current={current} onSelect={(id) => update({ tab: id })} />}
       </SearchHeader>
       <Tabs tabs={SEARCH_VIEWS} current={view} onSelect={setView} />

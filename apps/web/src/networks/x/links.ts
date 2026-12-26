@@ -18,18 +18,27 @@ const X_RESERVED = new Set([
 ])
 const X_USERNAME = /^[A-Za-z0-9_]{1,15}$/
 
+const LIVE_ID = /^[A-Za-z0-9]{8,20}$/
+
+// x.com/i/<second>/<third>/<fourth>: communities, lives, spaces, old post links, trends.
+const I_PAGES: Record<string, (third: string, fourth: string) => string | null> = {
+  communities: (third) => (/^\d+$/.test(third) ? `/x/communities/${third}` : null),
+  broadcasts: (third) => (LIVE_ID.test(third) ? `/x/broadcasts/${third}` : null),
+  spaces: (third) => (LIVE_ID.test(third) ? `/x/spaces/${third}` : null),
+  web: (third, fourth) => (third === 'status' && fourth ? `/x/status/${fourth}` : null),
+  trends: () => '/x/trending',
+}
+
 // Page of this app for an x.com or twitter.com link, or null.
 export const resolveXLink = (input: string): string | null => {
   const url = input.trim().match(/(?:^|\/\/|\.)(?:x|twitter)\.com\/([^?#\s]*)/)
   if (!url) return null
-  const [first, second, third, fourth] = url[1].split('/').filter(Boolean)
+  const [first, second = '', third = '', fourth = ''] = url[1].split('/').filter(Boolean)
   if (!first) return null
-  if (first === 'i' && second === 'communities' && third && /^\d+$/.test(third)) return `/x/communities/${third}`
-  if (first === 'i' && second === 'broadcasts' && third && /^[A-Za-z0-9]{8,20}$/.test(third)) return `/x/broadcasts/${third}`
-  if (first === 'i' && second === 'spaces' && third && /^[A-Za-z0-9]{8,20}$/.test(third)) return `/x/spaces/${third.replace(/\/.*/, '')}`
-  if (first === 'i' && second === 'web' && third === 'status' && fourth) return `/x/status/${fourth}`
-  if (second === 'status' && third && /^\d+$/.test(third)) return `/x/status/${third}`
-  if (first === 'explore' || (first === 'i' && second === 'trends')) return '/x/trending'
+  // <user>/status/<id> (also i/status/<id>, as old links have it).
+  if (second === 'status' && /^\d+$/.test(third)) return `/x/status/${third}`
+  if (first === 'i') return I_PAGES[second]?.(third, fourth) ?? null
+  if (first === 'explore') return '/x/trending'
   if (!X_RESERVED.has(first) && X_USERNAME.test(first)) return `/x/@${first}${second === 'highlights' ? '?tab=highlights' : ''}`
   return null
 }

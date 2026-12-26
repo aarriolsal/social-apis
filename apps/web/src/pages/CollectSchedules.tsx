@@ -5,10 +5,11 @@ import { Icon } from '../components/Icons'
 import { NetworkMark } from '../components/NetworkMark'
 import { Async } from '../components/States'
 import { apiSend, useApi } from '../lib/api'
-import { collectApi, formatInterval, INTERVALS, kindLabel, TOPIC_KIND, type Collector, type Target } from '../lib/collect'
+import { collectApi, formatInterval, kindLabel, TOPIC_KIND, type Collector, type Target } from '../lib/collect'
 import { formatCount, formatRelative } from '../lib/format'
 import { NETWORKS } from '../networks'
 import { StateTag, TargetActions, TargetName } from './CollectParts'
+import { IntervalPicker, Options, ParamFields } from './CollectScheduleFields'
 import { t } from '../lib/i18n'
 import { serverText } from '../lib/serverText'
 import { may } from '../lib/access'
@@ -23,17 +24,8 @@ const GROUP_LABEL = {
 const ORIGIN = { trend: 'trend', search: 'search' } as const
 
 // A new collection: network, what, its values and how often.
-const NewSchedule = ({
-  open,
-  onClose,
-  collectors,
-  onCreated,
-}: {
-  open: boolean
-  onClose: () => void
-  collectors: Collector[]
-  onCreated: () => void
-}) => {
+// What the new collection's form holds, and saving it (`onSaved` after).
+const useNewSchedule = (collectors: Collector[], onSaved: () => void) => {
   const networks = NETWORKS.filter((network) => collectors.some((item) => item.network === network.id))
   const [network, setNetwork] = useState(networks[0]?.id ?? '')
   const offered = collectors.filter((item) => item.network === network)
@@ -64,14 +56,62 @@ const NewSchedule = ({
         interval,
       })
       setValues({})
-      onCreated()
-      onClose()
+      onSaved()
     } catch (caught) {
       setError(errorMessage(caught))
     } finally {
       setSaving(false)
     }
   }
+
+  return {
+    networks,
+    network,
+    pickNetwork,
+    offered,
+    collector,
+    setKind,
+    values,
+    setValues,
+    valueOf,
+    interval,
+    setInterval,
+    error,
+    saving,
+    submit,
+  }
+}
+
+const NewSchedule = ({
+  open,
+  onClose,
+  collectors,
+  onCreated,
+}: {
+  open: boolean
+  onClose: () => void
+  collectors: Collector[]
+  onCreated: () => void
+}) => {
+  const {
+    networks,
+    network,
+    pickNetwork,
+    offered,
+    collector,
+    setKind,
+    values,
+    setValues,
+    valueOf,
+    interval,
+    setInterval,
+    error,
+    saving,
+    submit,
+  } = useNewSchedule(collectors, () => {
+    onCreated()
+    onClose()
+  })
 
   return (
     <Dialog
@@ -90,82 +130,32 @@ const NewSchedule = ({
       }
     >
       <form id="new-schedule" className="filter-dialog" onSubmit={(event) => void submit(event)}>
-        <section className="filter-panel-section">
-          <h3>{t('collectPage.network')}</h3>
-          <div className="filter-options">
-            {networks.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={item.id === network ? 'filter-option active' : 'filter-option'}
-                onClick={() => pickNetwork(item.id)}
-              >
+        <Options
+          title={t('collectPage.network')}
+          items={networks.map((item) => ({
+            id: item.id,
+            label: (
+              <>
                 <NetworkMark network={item} size={16} /> {item.name}
-              </button>
-            ))}
-          </div>
-        </section>
-        <section className="filter-panel-section">
-          <h3>{t('collectPage.whatShort')}</h3>
-          <div className="filter-options">
-            {offered.map((item) => (
-              <button
-                key={item.kind}
-                type="button"
-                className={item.kind === collector?.kind ? 'filter-option active' : 'filter-option'}
-                onClick={() => {
-                  setKind(item.kind)
-                  setValues({})
-                }}
-              >
-                {serverText(item.label)}
-              </button>
-            ))}
-          </div>
-        </section>
-        {collector && collector.params.length > 0 && (
-          <section className="filter-panel-section collect-fields">
-            {collector.params.map((param) => (
-              <label key={param.name} className="collect-field">
-                <span>{serverText(param.label)}</span>
-                {param.options ? (
-                  <select value={valueOf(param.name)} onChange={(event) => setValues({ ...values, [param.name]: event.target.value })}>
-                    {param.options.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {serverText(option.label)}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    value={valueOf(param.name)}
-                    placeholder={param.placeholder && serverText(param.placeholder)}
-                    required
-                    maxLength={100}
-                    onChange={(event) => setValues({ ...values, [param.name]: event.target.value })}
-                  />
-                )}
-              </label>
-            ))}
-          </section>
+              </>
+            ),
+          }))}
+          active={network}
+          onPick={pickNetwork}
+        />
+        <Options
+          title={t('collectPage.whatShort')}
+          items={offered.map((item) => ({ id: item.kind, label: serverText(item.label) }))}
+          active={collector?.kind}
+          onPick={(id) => {
+            setKind(id)
+            setValues({})
+          }}
+        />
+        {collector && (
+          <ParamFields collector={collector} valueOf={valueOf} onChange={(name, value) => setValues({ ...values, [name]: value })} />
         )}
-        <section className="filter-panel-section">
-          <h3>{t('collectPage.every')}</h3>
-          <div className="segmented" role="tablist" aria-label={t('collectPage.every')}>
-            {INTERVALS.map((item) => (
-              <button
-                key={item.minutes}
-                type="button"
-                role="tab"
-                aria-selected={interval === item.minutes}
-                className={interval === item.minutes ? 'active' : undefined}
-                onClick={() => setInterval(item.minutes)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </section>
+        <IntervalPicker value={interval} onChange={setInterval} />
         {error && <p className="error-text">{error}</p>}
       </form>
     </Dialog>

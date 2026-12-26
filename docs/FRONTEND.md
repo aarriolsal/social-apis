@@ -20,6 +20,7 @@ src/
     HomeLive.tsx        Directos en emisión de todas las redes
     Network.tsx         Inicio de cualquier red (el mismo componente para todas)
     NetworkProfile.tsx  Perfil de cualquier red (/<red>/@nombre): cabecera y pestañas, en rejilla (tipo media) o lista (tipo text)
+    ProfileHeader.tsx   La cabecera de un perfil, igual en todas las redes: nombre, bio, datos, cifras, temas, seguir y verlo en la red
     NetworkPost.tsx     Post de cualquier red: su foto o vídeo grande (media) o la conversación (text), comentarios o respuestas al lado y más debajo
     PostFacts.tsx       De un post: dónde, su sonido, sus temas, quién sale y sus archivos (PostFacts), y sus cifras (PostMetrics)
     Search.tsx          Las búsquedas: la general (/search, filtro Todas / cada red) y la de cada red (/<red>/search), con pestañas Destacados, Recientes, Perfiles, Multimedia
@@ -38,7 +39,7 @@ src/
                         base de datos (AdminDatabase.tsx: tablas y mantenimiento; AdminDanger.tsx: borrados con copia previa; AdminBackups.tsx: copias de seguridad; AdminMedia.tsx: fotos y vídeos del archivo),
                         usuarios (AdminUsers.tsx y AdminUser.tsx, ?user=<id>: crear, editar, rol, desactivar, borrar (cómo entra, en AdminUserAccess.tsx), y ver sus
                         seguidos, historial, ajustes y cuentas, gestionadas con `NetworkAccounts` sobre la ruta del panel),
-                        roles (AdminRoles.tsx y AdminRole.tsx, ?role=<id>: crear, elegir sus permisos por grupos, borrar;
+                        roles (AdminRoles.tsx y AdminRole.tsx, ?role=<id>: crear, elegir sus permisos por grupos (AdminRolePermissions.tsx: redes y cada grupo), borrar;
                         los textos de cada permiso en `permissions.*` de los locales, sus reglas en `lib/roleRules.ts`)
                         y auditoría (AdminAudit.tsx); la API está en `lib/admin.ts`
     ProfileAccounts.tsx Sus cuentas de las redes: conectar, comprobar y desconectar (y el login remoto)
@@ -49,9 +50,11 @@ src/
     Collect.tsx         «Recolección»: lo encontrado hoy, «Qué se recoge» (temas, seguidos, otras recolecciones e
                         índices de las redes que los tengan), «Actividad» y los ajustes en un diálogo
     CollectTopic.tsx    Un tema (/recoleccion/temas/:q): cifras, publicadas por día, quién más publica y sus posts
-    Collect*.tsx        Cada parte (lo que se puede recoger sale de /api/jobs/collectors y /api/jobs/topics: sin redes a mano)
+    Collect*.tsx        Cada parte (lo que se puede recoger sale de /api/jobs/collectors y /api/jobs/topics: sin redes a mano);
+                        CollectScheduleFields.tsx, los campos de una recolección nueva o un tema (opciones, parámetros, cada cuánto)
     Explorer.tsx        Explorador de la API (catálogo de cada red): pestañas por red y búsqueda en todas; a la izquierda los endpoints por grupo, a la derecha sus datos como formulario, la URL, y la respuesta o el código (curl, JavaScript, Python)
-    ExplorerResponse.tsx Lo que respondió (estado, tiempo, tamaño, el JSON) o el código para pedirlo; ExplorerPath.tsx, la ruta con sus :params
+    ExplorerResponse.tsx Lo que respondió (estado, tiempo, tamaño, el JSON) o el código para pedirlo; ExplorerPath.tsx, la ruta con sus :params;
+                        ExplorerNav.tsx, las pestañas de redes y la lista de endpoints por grupo
     Stats.tsx           «Estadísticas» (/estadisticas, se carga aparte): todas las gráficas, con periodo y red arriba (seguidores y
                         posts que crecen en StatsGrowth.tsx; color y nombre de cada red en statsSeries.ts)
   networks/           Una carpeta por red y el registro
@@ -112,10 +115,12 @@ src/
     preferences.ts      Las preferencias del usuario (tema, idioma, menú, vídeos): en el navegador para aplicarlas al cargar y en `/api/me/settings` para que le sigan a cualquier navegador
     useSubtitles.ts     Los subtítulos de un vídeo: se piden al empezar, el último idioma elegido y la línea de ahora
     playerTime.ts       El tiempo de un vídeo como lo enseñan los reproductores (0:07, 1:02:09)
+    videoPlayback.ts    Lo que hace el reproductor con su vídeo (usePlayer): pedir el directo, pantalla completa, reproducir al verse, una sola voz a la vez
     explorer.ts         Las piezas del explorador: la ruta para probar un endpoint, los tamaños y el código para pedirlo
     charts.ts           Colores de las series (--series-N, orden fijo), formato de días y números
     unread.ts           Lo nuevo de los seguidos desde la última vez (/api/library/unread): insignias y «Nuevo»
     search.ts           Tipos de los buscadores (SearchAdapter, Suggestion)
+    useSuggestions.ts   Lo que lista un buscador: las últimas búsquedas si está vacío y las sugerencias de lo escrito
     format.ts           Números, fechas y tiempos relativos en el idioma de la app
     i18n.ts             El idioma (español o inglés): `t()` con los textos de `locales/<idioma>.json`; cambiarlo recarga la página (muchos textos se crean al cargar los módulos)
     serverText.ts       Los textos que vienen del servidor (catálogo, recolectores, índices) en el idioma de la app, con `locales/server.en.json`

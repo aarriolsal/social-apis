@@ -5,7 +5,7 @@ import { NetworkMark } from '../components/NetworkMark'
 import { ErrorState, Loading } from '../components/States'
 import { apiGet, apiRaw, type RawAnswer } from '../lib/api'
 import { useUpdateParams } from '../lib/useUpdateParams'
-import { NETWORKS, networkById } from '../networks'
+import { NETWORKS, networkById, type Network } from '../networks'
 import { t } from '../lib/i18n'
 import { localEndpoint } from '../lib/serverText'
 import { isEndpointDisabled } from '../lib/config'
@@ -14,6 +14,77 @@ import { buildPath, entryId, examples, type ExplorerEntry } from '../lib/explore
 import { CopyButton } from '../components/CopyButton'
 import { PathLine } from './ExplorerPath'
 import { ExplorerResponse } from './ExplorerResponse'
+import { EndpointNav, NetworkTabs } from './ExplorerNav'
+
+type Param = ApiEndpoint['params'][number]
+
+// One of an endpoint's parameters: what it is, whether it's needed, and its name in the URL.
+const ParamField = ({ param, value, onChange }: { param: Param; value: string; onChange: (value: string) => void }) => (
+  <label className="explorer-field">
+    <span className="explorer-field-label">
+      {param.description || param.name}
+      {param.in === 'path' && <span className="explorer-required">{t('explorer.required')}</span>}
+    </span>
+    <input
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      placeholder={param.example || '—'}
+      required={param.in === 'path'}
+    />
+    <code className="explorer-field-name">{param.name}</code>
+  </label>
+)
+
+// Where the endpoint is, what it does, whether it's turned off and its path.
+const ConsoleHead = ({ entry, network }: { entry: ExplorerEntry; network: Network }) => {
+  const { endpoint } = entry
+  return (
+    <header className="explorer-head">
+      <p className="explorer-crumbs">
+        <NetworkMark network={network} size={16} /> {network.name} <Icon name="chevron" size={12} /> {endpoint.group}
+      </p>
+      <h1>{endpoint.summary}</h1>
+      {isEndpointDisabled(entry.network, endpoint.path) && (
+        <p className="account-badge warn explorer-disabled" role="note">
+          {t('explorer.disabledHint')}
+        </p>
+      )}
+      <p className="explorer-endpoint">
+        <span className="method">{endpoint.method}</span>
+        <PathLine entry={entry} />
+      </p>
+    </header>
+  )
+}
+
+// The URL it will ask for (to copy) and the button to send it.
+const SendBar = ({
+  method,
+  path,
+  url,
+  pending,
+  missing,
+}: {
+  method: string
+  path: string
+  url: string
+  pending: boolean
+  missing: boolean
+}) => (
+  <>
+    <div className="explorer-send">
+      <div className="explorer-url">
+        <span className="method">{method}</span>
+        <code title={url}>{path}</code>
+        <CopyButton text={url} label={t('explorer.copyUrl')} />
+      </div>
+      <button type="submit" className="primary-button" disabled={pending || missing}>
+        <Icon name="play" size={14} filled /> {pending ? t('explorer.sending') : t('explorer.send')}
+      </button>
+    </div>
+    <small className="muted explorer-shortcut">{missing ? t('explorer.missing') : t('explorer.shortcut')}</small>
+  </>
+)
 
 const EndpointConsole = ({ entry }: { entry: ExplorerEntry }) => {
   const { endpoint } = entry
@@ -36,40 +107,19 @@ const EndpointConsole = ({ entry }: { entry: ExplorerEntry }) => {
     setPending(false)
   }
 
-  const field = (param: ApiEndpoint['params'][number]) => (
-    <label key={param.name} className="explorer-field">
-      <span className="explorer-field-label">
-        {param.description || param.name}
-        {param.in === 'path' && <span className="explorer-required">{t('explorer.required')}</span>}
-      </span>
-      <input
-        value={values[param.name] ?? ''}
-        onChange={(event) => setValues((current) => ({ ...current, [param.name]: event.target.value }))}
-        placeholder={param.example || '—'}
-        required={param.in === 'path'}
-      />
-      <code className="explorer-field-name">{param.name}</code>
-    </label>
+  const field = (param: Param) => (
+    <ParamField
+      key={param.name}
+      param={param}
+      value={values[param.name] ?? ''}
+      onChange={(value) => setValues((current) => ({ ...current, [param.name]: value }))}
+    />
   )
 
   if (!network) return null
   return (
     <div className="explorer-main" style={{ '--network': network.color }}>
-      <header className="explorer-head">
-        <p className="explorer-crumbs">
-          <NetworkMark network={network} size={16} /> {network.name} <Icon name="chevron" size={12} /> {endpoint.group}
-        </p>
-        <h1>{endpoint.summary}</h1>
-        {isEndpointDisabled(entry.network, endpoint.path) && (
-          <p className="account-badge warn explorer-disabled" role="note">
-            {t('explorer.disabledHint')}
-          </p>
-        )}
-        <p className="explorer-endpoint">
-          <span className="method">{endpoint.method}</span>
-          <PathLine entry={entry} />
-        </p>
-      </header>
+      <ConsoleHead entry={entry} network={network} />
 
       <form
         className="explorer-card"
@@ -97,17 +147,7 @@ const EndpointConsole = ({ entry }: { entry: ExplorerEntry }) => {
         ) : (
           <p className="muted explorer-noparams">{t('explorer.noParams')}</p>
         )}
-        <div className="explorer-send">
-          <div className="explorer-url">
-            <span className="method">{endpoint.method}</span>
-            <code title={url}>{path}</code>
-            <CopyButton text={url} label={t('explorer.copyUrl')} />
-          </div>
-          <button type="submit" className="primary-button" disabled={pending || missing}>
-            <Icon name="play" size={14} filled /> {pending ? t('explorer.sending') : t('explorer.send')}
-          </button>
-        </div>
-        <small className="muted explorer-shortcut">{missing ? t('explorer.missing') : t('explorer.shortcut')}</small>
+        <SendBar method={endpoint.method} path={path} url={url} pending={pending} missing={missing} />
       </form>
 
       {pending && !result ? <Loading rows={2} /> : <ExplorerResponse result={result} url={url} />}
@@ -115,43 +155,56 @@ const EndpointConsole = ({ entry }: { entry: ExplorerEntry }) => {
   )
 }
 
-// Every endpoint of every network, to read about and try: pick a network (or search them
-// all), pick what you want and send it.
-export const ExplorerPage = () => {
-  const [params, update] = useUpdateParams()
+// Every network's catalog of endpoints, read once.
+const useCatalogs = () => {
   const [catalogs, setCatalogs] = useState<Record<string, ApiCatalog> | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [filter, setFilter] = useState('')
-
   useEffect(() => {
     Promise.all(NETWORKS.map(async (network) => [network.id, await apiGet<ApiCatalog>(network.apiBase)] as const))
       .then((loaded) => setCatalogs(Object.fromEntries(loaded)))
       .catch((caught: unknown) => setError(errorMessage(caught)))
   }, [])
+  return { catalogs, error }
+}
 
-  const wanted = params.get('network')
-  const networkId = wanted && NETWORKS.some((network) => network.id === wanted) ? wanted : (NETWORKS[0]?.id ?? '')
-  const all = useMemo<ExplorerEntry[]>(
-    () =>
-      catalogs
-        ? NETWORKS.flatMap((network) =>
-            (catalogs[network.id]?.endpoints ?? []).map((endpoint) => ({
-              network: network.id,
-              basePath: catalogs[network.id].basePath,
-              endpoint: localEndpoint(endpoint),
-            })),
-          )
-        : [],
-    [catalogs],
-  )
-  const words = filter.trim().toLowerCase()
-  // Searching looks in every network; otherwise, the chosen one.
+// Every endpoint of every network, in the networks' order.
+const entriesOf = (catalogs: Record<string, ApiCatalog> | null): ExplorerEntry[] =>
+  catalogs
+    ? NETWORKS.flatMap((network) =>
+        (catalogs[network.id]?.endpoints ?? []).map((endpoint) => ({
+          network: network.id,
+          basePath: catalogs[network.id].basePath,
+          endpoint: localEndpoint(endpoint),
+        })),
+      )
+    : []
+
+// The network in the URL, if it's one of them; else the first.
+const networkOf = (wanted: string | null) =>
+  wanted && NETWORKS.some((network) => network.id === wanted) ? wanted : (NETWORKS[0]?.id ?? '')
+
+// Searching looks in every network (and keeps each network's groups apart); otherwise, the chosen one.
+const shownOf = (all: ExplorerEntry[], words: string, networkId: string) => {
   const visible = words
     ? all.filter((entry) =>
         `${entry.network} ${entry.endpoint.path} ${entry.endpoint.summary} ${entry.endpoint.group}`.toLowerCase().includes(words),
       )
     : all.filter((entry) => entry.network === networkId)
   const groups = [...new Set(visible.map((entry) => (words ? `${entry.network}\u0000${entry.endpoint.group}` : entry.endpoint.group)))]
+  return { visible, groups }
+}
+
+// Every endpoint of every network, to read about and try: pick a network (or search them
+// all), pick what you want and send it.
+export const ExplorerPage = () => {
+  const [params, update] = useUpdateParams()
+  const { catalogs, error } = useCatalogs()
+  const [filter, setFilter] = useState('')
+
+  const networkId = networkOf(params.get('network'))
+  const all = useMemo(() => entriesOf(catalogs), [catalogs])
+  const words = filter.trim().toLowerCase()
+  const { visible, groups } = shownOf(all, words, networkId)
   const selected =
     all.find((entry) => entryId(entry) === params.get('endpoint')) ?? all.find((entry) => entry.network === networkId) ?? undefined
   const count = (id: string) => catalogs?.[id]?.endpoints.length ?? 0
@@ -181,26 +234,14 @@ export const ExplorerPage = () => {
             </button>
           )}
         </label>
-        <div className="explorer-networks" role="tablist" aria-label={t('explorer.network')}>
-          {NETWORKS.map((network) => (
-            <button
-              key={network.id}
-              type="button"
-              role="tab"
-              aria-selected={!words && network.id === networkId}
-              className={!words && network.id === networkId ? 'explorer-network active' : 'explorer-network'}
-              style={{ '--network': network.color }}
-              onClick={() => {
-                setFilter('')
-                update({ network: network.id, endpoint: null })
-              }}
-            >
-              <NetworkMark network={network} size={18} />
-              {network.name}
-              {catalogs && <small>{count(network.id)}</small>}
-            </button>
-          ))}
-        </div>
+        <NetworkTabs
+          current={words ? null : networkId}
+          count={catalogs ? count : undefined}
+          onSelect={(id) => {
+            setFilter('')
+            update({ network: id, endpoint: null })
+          }}
+        />
       </header>
 
       <div className="explorer-body">
@@ -208,41 +249,15 @@ export const ExplorerPage = () => {
           {!catalogs ? (
             <Loading rows={4} />
           ) : (
-            <nav className="explorer-list" aria-label={t('explorer.endpoints')}>
-              {groups.map((group) => {
-                const [groupNetwork, groupName] = words ? group.split('\u0000') : [networkId, group]
-                const items = visible.filter((entry) => entry.network === groupNetwork && entry.endpoint.group === groupName)
-                const network = networkById(groupNetwork)
-                return (
-                  <section key={group}>
-                    <p className="explorer-group">
-                      {words && network && <NetworkMark network={network} size={14} />}
-                      {groupName}
-                      <span>{items.length}</span>
-                    </p>
-                    {items.map((entry) => (
-                      <button
-                        key={entryId(entry)}
-                        type="button"
-                        className={selected && entryId(selected) === entryId(entry) ? 'explorer-item active' : 'explorer-item'}
-                        aria-current={selected && entryId(selected) === entryId(entry) ? 'true' : undefined}
-                        style={{ '--network': networkById(entry.network)?.color }}
-                        onClick={() => update({ network: entry.network, endpoint: entryId(entry) })}
-                      >
-                        <strong>
-                          {entry.endpoint.summary}
-                          {isEndpointDisabled(entry.network, entry.endpoint.path) && (
-                            <span className="account-badge warn">{t('explorer.disabled')}</span>
-                          )}
-                        </strong>
-                        <code>{entry.endpoint.path}</code>
-                      </button>
-                    ))}
-                  </section>
-                )
-              })}
-              {!visible.length && <p className="hint">{t('explorer.noMatch', { filter })}</p>}
-            </nav>
+            <EndpointNav
+              groups={groups}
+              visible={visible}
+              searching={Boolean(words)}
+              networkId={networkId}
+              selectedId={selectedId}
+              filter={filter}
+              onSelect={(entry) => update({ network: entry.network, endpoint: entryId(entry) })}
+            />
           )}
         </aside>
         {selected ? (
