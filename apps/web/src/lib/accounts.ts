@@ -1,4 +1,4 @@
-import type { AccountStatus } from '@social-apis/accounts/api-types'
+import type { AccountStatus } from '@social-apis/accounts/apiTypes'
 import { ACCOUNTS_PATH, useApi } from './api'
 
 // The accounts connected in «Cuentas» (one per network at most).

@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router'
-import type { XBroadcast, XSpace } from '@social-apis/x/api-types'
+import type { XBroadcast, XSpace } from '@social-apis/x/apiTypes'
 import { Avatar } from '../../components/Avatar'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'

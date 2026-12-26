@@ -1,4 +1,4 @@
-import type { TikTokProfile, TikTokVideo } from '@social-apis/tiktok/api-types'
+import type { TikTokProfile, TikTokVideo } from '@social-apis/tiktok/apiTypes'
 import { formatClock } from '../../lib/format'
 import { definePost, defineProfile, type ProfileTab } from '../types'
 import { tiktokApi } from './api'

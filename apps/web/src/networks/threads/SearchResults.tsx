@@ -1,5 +1,5 @@
 import { useUpdateParams } from '../../lib/useUpdateParams'
-import type { ThreadsSearchPosts } from '@social-apis/threads/api-types'
+import type { ThreadsSearchPosts } from '@social-apis/threads/apiTypes'
 import { EntryList } from '../../components/library/PagedEntries'
 import { threadsEntry } from './feed'
 import { t } from '../../lib/i18n'

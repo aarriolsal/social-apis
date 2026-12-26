@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { AccountStatus } from '@social-apis/accounts/api-types'
+import type { AccountStatus } from '@social-apis/accounts/apiTypes'
 import { ConfirmDialog } from '../components/Dialog'
 import { PasteSession } from './PasteSession'
 import { BrowserExtension } from './BrowserExtension'
-import { ACCOUNTS_PATH, apiSend, invalidate } from '../lib/api'
+import { ACCOUNTS_PATH, apiGetFresh, apiSend, invalidate } from '../lib/api'
 import { formatRelative } from '../lib/format'
 import { NetworkMark } from '../components/NetworkMark'
 import { NETWORKS } from '../networks'
@@ -19,11 +19,7 @@ type AccountsList = { accounts: AccountStatus[] }
 
 const ORDER = NETWORKS.map((network) => network.id)
 
-const fetchAccounts = async (base: string): Promise<AccountsList> => {
-  const response = await fetch(base)
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  return response.json()
-}
+const fetchAccounts = (base: string) => apiGetFresh<AccountsList>(base)
 
 const AccountRow = ({
   account,

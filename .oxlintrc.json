@@ -77,6 +77,13 @@
           {
             "allowConstantExport": true
           }
+        ],
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "fetch",
+            "message": "La web solo pide a la API desde lib/ (lib/api.ts: apiGet, apiSend, useApi…): así los errores, la sesión y la caché se tratan igual en todas partes."
+          }
         ]
       }
     },
@@ -122,7 +129,8 @@
               }
             ]
           }
-        ]
+        ],
+        "no-restricted-globals": "off"
       }
     },
     {
@@ -226,6 +234,12 @@
       }
     },
     {
+      "files": ["packages/*/src/map*.ts"],
+      "rules": {
+        "complexity": "off"
+      }
+    },
+    {
       "files": [
         "apps/api/src/jobs.ts",
         "apps/api/src/library.ts",
@@ -260,12 +274,7 @@
         "packages/core/src/server/api.ts",
         "packages/db/src/content.ts",
         "packages/instagram/src/graphql.ts",
-        "packages/instagram/src/map.ts",
         "packages/service-kit/src/tokens.ts",
-        "packages/telegram/src/map.ts",
-        "packages/threads/src/map.ts",
-        "packages/tiktok/src/map.ts",
-        "packages/x/src/map.ts",
         "packages/x/src/subtitles.ts"
       ],
       "rules": {
@@ -274,42 +283,6 @@
     },
     {
       "files": [
-        "apps/web/src/components/library/CommentList.tsx",
-        "apps/web/src/components/library/FeedFilters.tsx",
-        "apps/web/src/components/library/FeedPost.tsx",
-        "apps/web/src/components/library/ForYou.tsx",
-        "apps/web/src/components/library/NetworkChoice.tsx",
-        "apps/web/src/components/library/PagedEntries.tsx",
-        "apps/web/src/components/library/PagedFeed.tsx",
-        "apps/web/src/components/library/PostExtras.tsx",
-        "apps/web/src/components/library/ShownAccounts.tsx",
-        "apps/web/src/components/library/accounts.ts",
-        "apps/web/src/networks/archive.ts",
-        "apps/web/src/networks/index.ts",
-        "apps/web/src/networks/threads/SearchResults.tsx",
-        "apps/web/src/networks/threads/Tag.tsx",
-        "apps/web/src/networks/threads/index.tsx",
-        "apps/web/src/networks/tiktok/Discover.tsx",
-        "apps/web/src/networks/tiktok/Playlist.tsx",
-        "apps/web/src/networks/tiktok/ProfileStories.tsx",
-        "apps/web/src/networks/tiktok/index.tsx",
-        "apps/web/src/networks/tiktok/pages.ts",
-        "apps/web/src/networks/tiktok/stories.ts",
-        "apps/web/src/networks/tiktok/trends.ts",
-        "apps/web/src/networks/x/Community.tsx",
-        "apps/web/src/networks/x/Explore.tsx",
-        "apps/web/src/networks/x/Trending.tsx",
-        "apps/web/src/networks/x/index.tsx",
-        "apps/web/src/pages/AdminUser.tsx",
-        "apps/web/src/pages/AdminUsers.tsx"
-      ],
-      "rules": {
-        "import/no-cycle": "off"
-      }
-    },
-    {
-      "files": [
-        "apps/api/src/admin.ts",
         "apps/api/src/authRoutes.ts",
         "apps/api/src/jobs.ts",
         "apps/api/src/mediaArchive.ts",
@@ -375,8 +348,7 @@
         "apps/web/src/pages/ResetPassword.tsx",
         "packages/db/src/stats.ts",
         "packages/service-kit/src/bus.ts",
-        "packages/service-kit/src/tokens.ts",
-        "packages/x/src/map.ts"
+        "packages/service-kit/src/tokens.ts"
       ],
       "rules": {
         "max-lines-per-function": "off"
@@ -390,7 +362,6 @@
     },
     {
       "files": [
-        "apps/api/src/admin.ts",
         "apps/api/src/authRoutes.ts",
         "apps/api/src/jobs.ts",
         "apps/api/src/library.ts",
@@ -431,7 +402,6 @@
     {
       "files": [
         "apps/api/src/access.ts",
-        "apps/api/src/admin.ts",
         "apps/api/src/auth.ts",
         "apps/api/src/authRoutes.ts",
         "apps/api/src/index.ts",

@@ -1,7 +1,7 @@
 import { sizeOf } from '@social-apis/core/server'
 // Threads' posts and profiles in the common shape that is kept (see `store` in ./api).
 import type { PostRecord, ProfileRecord } from '@social-apis/core/server'
-import type { ThreadsPost, ThreadsProfile, ThreadsProfileSummary } from './api-types'
+import type { ThreadsPost, ThreadsProfile, ThreadsProfileSummary } from './apiTypes'
 
 type Post = Pick<ThreadsPost, 'id' | 'code' | 'url' | 'author' | 'text' | 'created_at' | 'likes' | 'replies' | 'reposts' | 'media'>
 

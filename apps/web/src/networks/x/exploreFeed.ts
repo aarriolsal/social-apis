@@ -1,4 +1,4 @@
-import type { XHome } from '@social-apis/x/api-types'
+import type { XHome } from '@social-apis/x/apiTypes'
 import { useConnected } from '../../lib/accounts'
 import type { FeedEntry } from '../../lib/feed'
 import { source, type Source } from '../../lib/sources'

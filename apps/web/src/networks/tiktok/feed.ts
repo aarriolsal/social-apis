@@ -1,4 +1,4 @@
-import type { TikTokCommentReplies, TikTokComments, TikTokVideo } from '@social-apis/tiktok/api-types'
+import type { TikTokCommentReplies, TikTokComments, TikTokVideo } from '@social-apis/tiktok/apiTypes'
 import type { GalleryItem, CommentPage, FeedComment, FeedEntry, FeedLoader, FeedSource } from '../../lib/feed'
 import { apiGet } from '../../lib/api'
 import { languageName } from '../../lib/media'

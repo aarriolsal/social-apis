@@ -1,4 +1,4 @@
-import type { XSearchSuggestions, XSearchUsers } from '@social-apis/x/api-types'
+import type { XSearchSuggestions, XSearchUsers } from '@social-apis/x/apiTypes'
 import { apiGet } from '../../lib/api'
 import { xApi } from './api'
 import { resolveXInput, resolveXLink } from './links'

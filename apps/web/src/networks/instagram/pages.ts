@@ -1,4 +1,4 @@
-import type { InstagramPost, InstagramProfile } from '@social-apis/instagram/api-types'
+import type { InstagramPost, InstagramProfile } from '@social-apis/instagram/apiTypes'
 import type { ProfileLinkItem } from '../../components/ProfileLinks'
 import { linkLabel } from '../../lib/format'
 import { definePost, defineProfile } from '../types'

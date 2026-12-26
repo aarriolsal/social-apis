@@ -1,4 +1,4 @@
-import type { TelegramPost, TelegramProfile } from '@social-apis/telegram/api-types'
+import type { TelegramPost, TelegramProfile } from '@social-apis/telegram/apiTypes'
 import { definePost, defineProfile } from '../types'
 import { telegramApi } from './api'
 import { channelPosts, channelSearch, telegramEntry } from './feed'

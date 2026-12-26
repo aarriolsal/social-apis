@@ -3,7 +3,7 @@
 // follows, newest first), 20 at a time with a cursor. Only with the account: logged out X has
 // no home.
 
-import { graphqlWithAccount } from './account-graphql'
+import { graphqlWithAccount } from './accountGraphql'
 import { LOGGED_IN_TWEET_FLAGS, QUERIES } from './queries'
 
 export const HOME_FEEDS = ['for-you', 'following'] as const

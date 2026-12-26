@@ -261,5 +261,9 @@
   "posts, replies (respuestas), reposts o media (multimedia) (posts, replies, reposts, media; por defecto posts)": "posts, replies, reposts or media (posts, replies, reposts, media; default posts)",
   "recent (últimos) o top (más likes) (recent, top; por defecto recent)": "recent (latest) or top (most likes) (recent, top; default recent)",
   "relevance (relevantes), recent (recientes) o likes (más gustadas) (relevance, recent, likes; por defecto relevance)": "relevance, recent or likes (most liked) (relevance, recent, likes; default relevance)",
-  "Índice de Telegram": "Telegram index"
+  "Índice de Telegram": "Telegram index",
+  "Perfil: nombre, bio y seguidores": "Profile: name, bio and followers",
+  "Perfil y sus últimos posts": "Profile and its latest posts",
+  "Id del post": "Post id",
+  "Perfiles por nombre": "Profiles by name"
 }

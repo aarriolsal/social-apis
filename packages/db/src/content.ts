@@ -3,7 +3,7 @@
 
 import { sql, type SQL } from 'drizzle-orm'
 import type { ContentSource, PostRecord, ProfileRecord } from '@social-apis/core/server'
-import type { ContentSearch, PostStats, ProfileHistory, ProfileSearch, StoredPost, StoredProfile, TopHashtags } from './api-types'
+import type { ContentSearch, PostStats, ProfileHistory, ProfileSearch, StoredPost, StoredProfile, TopHashtags } from './apiTypes'
 import { rowsAs, type Database } from './client'
 
 // The common shapes every network's answers are turned into.

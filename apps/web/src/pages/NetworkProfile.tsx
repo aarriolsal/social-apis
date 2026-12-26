@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import type { ContentSearch, StoredPost } from '@social-apis/db/api-types'
+import type { ContentSearch, StoredPost } from '@social-apis/db/apiTypes'
 import { Avatar, VerifiedBadge } from '../components/Avatar'
 import { FollowButton } from '../components/FollowButton'
 import { Icon } from '../components/Icons'

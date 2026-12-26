@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import type { InstagramProfile, InstagramSimilarAccounts } from '@social-apis/instagram/api-types'
+import type { InstagramProfile, InstagramSimilarAccounts } from '@social-apis/instagram/apiTypes'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
 import { useApi } from '../../lib/api'
 import { instagramApi } from './api'

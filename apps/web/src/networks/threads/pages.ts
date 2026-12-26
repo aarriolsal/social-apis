@@ -8,7 +8,7 @@ import type {
   ThreadsUserReplies,
   ThreadsUserReposts,
   ThreadsUserThreads,
-} from '@social-apis/threads/api-types'
+} from '@social-apis/threads/apiTypes'
 import { apiGet } from '../../lib/api'
 import { definePost, defineProfile } from '../types'
 import { threadsApi } from './api'

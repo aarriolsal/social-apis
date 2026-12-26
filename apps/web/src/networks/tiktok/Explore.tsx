@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useUpdateParams } from '../../lib/useUpdateParams'
-import type { TikTokCategories, TikTokExplore, TikTokVideo } from '@social-apis/tiktok/api-types'
+import type { TikTokCategories, TikTokExplore, TikTokVideo } from '@social-apis/tiktok/apiTypes'
 import { JsonLinks } from '../../components/JsonLinks'
 import { Async } from '../../components/States'
 import { apiGet, useApi } from '../../lib/api'

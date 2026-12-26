@@ -1,8 +1,8 @@
 // A profile's tabs with the connected account: its posts, replies, reposts and media, page
-// after page (a cursor), as x.com's profile asks them logged in (account-graphql.ts). Logged
+// after page (a cursor), as x.com's profile asks them logged in (accountGraphql.ts). Logged
 // out, X gives only the last 5 posts and none of the other tabs.
 
-import { graphqlWithAccount } from './account-graphql'
+import { graphqlWithAccount } from './accountGraphql'
 import { QUERIES, LOGGED_IN_TWEET_FLAGS } from './queries'
 import type { XUserPostsData } from './types'
 

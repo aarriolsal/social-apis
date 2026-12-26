@@ -1,4 +1,4 @@
-import type { PostStats } from '@social-apis/db/api-types'
+import type { PostStats } from '@social-apis/db/apiTypes'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Avatar } from '../components/Avatar'

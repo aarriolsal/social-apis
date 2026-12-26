@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { FeedEntry } from '../../lib/feed'
 import type { MoreControl } from '../../lib/sources'
-import { listNames, type Network } from '../../networks'
+import { listNames, type Network } from '../../networks/registry'
 import { JsonLinks } from '../JsonLinks'
 import { LoadMore } from '../LoadMore'
 import { Loading } from '../States'

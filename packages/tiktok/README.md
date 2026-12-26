@@ -3,13 +3,13 @@
 Lectura de TikTok: perfiles, vídeos, comentarios, «Explorar» y directos **sin iniciar sesión**, y
 búsqueda con una cuenta conectada.
 
-| Archivo                             | Qué hace                                                                                                                             |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/client.ts`                     | Cookie anónima de visitante (`ttwid`), lectura de los datos que la web incrusta en sus páginas, llamadas JSON, caché breve y errores |
-| `src/fetch.ts`                      | Perfil y vídeo (HTML), vídeos de un perfil, comentarios, categorías y vídeos de «Explorar», directos y búsqueda (con la cuenta)      |
-| `src/map.ts`                        | Conversión al JSON limpio que devuelve la API                                                                                        |
-| `src/api.ts`                        | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/tiktok`             |
-| `src/types.ts` / `src/api-types.ts` | Tipos de los datos de TikTok / del JSON de la API                                                                                    |
+| Archivo                            | Qué hace                                                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/client.ts`                    | Cookie anónima de visitante (`ttwid`), lectura de los datos que la web incrusta en sus páginas, llamadas JSON, caché breve y errores |
+| `src/fetch.ts`                     | Perfil y vídeo (HTML), vídeos de un perfil, comentarios, categorías y vídeos de «Explorar», directos y búsqueda (con la cuenta)      |
+| `src/map.ts`                       | Conversión al JSON limpio que devuelve la API                                                                                        |
+| `src/api.ts`                       | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/tiktok`             |
+| `src/types.ts` / `src/apiTypes.ts` | Tipos de los datos de TikTok / del JSON de la API                                                                                    |
 
 ## Endpoints
 

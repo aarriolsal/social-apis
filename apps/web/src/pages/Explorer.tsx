@@ -4,7 +4,7 @@ import { Icon } from '../components/Icons'
 import { JsonView } from '../components/JsonView'
 import { NetworkMark } from '../components/NetworkMark'
 import { ErrorState, Loading } from '../components/States'
-import { apiGet } from '../lib/api'
+import { apiGet, apiRaw, type RawAnswer } from '../lib/api'
 import { useUpdateParams } from '../lib/useUpdateParams'
 import { NETWORKS, networkById } from '../networks'
 import { t } from '../lib/i18n'
@@ -13,7 +13,6 @@ import { isEndpointDisabled } from '../lib/config'
 import { errorMessage } from '../lib/errors'
 
 type Entry = { network: string; basePath: string; endpoint: ApiEndpoint }
-type Result = { url: string; status: number; ms: number; bytes: number; type: string; text: string | null }
 type Snippet = 'curl' | 'js' | 'python'
 
 const entryId = (entry: Entry) => `${entry.network} ${entry.endpoint.method} ${entry.endpoint.path}`
@@ -94,7 +93,7 @@ const PathLine = ({ entry, values }: { entry: Entry; values?: Record<string, str
 )
 
 // What came back: the status in words, time and size; the JSON, or how to use it in code.
-const Response = ({ result, url }: { result: Result | null; url: string }) => {
+const Response = ({ result, url }: { result: RawAnswer | null; url: string }) => {
   const [view, setView] = useState<'body' | Snippet>('body')
   const ok = result ? result.status >= 200 && result.status < 300 : false
   return (
@@ -168,7 +167,7 @@ const EndpointConsole = ({ entry }: { entry: Entry }) => {
   const network = networkById(entry.network)!
   const [values, setValues] = useState(() => examples(endpoint))
   const [raw, setRaw] = useState(false)
-  const [result, setResult] = useState<Result | null>(null)
+  const [result, setResult] = useState<RawAnswer | null>(null)
   const [pending, setPending] = useState(false)
   const path = buildPath(entry, values, raw)
   const url = `${window.location.origin}${path}`
@@ -180,26 +179,8 @@ const EndpointConsole = ({ entry }: { entry: Entry }) => {
     event?.preventDefault()
     if (missing || pending) return
     setPending(true)
-    const started = performance.now()
-    try {
-      const response = await fetch(path)
-      const type = response.headers.get('content-type')?.split(';')[0] ?? ''
-      const buffer = await response.arrayBuffer()
-      let text: string | null = null
-      if (type.includes('json') || type.startsWith('text/')) {
-        text = new TextDecoder().decode(buffer)
-        try {
-          text = JSON.stringify(JSON.parse(text), null, 2)
-        } catch {
-          // Not JSON: shown as it came.
-        }
-      }
-      setResult({ url: path, status: response.status, ms: Math.round(performance.now() - started), bytes: buffer.byteLength, type, text })
-    } catch (error) {
-      setResult({ url: path, status: 0, ms: Math.round(performance.now() - started), bytes: 0, type: '', text: String(error) })
-    } finally {
-      setPending(false)
-    }
+    setResult(await apiRaw(path))
+    setPending(false)
   }
 
   const field = (param: ApiEndpoint['params'][number]) => (

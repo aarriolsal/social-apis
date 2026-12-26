@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { TikTokProfile } from '@social-apis/tiktok/api-types'
+import type { TikTokProfile } from '@social-apis/tiktok/apiTypes'
 import { Avatar } from '../../components/Avatar'
 import { useApi } from '../../lib/api'
 import { tiktokApi } from './api'

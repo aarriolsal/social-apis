@@ -1,4 +1,4 @@
-import type { XGame, XGames, XStandings } from '@social-apis/x/api-types'
+import type { XGame, XGames, XStandings } from '@social-apis/x/apiTypes'
 import { JsonLinks } from '../../components/JsonLinks'
 import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'

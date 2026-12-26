@@ -21,7 +21,7 @@ import {
   type TargetSource,
 } from '@social-apis/db'
 import type { CollectParam, NetworkApi } from '@social-apis/core/server'
-import { audited } from './admin'
+import { audited } from './adminCommon'
 import { requirePermission } from './auth'
 import { currentDatabase } from './library'
 import { currentSettings, MIN_PACE_MS, RUNS_KEPT_DAYS, SETTING_LIMITS } from './worker'

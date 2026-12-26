@@ -1,5 +1,5 @@
 // How this package talks to __NAME__: its error, the cache and the request itself.
-import { createCache, NetworkError, type NetworkErrorCode } from '@social-apis/core/server'
+import { createCache, NetworkError, rawJson, type NetworkErrorCode } from '@social-apis/core/server'
 import { BASE_URL, REQUEST_TIMEOUT_MS, RESPONSE_TTL_MS, USER_AGENT } from './consts'
 
 export class __PASCAL__ApiError extends NetworkError {
@@ -20,5 +20,5 @@ export const getJson = <T>(path: string) =>
     if (response.status === 404) return null
     if (response.status === 429) throw new __PASCAL__ApiError('__NAME__ is limiting this server', 'rate_limited')
     if (!response.ok) throw new __PASCAL__ApiError(`${path}: HTTP ${response.status}`)
-    return (await response.json()) as T
+    return rawJson<T>(response)
   })

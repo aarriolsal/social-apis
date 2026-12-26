@@ -1,4 +1,4 @@
-import type { TikTokExplore } from '@social-apis/tiktok/api-types'
+import type { TikTokExplore } from '@social-apis/tiktok/apiTypes'
 import type { FeedEntry } from '../../lib/feed'
 import { source, type Source } from '../../lib/sources'
 import { tiktokApi } from './api'

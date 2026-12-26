@@ -1,4 +1,4 @@
-import type { AccountStatus } from '@social-apis/accounts/api-types'
+import type { AccountStatus } from '@social-apis/accounts/apiTypes'
 import { Following } from '../components/library/Following'
 import { History } from '../components/library/History'
 import { NetworkMark } from '../components/NetworkMark'

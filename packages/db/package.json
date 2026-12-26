@@ -5,7 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./api-types": "./src/api-types.ts"
+    "./apiTypes": "./src/apiTypes.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",

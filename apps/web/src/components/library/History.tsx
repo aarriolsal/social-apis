@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { clearHistory, removeVisit, type LibraryItem, type NetworkLibraryItem } from '../../lib/library'
-import { networkById } from '../../networks'
+import { networkById } from '../../networks/registry'
 import { Avatar } from '../Avatar'
 import { ConfirmDialog } from '../Dialog'
 import { Icon } from '../Icons'

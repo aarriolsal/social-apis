@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import type { XArticle, XArticleBlock, XPostPage } from '@social-apis/x/api-types'
+import type { XArticle, XArticleBlock, XPostPage } from '@social-apis/x/apiTypes'
 import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'
 import { xApi } from './api'

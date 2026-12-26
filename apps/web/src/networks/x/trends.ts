@@ -1,4 +1,4 @@
-import type { XTrending, XTrendingCategories, XTrendingPlaces, XTrends } from '@social-apis/x/api-types'
+import type { XTrending, XTrendingCategories, XTrendingPlaces, XTrends } from '@social-apis/x/apiTypes'
 import { useConnected } from '../../lib/accounts'
 import { useApi } from '../../lib/api'
 import { languageName } from '../../lib/media'

@@ -1,7 +1,7 @@
 // A post's replies with the connected account: logged out X shows only a few; logged in,
-// its conversation goes on page after page (a cursor), in the order chosen (account-graphql.ts).
+// its conversation goes on page after page (a cursor), in the order chosen (accountGraphql.ts).
 
-import { graphqlWithAccount } from './account-graphql'
+import { graphqlWithAccount } from './accountGraphql'
 import { QUERIES, LOGGED_IN_TWEET_FLAGS } from './queries'
 import type { XTweetDetailData } from './types'
 

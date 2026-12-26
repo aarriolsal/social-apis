@@ -1,4 +1,4 @@
-import type { __PASCAL__SearchUsers } from '@social-apis/__ID__/api-types'
+import type { __PASCAL__SearchUsers } from '@social-apis/__ID__/apiTypes'
 import { apiGet } from '../../lib/api'
 import type { SearchAdapter, Suggestion } from '../../lib/search'
 import { __CAMEL__Api } from './api'

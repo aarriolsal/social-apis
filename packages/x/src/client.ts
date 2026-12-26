@@ -2,7 +2,7 @@
 // the web's public bearer plus a guest token from /1.1/guest/activate.json.
 // No cookies, login or x-client-transaction-id are needed for these queries.
 
-import { createCache, NetworkError, renewable, type NetworkErrorCode } from '@social-apis/core/server'
+import { createCache, NetworkError, rawJson, renewable, type NetworkErrorCode } from '@social-apis/core/server'
 import {
   GUEST_TOKEN_TTL_MS,
   REQUEST_TIMEOUT_MS,
@@ -98,7 +98,7 @@ export const rest = <T>(path: string): Promise<T> => {
     if ([401, 403, 429].includes(response.status) && !renew) return load(true)
     if (response.status === 429) throw new XApiError('X is rate limiting this server', 'rate_limited')
     if (!response.ok) throw new XApiError(`${path.split('?')[0]}: HTTP ${response.status}`)
-    return (await response.json()) as T
+    return rawJson<T>(response)
   }
   return cache.get(`rest ${path}`, () => load(false))
 }

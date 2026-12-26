@@ -12,7 +12,7 @@
 import { chmodSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AccountError, isUserId, requestUser } from '@social-apis/core/server'
-import type { AccountStatus } from './api-types'
+import type { AccountStatus } from './apiTypes'
 import { parsePastedCookies } from './cookies'
 import { ACCOUNT_NETWORKS, cookieHeader, type AccountNetwork } from './networks'
 import { dataDir, privateDir } from './paths'

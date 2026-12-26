@@ -1,9 +1,9 @@
-// Global Trending with the connected account (see account-graphql.ts). Logged in, X gives
+// Global Trending with the connected account (see accountGraphql.ts). Logged in, X gives
 // what x.com/i/jf/global-trending/home shows: the topics trending now (GrokTags), for the
 // whole world or a country and category, and trending posts that go on page after page
 // (a cursor) and combine a country with a topic.
 
-import { graphqlWithAccount } from './account-graphql'
+import { graphqlWithAccount } from './accountGraphql'
 import { TRENDING_CATEGORIES } from './categories'
 import { TIME_FILTER, type TrendingLanguage, type TrendingPeriod } from './fetch'
 import { placeId } from './places'

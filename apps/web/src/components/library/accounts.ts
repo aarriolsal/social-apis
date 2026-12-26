@@ -1,6 +1,6 @@
 import type { TextLinks } from '../RichText'
 import type { FeedEntry } from '../../lib/feed'
-import { networkById } from '../../networks'
+import { networkById } from '../../networks/registry'
 
 // Where @mentions, #tags and links in a post's text go: its network says (every entry
 // comes from a registered network).

@@ -1,4 +1,4 @@
-import type { TelegramSearchUsers } from '@social-apis/telegram/api-types'
+import type { TelegramSearchUsers } from '@social-apis/telegram/apiTypes'
 import { source } from '../../lib/sources'
 import { telegramApi } from './api'
 import type { NetworkDefinition } from '../types'

@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useUpdateParams } from '../lib/useUpdateParams'
-import type { ContentSearch, ContentStats, ProfileSearch, StoredPost, StoredProfile, TopHashtags } from '@social-apis/db/api-types'
+import type { ContentSearch, ContentStats, ProfileSearch, StoredPost, StoredProfile, TopHashtags } from '@social-apis/db/apiTypes'
 import { Avatar, VerifiedBadge } from '../components/Avatar'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icons'

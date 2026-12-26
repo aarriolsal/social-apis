@@ -1,7 +1,7 @@
 import { sizeOf } from '@social-apis/core/server'
 // X's posts and profiles in the common shape that is kept (see `store` in ./api).
 import type { PostRecord, ProfileRecord } from '@social-apis/core/server'
-import type { XPostBody, XProfile } from './api-types'
+import type { XPostBody, XProfile } from './apiTypes'
 
 type Post = Pick<XPostBody, 'id' | 'url' | 'author' | 'text' | 'created_at' | 'likes' | 'replies' | 'reposts' | 'views' | 'media'>
 

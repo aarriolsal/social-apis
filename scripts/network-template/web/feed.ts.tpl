@@ -1,4 +1,4 @@
-import type { __PASCAL__Post, __PASCAL__UserPosts } from '@social-apis/__ID__/api-types'
+import type { __PASCAL__Post, __PASCAL__UserPosts } from '@social-apis/__ID__/apiTypes'
 import { apiGet } from '../../lib/api'
 import type { FeedEntry, FeedLoader } from '../../lib/feed'
 import { __CAMEL__Api } from './api'

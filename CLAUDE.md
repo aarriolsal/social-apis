@@ -21,6 +21,7 @@ bun test                        # tests (sin red; los de integración se saltan)
 bun run test:integration        # todos, con PostgreSQL, NATS y Garage de prueba en contenedores
 bun run lint                    # oxlint de todo el repo, con tipos (.oxlintrc.json)
 bun run lint:baseline           # quita de la línea base del lint los ficheros que ya cumplen
+bun run names                   # comprueba los nombres de los ficheros (ver «Convenciones»)
 bun run check                   # lo que comprueba la CI: formato, lint, línea base, tipos, tests y build
 bun run format                  # Prettier (sin ;, comillas simples, 140 columnas)
 bun run build                   # web en apps/web/dist
@@ -41,7 +42,8 @@ Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado:
 
 - **Paquete de una red** (`packages/<red>/src`), igual en todas: `client.ts` (su `NetworkError`,
   token/sesión con `renewable`, caché con `createCache`), `fetch.ts` (datos crudos o `null`),
-  `types.ts`, `map.ts`, `api-types.ts` (tipos para la web, `ReturnType` de los mapeos) y
+  `types.ts`, `map.ts` (con `map<Parte>.ts` al lado si crece, como `mapLive.ts` en X; un mapeo
+  no importa el cliente), `apiTypes.ts` (tipos para la web, `ReturnType` de los mapeos) y
   `api.ts` (sus endpoints con `defineApi`/`endpoint`/`param` de `@social-apis/core/server`: de
   ahí salen las rutas, la validación, `?raw=1` y el catálogo). No escribas rutas Hono a mano ni
   traduzcas errores por red: `apps/api` monta `NETWORK_APIS` (`packages/networks`, la única
@@ -94,8 +96,12 @@ Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado:
   (`pages/NetworkProfile.tsx`, `pages/NetworkPost.tsx`): la red solo dice qué enseñan en
   `networks/<red>/pages.ts` (`defineProfile`, `definePost`, con huecos para lo propio). Lo que
   una red tenga de más en sus posts va a `FeedEntry`/`FeedPost`, para que lo tengan todas.
+- La web solo pide a la API desde `lib/` (`apiGet`, `apiSend`, `useApi`… de `lib/api.ts`; el lint
+  no deja usar `fetch` fuera). Lo que una red responde se lee con `rawJson` de core, el único
+  cast permitido para eso.
 - Dependencias de la web: `app → pages → networks → components, lib`. `components/` y `lib/`
-  no conocen las redes (salvo `components/library`, vía `networkById`). Una red no importa
+  no conocen las redes (salvo `components/library`, vía `networks/registry.ts`, que no importa
+  ninguna red). Una red no importa
   de otra.
 - Publicaciones de cualquier red: `FeedEntry` (`lib/feed.ts`), creadas por `<red>Entry()` en
   `networks/<red>/feed.ts`. Listas de varias redes: `Source` + `useSources` + `interleave`
@@ -113,6 +119,9 @@ Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado:
   escritos en el código. Documentación en español; código, nombres y comentarios en inglés.
 - Comentarios que explican el porqué, no el qué; sin comentarios de cambios («ahora…»).
 - Funciones flecha con exports con nombre. Un `.tsx` de componentes solo exporta componentes.
+- Nombres de fichero: módulos en camelCase (`mediaArchive.ts`), componentes en PascalCase
+  (`FeedPost.tsx`) y los programas de `scripts/` en kebab-case, como las órdenes que son
+  (`nats-setup.ts`); lo comprueba `bun run names` (en `check`).
 - Pestañas y filtros de una vista en la URL (`useTab`, `useUpdateParams`); cada página enseña sus rutas con `JsonLinks`.
   Las pestañas de una vista van con `components/Tabs.tsx`, que se quedan fijas arriba al hacer scroll
   (salvo `sticky={false}`, p. ej. dentro de un diálogo o de una caja con su propio scroll).

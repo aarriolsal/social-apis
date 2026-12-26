@@ -1,5 +1,5 @@
 import { useParams } from 'react-router'
-import type { InstagramLocation } from '@social-apis/instagram/api-types'
+import type { InstagramLocation } from '@social-apis/instagram/apiTypes'
 import { FollowButton } from '../../components/FollowButton'
 import { Icon } from '../../components/Icons'
 import { JsonLinks } from '../../components/JsonLinks'

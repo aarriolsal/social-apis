@@ -1,4 +1,4 @@
-import type { TelegramComments, TelegramPost, TelegramPosts, TelegramSearch } from '@social-apis/telegram/api-types'
+import type { TelegramComments, TelegramPost, TelegramPosts, TelegramSearch } from '@social-apis/telegram/apiTypes'
 import type { GalleryItem, CommentPage, FeedComment, FeedEntry, FeedLoader, FeedPage, FeedSource } from '../../lib/feed'
 import { apiGet } from '../../lib/api'
 import { telegramApi } from './api'

@@ -1,4 +1,4 @@
-import type { ThreadsPost, ThreadsPostParents, ThreadsPostReplies, ThreadsTag, ThreadsUserThreads } from '@social-apis/threads/api-types'
+import type { ThreadsPost, ThreadsPostParents, ThreadsPostReplies, ThreadsTag, ThreadsUserThreads } from '@social-apis/threads/apiTypes'
 import { apiGet } from '../../lib/api'
 import { threadsApi } from './api'
 import type { FeedComment, FeedEntry, FeedLoader, FeedSource } from '../../lib/feed'

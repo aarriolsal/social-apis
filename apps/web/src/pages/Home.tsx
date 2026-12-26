@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
-import type { AccountStatus } from '@social-apis/accounts/api-types'
+import type { AccountStatus } from '@social-apis/accounts/apiTypes'
 import { Icon } from '../components/Icons'
 import { ForYouTab } from '../components/library/PersonalSpace'
 import { NetworkMark } from '../components/NetworkMark'

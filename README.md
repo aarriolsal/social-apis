@@ -247,6 +247,8 @@ leer una copia.
   ficheros que lo hacían, nombrados uno a uno al final de `.oxlintrc.json`. Esa lista solo
   encoge: `bun run lint:baseline` quita los que ya cumplen y la CI falla si alguno sigue en ella
   (`--check`). Nunca se añade un fichero.
+- **Nombres de fichero:** módulos en camelCase, componentes en PascalCase y los programas de
+  `scripts/` en kebab-case (`bun run names`, en `check`).
 - **Tests de integración:** `bun run test:integration` levanta PostgreSQL, NATS y Garage de
   prueba en contenedores (puertos 5433, 4223 y 3910), con credenciales nuevas en una carpeta
   temporal que nunca se imprime, pasa todos los tests y lo borra todo; falla si alguno se salta.

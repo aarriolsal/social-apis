@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { createServiceKey, natsConfig, publicKeyOf } from '../src/nats-config'
+import { createServiceKey, natsConfig, publicKeyOf } from '../src/natsConfig'
 
 describe('NATS configuration', () => {
   test('a new credential: a user seed and its public key', () => {

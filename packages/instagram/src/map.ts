@@ -1,4 +1,4 @@
-import type { ThreadsProfileSummary } from '@social-apis/threads/api-types'
+import type { ThreadsProfileSummary } from '@social-apis/threads/apiTypes'
 import { INSTAGRAM_BASE_URL } from './consts'
 import type {
   Connection,

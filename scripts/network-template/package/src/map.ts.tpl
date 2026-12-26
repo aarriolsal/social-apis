@@ -1,4 +1,4 @@
-// From what __NAME__ answers to the shape of this API (what the web reads: ./api-types).
+// From what __NAME__ answers to the shape of this API (what the web reads: ./apiTypes).
 import type { Raw__PASCAL__Post, Raw__PASCAL__User } from './types'
 
 export const mapUser = (user: Raw__PASCAL__User) => ({

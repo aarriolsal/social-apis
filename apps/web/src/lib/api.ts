@@ -102,6 +102,33 @@ export const apiGet = async <T>(path: string, signal?: AbortSignal): Promise<T> 
   return (await shared.promise) as T
 }
 
+// Asked again each time, never from the cache: what changes while one looks (the accounts).
+export const apiGetFresh = async <T>(path: string): Promise<T> => parse<T>(await fetch(path))
+
+// An answer as it came, whatever it is, with how long it took (the explorer shows it whole).
+export type RawAnswer = { url: string; status: number; ms: number; bytes: number; type: string; text: string | null }
+
+export const apiRaw = async (path: string): Promise<RawAnswer> => {
+  const started = performance.now()
+  try {
+    const response = await fetch(path)
+    const type = response.headers.get('content-type')?.split(';')[0] ?? ''
+    const buffer = await response.arrayBuffer()
+    let text: string | null = null
+    if (type.includes('json') || type.startsWith('text/')) {
+      text = new TextDecoder().decode(buffer)
+      try {
+        text = JSON.stringify(JSON.parse(text), null, 2)
+      } catch {
+        // Not JSON: shown as it came.
+      }
+    }
+    return { url: path, status: response.status, ms: Math.round(performance.now() - started), bytes: buffer.byteLength, type, text }
+  } catch (error) {
+    return { url: path, status: 0, ms: Math.round(performance.now() - started), bytes: 0, type: '', text: String(error) }
+  }
+}
+
 // Requests that change something (never cached). Something dangerous asks first to confirm
 // who one is (lib/reauth.ts) and is sent again.
 export const apiSend = async <T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> => {

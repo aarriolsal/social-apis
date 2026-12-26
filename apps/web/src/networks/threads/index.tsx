@@ -1,4 +1,4 @@
-import type { ThreadsSearchPosts, ThreadsSearchProfiles } from '@social-apis/threads/api-types'
+import type { ThreadsSearchPosts, ThreadsSearchProfiles } from '@social-apis/threads/apiTypes'
 import { source } from '../../lib/sources'
 import type { NetworkDefinition } from '../types'
 import './styles.css'

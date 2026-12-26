@@ -1,4 +1,4 @@
-import type { XBroadcast, XPostBody, XSubtitles } from '@social-apis/x/api-types'
+import type { XBroadcast, XPostBody, XSubtitles } from '@social-apis/x/apiTypes'
 import type { GalleryItem } from '../../lib/feed'
 import { apiGet } from '../../lib/api'
 import { languageName, type SubtitleTrack } from '../../lib/media'

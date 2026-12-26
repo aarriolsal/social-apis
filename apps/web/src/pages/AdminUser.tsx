@@ -11,7 +11,7 @@ import { formatDate, formatRelative } from '../lib/format'
 import { t } from '../lib/i18n'
 import type { AppUser } from '../lib/me'
 import { anyNetworkById } from '../networks'
-import { RoleName, UserFields } from './AdminUsers'
+import { RoleName, UserFields } from './AdminUserFields'
 import { NetworkAccounts } from './ProfileAccounts'
 
 const SHOWN = 50

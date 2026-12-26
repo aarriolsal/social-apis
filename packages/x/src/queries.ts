@@ -15,16 +15,16 @@ export const QUERIES = {
   SEARCH_TYPEAHEAD: { name: 'globalSearchTypeaheadQuery', id: '8EkcHX2dTxcWwcO3P2m6Uw' },
   TRENDING: { name: 'GlobalTrendingTimelineLoggedOut', id: 'FpiS8b9fwz0rkb7FXFpzbg' },
   TRENDING_TOPIC: { name: 'GlobalTrendingSearchTimelineLoggedOut', id: 'GaKiwBq3XjrYa_lmTjWJlA' },
-  // Logged in (account-profile.ts, account-replies.ts): the ids x.com uses with a session.
+  // Logged in (accountProfile.ts, accountReplies.ts): the ids x.com uses with a session.
   ACCOUNT_USER_POSTS: { name: 'UserOriginalsTimeline', id: 'tIKhpcUoj-caiwnUT4AqPA' },
   ACCOUNT_USER_REPLIES: { name: 'UserRepliesTimeline', id: 'gUzThF26xtn1L3DCy4k5mA' },
   ACCOUNT_USER_REPOSTS: { name: 'UserRepostsTimeline', id: 'UBL0X8TdifhReNv49zQs9w' },
   ACCOUNT_USER_MEDIA: { name: 'UserPhotoTimeline', id: '2pYYeC3MBq5qhG_Xl6PsZw' },
   ACCOUNT_TWEET_DETAIL: { name: 'TweetDetail', id: 'TP7WLxSsT2ozgwTGQ-Kc1w' },
-  // The account's home (account-home.ts): «Para ti» (what X recommends) and «Siguiendo».
+  // The account's home (accountHome.ts): «Para ti» (what X recommends) and «Siguiendo».
   ACCOUNT_HOME: { name: 'HomeTimeline', id: 'mThLGG90Tf5JNnZzWnSdOQ' },
   ACCOUNT_HOME_LATEST: { name: 'HomeLatestTimelineQuery', id: 'HoCmoCmbDfQhD--MsysrVQ' },
-  // Logged in only (account-trends.ts): the topics trending now in a country or category.
+  // Logged in only (accountTrends.ts): the topics trending now in a country or category.
   GROK_TAGS: { name: 'GrokTags', id: 'fbdUMldqEPrFgd4gcYXLtg' },
   SPACE: { name: 'AudioSpaceById', id: 'gJTZ8exyBGdnOwFxCLTfBg' },
   ARTICLE: { name: 'articleReaderModeByTweetIdQuery', id: 'vk-C73ZCe7y96BHomXdp_A' },

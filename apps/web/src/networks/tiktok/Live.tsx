@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import type { TikTokLive } from '@social-apis/tiktok/api-types'
+import type { TikTokLive } from '@social-apis/tiktok/apiTypes'
 import { Avatar } from '../../components/Avatar'
 import { JsonLinks } from '../../components/JsonLinks'
 import { Async } from '../../components/States'

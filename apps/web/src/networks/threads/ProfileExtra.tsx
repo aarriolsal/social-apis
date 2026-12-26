@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import type { ThreadsProfile, ThreadsUserInterests, ThreadsUserLinks } from '@social-apis/threads/api-types'
+import type { ThreadsProfile, ThreadsUserInterests, ThreadsUserLinks } from '@social-apis/threads/apiTypes'
 import { ProfileLinks } from '../../components/ProfileLinks'
 import { useApi } from '../../lib/api'
 import { linkLabel } from '../../lib/format'

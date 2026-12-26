@@ -41,8 +41,8 @@ Y la registra donde se listan las redes, cada una en un único sitio:
 | Dónde                                | Qué                                                                                    |
 | ------------------------------------ | -------------------------------------------------------------------------------------- |
 | `packages/networks` (`src/index.ts`) | `NETWORK_APIS`: la pasarela, los servicios, las descargas y los trabajos salen de aquí |
-| `apps/web/src/networks/index.ts`     | `DEFINITIONS`, en el orden del menú                                                    |
-| `apps/web/package.json`              | la dependencia (la web importa sus `api-types`)                                        |
+| `apps/web/src/networks/index.ts`     | `registerNetworks([...])`, en el orden del menú                                        |
+| `apps/web/package.json`              | la dependencia (la web importa sus `apiTypes`)                                        |
 | `docker-compose.yml`                 | su servicio (la pasarela lo encuentra por su nombre: `NETWORK_SERVICE_URL`)            |
 | `apps/web/src/networks/upcoming.ts`  | la quita de «Próximamente»                                                             |
 | con `--account`                      | `packages/accounts/src/networks.ts` y los permisos de la extensión                     |
@@ -60,7 +60,7 @@ Lo que queda es lo propio de la red:
 | --------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `fetch.ts`                        | Las peticiones que hace su web (una función por recurso: los datos **crudos**, o `null` si no existe) |
 | `types.ts`                        | La forma de lo que responde                                                                           |
-| `map.ts`                          | De lo crudo a la forma de la API (`api-types.ts` saca de aquí los tipos que usa la web)               |
+| `map.ts`                          | De lo crudo a la forma de la API (`apiTypes.ts` saca de aquí los tipos que usa la web)               |
 | `api.ts`                          | Sus endpoints, si tiene más (tendencias, etiquetas, comentarios…)                                     |
 | `store.ts`                        | Si cambian los campos: sus posts y perfiles en el formato común del Archivo                           |
 | `client.ts`, `consts.ts`          | Cabeceras, token o sesión (`renewable`), tiempos                                                      |

@@ -1,5 +1,5 @@
-import type { ContentSearch, StoredPost } from '@social-apis/db/api-types'
-import type { TikTokUserStories, TikTokVideo } from '@social-apis/tiktok/api-types'
+import type { ContentSearch, StoredPost } from '@social-apis/db/apiTypes'
+import type { TikTokUserStories, TikTokVideo } from '@social-apis/tiktok/apiTypes'
 import { useApi } from '../../lib/api'
 import { archiveApi } from '../archive'
 import { tiktokApi } from './api'

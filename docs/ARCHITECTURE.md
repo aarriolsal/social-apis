@@ -13,7 +13,7 @@ packages/
   accounts/       Cuentas: la sesión que envía la extensión, su comprobación y sus rutas
   threads/        Cliente de Threads   ┐
   instagram/      Cliente de Instagram │ cada uno: cliente, tipos crudos, mapeos,
-  x/              Cliente de X         │ api-types, su API (api.ts) y su servicio (server.ts)
+  x/              Cliente de X         │ apiTypes, su API (api.ts) y su servicio (server.ts)
   tiktok/         Cliente de TikTok    │
   telegram/       Cliente de Telegram  ┘
 docs/             Esta documentación
@@ -148,7 +148,7 @@ navegador ──GET /api/x/users/NASA──▶ pasarela (apps/api) ──▶ ser
                                         │                              ▲
                                         │◀── types.ts (crudo) ─────────┘
                                         ▼
-                                   map.ts → JSON con la forma de api-types.ts
+                                   map.ts → JSON con la forma de apiTypes.ts
                                         (o la respuesta cruda con ?raw=1)
 ```
 
@@ -411,8 +411,10 @@ de esa red. La recolección usa las del usuario por defecto. Ver
   (`lib/mediaCopies.ts`) la pide para cualquier `<img>` o `<video>` cuyo enlace falle, solo si
   `GET /api/config` dice `media_copies`. `media_copies` no se vacía con las tablas ni al
   reiniciar la base: se vacía con su botón, que borra también los ficheros.
-- **Administración** (`apps/api/src/admin.ts`, `/api/admin/*`, la página `/admin`): para quien
-  tenga alguno de sus permisos, cada parte con el suyo (`access.ts`). Todo lo que cambia algo pasa por `audited()`, que lo apunta
+- **Administración** (`apps/api/src/admin.ts`, `/api/admin/*`, la página `/admin`; sus partes en
+  `adminUsers.ts`, `adminRoles.ts` y `adminDatabase.ts`): para quien tenga alguno de sus
+  permisos, cada parte con el suyo (`access.ts`). Todo lo que cambia algo pasa por `audited()`
+  (`adminCommon.ts`), que lo apunta
   en `audit_log` (quién, qué, sobre qué, detalles sin secretos y si funcionó). Los ajustes de la
   app que se cambian desde ahí van en `app_settings`.
   - **Redes y endpoints desactivados** (`apps/api/src/appConfig.ts`): la pasarela responde 503
@@ -501,7 +503,7 @@ packages/<red>/src/
   fetch.ts       una función por recurso: datos crudos, o null si no existe
   types.ts       tipos de lo que responde la red
   map.ts         de lo crudo a la forma de la API
-  api-types.ts   tipos de las respuestas, para la web
+  apiTypes.ts   tipos de las respuestas, para la web
   api.ts         sus endpoints (defineApi): rutas + catálogo
   store.ts       sus publicaciones y perfiles en el formato común que se guarda (archivo)
   server.ts      su servicio independiente (serveNetwork): puerto, API, su cuenta y startRecorder()

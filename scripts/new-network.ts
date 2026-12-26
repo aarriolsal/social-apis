@@ -141,8 +141,8 @@ addDependency('packages/networks/package.json', 'dependencies')
 addDependency('apps/web/package.json', 'devDependencies')
 edit('apps/web/src/networks/index.ts', (text) =>
   text
-    .replace(/(\nconst DEFINITIONS: NetworkDefinition\[\] = \[[^\]]*)\]/, `$1, ${id}]`)
-    .replace(/(\nimport type \{ NetworkDefinition)/, `\nimport { ${id} } from './${id}'$1`),
+    .replace(/(\nregisterNetworks\(\[[^\]]*)\]/, `$1, ${id}]`)
+    .replace(/(\nimport \{ disabledNetworks)/, `\nimport { ${id} } from './${id}'$1`),
 )
 if (upcomingLine) edit(upcomingPath, (text) => text.replace(`${upcomingLine}\n`, ''))
 

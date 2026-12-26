@@ -1,4 +1,4 @@
-import type { XPostPage, XProfile } from '@social-apis/x/api-types'
+import type { XPostPage, XProfile } from '@social-apis/x/apiTypes'
 import { useConnected } from '../../lib/accounts'
 import { formatFullCount } from '../../lib/format'
 import { useTab, type Tab } from '../../lib/useTab'

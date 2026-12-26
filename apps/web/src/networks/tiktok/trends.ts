@@ -1,4 +1,4 @@
-import type { ContentSearch } from '@social-apis/db/api-types'
+import type { ContentSearch } from '@social-apis/db/apiTypes'
 import { archiveApi, storedEntry } from '../archive'
 import { periodStart, type TrendPeriod } from '../../lib/periods'
 import { source } from '../../lib/sources'

@@ -1,5 +1,5 @@
 import { TikTokDiscover, TikTokDiscoverPage } from './Discover'
-import type { TikTokProfile, TikTokSearch } from '@social-apis/tiktok/api-types'
+import type { TikTokProfile, TikTokSearch } from '@social-apis/tiktok/apiTypes'
 import { source } from '../../lib/sources'
 import type { FoundProfile, NetworkDefinition } from '../types'
 import './styles.css'

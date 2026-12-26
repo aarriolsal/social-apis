@@ -1,4 +1,4 @@
-import type { TikTokProfile } from '@social-apis/tiktok/api-types'
+import type { TikTokProfile } from '@social-apis/tiktok/apiTypes'
 import { apiGet } from '../../lib/api'
 import { tiktokApi } from './api'
 import { resolveTikTokInput, resolveTikTokLink } from './links'

@@ -3,7 +3,7 @@
 
 import { sql, type SQL } from 'drizzle-orm'
 import type { Database } from './client'
-import type { Stats } from './api-types'
+import type { Stats } from './apiTypes'
 import { postFilter } from './content'
 
 export type StatsQuery = {

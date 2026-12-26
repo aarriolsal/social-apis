@@ -7,7 +7,7 @@ import type {
   InstagramPostComments,
   InstagramProfile,
   InstagramProfilePosts,
-} from '@social-apis/instagram/api-types'
+} from '@social-apis/instagram/apiTypes'
 import { apiGet } from '../../lib/api'
 import { instagramApi } from './api'
 import type { CommentPage, FeedComment, FeedEntry, FeedLoader, FeedPage, FeedSource } from '../../lib/feed'

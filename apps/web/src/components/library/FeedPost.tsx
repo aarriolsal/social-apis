@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Link } from 'react-router'
 import type { FeedDetail, FeedEntry, GalleryItem } from '../../lib/feed'
 import { formatCount, formatDate, formatFullCount, formatRelative } from '../../lib/format'
-import { networkById } from '../../networks'
+import { networkById } from '../../networks/registry'
 import { Avatar, VerifiedBadge } from '../Avatar'
 import { Icon } from '../Icons'
 import { MediaGallery } from '../MediaGallery'

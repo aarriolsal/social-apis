@@ -1,5 +1,5 @@
-import type { ContentSearch, StoredPost } from '@social-apis/db/api-types'
-import { networkById } from '.'
+import type { ContentSearch, StoredPost } from '@social-apis/db/apiTypes'
+import { networkById } from './registry'
 import { enc } from '../lib/api'
 import type { FeedEntry } from '../lib/feed'
 import { source } from '../lib/sources'

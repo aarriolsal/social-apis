@@ -1,7 +1,7 @@
 import { sizeOf } from '@social-apis/core/server'
 // Instagram's posts and profiles in the common shape that is kept (see `store` in ./api).
 import type { PostRecord, ProfileRecord } from '@social-apis/core/server'
-import type { InstagramMediaSummary, InstagramProfile, InstagramProfileSummary } from './api-types'
+import type { InstagramMediaSummary, InstagramProfile, InstagramProfileSummary } from './apiTypes'
 
 type Author = { username: string; full_name?: string | null; profile_pic_url?: string | null; is_verified?: boolean | null }
 

@@ -1,7 +1,7 @@
 import { sizeOf } from '@social-apis/core/server'
 // Telegram's posts and cards in the common shape that is kept (see `store` in ./api).
 import type { PostRecord, ProfileRecord } from '@social-apis/core/server'
-import type { TelegramCard, TelegramPost } from './api-types'
+import type { TelegramCard, TelegramPost } from './apiTypes'
 
 export const telegramPost = (post: TelegramPost): PostRecord => ({
   network: 'telegram',

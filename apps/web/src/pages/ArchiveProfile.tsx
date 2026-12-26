@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Link, useParams } from 'react-router'
-import type { ProfileHistory } from '@social-apis/db/api-types'
+import type { ProfileHistory } from '@social-apis/db/apiTypes'
 import { Avatar, VerifiedBadge } from '../components/Avatar'
 import { Icon } from '../components/Icons'
 import { JsonLinks } from '../components/JsonLinks'

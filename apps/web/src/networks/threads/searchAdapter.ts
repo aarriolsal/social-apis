@@ -1,4 +1,4 @@
-import type { ThreadsSearchPosts, ThreadsSearchProfiles, ThreadsSearchTags } from '@social-apis/threads/api-types'
+import type { ThreadsSearchPosts, ThreadsSearchProfiles, ThreadsSearchTags } from '@social-apis/threads/apiTypes'
 import { apiGet } from '../../lib/api'
 import { threadsApi } from './api'
 import { resolveThreadsInput } from './links'

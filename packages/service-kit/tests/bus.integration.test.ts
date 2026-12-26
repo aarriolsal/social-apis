@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { connect, nkeyAuthenticator, type NatsConnection } from '@nats-io/transport-node'
 import { subjects } from '@social-apis/contracts'
 import { connectBus, readSeed, type Bus } from '../src/bus'
-import { createServiceKey } from '../src/nats-config'
+import { createServiceKey } from '../src/natsConfig'
 
 const url = process.env.TEST_NATS_URL
 const dir = process.env.TEST_NATS_SECRETS_DIR

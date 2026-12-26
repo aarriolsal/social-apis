@@ -1,6 +1,6 @@
 // TikTok's videos and profiles in the common shape that is kept (see `store` in ./api).
 import type { PostRecord, ProfileRecord } from '@social-apis/core/server'
-import type { TikTokExplore, TikTokProfile, TikTokSearchUser } from './api-types'
+import type { TikTokExplore, TikTokProfile, TikTokSearchUser } from './apiTypes'
 
 type Video = TikTokExplore['videos'][number]
 

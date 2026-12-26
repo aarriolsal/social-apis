@@ -1,16 +1,16 @@
 # @social-apis/threads
 
-Cliente no oficial de Threads: lo usa la API (`apps/api`) bajo `/api/threads` y la web importa sus tipos desde `@social-apis/threads/api-types`.
+Cliente no oficial de Threads: lo usa la API (`apps/api`) bajo `/api/threads` y la web importa sus tipos desde `@social-apis/threads/apiTypes`.
 
-| Fichero            | Contenido                                                                                                                 |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `src/queries.ts`   | Consultas GraphQL persistidas (`doc_id` y _provided variables_)                                                           |
-| `src/client.ts`    | Token `lsd`, llamadas GraphQL a threads.com, caché breve y errores                                                        |
-| `src/fetch.ts`     | Perfiles (por @nombre), posts, búsqueda y tags: datos crudos de Threads                                                   |
-| `src/map.ts`       | Conversión de las respuestas de Threads al JSON simplificado                                                              |
-| `src/api.ts`       | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/threads` |
-| `src/types.ts`     | Tipos de las respuestas de Threads                                                                                        |
-| `src/api-types.ts` | Tipos del JSON que devuelven los endpoints                                                                                |
+| Fichero           | Contenido                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `src/queries.ts`  | Consultas GraphQL persistidas (`doc_id` y _provided variables_)                                                           |
+| `src/client.ts`   | Token `lsd`, llamadas GraphQL a threads.com, caché breve y errores                                                        |
+| `src/fetch.ts`    | Perfiles (por @nombre), posts, búsqueda y tags: datos crudos de Threads                                                   |
+| `src/map.ts`      | Conversión de las respuestas de Threads al JSON simplificado                                                              |
+| `src/api.ts`      | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/threads` |
+| `src/types.ts`    | Tipos de las respuestas de Threads                                                                                        |
+| `src/apiTypes.ts` | Tipos del JSON que devuelven los endpoints                                                                                |
 
 ## Endpoints
 

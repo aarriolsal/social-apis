@@ -5,13 +5,13 @@ Telegram sin cuenta: lo que `t.me` enseña a cualquiera. La ficha de cualquier @
 búsqueda), un mensaje suelto y los comentarios de los canales con grupo de discusión. No usa
 cookies, login ni claves de API: lee las páginas HTML de `t.me` y sus widgets.
 
-| Fichero                             | Contenido                                                                                                                  |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `src/client.ts`                     | Descarga de páginas de `t.me`, caché breve y errores (`TelegramApiError`)                                                  |
-| `src/fetch.ts`                      | Ficha, vista pública de un canal, búsqueda, mensaje y comentarios: las páginas tal cual                                    |
-| `src/map.ts`                        | Lectura del HTML (con `node-html-parser`) al JSON de la API                                                                |
-| `src/api.ts`                        | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/telegram` |
-| `src/types.ts` / `src/api-types.ts` | Página cruda (`{ url, html }`) / tipos del JSON de la API                                                                  |
+| Fichero                            | Contenido                                                                                                                  |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `src/client.ts`                    | Descarga de páginas de `t.me`, caché breve y errores (`TelegramApiError`)                                                  |
+| `src/fetch.ts`                     | Ficha, vista pública de un canal, búsqueda, mensaje y comentarios: las páginas tal cual                                    |
+| `src/map.ts`                       | Lectura del HTML (con `node-html-parser`) al JSON de la API                                                                |
+| `src/api.ts`                       | Sus endpoints, declarados con `defineApi` (`@social-apis/core/server`): rutas, parámetros, catálogo de `GET /api/telegram` |
+| `src/types.ts` / `src/apiTypes.ts` | Página cruda (`{ url, html }`) / tipos del JSON de la API                                                                  |
 
 ## Endpoints
 

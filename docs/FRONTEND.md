@@ -119,7 +119,7 @@ public/networks/      Icono de cada red (<id>.png)
 ```
 app ─▶ pages ─▶ networks ─▶ components, lib
                     ▲
-components/library ─┘ (solo para buscar la red de un elemento: networkById)
+components/library ─┘ (solo networks/registry.ts, para buscar la red de un elemento)
 ```
 
 - `components/` y `lib/` no saben qué redes hay (salvo `components/library`, que muestra
@@ -129,9 +129,13 @@ components/library ─┘ (solo para buscar la red de un elemento: networkById)
 
 ## El registro de redes
 
-`networks/index.ts` exporta `NETWORKS`: las definiciones (`networks/<red>/index.tsx`) con
-`path` (`/<id>`) y `apiBase` (`/api/<id>`) añadidos. Todo lo que es común a las redes sale de
-ahí:
+`networks/index.ts` registra las definiciones (`networks/<red>/index.tsx`) en
+`networks/registry.ts` y exporta `NETWORKS`: esas definiciones con `path` (`/<id>`) y `apiBase`
+(`/api/<id>`) añadidos. El registro no importa ninguna red: `components/library` busca en él la
+red de un elemento (`networkById`) cuando se pinta, sin depender de las redes, y así ningún
+import da la vuelta (red → `components/library` → lista de redes → red; el lint lo comprueba con
+`import/no-cycle`). Las páginas importan de `networks/index.ts`. Todo lo que es común a las
+redes sale de ahí:
 
 | Parte de la app                  | Campo de la definición                                                   |
 | -------------------------------- | ------------------------------------------------------------------------ |

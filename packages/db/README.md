@@ -4,16 +4,16 @@ La base de datos de la app (PostgreSQL), con [Drizzle ORM](https://orm.drizzle.t
 cliente de Postgres que trae Bun. La pasarela (`apps/api`) sirve con ella seguidos,
 historial y el archivo; cada servicio de red guarda en ella lo que pasa por él (`startRecorder`).
 
-| Fichero            | Contenido                                                                                                                             |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/schema.ts`    | Las tablas: `follows` (seguidos) y `visits` (historial), por id de usuario (los usuarios son del servicio `users`)                    |
-| `src/client.ts`    | Conexión (`DATABASE_URL` + `DATABASE_PASSWORD_FILE`) y migraciones al abrir                                                           |
-| `src/library.ts`   | Seguir, dejar de seguir, visitas, borrar historial, importar del navegador                                                            |
-| `src/content.ts`   | Guardar perfiles y publicaciones (con hashtags, menciones, enlaces y cifras), buscar, evolución, retención                            |
-| `src/jobs.ts`      | La lista de trabajos: sincronizar con lo seguido, coger lo que toca sin repetir, anotar el resultado, índice y candidatos de Telegram |
-| `src/recorder.ts`  | `startRecorder()`: abre la base (reintentando) y guarda lo que devuelven los endpoints con `store`                                    |
-| `src/api-types.ts` | Tipos de las respuestas de `/api/content/*` (sin código, para la web)                                                                 |
-| `drizzle/`         | Migraciones SQL versionadas (generadas desde `schema.ts`)                                                                             |
+| Fichero           | Contenido                                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/schema.ts`   | Las tablas: `follows` (seguidos) y `visits` (historial), por id de usuario (los usuarios son del servicio `users`)                    |
+| `src/client.ts`   | Conexión (`DATABASE_URL` + `DATABASE_PASSWORD_FILE`) y migraciones al abrir                                                           |
+| `src/library.ts`  | Seguir, dejar de seguir, visitas, borrar historial, importar del navegador                                                            |
+| `src/content.ts`  | Guardar perfiles y publicaciones (con hashtags, menciones, enlaces y cifras), buscar, evolución, retención                            |
+| `src/jobs.ts`     | La lista de trabajos: sincronizar con lo seguido, coger lo que toca sin repetir, anotar el resultado, índice y candidatos de Telegram |
+| `src/recorder.ts` | `startRecorder()`: abre la base (reintentando) y guarda lo que devuelven los endpoints con `store`                                    |
+| `src/apiTypes.ts` | Tipos de las respuestas de `/api/content/*` (sin código, para la web)                                                                 |
+| `drizzle/`        | Migraciones SQL versionadas (generadas desde `schema.ts`)                                                                             |
 
 ## Tablas
 

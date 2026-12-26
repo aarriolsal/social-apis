@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router'
-import type { TikTokPlaylistPage as PlaylistData, TikTokUserPlaylists } from '@social-apis/tiktok/api-types'
+import type { TikTokPlaylistPage as PlaylistData, TikTokUserPlaylists } from '@social-apis/tiktok/apiTypes'
 import { JsonLinks } from '../../components/JsonLinks'
 import { Async } from '../../components/States'
 import { useApi } from '../../lib/api'

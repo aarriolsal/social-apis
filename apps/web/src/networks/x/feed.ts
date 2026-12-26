@@ -1,4 +1,4 @@
-import type { XCommunityPosts, XPostBody, XPostPage, XPostReplies, XProfileTab, XUserPosts } from '@social-apis/x/api-types'
+import type { XCommunityPosts, XPostBody, XPostPage, XPostReplies, XProfileTab, XUserPosts } from '@social-apis/x/apiTypes'
 import { ApiError, apiGet } from '../../lib/api'
 import { xApi } from './api'
 import { postMedia, sharedBroadcast } from './broadcast'

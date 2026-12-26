@@ -1,4 +1,4 @@
-import type { XSearch, XSearchUsers } from '@social-apis/x/api-types'
+import type { XSearch, XSearchUsers } from '@social-apis/x/apiTypes'
 import { source } from '../../lib/sources'
 import type { NetworkDefinition } from '../types'
 import './styles.css'

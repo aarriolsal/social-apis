@@ -1,5 +1,5 @@
 import { useParams } from 'react-router'
-import type { ThreadsTag, ThreadsTagProfiles } from '@social-apis/threads/api-types'
+import type { ThreadsTag, ThreadsTagProfiles } from '@social-apis/threads/apiTypes'
 import { JsonLinks } from '../../components/JsonLinks'
 import { ProfileList } from '../../components/ProfileList'
 import { Async } from '../../components/States'

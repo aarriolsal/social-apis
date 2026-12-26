@@ -2,14 +2,6 @@ import { X_BASE_URL } from './consts'
 import { placeNames } from './places'
 import type {
   XArticle,
-  XArticleData,
-  XBroadcast,
-  XLiveStream,
-  XNbaScheduleData,
-  XNbaTeamsData,
-  XNflScheduleData,
-  XNflStandingsData,
-  XSpaceData,
   XCard,
   XCommunityData,
   XCommunityPostsData,
@@ -30,7 +22,13 @@ import { TRENDING_CATEGORIES } from './categories'
 
 const isoDate = (ms?: number) => (ms ? new Date(ms).toISOString() : null)
 
-const toNumber = (value?: string | number | null) => {
+// A time X gives as milliseconds (a number or a string), as an ISO date; null if none.
+export const ms = (value: string | number | null | undefined) => {
+  const number = Number(value)
+  return number > 0 ? new Date(number).toISOString() : null
+}
+
+export const toNumber = (value?: string | number | null) => {
   if (value == null || value === '') return null
   const number = Number(value)
   return Number.isFinite(number) ? number : null
@@ -261,7 +259,7 @@ export const mapUserPosts = ({ username, sort, data }: { username: string; sort:
   return { username, sort, pinned, posts: posts.filter((post) => post.id !== pinned?.id) }
 }
 
-// A page of a profile's tab read with the account (account-profile.ts). The replies tab
+// A page of a profile's tab read with the account (accountProfile.ts). The replies tab
 // brings each reply with the posts above it: only the profile's own are kept (each says
 // what it answers, `reply_to`). The pinned post comes first in the posts tab.
 export const mapProfileTab = ({
@@ -288,7 +286,7 @@ export const mapProfileTab = ({
   }
 }
 
-// A page of a post's replies with the account (account-replies.ts): without the post itself
+// A page of a post's replies with the account (accountReplies.ts): without the post itself
 // and those it replies to, which come first in the first page.
 export const mapPostReplies = ({ id, sort, data }: { id: string; sort: string; data: XTweetDetailData }) => {
   const conversation = data.threaded_conversation_with_injections_v2
@@ -461,278 +459,7 @@ export const mapCommunityMedia = ({ id, data }: { id: string; data: XTimelineDat
   posts: timelineTweets(findTimeline(data)).posts,
 })
 
-const ms = (value: string | number | null | undefined) => {
-  const number = Number(value)
-  return number > 0 ? new Date(number).toISOString() : null
-}
-
-// Logged out, X gives only the id and photo of who is in a Space (the host has a name).
-const spaceUser = (user: {
-  avatar_url?: string
-  display_name?: string
-  twitter_screen_name?: string
-  is_verified?: boolean
-  user_results?: { rest_id?: string; result?: XUserResult | null }
-}) => {
-  const ref = mapUserRef(user.user_results?.result)
-  return {
-    id: user.user_results?.rest_id ?? ref?.id ?? null,
-    username: user.twitter_screen_name ?? ref?.username ?? null,
-    name: user.display_name ?? ref?.name ?? null,
-    avatar_url: user.avatar_url ?? ref?.avatar_url ?? null,
-    is_verified: user.is_verified ?? ref?.is_verified ?? false,
-  }
-}
-
-// A Space: live audio rooms. X gives who is in it, not the audio, to logged-out visitors.
-export const mapSpace = (data: XSpaceData) => {
-  const space = data.audio_space_by_rest_id!
-  const meta = space.metadata!
-  const participants = meta.participants ?? {}
-  return {
-    id: space.rest_id ?? null,
-    url: `${X_BASE_URL}/i/spaces/${space.rest_id}`,
-    title: meta.title ?? null,
-    // Running, Ended, NotStarted…
-    state: meta.state ?? null,
-    host: mapUserRef(meta.creator_results?.result),
-    started_at: ms(meta.start),
-    scheduled_at: ms(meta.scheduled_start),
-    ended_at: ms(meta.ended_at),
-    live_listeners: meta.total_live_listeners ?? null,
-    replay_listens: meta.total_replay_watched ?? null,
-    has_replay: meta.is_space_available_for_replay ?? false,
-    admins: (participants.admins ?? []).map(spaceUser),
-    speakers: (participants.speakers ?? []).map(spaceUser),
-    listeners: participants.total ?? null,
-  }
-}
-
-// A live video: its details and an HLS playlist to watch it live or recorded.
-export const mapBroadcast = ({ broadcast, stream }: { broadcast: XBroadcast; stream: XLiveStream | null }) => ({
-  id: broadcast.id,
-  url: `${X_BASE_URL}/i/broadcasts/${broadcast.id}`,
-  title: broadcast.status || null,
-  // RUNNING (live), ENDED, NOT_STARTED…
-  state: broadcast.state ?? null,
-  is_live: broadcast.state === 'RUNNING',
-  host: broadcast.username
-    ? {
-        id: broadcast.twitter_user_id ?? null,
-        username: broadcast.username,
-        name: broadcast.user_display_name ?? broadcast.username,
-        avatar_url: broadcast.profile_image_url ?? null,
-      }
-    : null,
-  host_id: broadcast.twitter_user_id ?? null,
-  post_id: broadcast.tweet_id ?? null,
-  watching: toNumber(broadcast.total_watching),
-  watched: toNumber(broadcast.total_watched),
-  started_at: ms(broadcast.start_ms),
-  scheduled_at: ms(broadcast.scheduled_start_ms),
-  ended_at: ms(broadcast.end_ms),
-  width: broadcast.width ?? null,
-  height: broadcast.height ?? null,
-  has_replay: broadcast.available_for_replay ?? false,
-  cover_url: broadcast.image_url_medium ?? broadcast.image_url ?? broadcast.pre_live_slate_url ?? null,
-  // The browser plays it (Safari, Chrome 142+ and Edge natively).
-  stream_url: stream?.source?.noRedirectPlaybackUrl ?? stream?.source?.location ?? null,
-})
-
-// An article in plain blocks: paragraphs, headings, list items, quotes and images, each
-// with its text split in spans (bold, links).
-export const mapArticle = (data: XArticleData) => {
-  const tweet = unwrapTweet(data.tweet_result_by_rest_id?.result)!
-  const article = tweet.article!.article_results!.result!
-  const images = new Map(
-    (article.media_entities ?? []).map((media) => [
-      media.media_id,
-      {
-        url: media.media_info?.original_img_url ?? null,
-        width: media.media_info?.original_img_width ?? null,
-        height: media.media_info?.original_img_height ?? null,
-      },
-    ]),
-  )
-  const entities = new Map((article.content_state?.entity_map ?? []).map((entity) => [Number(entity.key), entity.value]))
-
-  const spans = (block: NonNullable<NonNullable<XArticle['content_state']>['blocks']>[number]) => {
-    const text = block.text
-    // Where links and bold start or end: the text is cut there.
-    const cuts = new Set([0, text.length])
-    for (const range of [...(block.entity_ranges ?? []), ...(block.inline_style_ranges ?? [])])
-      cuts.add(range.offset).add(range.offset + range.length)
-    const points = [...cuts].sort((a, b) => a - b)
-    return points.slice(0, -1).flatMap((start, index) => {
-      const end = points[index + 1]
-      const inside = (range: { offset: number; length: number }) => range.offset <= start && range.offset + range.length >= end
-      const link = (block.entity_ranges ?? [])
-        .filter(inside)
-        .map((range) => entities.get(range.key))
-        .find((entity) => entity?.type === 'LINK')
-      const bold = (block.inline_style_ranges ?? []).some((range) => inside(range) && range.style === 'Bold')
-      const italic = (block.inline_style_ranges ?? []).some((range) => inside(range) && range.style === 'Italic')
-      const part = text.slice(start, end)
-      return part ? [{ text: part, url: link?.data.url ?? null, bold, italic }] : []
-    })
-  }
-
-  const KINDS: Record<string, string> = {
-    unstyled: 'paragraph',
-    'header-one': 'heading',
-    'header-two': 'heading',
-    'header-three': 'subheading',
-    'unordered-list-item': 'bullet',
-    'ordered-list-item': 'number',
-    blockquote: 'quote',
-    'code-block': 'code',
-  }
-
-  type Span = ReturnType<typeof spans>[number]
-  type Block = {
-    // paragraph, heading, subheading, bullet, number, quote, code, image or post (an embedded one)
-    kind: string
-    spans: Span[]
-    image?: { url: string | null; width: number | null; height: number | null }
-    post_id?: string
-  }
-
-  const blocks = (article.content_state?.blocks ?? []).flatMap((block): Block[] => {
-    if (block.type === 'atomic') {
-      const entity = block.entity_ranges?.map((range) => entities.get(range.key)).find(Boolean)
-      if (entity?.type === 'MEDIA') {
-        return (entity.data.media_items ?? []).flatMap((item) => {
-          const image = images.get(item.media_id)
-          return image?.url ? [{ kind: 'image', image, spans: [] }] : []
-        })
-      }
-      if (entity?.type === 'TWEET' && entity.data.tweetId) return [{ kind: 'post', post_id: entity.data.tweetId, spans: [] }]
-      return []
-    }
-    if (!block.text.trim()) return []
-    return [{ kind: KINDS[block.type] ?? 'paragraph', spans: spans(block) }]
-  })
-
-  const author = mapUserRef(tweet.core?.user_results?.result)
-  return {
-    id: article.rest_id ?? null,
-    post_id: tweet.rest_id,
-    url: `${X_BASE_URL}/${author?.username ?? 'i'}/article/${tweet.rest_id}`,
-    title: article.title ?? null,
-    author,
-    cover_url: article.cover_media_results?.result?.media_info?.original_img_url ?? null,
-    published_at: article.metadata?.first_published_at_secs
-      ? new Date(article.metadata.first_published_at_secs * 1000).toISOString()
-      : null,
-    likes: tweet.counts?.favorite_count ?? null,
-    replies: tweet.counts?.reply_count ?? null,
-    views: toNumber(tweet.views?.count),
-    blocks,
-  }
-}
-
-// ---------------------------------------------------------------- sports
-
-const nflTeam = (
-  team:
-    | {
-        rest_id?: string
-        team_information?: {
-          abbreviation?: string
-          team_name?: string
-          short_name?: string
-          location?: string
-          flag?: string
-          light_mode_flag?: string
-        }
-      }
-    | undefined,
-) => ({
-  id: team?.rest_id ?? null,
-  abbreviation: team?.team_information?.abbreviation ?? null,
-  name: team?.team_information?.team_name ?? null,
-  logo_url: team?.team_information?.light_mode_flag ?? team?.team_information?.flag ?? null,
-})
-
-// Game status in the same words for every league.
-const gameStatus = (status: string | undefined) => {
-  const value = (status ?? '').toLowerCase()
-  if (['completed', 'closed', 'complete', 'final'].includes(value)) return 'final'
-  if (['scheduled', 'created'].includes(value)) return 'scheduled'
-  if (!value) return null
-  return 'live'
-}
-
-export const mapNbaGames = ({ data, teams }: { data: XNbaScheduleData; teams: XNbaTeamsData | null }) => {
-  const logos = new Map((teams?.nba_teams_v2?.teams ?? []).map((team) => [team.rest_id, team.info?.logo?.url ?? null]))
-  return {
-    league: 'NBA',
-    games: (data.nba_schedule?.games ?? []).map((game) => {
-      const summary = game.summary ?? {}
-      const side = (team: typeof summary.home, points: number | undefined) => ({
-        id: team?.team?.rest_id ?? null,
-        abbreviation: team?.abbreviation ?? null,
-        name: team?.name ?? null,
-        logo_url: logos.get(team?.team?.rest_id) ?? null,
-        points: points ?? team?.points ?? null,
-        record: team?.record_wins != null ? `${team.record_wins}-${team.record_losses ?? 0}` : null,
-      })
-      return {
-        id: game.rest_id,
-        starts_at: ms(summary.scheduled_ms),
-        status: gameStatus(game.live?.status ?? summary.status),
-        home: side(summary.home, game.live?.home_points),
-        away: side(summary.away, game.live?.away_points),
-      }
-    }),
-  }
-}
-
-export const mapNflGames = (data: XNflScheduleData) => ({
-  league: 'NFL',
-  games: (data.nfl_schedule?.games ?? []).map((game) => {
-    const teams = game.basic_data?.teams ?? []
-    const scores = game.score?.team_score_summaries
-    const side = (score: { points?: number; team?: { rest_id?: string } } | undefined, fallback: number) => {
-      const team = teams.find((item) => item.rest_id === score?.team?.rest_id) ?? teams[fallback]
-      return { ...nflTeam(team), points: score?.points ?? null, record: null }
-    }
-    const start = game.basic_data?.start_time ? Date.parse(game.basic_data.start_time.replace(' +0000', 'Z').replace(' ', 'T')) : NaN
-    return {
-      id: game.rest_id,
-      starts_at: Number.isNaN(start) ? null : new Date(start).toISOString(),
-      status: gameStatus(game.score?.status),
-      week: game.basic_data?.season_week ?? null,
-      home: side(scores?.home_team, 0),
-      away: side(scores?.away_team, 1),
-    }
-  }),
-})
-
-export const mapNflStandings = (data: XNflStandingsData) => ({
-  league: 'NFL',
-  teams: (data.nfl_standings ?? []).map((row) => ({
-    ...nflTeam(row.team_id),
-    // e.g. "Nfcwest" → "NFC West"
-    division: row.division_alias
-      ? row.division_alias.replace(
-          /^(afc|nfc)(\w+)$/i,
-          (_, conference: string, name: string) => `${conference.toUpperCase()} ${name[0].toUpperCase()}${name.slice(1)}`,
-        )
-      : null,
-    division_rank: row.rank?.division ?? null,
-    conference_rank: row.rank?.conference ?? null,
-    clinched: row.rank?.clinched ?? null,
-    wins: row.wins ?? 0,
-    losses: row.losses ?? 0,
-    ties: row.ties ?? 0,
-    win_pct: row.win_pct ?? null,
-    points_for: row.points_for ?? null,
-    points_against: row.points_against ?? null,
-  })),
-})
-
-// The topics trending now (account-trends.ts), in X's order, and its categories by name.
+// The topics trending now (accountTrends.ts), in X's order, and its categories by name.
 export const mapTrends = (data: { topics: string[]; categories: { id: string; name: string }[] }) => ({
   topics: [...new Set(data.topics)],
   categories: TRENDING_CATEGORIES.map((category) => ({
@@ -744,7 +471,7 @@ export const mapTrends = (data: { topics: string[]; categories: { id: string; na
 
 export const mapTrendingCategories = () => ({ categories: TRENDING_CATEGORIES.map(({ id, name }) => ({ id, name })) })
 
-// A page of the account's home (account-home.ts), without its ads (promoted-tweet entries).
+// A page of the account's home (accountHome.ts), without its ads (promoted-tweet entries).
 export const mapHome = ({ feed, data }: { feed: string; data: unknown }) => {
   const timeline = findTimeline(data)
   const organic: XTimeline | null = timeline && {

@@ -157,7 +157,7 @@ describe('every route of the API has its rule', () => {
 
   test('the administration: a specific rule for each one (never the catch-all)', () => {
     const catchAll = RULES.findIndex((rule) => rule.name === 'admin')
-    const routes = routesOf('../src/admin.ts', '/api/admin')
+    const routes = ['admin', 'adminUsers', 'adminRoles', 'adminDatabase'].flatMap((file) => routesOf(`../src/${file}.ts`, '/api/admin'))
     expect(routes.length).toBeGreaterThan(20)
     for (const [method, path] of routes) {
       const index = RULES.findIndex((rule) => rule.allow(request(method, path), NETWORKS))

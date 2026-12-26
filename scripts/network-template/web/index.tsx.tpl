@@ -1,4 +1,4 @@
-import type { __PASCAL__SearchUsers } from '@social-apis/__ID__/api-types'
+import type { __PASCAL__SearchUsers } from '@social-apis/__ID__/apiTypes'
 import { source } from '../../lib/sources'
 import type { NetworkDefinition } from '../types'
 import { __CAMEL__Api } from './api'

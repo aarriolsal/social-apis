@@ -2,7 +2,7 @@
 // as x.com/search asks it, one page per call with a cursor for the next, and the
 // suggestions of its search box (globalSearchTypeaheadQuery, 404 without a session).
 
-import { graphqlWithAccount } from './account-graphql'
+import { graphqlWithAccount } from './accountGraphql'
 import { LOGGED_IN_TWEET_FLAGS, QUERIES } from './queries'
 
 export const SEARCH_TYPES = ['top', 'latest', 'people', 'media'] as const

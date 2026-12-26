@@ -1,19 +1,13 @@
 // Shapes of the JSON the /api/x endpoints return (without ?raw=1).
 // Only depends on ./map, so a frontend can import it with `import type`.
 import type {
-  mapArticle,
   mapSubtitleTracks,
-  mapBroadcast,
   mapCommunity,
   mapCommunityMedia,
   mapCommunityPosts,
-  mapNbaGames,
-  mapNflGames,
-  mapNflStandings,
   mapSearch,
   mapSearchSuggestions,
   mapSearchUsers,
-  mapSpace,
   mapTrending,
   mapTrendingPlaces,
   mapTweetPage,
@@ -27,6 +21,9 @@ import type {
   mapTrendingCategories,
   XPost,
 } from './map'
+import type { mapArticle } from './mapArticle'
+import type { mapBroadcast, mapSpace } from './mapLive'
+import type { mapNbaGames, mapNflGames, mapNflStandings } from './mapSports'
 
 export type XProfile = ReturnType<typeof mapUser>
 export type XUserRef = NonNullable<XPost['author']>

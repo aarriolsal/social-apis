@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import type { TikTokExplore, TikTokVideo } from '@social-apis/tiktok/api-types'
+import type { TikTokExplore, TikTokVideo } from '@social-apis/tiktok/apiTypes'
 import { Avatar, VerifiedBadge } from '../../components/Avatar'
 import { Icon } from '../../components/Icons'
 import { MediaGallery } from '../../components/MediaGallery'

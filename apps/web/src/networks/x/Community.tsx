@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router'
-import type { XCommunity, XCommunityMedia, XCommunityPosts } from '@social-apis/x/api-types'
+import type { XCommunity, XCommunityMedia, XCommunityPosts } from '@social-apis/x/apiTypes'
 import { Tabs } from '../../components/Tabs'
 import { useTab, type Tab } from '../../lib/useTab'
 import { Avatar } from '../../components/Avatar'

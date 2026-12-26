@@ -1,4 +1,4 @@
-import type { InstagramPopular, InstagramSearchUsers } from '@social-apis/instagram/api-types'
+import type { InstagramPopular, InstagramSearchUsers } from '@social-apis/instagram/apiTypes'
 import { source } from '../../lib/sources'
 import type { NetworkDefinition } from '../types'
 import './styles.css'

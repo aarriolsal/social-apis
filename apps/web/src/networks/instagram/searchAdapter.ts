@@ -1,4 +1,4 @@
-import type { InstagramSearchUsers } from '@social-apis/instagram/api-types'
+import type { InstagramSearchUsers } from '@social-apis/instagram/apiTypes'
 import { apiGet } from '../../lib/api'
 import { instagramApi } from './api'
 import { popularSlug, resolveInstagramInput, resolveInstagramLink } from './links'

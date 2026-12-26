@@ -1,4 +1,4 @@
-import { networkById } from '../../networks'
+import { networkById } from '../../networks/registry'
 import { MultiSelect } from '../Choice'
 import { t } from '../../lib/i18n'
 
