@@ -25,13 +25,20 @@ const dataOf = <T>(results: PageResults, query: string) => (results[query]?.data
 // page came without it. Only GraphQL's answer decides that something does not exist:
 // a page without data can also be Instagram limiting this IP (then GraphQL fails
 // with InstagramApiError instead of returning null).
-const pageQuery = async <T>(
-  path: string,
-  queryName: string,
-  query: GraphqlQuery,
-  variables: Record<string, unknown>,
-  found: (data: T | null) => boolean,
-): Promise<{ data: T | null; results: PageResults }> => {
+const pageQuery = async <T>({
+  path,
+  queryName,
+  query,
+  variables,
+  found,
+}: {
+  path: string
+  // The name of the query in the page's embedded results.
+  queryName: string
+  query: GraphqlQuery
+  variables: Record<string, unknown>
+  found: (data: T | null) => boolean
+}): Promise<{ data: T | null; results: PageResults }> => {
   const results = await fetchPage(path)
   const embedded = dataOf<T>(results, queryName)
   if (found(embedded)) return { data: embedded, results }
@@ -45,13 +52,13 @@ export const fetchProfile = async ({ username }: { username: string }) => {
   if (!USERNAME_PATTERN.test(name)) return null
 
   const path = `/${name}/`
-  const { data: profile, results } = await pageQuery<IgProfileResult>(
+  const { data: profile, results } = await pageQuery<IgProfileResult>({
     path,
-    QUERIES.PROFILE,
-    GRAPHQL_QUERIES.PROFILE,
-    { username: name },
-    (data) => Boolean(data?.xig_user_by_username),
-  )
+    queryName: QUERIES.PROFILE,
+    query: GRAPHQL_QUERIES.PROFILE,
+    variables: { username: name },
+    found: (data) => Boolean(data?.xig_user_by_username),
+  })
   if (!profile) return null
 
   let posts = dataOf<IgProfileResult>(results, QUERIES.PROFILE_POSTS)
@@ -78,13 +85,13 @@ export const fetchPost = async ({ code }: { code: string }) => {
   const shortcode = toShortcode(code)
   if (!shortcode) return null
 
-  const { data } = await pageQuery<IgPostResult>(
-    `/p/${shortcode}/`,
-    QUERIES.POST,
-    GRAPHQL_QUERIES.POST,
-    { media_id: shortcodeToId(shortcode) },
-    (result) => Boolean(result?.xig_polaris_media?.if_not_gated_logged_out),
-  )
+  const { data } = await pageQuery<IgPostResult>({
+    path: `/p/${shortcode}/`,
+    queryName: QUERIES.POST,
+    query: GRAPHQL_QUERIES.POST,
+    variables: { media_id: shortcodeToId(shortcode) },
+    found: (result) => Boolean(result?.xig_polaris_media?.if_not_gated_logged_out),
+  })
   return data
 }
 
@@ -144,11 +151,11 @@ export const fetchPopular = async ({ keyword }: { keyword: string }) => {
   if (!slug || slug.includes('/')) return null
 
   const path = `/popular/${encodeURIComponent(slug)}/`
-  const { data: page } = await pageQuery<IgPopularResult>(
+  const { data: page } = await pageQuery<IgPopularResult>({
     path,
-    QUERIES.POPULAR,
-    GRAPHQL_QUERIES.POPULAR,
-    {
+    queryName: QUERIES.POPULAR,
+    query: GRAPHQL_QUERIES.POPULAR,
+    variables: {
       debug: null,
       include_description: true,
       include_featured_reel: false,
@@ -160,8 +167,8 @@ export const fetchPopular = async ({ keyword }: { keyword: string }) => {
       media_count: 12,
       related_keywords_count: 10,
     },
-    (data) => Boolean(data?.xig_logged_out_popular_search_media_info?.edges?.length),
-  )
+    found: (data) => Boolean(data?.xig_logged_out_popular_search_media_info?.edges?.length),
+  })
   const grid = page?.xig_logged_out_popular_search_media_info
   if (!page || !grid) return null
 
@@ -239,9 +246,13 @@ export const fetchProfileReels = async ({ username, after }: { username: string;
     const data = await graphql<IgProfileResult>(GRAPHQL_QUERIES.PROFILE_REELS, { ...variables, after }, path)
     return data.xig_user_by_username?.polaris_clips_connection ?? null
   }
-  const { data } = await pageQuery<IgProfileResult>(path, QUERIES.PROFILE_REELS, GRAPHQL_QUERIES.PROFILE_REELS, variables, (result) =>
-    Boolean(result?.xig_user_by_username?.polaris_clips_connection),
-  )
+  const { data } = await pageQuery<IgProfileResult>({
+    path,
+    queryName: QUERIES.PROFILE_REELS,
+    query: GRAPHQL_QUERIES.PROFILE_REELS,
+    variables,
+    found: (result) => Boolean(result?.xig_user_by_username?.polaris_clips_connection),
+  })
   return data?.xig_user_by_username?.polaris_clips_connection ?? null
 }
 
@@ -292,13 +303,13 @@ export const fetchLocation = async ({ id }: { id: string }) => {
   if (!LOCATION_ID_PATTERN.test(id)) return null
 
   const path = `/explore/locations/${id}/`
-  const { data: info, results } = await pageQuery<IgLocationResult>(
+  const { data: info, results } = await pageQuery<IgLocationResult>({
     path,
-    QUERIES.LOCATION,
-    GRAPHQL_QUERIES.LOCATION,
-    { location_id_str: id, show_nearby: false },
-    (data) => Boolean(data?.xdt_location_get_web_info?.native_location_data?.location_info?.name),
-  )
+    queryName: QUERIES.LOCATION,
+    query: GRAPHQL_QUERIES.LOCATION,
+    variables: { location_id_str: id, show_nearby: false },
+    found: (data) => Boolean(data?.xdt_location_get_web_info?.native_location_data?.location_info?.name),
+  })
   if (!info) return null
 
   return { info, posts: dataOf<IgLocationPostsResult>(results, QUERIES.LOCATION_POSTS) }

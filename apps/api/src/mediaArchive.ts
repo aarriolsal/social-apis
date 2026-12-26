@@ -158,6 +158,8 @@ export const createMediaArchive = ({
   // Downloads one address into a file of its own and uploads it checked; what happened is
   // written down either way.
   const copy = async (db: Database, dir: string, candidate: MediaCandidate, settings: MediaSettings) => {
+    // Only reached from a round, which needs the storage; checked here so nothing is fetched for nothing.
+    if (!storage) throw new Error('Media copies need the storage')
     const record = (state: 'failed' | 'skipped', note: string) =>
       recordMediaCopy(db, { url_hash: candidate.url_hash, network: candidate.network, url: candidate.url, state, note })
     const allowed = checks.get(candidate.network)
@@ -209,7 +211,7 @@ export const createMediaArchive = ({
     // The storage not answering isn't the address's fault: nothing written down, and the round
     // stops (it's tried again on the next one).
     try {
-      await storage!.uploadVerified(key, path)
+      await storage.uploadVerified(key, path)
     } finally {
       await rm(path, { force: true })
     }
@@ -227,6 +229,7 @@ export const createMediaArchive = ({
 
   // The oldest copies go until everything fits in the room allowed.
   const makeRoom = async (db: Database, settings: MediaSettings) => {
+    if (!storage) return
     let { bytes } = await mediaUsage(db)
     const room = settings.max_total_mb * MB
     while (bytes > room) {
@@ -235,7 +238,7 @@ export const createMediaArchive = ({
       const gone: string[] = []
       for (const copy of oldest) {
         if (bytes <= room) break
-        if (copy.key) await storage!.remove(copy.key)
+        if (copy.key) await storage.remove(copy.key)
         gone.push(copy.urlHash)
         bytes -= copy.bytes
       }

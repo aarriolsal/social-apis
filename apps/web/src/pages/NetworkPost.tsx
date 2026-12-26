@@ -123,13 +123,13 @@ const Metrics = ({ entry }: { entry: FeedEntry }) => (
         <Icon name="reply" size={16} /> {formatCount(entry.replies)}
       </span>
     )}
-    {entry.extra
-      ?.filter((count) => count.value)
-      .map((count) => (
-        <span key={count.label} title={`${formatFullCount(count.value!)} ${count.label}`}>
-          <Icon name={count.icon} size={16} /> {formatCount(count.value!)}
+    {entry.extra?.map(({ label, icon, value }) =>
+      value ? (
+        <span key={label} title={`${formatFullCount(value)} ${label}`}>
+          <Icon name={icon} size={16} /> {formatCount(value)}
         </span>
-      ))}
+      ) : null,
+    )}
     {entry.views != null && <span className="muted">{t('postPage.views', { count: formatFullCount(entry.views) })}</span>}
   </p>
 )
@@ -255,24 +255,26 @@ const CardPost = ({ network, view, data }: { network: Network; view: PostView; d
 }
 
 // Its replies (as posts) or comments, with the order to choose when there is one.
+const ReplySorts = ({ sorts }: { sorts: NonNullable<PostReplies['sorts']> }) => (
+  <div className="chips replies-sort" role="tablist" aria-label={t('postPage.sort')}>
+    {sorts.tabs.map((item) => (
+      <button
+        key={item.id}
+        type="button"
+        role="tab"
+        aria-selected={sorts.current === item.id}
+        className={sorts.current === item.id ? 'chip active' : 'chip'}
+        onClick={() => sorts.select(item.id)}
+      >
+        {item.label}
+      </button>
+    ))}
+  </div>
+)
+
 const Replies = ({ network, replies }: { network: Network; replies: PostReplies }) => (
   <>
-    {replies.sorts && (
-      <div className="chips replies-sort" role="tablist" aria-label={t('postPage.sort')}>
-        {replies.sorts.tabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={replies.sorts!.current === item.id}
-            className={replies.sorts!.current === item.id ? 'chip active' : 'chip'}
-            onClick={() => replies.sorts!.select(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-    )}
+    {replies.sorts && <ReplySorts sorts={replies.sorts} />}
     {!replies.load ? (
       replies.empty && <p className="empty">{replies.empty}</p>
     ) : 'posts' in replies.load ? (

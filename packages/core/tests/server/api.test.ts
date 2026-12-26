@@ -99,7 +99,7 @@ describe('cache helpers', () => {
 
 test('errorResponse', () => {
   expect(errorResponse(new NetworkError('X', 'slow down', 'rate_limited')).status).toBe(503)
-  expect(errorResponse(new NetworkError('TikTok', 'captcha', 'captcha', 60)).body).toEqual({
+  expect(errorResponse(new NetworkError('TikTok', 'captcha', 'captcha', { retryAfter: 60 })).body).toEqual({
     error: 'captcha',
     message: 'captcha',
     retry_after: 60,

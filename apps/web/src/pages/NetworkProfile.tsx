@@ -205,8 +205,9 @@ const TabPosts = ({
   onSearch: (query: string) => void
 }) => {
   const { isFollowing } = useFollowing(network.id)
-  const searching = Boolean(tab.search && query)
-  const load = searching ? tab.search!.load(query) : tab.load
+  const search = query ? tab.search : undefined
+  const searching = Boolean(search)
+  const load = search ? search.load(query) : tab.load
   const kept = tab.kept && !searching && isFollowing({ kind: 'profile', key: username })
   return (
     <>
@@ -217,7 +218,7 @@ const TabPosts = ({
         layout={network.type === 'media' ? 'grid' : 'list'}
         shape={network.grid}
         showAuthor={tab.showAuthor}
-        empty={searching ? tab.search!.empty(query) : tab.empty}
+        empty={search ? search.empty(query) : tab.empty}
         // TikTok limits bursts of requests: its next pages only once the user scrolls.
         paced={network.type === 'media'}
         after={(entries) => (

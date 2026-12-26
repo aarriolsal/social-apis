@@ -52,3 +52,10 @@ export const idToShortcode = (id: string): string | null => {
 }
 
 export * from './permissions'
+
+// What a mapping needs and its fetch already checked is there: if it is not, an error that
+// says which part of the network's answer was missing (rather than a crash further on).
+export const required = <T>(value: T | null | undefined, what: string): T => {
+  if (value == null) throw new Error(`Missing in the network's answer: ${what}`)
+  return value
+}

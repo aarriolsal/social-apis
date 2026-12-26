@@ -17,12 +17,12 @@ import { t } from '../lib/i18n'
 // groups' choices as ?<network>_<group>=value (repeated when several).
 type Update = (change: (params: URLSearchParams) => void) => void
 
-const WITH_TRENDS = NETWORKS.filter((network) => network.trends)
+const WITH_TRENDS = NETWORKS.filter((network): network is Network & Required<Pick<Network, 'trends'>> => Boolean(network.trends))
 const WITHOUT_TRENDS = NETWORKS.filter((network) => !network.trends)
 const TREND_IDS = WITH_TRENDS.map((network) => network.id)
 
 // The networks with filters of their own (fixed: their hooks are always called, in order).
-const FILTERABLE = NETWORKS.filter((network) => network.trendFilters)
+const FILTERABLE = NETWORKS.filter((network): network is Network & Required<Pick<Network, 'trendFilters'>> => Boolean(network.trendFilters))
 
 const groupKey = (network: Network, group: { id: string }) => `${network.id}_${group.id}`
 
@@ -38,7 +38,7 @@ const countOf = (chosen: Record<string, string[]>) => Object.values(chosen).redu
 const useFilterGroups = (params: URLSearchParams) => {
   const groups: Record<string, TrendFilterGroup[]> = {}
   // oxlint-disable-next-line react-hooks/rules-of-hooks -- FILTERABLE never changes: same hooks, same order.
-  for (const network of FILTERABLE) groups[network.id] = network.trendFilters!.useGroups(chosenOf(params, network.id))
+  for (const network of FILTERABLE) groups[network.id] = network.trendFilters.useGroups(chosenOf(params, network.id))
   return groups
 }
 
@@ -73,7 +73,7 @@ const filterTabs = (groups: Record<string, TrendFilterGroup[]>, params: URLSearc
                 <NetworkMark network={network} size={14} /> {network.name}
               </>
             ) : undefined,
-          note: `${group.note ? `${group.note} ` : ''}${t('home.trendsUnfiltered', { network: network.name, unfiltered: network.trendFilters!.unfiltered })}`,
+          note: `${group.note ? `${group.note} ` : ''}${t('home.trendsUnfiltered', { network: network.name, unfiltered: network.trendFilters.unfiltered })}`,
           content: (
             <GroupChoice
               group={group}
@@ -104,7 +104,7 @@ export const HomeTrends = () => {
     .filter((network) => !filtered.length || filtered.includes(network))
     .map((network) => ({
       network,
-      sources: network.trendFilters?.sources(chosenOf(params, network.id), period) ?? [network.trends!(period)],
+      sources: network.trendFilters?.sources(chosenOf(params, network.id), period) ?? [network.trends(period)],
     }))
   const sources = plan.flatMap((item) => item.sources)
   const paged = usePagedSources(sources)

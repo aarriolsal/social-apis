@@ -231,16 +231,16 @@ const ThreadReply = ({ entry }: { entry: FeedEntry }) => {
         )}
         {(Boolean(entry.likes) || Boolean(entry.replies)) && (
           <p className="thread-reply-metrics muted">
-            {Boolean(entry.likes) && (
-              <span title={`${formatFullCount(entry.likes!)} me gusta`}>
-                <Icon name="heart" size={13} /> {formatCount(entry.likes!)}
+            {entry.likes ? (
+              <span title={`${formatFullCount(entry.likes)} me gusta`}>
+                <Icon name="heart" size={13} /> {formatCount(entry.likes)}
               </span>
-            )}
-            {Boolean(entry.replies) && (
-              <span title={`${formatFullCount(entry.replies!)} respuestas`}>
-                <Icon name="reply" size={13} /> {formatCount(entry.replies!)}
+            ) : null}
+            {entry.replies ? (
+              <span title={`${formatFullCount(entry.replies)} respuestas`}>
+                <Icon name="reply" size={13} /> {formatCount(entry.replies)}
               </span>
-            )}
+            ) : null}
           </p>
         )}
       </div>

@@ -13,14 +13,18 @@ export class NetworkError extends Error {
     readonly network: string,
     message: string,
     readonly code: NetworkErrorCode = 'upstream',
-    // Seconds until trying again makes sense, if known.
-    readonly retryAfter: number | null = null,
-    // Whatever helps debugging (the network's error body…); logged with DEBUG=1, never sent.
-    readonly details?: unknown,
+    // retryAfter: seconds until trying again makes sense, if known. details: whatever helps
+    // debugging (the network's error body…); logged with DEBUG=1, never sent.
+    { retryAfter = null, details }: { retryAfter?: number | null; details?: unknown } = {},
   ) {
     super(message)
     this.name = `${network}Error`
+    this.retryAfter = retryAfter
+    this.details = details
   }
+
+  readonly retryAfter: number | null
+  readonly details: unknown
 }
 
 // What needs an account of a network (connected in «Cuentas»). account_required: none is

@@ -1,3 +1,4 @@
+import { required } from '@social-apis/core'
 import type { ThreadsProfileSummary } from '@social-apis/threads/apiTypes'
 import { INSTAGRAM_BASE_URL } from './consts'
 import type {
@@ -83,7 +84,7 @@ export const mapProfile = ({
   profile: { xig_user_by_username?: IgUser | null }
   posts: { xig_user_by_username?: IgUser | null } | null
 }) => {
-  const user = profile.xig_user_by_username!
+  const user = required(profile.xig_user_by_username, 'xig_user_by_username')
   const timeline = posts?.xig_user_by_username?.polaris_ordered_timeline_connection ?? user.polaris_ordered_timeline_connection
 
   return {
@@ -160,7 +161,8 @@ const taggedUsers = (media: IgMedia) => {
 }
 
 export const mapPost = (data: IgPostResult) => {
-  const media = data.xig_polaris_media!.if_not_gated_logged_out!
+  const post = required(data.xig_polaris_media, 'xig_polaris_media')
+  const media = required(post.if_not_gated_logged_out, 'xig_polaris_media.if_not_gated_logged_out')
   const audio = media.clips_metadata?.music_info?.music_asset_info
   const sound = media.clips_metadata?.original_sound_info
 
@@ -189,9 +191,9 @@ export const mapPost = (data: IgPostResult) => {
         : null,
     topics: (media.related_topic_pills ?? []).map((topic) => ({ id: topic.topic_id, name: topic.topic_name })),
     // About the first 10; logged out there is no "load more".
-    comment_list: nodes(data.xig_polaris_media!.comments_connection).map(mapComment),
+    comment_list: nodes(post.comments_connection).map(mapComment),
     // The rest: /posts/:code/comments?after=<comments_cursor>.
-    comments_cursor: nextCursor(data.xig_polaris_media!.comments_connection),
+    comments_cursor: nextCursor(post.comments_connection),
     author_posts: nodes(media.user?.polaris_ordered_timeline_connection)
       .filter((post) => post.code !== media.code)
       .map(mapMedia),
@@ -259,7 +261,10 @@ export const mapSearchUsers = ({ query, profiles }: { query: string; profiles: T
 
 export const mapSimilarAccounts = ({ username, users }: { username: string; users: IgUserRef[] }) => ({
   username,
-  accounts: users.map((user) => ({ ...mapUserRef(user)!, url: `${INSTAGRAM_BASE_URL}/${user.username}/` })),
+  accounts: users.flatMap((user) => {
+    const ref = mapUserRef(user)
+    return ref ? [{ ...ref, url: `${INSTAGRAM_BASE_URL}/${user.username}/` }] : []
+  }),
 })
 
 export const mapRelatedReels = ({ code, feed }: { code: string; feed: Connection<IgMedia> }) => ({
@@ -273,7 +278,7 @@ export const mapRelatedReels = ({ code, feed }: { code: string; feed: Connection
 })
 
 export const mapLocation = ({ info, posts }: { info: IgLocationResult; posts: IgLocationPostsResult | null }) => {
-  const place = info.xdt_location_get_web_info!.native_location_data!.location_info!
+  const place = required(info.xdt_location_get_web_info?.native_location_data?.location_info, 'xdt_location_get_web_info…location_info')
   const timeline = posts?.xdt_location_get_web_info_tab
   return {
     id: String(place.location_id),

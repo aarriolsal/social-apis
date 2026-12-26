@@ -1,3 +1,4 @@
+import { required } from '@social-apis/core'
 import { X_BASE_URL } from './consts'
 import { placeNames } from './places'
 import type {
@@ -64,7 +65,7 @@ export const mapUserRef = (user: XUserResult | null | undefined) => {
 
 // A profile in a list (search results): who it is, its bio and followers.
 export const mapUserSummary = (user: XUserResult) => ({
-  ...mapUserRef(user)!,
+  ...required(mapUserRef(user), 'user screen_name'),
   bio: decodeEntities(
     expandUrls(user.profile_bio?.description ?? user.legacy?.description ?? '', user.profile_bio?.entities?.description?.urls),
   ),
@@ -72,12 +73,13 @@ export const mapUserSummary = (user: XUserResult) => ({
 })
 
 export const mapUser = (data: XUserData) => {
-  const user = data.user_result_by_screen_name!.result!
+  const user = required(data.user_result_by_screen_name?.result, 'user_result_by_screen_name.result')
+  const ref = required(mapUserRef(user), 'user screen_name')
   const entities = user.profile_bio?.entities
   const website = entities?.url?.urls?.[0]
   return {
-    ...mapUserRef(user)!,
-    url: `${X_BASE_URL}/${user.core!.screen_name}`,
+    ...ref,
+    url: `${X_BASE_URL}/${ref.username}`,
     bio: decodeEntities(expandUrls(user.profile_bio?.description ?? '', entities?.description?.urls)),
     website: website
       ? { url: website.expanded_url ?? website.url, label: website.display_url ?? website.expanded_url ?? website.url }
@@ -202,7 +204,7 @@ const mapTweetBody = (tweet: XTweetResult) => {
 
 // A repost is shown as the post it shares, saying who reposted it (`reposted_by`).
 export const mapTweet = (result: XTweetResult) => {
-  const wrapper = unwrapTweet(result)!
+  const wrapper = required(unwrapTweet(result), 'tweet')
   const original = unwrapTweet(wrapper.legacy?.retweeted_status_results?.result)
   const tweet = original ?? wrapper
   const quoted = unwrapTweet(tweet.quoted_tweet_results?.result)
@@ -298,7 +300,7 @@ export const mapPostReplies = ({ id, sort, data }: { id: string; sort: string; d
 
 // The post, the ones it replies to (`parents`) and the replies X shows logged out.
 export const mapTweetPage = ({ tweet, detail }: { tweet: XTweetData; detail: XTweetDetailData | null }) => {
-  const post = mapTweet(tweet.tweet_result_by_rest_id!.result!)
+  const post = mapTweet(required(tweet.tweet_result_by_rest_id?.result, 'tweet_result_by_rest_id.result'))
   const conversation = timelineTweets(detail?.threaded_conversation_with_injections_v2).posts
   const index = conversation.findIndex((item) => item.id === post.id)
   return {
@@ -314,7 +316,7 @@ const bannerOf = (community: XCommunityResult) =>
   null
 
 export const mapCommunity = (data: XCommunityData) => {
-  const community = data.community_results_by_rest_id!.result!
+  const community = required(data.community_results_by_rest_id?.result, 'community_results_by_rest_id.result')
   return {
     id: community.rest_id,
     name: community.name ?? '',

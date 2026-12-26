@@ -23,7 +23,10 @@ export const createCache = ({ ttlMs, size = 500 }: { ttlMs: number; size?: numbe
         },
         () => forget(key, value),
       )
-      while (entries.size > size) entries.delete(entries.keys().next().value!)
+      for (const oldest of entries.keys()) {
+        if (entries.size <= size) break
+        entries.delete(oldest)
+      }
       return value
     },
     delete(key: string) {

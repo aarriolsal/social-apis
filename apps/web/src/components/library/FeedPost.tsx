@@ -230,13 +230,13 @@ export const FeedPost = ({
             </span>
           )
         )}
-        {entry.extra
-          ?.filter((count) => count.value)
-          .map((count) => (
-            <span key={count.label} title={`${formatFullCount(count.value!)} ${count.label}`}>
-              <Icon name={count.icon} size={18} /> {formatCount(count.value!)}
+        {entry.extra?.map(({ label, icon, value }) =>
+          value ? (
+            <span key={label} title={`${formatFullCount(value)} ${label}`}>
+              <Icon name={icon} size={18} /> {formatCount(value)}
             </span>
-          ))}
+          ) : null,
+        )}
         {entry.views != null && <span className="muted">{t('post.views', { count: formatCount(entry.views) })}</span>}
       </footer>
 

@@ -54,7 +54,9 @@ export const createBackups = ({
       const { bytes } = await storage.uploadVerified(name, partial)
       log(`Backup done: ${name} (${bytes} bytes, checked)`)
       await prune().catch((error: unknown) => log(`Could not remove old backups: ${errorMessage(error)}`))
-      return parseBackup(name, bytes)!
+      const made = parseBackup(name, bytes)
+      if (!made) throw new Error(`A backup name that can't be read back: ${name}`)
+      return made
     } finally {
       // Encrypted, but still not left behind.
       rmSync(partial, { force: true })

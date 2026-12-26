@@ -42,6 +42,12 @@ export const xComments =
   }
 
 // An X post in «Siguiendo». `fallback`: who to show when X leaves out the author (the followed item).
+// X gives the whole conversation above a post with it: one request for all of it.
+const conversationAbove = (id: string) => async (signal: AbortSignal) => {
+  const parent = await apiGet<XPostPage>(xApi.post(id), signal)
+  return [...parent.parents.map((item) => xEntry(item)), xEntry(parent)]
+}
+
 export const xEntry = (post: XPostBody, fallback?: { label: string; image?: string | null }): FeedEntry => ({
   id: post.id,
   network: 'x',
@@ -74,15 +80,11 @@ export const xEntry = (post: XPostBody, fallback?: { label: string; image?: stri
       ? { url: post.link.url, title: post.link.title, domain: post.link.domain, image: post.link.image_url }
       : null,
   quoted: 'quoted' in post && post.quoted ? xEntry(post.quoted as XPostBody) : null,
-  // X gives the whole conversation above a post with it: one request for all of it.
   replyTo: post.reply_to
     ? {
         id: post.reply_to.id,
         handle: post.reply_to.username,
-        load: async (signal) => {
-          const parent = await apiGet<XPostPage>(xApi.post(post.reply_to!.id), signal)
-          return [...parent.parents.map((item) => xEntry(item)), xEntry(parent)]
-        },
+        load: conversationAbove(post.reply_to.id),
       }
     : null,
   loadComments: xComments(post.id),

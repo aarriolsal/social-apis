@@ -1,11 +1,11 @@
 import { JsonLinks } from '../components/JsonLinks'
 import { NetworkMark } from '../components/NetworkMark'
-import { listNames, NETWORKS } from '../networks'
+import { listNames, NETWORKS, type Network } from '../networks'
 import { t } from '../lib/i18n'
 
 // «Directos» of the home page: the lives on air of every network that shows them.
 export const HomeLive = () => {
-  const withLive = NETWORKS.filter((network) => network.live)
+  const withLive = NETWORKS.filter((network): network is Network & Required<Pick<Network, 'live'>> => Boolean(network.live))
   const without = NETWORKS.filter((network) => !network.live)
   return (
     <>
@@ -25,7 +25,7 @@ export const HomeLive = () => {
           {live && <live.Rooms />}
         </section>
       ))}
-      <JsonLinks paths={withLive.map((network) => network.live!.path)} />
+      <JsonLinks paths={withLive.map((network) => network.live.path)} />
     </>
   )
 }

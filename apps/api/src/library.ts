@@ -155,8 +155,9 @@ libraryRoutes.post('/library/seen', async (context) => {
   if (!database) return unavailable(context)
   const item = itemRef(context)
   const networks = context.req.query('networks')?.split(',').filter(Boolean)
-  if (!item && !networks?.length) return context.json({ error: 'Give network, kind and key, or networks' }, 400)
-  await markSeen(database, (await userOf(database, context)).id, item ? { item } : { networks: networks! })
+  const which = item ? { item } : networks?.length ? { networks } : null
+  if (!which) return context.json({ error: 'Give network, kind and key, or networks' }, 400)
+  await markSeen(database, (await userOf(database, context)).id, which)
   return context.json({ ok: true })
 })
 

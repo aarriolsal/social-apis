@@ -80,13 +80,13 @@ export const tiktokPost = definePost<TikTokVideo>({
     },
   }),
   notFound: t('tiktok.videoNotFound'),
-  more: (video) =>
-    video.author
+  more: ({ author }) =>
+    author
       ? [
           {
-            title: t('net.moreFrom', { username: video.author.username }),
-            load: videoPages((cursor) => tiktokApi.userVideos(video.author!.username, cursor)),
-            path: tiktokApi.userVideos(video.author.username),
+            title: t('net.moreFrom', { username: author.username }),
+            load: videoPages((cursor) => tiktokApi.userVideos(author.username, cursor)),
+            path: tiktokApi.userVideos(author.username),
             empty: t('net.noMoreVideos'),
           },
         ]

@@ -12,7 +12,9 @@ import { appConfig, loadConfig } from './lib/config'
 import { startMediaCopies } from './lib/mediaCopies'
 import { loadSession } from './lib/session'
 
-const root = createRoot(document.getElementById('root')!)
+const container = document.getElementById('root')
+if (!container) throw new Error('index.html has no #root')
+const root = createRoot(container)
 const session = await loadSession()
 
 // Without a session (or to set up the second factor, or with a reset link): only the sign-in.

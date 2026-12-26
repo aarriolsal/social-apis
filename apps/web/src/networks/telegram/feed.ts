@@ -73,6 +73,13 @@ const attachmentsOf = (post: TelegramPost): NonNullable<FeedEntry['attachments']
 ]
 
 // A channel's post, wherever it's shown.
+// The message a post answers, in the same channel.
+const answered = (channel: string, id: number) => ({
+  id: String(id),
+  handle: channel,
+  load: async (signal: AbortSignal) => telegramEntry(await apiGet<TelegramPost>(telegramApi.post(channel, id), signal)),
+})
+
 export const telegramEntry = (post: TelegramPost): FeedEntry => ({
   id: String(post.id),
   network: 'telegram',
@@ -110,13 +117,7 @@ export const telegramEntry = (post: TelegramPost): FeedEntry => ({
         path: post.forwarded_from.username ? `/telegram/@${post.forwarded_from.username}` : null,
       }
     : null,
-  replyTo: post.reply_to?.id
-    ? {
-        id: String(post.reply_to.id),
-        handle: post.channel,
-        load: async (signal) => telegramEntry(await apiGet<TelegramPost>(telegramApi.post(post.channel, post.reply_to!.id!), signal)),
-      }
-    : null,
+  replyTo: post.reply_to?.id ? answered(post.channel, post.reply_to.id) : null,
   notice: post.incomplete ? t('telegram.incompleteNotice') : null,
   loadComments: telegramComments(post.channel, post.id),
 })

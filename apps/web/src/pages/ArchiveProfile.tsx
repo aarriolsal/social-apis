@@ -21,15 +21,16 @@ const Sparkline = ({ points, label }: { points: Point[]; label: string }) => {
   const width = 560
   const height = 120
   const values = points.map((point) => point.value)
+  const [first, last] = [points[0], points[points.length - 1]]
   const min = Math.min(...values)
   const max = Math.max(...values)
   const times = points.map((point) => new Date(point.at).getTime())
   const start = times[0]
-  const span = times.at(-1)! - start || 1
+  const span = new Date(last.at).getTime() - start || 1
   const x = (time: number) => ((time - start) / span) * (width - 8) + 4
   const y = (value: number) => (max === min ? height / 2 : height - 6 - ((value - min) / (max - min)) * (height - 12))
   const line = points.map((point, index) => `${index ? 'L' : 'M'}${x(times[index]).toFixed(1)},${y(point.value).toFixed(1)}`).join(' ')
-  const change = values.at(-1)! - values[0]
+  const change = last.value - first.value
   return (
     <figure className="sparkline">
       <figcaption>
@@ -41,9 +42,9 @@ const Sparkline = ({ points, label }: { points: Point[]; label: string }) => {
         <span className="muted">
           {t('archiveProfile.range', {
             from: formatFullCount(values[0]),
-            to: formatFullCount(values.at(-1)!),
+            to: formatFullCount(last.value),
             fromDate: formatDate(points[0].at),
-            toDate: formatDate(points.at(-1)!.at),
+            toDate: formatDate(last.at),
           })}
         </span>
       </figcaption>
@@ -71,12 +72,8 @@ export const ArchiveProfilePage = () => {
       </p>
       <Async state={history} rows={2} notFound={<p className="empty">{t('archiveProfile.nothing', { username })}</p>}>
         {(data) => {
-          const followers = data.snapshots
-            .filter((point) => point.followers != null)
-            .map((point) => ({ at: point.at, value: point.followers! }))
-          const posts = data.snapshots
-            .filter((point) => point.posts_count != null)
-            .map((point) => ({ at: point.at, value: point.posts_count! }))
+          const followers = data.snapshots.flatMap((point) => (point.followers == null ? [] : [{ at: point.at, value: point.followers }]))
+          const posts = data.snapshots.flatMap((point) => (point.posts_count == null ? [] : [{ at: point.at, value: point.posts_count }]))
           return (
             <>
               <section className="profile-header">

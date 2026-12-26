@@ -129,11 +129,11 @@ export type FeedEntry = {
 // thread of the reply that began it (one level, not a staircase), and says whom it answers.
 export const nestReplies = (entries: FeedEntry[]) => {
   const roots: FeedEntry[] = []
-  const rootOf = new Map<string, FeedEntry>()
+  const rootOf = new Map<string, FeedEntry & { thread: FeedEntry[] }>()
   for (const entry of entries) {
     const root = entry.replyTo?.id ? rootOf.get(entry.replyTo.id) : undefined
     if (root) {
-      root.thread!.push(entry)
+      root.thread.push(entry)
       rootOf.set(entry.id, root)
       continue
     }

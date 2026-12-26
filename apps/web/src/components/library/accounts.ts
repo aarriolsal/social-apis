@@ -2,9 +2,10 @@ import type { TextLinks } from '../RichText'
 import type { FeedEntry } from '../../lib/feed'
 import { networkById } from '../../networks/registry'
 
-// Where @mentions, #tags and links in a post's text go: its network says (every entry
-// comes from a registered network).
-export const textLinksOf = (network: string): TextLinks => networkById(network)!.textLinks
+// Where @mentions, #tags and links in a post's text go: its network says. Every entry comes
+// from a registered network; were one not, its text would show without links.
+const NO_LINKS: TextLinks = { mention: () => '', tag: () => '', url: () => null }
+export const textLinksOf = (network: string): TextLinks => networkById(network)?.textLinks ?? NO_LINKS
 
 // Where an account of that network opens (its profile, as @mentions do).
 export const profilePath = (network: string, handle: string | null) => (handle ? textLinksOf(network).mention(handle) : null)

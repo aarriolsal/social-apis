@@ -6,6 +6,9 @@ import type { TelegramPage } from './types'
 
 const notNull = <T>(value: T | null | undefined): value is T => value != null
 
+// An address only if it is a web one (pictures drawn in the page are left out).
+const httpUrl = (value: string | null | undefined) => (value?.startsWith('http') ? value : null)
+
 const dom = (html: string) => parse(html, { blockTextElements: { script: false, style: false, noscript: false } })
 
 const text = (element: HTMLElement | null | undefined) => element?.textContent.replace(/\s+/g, ' ').trim() || null
@@ -379,9 +382,7 @@ export const mapComments = (found: TelegramPage, username: string, id: number) =
         author: {
           name: text(author?.querySelector('.name') ?? author) ?? 'Telegram',
           // People without a public @name have only a letter-in-a-circle picture.
-          photo_url: comment.querySelector('.tgme_widget_message_user_photo img')?.getAttribute('src')?.startsWith('http')
-            ? comment.querySelector('.tgme_widget_message_user_photo img')!.getAttribute('src')!
-            : null,
+          photo_url: httpUrl(comment.querySelector('.tgme_widget_message_user_photo img')?.getAttribute('src')),
           url:
             author?.closest('a')?.getAttribute('href') ??
             comment.querySelector('.tgme_widget_message_user a')?.getAttribute('href') ??

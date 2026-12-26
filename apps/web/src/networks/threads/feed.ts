@@ -22,6 +22,13 @@ const replyOf = (reply: ThreadsPost): FeedComment => ({
 
 // A Threads post, wherever it's shown: its replies are its comments. In a profile's lists it
 // may bring the post it answers and the rest of its author's thread under it.
+// What a post answers, and above it the rest of the conversation (if Threads gives it).
+const conversationAbove = (answered: ThreadsPost) => async (signal: AbortSignal) => {
+  const parent = threadsEntry(answered)
+  const above = await apiGet<ThreadsPostParents>(threadsApi.postParents(answered.code), signal).catch(() => null)
+  return [...(above?.parents.map((item) => threadsEntry(item)) ?? []), parent]
+}
+
 export const threadsEntry = (post: ThreadsPost & { in_reply_to?: ThreadsPost | null; continuation?: ThreadsPost[] }): FeedEntry => ({
   id: post.id,
   network: 'threads',
@@ -45,11 +52,7 @@ export const threadsEntry = (post: ThreadsPost & { in_reply_to?: ThreadsPost | n
     ? {
         id: post.in_reply_to.id,
         handle: post.in_reply_to.author.username,
-        load: async (signal) => {
-          const parent = threadsEntry(post.in_reply_to!)
-          const above = await apiGet<ThreadsPostParents>(threadsApi.postParents(post.in_reply_to!.code), signal).catch(() => null)
-          return [...(above?.parents.map((item) => threadsEntry(item)) ?? []), parent]
-        },
+        load: conversationAbove(post.in_reply_to),
       }
     : null,
   // The chain under it: each one answers the one before.

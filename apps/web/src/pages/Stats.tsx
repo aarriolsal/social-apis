@@ -39,6 +39,11 @@ const WEEKDAYS = Array.from({ length: 7 }, (_, index) => {
 })
 const HOURS = Array.from({ length: 24 }, (_, hour) => `${hour}h`)
 
+// A network's mark, if the network is registered (old rows may name one that no longer is).
+const Mark = ({ network }: { network: string }) => {
+  const known = networkById(network)
+  return known ? <NetworkMark network={known} size={14} /> : null
+}
 // Each network keeps its colour (its place among all networks), whatever is shown.
 const networkColor = (id: string) =>
   seriesColor(
@@ -164,7 +169,7 @@ const Engagement = ({ stats }: { stats: Stats }) => {
         key: row.network,
         label: (
           <span className="bar-list-network">
-            {networkById(row.network) && <NetworkMark network={networkById(row.network)!} size={14} />} {networkName(row.network)}
+            <Mark network={row.network} /> {networkName(row.network)}
           </span>
         ),
         value: row[pick] ?? 0,
@@ -323,7 +328,7 @@ const Growing = ({ stats }: { stats: Stats }) =>
           key: `${post.network}:${post.id}`,
           label: (
             <Link to={post.path} className="bar-list-post">
-              {networkById(post.network) && <NetworkMark network={networkById(post.network)!} size={14} />}
+              <Mark network={post.network} />
               <strong>{post.author ? `@${post.author}` : networkName(post.network)}</strong>
               <span className="muted">{post.text || t('stats.noText')}</span>
             </Link>
@@ -380,7 +385,7 @@ export const StatsPage = () => {
     return `/api/stats?${query}`
   }, [days, network])
   const stats = useApi<Stats>(path)
-  const period = PERIODS.find((item) => item.days === days)!.label
+  const period = (PERIODS.find((item) => item.days === days) ?? PERIODS[0]).label
 
   return (
     <div className="profile-page wide stats-page">

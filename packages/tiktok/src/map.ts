@@ -86,9 +86,9 @@ export const mapVideo = (item: TikTokItem) => {
         }
       : null,
     hashtags: hashtags(item),
-    subtitles: (item.video?.subtitleInfos ?? [])
-      .filter((subtitle) => subtitle.Url && subtitle.LanguageCodeName)
-      .map((subtitle) => ({ language: subtitle.LanguageCodeName!, format: subtitle.Format ?? null, url: subtitle.Url! })),
+    subtitles: (item.video?.subtitleInfos ?? []).flatMap(({ Url: url, LanguageCodeName: language, Format: format }) =>
+      url && language ? [{ language, format: format ?? null, url }] : [],
+    ),
     is_ad: Boolean(item.isAd),
     is_pinned: Boolean(item.isPinnedItem),
     ai_generated: Boolean(item.AIGCDescription),
@@ -160,9 +160,9 @@ const CATEGORY_NAMES: Record<number, string> = {
 }
 
 export const mapCategories = (data: { categoryList?: TikTokCategory[] }) => ({
-  categories: (data.categoryList ?? [])
-    .filter((category) => category.type != null)
-    .map((category) => ({ id: category.type!, name: CATEGORY_NAMES[category.type!] ?? category.name ?? String(category.type) })),
+  categories: (data.categoryList ?? []).flatMap(({ type, name }) =>
+    type == null ? [] : [{ id: type, name: CATEGORY_NAMES[type] ?? name ?? String(type) }],
+  ),
 })
 
 const hasMore = (data: { hasMore?: boolean; has_more?: boolean | number }) => Boolean(data.hasMore ?? data.has_more)
@@ -174,26 +174,31 @@ export const mapExplore = ({ category, data }: { category: number; data: TikTokI
 })
 
 export const mapLive = (data: TikTokLiveFeed) => ({
-  rooms: (data.data ?? [])
-    .map((entry) => entry.data)
-    .filter((room) => room?.id_str && room.owner?.display_id)
-    .map((room) => ({
-      id: room!.id_str!,
-      title: room!.title ?? '',
-      viewers: count(room!.user_count),
-      total_viewers: count(room!.stats?.total_user),
-      likes: count(room!.like_count),
-      cover_url: firstUrl(room!.cover),
-      hashtag: room!.hashtag?.title || null,
-      host: {
-        username: room!.owner!.display_id!,
-        name: room!.owner!.nickname ?? room!.owner!.display_id!,
-        avatar_url: firstUrl(room!.owner!.avatar_thumb),
-        bio: room!.owner!.bio_description ?? '',
-        followers: count(room!.owner!.follow_info?.follower_count),
+  rooms: (data.data ?? []).flatMap(({ data: room }) => {
+    const id = room?.id_str
+    const owner = room?.owner
+    const username = owner?.display_id
+    if (!room || !id || !owner || !username) return []
+    return [
+      {
+        id,
+        title: room.title ?? '',
+        viewers: count(room.user_count),
+        total_viewers: count(room.stats?.total_user),
+        likes: count(room.like_count),
+        cover_url: firstUrl(room.cover),
+        hashtag: room.hashtag?.title || null,
+        host: {
+          username,
+          name: owner.nickname ?? username,
+          avatar_url: firstUrl(owner.avatar_thumb),
+          bio: owner.bio_description ?? '',
+          followers: count(owner.follow_info?.follower_count),
+        },
+        url: `${TIKTOK_URL}/@${username}/live`,
       },
-      url: `${TIKTOK_URL}/@${room!.owner!.display_id}/live`,
-    })),
+    ]
+  }),
 })
 
 // ---- Logged-in endpoints (read from the account's Chrome, see ./account) ----

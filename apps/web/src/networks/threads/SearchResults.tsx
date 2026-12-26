@@ -37,7 +37,7 @@ export const SearchResults = ({ threads, empty }: { threads: Result[]; empty: st
 
   const set = (key: string, value: string, fallback: string) => update({ [key]: value === fallback ? null : value })
 
-  const active = FILTERS.find((option) => option.id === filter)!
+  const active = FILTERS.find((option) => option.id === filter) ?? FILTERS[0]
   const shown = threads.filter(active.test)
   const sorter = sorters[order]
   if (sorter) shown.sort(sorter)

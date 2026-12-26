@@ -19,6 +19,9 @@ export const globalSearchSource = () =>
 
 // The search box of one network.
 export const networkSearch = (network: Network): SearchSource => {
-  if (!sources.has(network.id)) sources.set(network.id, { ...networkSource(network.search), history: [network.id] })
-  return sources.get(network.id)!
+  const kept = sources.get(network.id)
+  if (kept) return kept
+  const source = { ...networkSource(network.search), history: [network.id] }
+  sources.set(network.id, source)
+  return source
 }

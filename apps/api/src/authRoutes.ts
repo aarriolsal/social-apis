@@ -100,7 +100,7 @@ authRoutes.get('/session', async (context) => {
   const credentials = session
     ? await askLogin<Record<string, CredentialStatus>>('users-status', { ids: [session.user_id] }, isObjectValue)
     : null
-  const totp = credentials && !isRefusal(credentials) ? (credentials[session!.user_id]?.totp ?? false) : false
+  const totp = session && credentials && !isRefusal(credentials) ? (credentials[session.user_id]?.totp ?? false) : false
   return context.json({
     login: true,
     signed_in: Boolean(session),

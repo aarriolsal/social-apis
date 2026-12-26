@@ -130,8 +130,9 @@ export const createTracker = ({
     const list: ServiceStatus[] = [...services.entries()]
       .map(([service, instances]) => ({
         service,
-        state: serviceSince.get(service)!.state,
-        since: new Date(serviceSince.get(service)!.since).toISOString(),
+        // Every service with instances has its state (set on the same tick); unknown otherwise.
+        state: serviceSince.get(service)?.state ?? 'down',
+        since: new Date(serviceSince.get(service)?.since ?? 0).toISOString(),
         instances: [...instances.values()].map((instance): InstanceStatus => ({
           instance: instance.beat.instance,
           state: instance.state,

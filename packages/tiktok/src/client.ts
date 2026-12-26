@@ -10,7 +10,7 @@ import { REQUEST_TIMEOUT_MS, RESPONSE_CACHE_SIZE, RESPONSE_TTL_MS, TIKTOK_URL, U
 // TikTok's errors. rate_limited: it answers empty to this server for a while.
 export class TikTokApiError extends NetworkError {
   constructor(message: string, code: NetworkErrorCode = 'upstream', retryAfter: number | null = null) {
-    super('TikTok', message, code, retryAfter)
+    super('TikTok', message, code, { retryAfter })
   }
 }
 

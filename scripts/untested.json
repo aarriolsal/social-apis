@@ -213,7 +213,6 @@
   "packages/accounts/src/routes.ts",
   "packages/contracts/src/registry.ts",
   "packages/contracts/src/users.ts",
-  "packages/core/src/index.ts",
   "packages/core/src/server/cache.ts",
   "packages/core/src/server/errors.ts",
   "packages/core/src/server/records.ts",

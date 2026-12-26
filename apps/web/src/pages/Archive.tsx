@@ -214,12 +214,13 @@ const FilterDialog = ({
 
 // The filters in use, each removable, under the search box.
 const ActiveFilters = ({ params, update }: { params: URLSearchParams; update: Update }) => {
-  const network = params.get('network') ? networkById(params.get('network')!) : undefined
+  const networkId = params.get('network')
+  const network = networkId ? networkById(networkId) : undefined
   const pills: { key: string; label: string; icon?: ReactNode }[] = []
-  if (params.get('network'))
+  if (networkId)
     pills.push({
       key: 'network',
-      label: network?.name ?? params.get('network')!,
+      label: network?.name ?? networkId,
       icon: network && <NetworkMark network={network} size={14} />,
     })
   const origin = ORIGINS.find(([id]) => id === params.get('origin'))

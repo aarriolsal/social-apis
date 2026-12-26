@@ -119,15 +119,9 @@ export const jobRoutes = (apis: NetworkApi[]) => {
   // The networks' indexes (those whose defineApi has `index`): what the web shows of each.
   routes.get('/indexes', (context) =>
     context.json({
-      indexes: apis
-        .filter((api) => api.index)
-        .map((api) => ({
-          network: api.id,
-          title: api.index!.title,
-          item: api.index!.item,
-          placeholder: api.index!.placeholder,
-          size_label: api.index!.sizeLabel,
-        })),
+      indexes: apis.flatMap(({ id, index }) =>
+        index ? [{ network: id, title: index.title, item: index.item, placeholder: index.placeholder, size_label: index.sizeLabel }] : [],
+      ),
     }),
   )
 
@@ -162,7 +156,8 @@ export const jobRoutes = (apis: NetworkApi[]) => {
     if (!Number.isInteger(interval) || interval < INTERVAL[0] || interval > INTERVAL[1])
       return context.json({ error: `Invalid interval: ${INTERVAL[0]}-${INTERVAL[1]} minutes` }, 400)
 
-    const api = byId.get(collector.network)!
+    const api = byId.get(collector.network)
+    if (!api) return context.json({ error: 'Unknown collector' }, 400)
     let key: string
     let name: string
     if (collector.group === 'item') {

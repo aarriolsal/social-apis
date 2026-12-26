@@ -353,51 +353,6 @@
       }
     },
     {
-      "files": ["packages/core/src/server/errors.ts", "packages/instagram/src/fetch.ts"],
-      "rules": {
-        "max-params": "off"
-      }
-    },
-    {
-      "files": [
-        "apps/api/src/authRoutes.ts",
-        "apps/api/src/jobs.ts",
-        "apps/api/src/library.ts",
-        "apps/api/src/mediaArchive.ts",
-        "apps/backup/src/backups.ts",
-        "apps/watchdog/src/tracker.ts",
-        "apps/web/src/components/library/FeedPost.tsx",
-        "apps/web/src/components/library/PostExtras.tsx",
-        "apps/web/src/components/library/accounts.ts",
-        "apps/web/src/lib/feed.ts",
-        "apps/web/src/main.tsx",
-        "apps/web/src/networks/globalSource.ts",
-        "apps/web/src/networks/telegram/feed.ts",
-        "apps/web/src/networks/threads/SearchResults.tsx",
-        "apps/web/src/networks/threads/feed.ts",
-        "apps/web/src/networks/tiktok/pages.ts",
-        "apps/web/src/networks/x/feed.ts",
-        "apps/web/src/networks/x/trends.ts",
-        "apps/web/src/pages/Archive.tsx",
-        "apps/web/src/pages/ArchiveProfile.tsx",
-        "apps/web/src/pages/Explorer.tsx",
-        "apps/web/src/pages/HomeExplore.tsx",
-        "apps/web/src/pages/HomeLive.tsx",
-        "apps/web/src/pages/HomeTrends.tsx",
-        "apps/web/src/pages/NetworkPost.tsx",
-        "apps/web/src/pages/NetworkProfile.tsx",
-        "apps/web/src/pages/Stats.tsx",
-        "packages/core/src/server/cache.ts",
-        "packages/instagram/src/map.ts",
-        "packages/telegram/src/map.ts",
-        "packages/tiktok/src/map.ts",
-        "packages/x/src/map.ts"
-      ],
-      "rules": {
-        "typescript/no-non-null-assertion": "off"
-      }
-    },
-    {
       "files": [
         "apps/api/src/access.ts",
         "apps/api/src/auth.ts",

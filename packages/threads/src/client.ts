@@ -19,7 +19,7 @@ import type { ThreadsGraphQLResponse } from './types'
 // Threads' errors (`details`: its GraphQL errors, for debugging).
 export class ThreadsApiError extends NetworkError {
   constructor(message: string, code: NetworkErrorCode = 'upstream', details?: unknown) {
-    super('Threads', message, code, null, details)
+    super('Threads', message, code, { details })
   }
 }
 

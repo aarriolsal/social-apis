@@ -164,7 +164,7 @@ const Response = ({ result, url }: { result: RawAnswer | null; url: string }) =>
 
 const EndpointConsole = ({ entry }: { entry: Entry }) => {
   const { endpoint } = entry
-  const network = networkById(entry.network)!
+  const network = networkById(entry.network)
   const [values, setValues] = useState(() => examples(endpoint))
   const [raw, setRaw] = useState(false)
   const [result, setResult] = useState<RawAnswer | null>(null)
@@ -199,6 +199,7 @@ const EndpointConsole = ({ entry }: { entry: Entry }) => {
     </label>
   )
 
+  if (!network) return null
   return (
     <div className="explorer-main" style={{ '--network': network.color } as CSSProperties}>
       <header className="explorer-head">
@@ -275,7 +276,8 @@ export const ExplorerPage = () => {
       .catch((caught: unknown) => setError(errorMessage(caught)))
   }, [])
 
-  const networkId = NETWORKS.some((network) => network.id === params.get('network')) ? params.get('network')! : (NETWORKS[0]?.id ?? '')
+  const wanted = params.get('network')
+  const networkId = wanted && NETWORKS.some((network) => network.id === wanted) ? wanted : (NETWORKS[0]?.id ?? '')
   const all = useMemo<Entry[]>(
     () =>
       catalogs

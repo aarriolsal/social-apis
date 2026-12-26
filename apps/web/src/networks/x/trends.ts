@@ -61,7 +61,7 @@ export const useXTrendGroups = (chosen: Record<string, string[]> = {}): TrendFil
       id: 'lang',
       label: t('x.language'),
       multiple: false,
-      none: TRENDING_LANGUAGES.find((item) => item.id === GLOBAL_LANGUAGE)!.label,
+      none: TRENDING_LANGUAGES.find((item) => item.id === GLOBAL_LANGUAGE)?.label ?? t('x.global'),
       options: TRENDING_LANGUAGES.filter((language) => language.id !== GLOBAL_LANGUAGE).map((language) => ({
         value: language.id,
         label: language.label,
