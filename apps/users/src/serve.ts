@@ -5,6 +5,7 @@
 import { parseUsersRequest, subjects, USERS_ACTIONS, type UsersAction, type UsersRequests } from '@social-apis/contracts'
 import type { Bus } from '@social-apis/service-kit'
 import type { Store } from './store'
+import { log } from '@social-apis/runtime'
 
 type Handlers = { [A in UsersAction]: (request: UsersRequests[A]) => Promise<unknown> }
 
@@ -47,7 +48,7 @@ export const answer = async (store: Store, action: UsersAction, data: unknown, c
     if (!['resolve', 'lookup', 'list', 'get', 'roles'].includes(action)) changed()
     return { ok: true, result }
   } catch (error) {
-    console.error(`users ${action}: ${error instanceof Error ? error.message : String(error)}`)
+    log.error('Users action failed', { action, error })
     return { ok: false, error: 'unavailable' }
   }
 }

@@ -16,6 +16,7 @@ import {
 import type { Bus } from '@social-apis/service-kit'
 import { storageFromEnv, type Storage } from '@social-apis/storage'
 import { BACKUPS_BUCKET } from '@social-apis/storage/access'
+import { errorMessage } from '@social-apis/runtime'
 
 export type Backup = BackupInfo
 
@@ -24,8 +25,6 @@ export class BackupError extends Error {}
 // A copy of a big database takes a while: the backup service answers once it's checked.
 const MAKE_WAIT_MS = 10 * 60_000
 const DELETE_WAIT_MS = 30_000
-
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 export const createBackupClient = ({
   bus,
@@ -37,7 +36,7 @@ export const createBackupClient = ({
   const ask = async <T>(subject: string, data: unknown, isResult: (value: unknown) => value is T, timeoutMs: number) => {
     if (!bus?.connected()) throw new BackupError('The backup service cannot be reached (the bus is not connected)')
     const answer = await bus.request(subject, data, timeoutMs).catch((error: unknown) => {
-      throw new BackupError(`The backup service did not answer (${message(error)})`)
+      throw new BackupError(`The backup service did not answer (${errorMessage(error)})`)
     })
     const reply = parseBackupReply(answer, isResult)
     if (!reply) throw new BackupError('The backup service answered something unexpected')

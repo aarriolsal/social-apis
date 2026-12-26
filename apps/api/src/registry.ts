@@ -8,6 +8,8 @@
 
 import { heartbeatService, mayBeAppService, parseHeartbeat } from '@social-apis/contracts'
 import { isPermission } from '@social-apis/core'
+import { log } from '@social-apis/runtime'
+import { config } from './config'
 
 type Instance = { at: number; ttl: number }
 type Entry = { port: number; permission: string | null; instances: Map<string, Instance> }
@@ -17,7 +19,7 @@ export type AppService = { name: string; url: string; permission: string | null;
 export const createRegistry = ({
   networks,
   // Where a service is: by default its name on the compose network.
-  urlTemplate = process.env.SERVICE_URL_TEMPLATE || 'http://{name}:{port}',
+  urlTemplate = config.serviceUrlTemplate,
   now = () => Date.now(),
 }: {
   networks: readonly string[]
@@ -29,7 +31,7 @@ export const createRegistry = ({
   const warn = (key: string, message: string) => {
     if (warned.has(key)) return
     warned.add(key)
-    console.warn(message)
+    log.warn(message)
   }
 
   const hear = (subject: string, data: unknown) => {

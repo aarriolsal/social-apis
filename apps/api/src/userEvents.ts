@@ -8,6 +8,7 @@ import { databaseConfigured, forgetUserData } from '@social-apis/db'
 import { consumeEvents, type Bus } from '@social-apis/service-kit'
 import { forgetCurrentUser } from './auth'
 import { currentDatabase } from './library'
+import { log } from '@social-apis/runtime'
 
 export const handleUserEvent = async (data: unknown) => {
   const event = parseUserEvent(data)
@@ -22,7 +23,7 @@ export const handleUserEvent = async (data: unknown) => {
     await forgetUserData(db, event.id)
   }
   forgetUserAccounts(event.id)
-  console.log(`User ${event.id} deleted: their follows, history and accounts removed`)
+  log.info('User deleted: their follows, history and accounts removed', { user: event.id })
 }
 
 export const startUserEvents = (bus: Pick<Bus, 'service' | 'connection'>) =>

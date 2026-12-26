@@ -44,6 +44,8 @@ import {
 } from './users'
 import { askLogin, isRefusal, loginAvailable } from './login'
 import { parseMediaChange, type MediaArchive } from './mediaArchive'
+import { errorMessage } from '@social-apis/runtime'
+import { isBody, readBody, readJson } from '@social-apis/core/server'
 
 export type AdminEnv = AuthEnv
 
@@ -64,7 +66,7 @@ export const audited = async <T>(
   } catch (error) {
     await recordAudit(context.get('db'), {
       ...entry,
-      details: { ...details, error: error instanceof Error ? error.message : String(error) },
+      details: { ...details, error: errorMessage(error) },
       ok: false,
     })
     throw error
@@ -150,7 +152,7 @@ export const adminRoutes = ({
   // Body { enabled }.
   routes.put('/networks/:id', async (context) => {
     const id = context.req.param('id')
-    const body = (await context.req.json().catch(() => null)) as { enabled?: unknown } | null
+    const body = await readBody(context)
     if (!byId.has(id)) return context.json({ error: 'Unknown network' }, 404)
     if (typeof body?.enabled !== 'boolean') return context.json({ error: 'Give enabled: true or false' }, 400)
     const enabled = body.enabled
@@ -167,7 +169,7 @@ export const adminRoutes = ({
   // Body { path, enabled }: the path as in the catalog.
   routes.put('/networks/:id/endpoints', async (context) => {
     const api = byId.get(context.req.param('id'))
-    const body = (await context.req.json().catch(() => null)) as { path?: unknown; enabled?: unknown } | null
+    const body = await readBody(context)
     if (!api) return context.json({ error: 'Unknown network' }, 404)
     const path = api.catalog.endpoints.find((endpoint) => endpoint.path === body?.path)?.path
     if (!path) return context.json({ error: 'Unknown endpoint' }, 404)
@@ -202,8 +204,8 @@ export const adminRoutes = ({
     typeof value === 'string' && value.trim() && value.trim().length <= max ? value.trim() : null
 
   // Checks what the web sends to create or change a user; a string is what's wrong.
-  const parseUser = (body: Record<string, unknown> | null, partial: boolean): UserChange | string => {
-    if (!body || typeof body !== 'object') return 'Invalid body'
+  const parseUser = (body: unknown, partial: boolean): UserChange | string => {
+    if (!isBody(body)) return 'Invalid body'
     const change: UserChange = {}
     if ('username' in body || !partial) {
       const username = text(body.username, 32)
@@ -300,7 +302,7 @@ export const adminRoutes = ({
   })
 
   routes.post('/users', async (context) => {
-    const change = parseUser(await context.req.json().catch(() => null), false)
+    const change = parseUser(await readJson(context), false)
     if (typeof change === 'string') return context.json({ error: change }, 400)
     if (!mayChangeUser(context.get('user'), null, change.role)) return refuse(context)
     const created = await audited(
@@ -328,7 +330,7 @@ export const adminRoutes = ({
   routes.patch('/users/:id', async (context) => {
     const user = await findUser(context.req.param('id'))
     if (!user) return context.json({ error: 'Not Found' }, 404)
-    const change = parseUser(await context.req.json().catch(() => null), true)
+    const change = parseUser(await readJson(context), true)
     if (typeof change === 'string') return context.json({ error: change }, 400)
     if (!mayChangeUser(context.get('user'), user, change.role)) return refuse(context)
     const action =
@@ -343,7 +345,7 @@ export const adminRoutes = ({
   routes.delete('/users/:id', async (context) => {
     const user = await findUser(context.req.param('id'))
     if (!user) return context.json({ error: 'Not Found' }, 404)
-    const body = (await context.req.json().catch(() => null)) as { confirm?: unknown } | null
+    const body = await readBody(context)
     if (body?.confirm !== user.username) return context.json({ error: 'confirm_mismatch', message: 'Type the username to confirm' }, 400)
     if (!mayChangeUser(context.get('user'), user)) return refuse(context)
     const result = await audited(context, { action: 'user.delete', target: user.username }, async () => {
@@ -404,8 +406,8 @@ export const adminRoutes = ({
   const networkIds = apis.map((api) => api.id)
 
   // Checks what the web sends to create or change a role; a string is what's wrong.
-  const parseRole = (body: Record<string, unknown> | null, partial: boolean): (RoleChange & { id?: string }) | string => {
-    if (!body || typeof body !== 'object') return 'Invalid body'
+  const parseRole = (body: unknown, partial: boolean): (RoleChange & { id?: string }) | string => {
+    if (!isBody(body)) return 'Invalid body'
     const change: RoleChange & { id?: string } = {}
     if (!partial) {
       if (typeof body.id !== 'string' || !ROLE_ID.test(body.id)) return 'Invalid id: 2-32 lowercase letters, digits or hyphens'
@@ -425,7 +427,7 @@ export const adminRoutes = ({
       if (!Array.isArray(permissions)) return 'Invalid permissions'
       const unknown = permissions.filter((permission) => !isPermission(permission, networkIds))
       if (unknown.length) return `Unknown permissions: ${unknown.join(', ')}`
-      change.permissions = [...new Set(permissions as string[])]
+      change.permissions = [...new Set(permissions.filter((permission) => isPermission(permission, networkIds)))]
     }
     return change
   }
@@ -439,7 +441,7 @@ export const adminRoutes = ({
   })
 
   routes.post('/roles', async (context) => {
-    const change = parseRole(await context.req.json().catch(() => null), false)
+    const change = parseRole(await readJson(context), false)
     if (typeof change === 'string') return context.json({ error: change }, 400)
     const created = await audited(context, { action: 'role.create', target: change.id, details: { permissions: change.permissions } }, () =>
       createRole({
@@ -455,7 +457,7 @@ export const adminRoutes = ({
 
   routes.patch('/roles/:id', async (context) => {
     const id = context.req.param('id')
-    const change = parseRole(await context.req.json().catch(() => null), true)
+    const change = parseRole(await readJson(context), true)
     if (typeof change === 'string') return context.json({ error: change }, 400)
     if (!mayChangeRole(context.get('user'), id)) return refuse(context)
     const updated = await audited(context, { action: 'role.update', target: id, details: { ...change } }, () => updateRole(id, change))
@@ -481,7 +483,7 @@ export const adminRoutes = ({
     // Storage not answering doesn't keep the rest from showing: it says why there are no copies.
     const copies = listBackups().then(
       (backups) => ({ backups, error: null }),
-      (error: unknown) => ({ backups: [], error: error instanceof Error ? error.message : String(error) }),
+      (error: unknown) => ({ backups: [], error: errorMessage(error) }),
     )
     const [size, cascades, emptiable, listed] = await Promise.all([databaseSize(db), tableCascades(db), emptiableTables(db), copies])
     return context.json({
@@ -495,7 +497,7 @@ export const adminRoutes = ({
   })
 
   type Body = { confirm?: unknown; without_backup?: unknown; days?: unknown }
-  const bodyOf = async (context: Context<AdminEnv>) => ((await context.req.json().catch(() => null)) ?? {}) as Body
+  const bodyOf = async (context: Context<AdminEnv>) => await readBody(context)
 
   // Something that deletes: a copy first (unless `without_backup`, written down too), then it.
   const destructive = async (
@@ -571,7 +573,7 @@ export const adminRoutes = ({
     const db = context.get('db')
     if (!media?.available()) return context.json({ error: 'storage_unavailable', message: 'There is no storage for the copies' }, 409)
     const change = parseMediaChange(
-      await context.req.json().catch(() => null),
+      await readJson(context),
       apis.map((api) => api.id),
     )
     if (typeof change === 'string') return context.json({ error: change }, 400)

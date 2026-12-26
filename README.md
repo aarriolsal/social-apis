@@ -80,7 +80,7 @@ La web reenvía `/api` a la API (ver `apps/web/vite.config.ts`). Otros scripts:
 | `bun run db:setup`                    | Una base y un usuario de PostgreSQL por servicio (ver «Base de datos») |
 | `bun run new-service <nombre>`        | Un servicio de la app con sus rutas en `/api/<nombre>` (ver abajo)     |
 
-Variables de entorno de la API: `PORT` (3001 por defecto), `DEBUG=1` para ver las consultas a cada red y `WEB_DIST` para cambiar la carpeta de la web compilada.
+Variables de entorno de la API: `PORT` (3001 por defecto), `DEBUG=1` para ver las consultas a cada red y `WEB_DIST` para cambiar la carpeta de la web compilada. Todas, y los logs, en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) («Variables de entorno», «Logs»).
 
 ## Servicios
 
@@ -235,8 +235,14 @@ leer una copia.
 - **TypeScript estricto** en todos los paquetes (`strict`, sin variables ni parámetros sin usar).
 - **Lint** (`bun run lint`, oxlint con información de tipos, configurado en `.oxlintrc.json`):
   promesas que nadie espera, `===`, ciclos de imports, `any`, tamaño y complejidad de ficheros y
-  funciones, `console` fuera de los scripts, `!`… y las capas de la web
-  (`app → pages → networks → components, lib`; una red no importa de otra).
+  funciones, `console` fuera de los scripts y los programas que se ejecutan a mano, `!`, `as`
+  inseguros… y las capas de la web (`app → pages → networks → components, lib`; una red no
+  importa de otra).
+- **En el borde, nada se da por bueno:** la configuración se lee y comprueba al arrancar
+  (`readConfig`, en el `src/config.ts` de cada app), el cuerpo de una petición se lee con
+  `readBody`/`readJson` (`@social-apis/core/server`) y cada campo se comprueba antes de usarlo,
+  y los logs son estructurados, con el id de la petición y los secretos ocultos
+  ([`packages/runtime`](packages/runtime/README.md)).
 - **Línea base:** las reglas que llegaron con código que ya las incumplía lo excusan solo en los
   ficheros que lo hacían, nombrados uno a uno al final de `.oxlintrc.json`. Esa lista solo
   encoge: `bun run lint:baseline` quita los que ya cumplen y la CI falla si alguno sigue en ella

@@ -5,6 +5,8 @@
 
 import { readFileSync } from 'node:fs'
 import { S3Client } from 'bun'
+import { storageConfig } from './config'
+import { errorMessage } from '@social-apis/runtime'
 
 export type Credentials = { accessKeyId: string; secretAccessKey: string }
 export type StorageConfig = Credentials & { endpoint: string; region: string; bucket: string }
@@ -26,7 +28,7 @@ export class StorageError extends Error {}
 export const storageFailure = (what: string, error: unknown) => {
   if (error instanceof StorageError) return error
   const code = (error as { code?: unknown })?.code
-  const detail = error instanceof Error ? error.message : String(error)
+  const detail = errorMessage(error)
   return new StorageError(`Storage: ${what} failed${typeof code === 'string' && code ? ` (${code})` : ''}: ${detail}`)
 }
 
@@ -123,10 +125,9 @@ export type Storage = ReturnType<typeof openStorage>
 // A bucket with this process's key, from S3_ENDPOINT, S3_REGION and S3_CREDENTIALS_FILE; null
 // without them (no storage: development, tests).
 export const storageFromEnv = (bucket: string): Storage | null => {
-  const endpoint = process.env.S3_ENDPOINT
-  const file = process.env.S3_CREDENTIALS_FILE
-  if (!endpoint || !file) return null
-  return openStorage({ endpoint, region: process.env.S3_REGION || 'garage', bucket, ...readCredentials(file) })
+  const { endpoint, credentialsFile, region } = storageConfig()
+  if (!endpoint || !credentialsFile) return null
+  return openStorage({ endpoint, region, bucket, ...readCredentials(credentialsFile) })
 }
 
 export { sha256Of }

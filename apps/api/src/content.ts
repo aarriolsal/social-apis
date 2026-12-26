@@ -12,9 +12,11 @@ import {
   topHashtags,
   type PostSearch,
 } from '@social-apis/db'
+import { log } from '@social-apis/runtime'
+import { config } from './config'
 import { currentDatabase } from './library'
 
-const RETENTION_DAYS = Number(process.env.CONTENT_RETENTION_DAYS) || 365
+const RETENTION_DAYS = config.contentRetentionDays
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const unavailable = (context: Context) =>
@@ -116,10 +118,10 @@ export const startRetention = () => {
     const db = currentDatabase()
     if (!db) return
     const { posts } = await pruneContent(db, RETENTION_DAYS).catch((error: unknown) => {
-      console.error('Could not prune content:', error instanceof Error ? error.message : error)
+      log.error('Could not prune content', { error })
       return { posts: 0 }
     })
-    if (posts) console.log(`Pruned ${posts} posts not seen in ${RETENTION_DAYS} days`)
+    if (posts) log.info('Pruned content', { posts, retention_days: RETENTION_DAYS })
   }
   setTimeout(() => void prune(), 60_000)
   setInterval(() => void prune(), DAY_MS)

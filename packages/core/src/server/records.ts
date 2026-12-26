@@ -1,6 +1,10 @@
 // What a network's answer contains, in a shape common to every network, so it can be kept
 // (packages/db stores it). Each endpoint says it with `store` (see defineApi).
 
+import { log as rootLog } from '@social-apis/runtime'
+
+const log = rootLog.child({ component: 'records' })
+
 export type ProfileRecord = {
   network: string
   // The @name, as the network writes it.
@@ -72,9 +76,9 @@ export const record = (make: () => ContentRecords) => {
     try {
       const records = make()
       if (!records.profiles?.length && !records.posts?.length) return
-      current(records).catch((error: unknown) => console.error('Could not keep content:', error instanceof Error ? error.message : error))
+      current(records).catch((error: unknown) => log.error('Could not keep content', { error }))
     } catch (error) {
-      console.error('Could not read content to keep:', error instanceof Error ? error.message : error)
+      log.error('Could not read content to keep', { error })
     }
   })
 }

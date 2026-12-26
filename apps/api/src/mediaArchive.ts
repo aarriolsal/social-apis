@@ -29,6 +29,8 @@ import type { NetworkApi } from '@social-apis/core/server'
 import type { Storage } from '@social-apis/storage'
 import { fetchMedia, mediaUrlCheck } from './mediaFetch'
 import { currentSettings } from './worker'
+import { errorMessage, log } from '@social-apis/runtime'
+import { isBody } from '@social-apis/core/server'
 
 export const MEDIA_SETTING = 'media_archive'
 
@@ -55,11 +57,12 @@ export const urlHash = (url: string) => createHash('sha256').update(url, 'utf8')
 
 // What was saved, checked field by field (what's wrong falls back to the default).
 export const readMediaSettings = (saved: unknown, networks: string[]): MediaSettings => {
-  const value = (typeof saved === 'object' && saved !== null ? saved : {}) as Record<string, unknown>
+  const value = isBody(saved) ? saved : {}
   const settings = { ...MEDIA_DEFAULTS }
   if (typeof value.enabled === 'boolean') settings.enabled = value.enabled
   if (typeof value.videos === 'boolean') settings.videos = value.videos
-  if (Array.isArray(value.networks)) settings.networks = value.networks.filter((id): id is string => networks.includes(id as string))
+  if (Array.isArray(value.networks))
+    settings.networks = value.networks.filter((id): id is string => typeof id === 'string' && networks.includes(id))
   for (const [name, [min, max]] of Object.entries(MEDIA_LIMITS) as [keyof typeof MEDIA_LIMITS, readonly [number, number]][]) {
     const number = value[name]
     if (typeof number === 'number' && Number.isFinite(number)) settings[name] = Math.min(max, Math.max(min, Math.round(number)))
@@ -76,9 +79,10 @@ export const parseMediaChange = (body: unknown, networks: string[]): Partial<Med
       if (typeof value !== 'boolean') return `${name}: true or false`
       change[name] = value
     } else if (name === 'networks') {
-      if (value !== null && !(Array.isArray(value) && value.every((id) => typeof id === 'string' && networks.includes(id))))
-        return `networks: null (all) or some of ${networks.join(', ')}`
-      change.networks = value === null ? null : [...new Set(value as string[])]
+      if (value === null) change.networks = null
+      else if (Array.isArray(value) && value.every((id): id is string => typeof id === 'string' && networks.includes(id)))
+        change.networks = [...new Set(value)]
+      else return `networks: null (all) or some of ${networks.join(', ')}`
     } else if (name === 'max_total_mb' || name === 'max_file_mb') {
       const [min, max] = MEDIA_LIMITS[name]
       if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) return `${name}: ${min}-${max}`
@@ -163,7 +167,7 @@ export const createMediaArchive = ({
     const fetched = await fetcher(url, allowed, 60_000).catch((error: unknown) => ({
       ok: false as const,
       status: 0,
-      error: error instanceof Error ? error.message : String(error),
+      error: errorMessage(error),
     }))
     if ('error' in fetched) return record('failed', fetched.error.slice(0, 200))
     const { response } = fetched as { response: Response }
@@ -189,7 +193,7 @@ export const createMediaArchive = ({
     } catch (error) {
       await writer.end()
       await rm(path, { force: true })
-      return record('failed', (error instanceof Error ? error.message : String(error)).slice(0, 200))
+      return record('failed', errorMessage(error).slice(0, 200))
     }
     await writer.end()
     if (bytes > maxBytes) {
@@ -348,7 +352,7 @@ export const createMediaArchive = ({
         if (busy || !db) return
         busy = true
         void round(db)
-          .catch((error: unknown) => console.error('media archive:', error instanceof Error ? error.message : error))
+          .catch((error: unknown) => log.error('Media archive round failed', { error }))
           .finally(() => {
             busy = false
           })

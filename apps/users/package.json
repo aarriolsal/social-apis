@@ -12,6 +12,7 @@
   "dependencies": {
     "@social-apis/contracts": "workspace:*",
     "@social-apis/core": "workspace:*",
+    "@social-apis/runtime": "workspace:*",
     "@social-apis/service-kit": "workspace:*",
     "drizzle-orm": "^0.45.0"
   },

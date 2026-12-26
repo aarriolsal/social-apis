@@ -13,6 +13,7 @@ export {
   type CollectParam,
   type Index,
 } from './api'
+export { isBody, readBody, readJson, type Body } from './body'
 export { createCache, renewable } from './cache'
 export { AccountError, errorResponse, NetworkError, ServiceUnavailableError, type AccountErrorCode, type NetworkErrorCode } from './errors'
 export { createServer, forward, serveNetwork, serveService, serviceAuth, type ServiceAuth } from './service'

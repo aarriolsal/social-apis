@@ -11,6 +11,7 @@ import { formatCount, formatRelative } from '../lib/format'
 import { networkById } from '../networks'
 import { t } from '../lib/i18n'
 import { may } from '../lib/access'
+import { errorMessage } from '../lib/errors'
 
 // A topic, new (`topic` null) or changed: what to search, in which networks and how often.
 // Networks whose search needs their account can't be chosen without it, and even with it
@@ -47,7 +48,7 @@ export const TopicDialog = ({
       onSaved(saved.topic)
       onClose()
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
+      setError(errorMessage(caught))
     } finally {
       setSaving(false)
     }

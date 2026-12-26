@@ -1,6 +1,7 @@
 // Logged-out GraphQL calls to threads.com, as its web makes them for a visitor: the
 // query's doc_id plus the LSD token a public page carries. No cookies or login.
 
+import { log as rootLog } from '@social-apis/runtime'
 import { createCache, NetworkError, renewable, type NetworkErrorCode } from '@social-apis/core/server'
 import {
   GRAPHQL_ENDPOINT,
@@ -22,7 +23,7 @@ export class ThreadsApiError extends NetworkError {
   }
 }
 
-const IS_DEBUG = Boolean(process.env.DEBUG)
+const log = rootLog.child({ component: 'threads' })
 
 // GraphQL error code Threads returns for "User not found" / "Media not found".
 const THREADS_NOT_FOUND_CODE = 4630004
@@ -54,7 +55,7 @@ const request = async <T extends ThreadsGraphQLResponse>(
   renew: boolean,
 ): Promise<T> => {
   const lsd = await lsdToken(renew)
-  if (IS_DEBUG) console.info(`[threads] ${query.friendlyName}`, variables)
+  log.debug('Threads request', { query: query.friendlyName, variables })
 
   const response = await fetch(GRAPHQL_ENDPOINT, {
     method: 'POST',

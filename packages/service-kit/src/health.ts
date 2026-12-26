@@ -2,8 +2,9 @@
 // healthy only while it hears the bus. Nothing else is served.
 
 import type { Bus } from './bus'
+import { serviceKitConfig } from './config'
 
-export const serveHealth = (bus: Pick<Bus, 'connected'>, port = Number(process.env.PORT ?? 3000)) =>
+export const serveHealth = (bus: Pick<Bus, 'connected'>, port = serviceKitConfig().port) =>
   Bun.serve({
     port,
     fetch: (request) =>

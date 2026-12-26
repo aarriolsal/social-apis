@@ -44,7 +44,7 @@
     "unicorn/no-array-sort": "off",
     "unicorn/no-array-reverse": "off",
     "no-underscore-dangle": "off",
-    "typescript/no-unsafe-type-assertion": "off",
+    "typescript/no-unsafe-type-assertion": "error",
     "typescript/consistent-return": "off",
     "no-unmodified-loop-condition": "off",
     "typescript/no-unsafe-class-instance-assignment": "off",
@@ -62,7 +62,7 @@
   },
   "overrides": [
     {
-      "files": ["scripts/**"],
+      "files": ["scripts/**", "apps/auth/src/reset.ts", "apps/backup/src/migrate.ts", "apps/users/src/import.ts"],
       "rules": {
         "no-console": "off"
       }
@@ -87,7 +87,8 @@
         "typescript/no-non-null-assertion": "off",
         "max-lines": "off",
         "max-lines-per-function": "off",
-        "no-console": "off"
+        "no-console": "off",
+        "typescript/no-unsafe-type-assertion": "off"
       }
     },
     {
@@ -226,7 +227,6 @@
     },
     {
       "files": [
-        "apps/api/src/admin.ts",
         "apps/api/src/jobs.ts",
         "apps/api/src/library.ts",
         "apps/api/src/mediaArchive.ts",
@@ -390,44 +390,8 @@
     },
     {
       "files": [
-        "apps/api/src/authRoutes.ts",
-        "apps/api/src/content.ts",
-        "apps/api/src/index.ts",
-        "apps/api/src/library.ts",
-        "apps/api/src/mediaArchive.ts",
-        "apps/api/src/registry.ts",
-        "apps/api/src/userEvents.ts",
-        "apps/api/src/worker.ts",
-        "apps/auth/src/index.ts",
-        "apps/auth/src/reset.ts",
-        "apps/auth/src/serve.ts",
-        "apps/auth/src/serveLogin.ts",
-        "apps/backup/src/backups.ts",
-        "apps/backup/src/index.ts",
-        "apps/backup/src/migrate.ts",
-        "apps/users/src/import.ts",
-        "apps/users/src/index.ts",
-        "apps/users/src/outbox.ts",
-        "apps/users/src/serve.ts",
-        "apps/watchdog/src/index.ts",
-        "packages/core/src/server/records.ts",
-        "packages/core/src/server/service.ts",
-        "packages/db/src/recorder.ts",
-        "packages/service-kit/src/bus.ts",
-        "packages/service-kit/src/events.ts",
-        "packages/service-kit/src/service.ts",
-        "packages/telegram/src/client.ts",
-        "packages/threads/src/client.ts"
-      ],
-      "rules": {
-        "no-console": "off"
-      }
-    },
-    {
-      "files": [
         "apps/api/src/admin.ts",
         "apps/api/src/authRoutes.ts",
-        "apps/api/src/index.ts",
         "apps/api/src/jobs.ts",
         "apps/api/src/library.ts",
         "apps/api/src/mediaArchive.ts",
@@ -455,7 +419,6 @@
         "apps/web/src/pages/NetworkProfile.tsx",
         "apps/web/src/pages/Stats.tsx",
         "packages/core/src/server/cache.ts",
-        "packages/db/src/client.ts",
         "packages/instagram/src/map.ts",
         "packages/telegram/src/map.ts",
         "packages/tiktok/src/map.ts",
@@ -463,6 +426,90 @@
       ],
       "rules": {
         "typescript/no-non-null-assertion": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/api/src/access.ts",
+        "apps/api/src/admin.ts",
+        "apps/api/src/auth.ts",
+        "apps/api/src/authRoutes.ts",
+        "apps/api/src/index.ts",
+        "apps/api/src/jobs.ts",
+        "apps/api/src/login.ts",
+        "apps/api/src/mediaArchive.ts",
+        "apps/api/src/users.ts",
+        "apps/api/src/worker.ts",
+        "apps/auth/src/db.ts",
+        "apps/auth/src/serveLogin.ts",
+        "apps/auth/src/users.ts",
+        "apps/users/src/db.ts",
+        "apps/users/src/serve.ts",
+        "apps/web/src/app/Layout.tsx",
+        "apps/web/src/components/Lightbox.tsx",
+        "apps/web/src/components/PlayerControls.tsx",
+        "apps/web/src/components/PostLayout.tsx",
+        "apps/web/src/components/ReauthDialog.tsx",
+        "apps/web/src/components/VideoPlayer.tsx",
+        "apps/web/src/components/charts/Charts.tsx",
+        "apps/web/src/components/library/FeedPost.tsx",
+        "apps/web/src/lib/api.ts",
+        "apps/web/src/lib/config.ts",
+        "apps/web/src/lib/library.ts",
+        "apps/web/src/lib/me.ts",
+        "apps/web/src/lib/openOnClick.ts",
+        "apps/web/src/lib/preferences.ts",
+        "apps/web/src/lib/roles.ts",
+        "apps/web/src/lib/session.ts",
+        "apps/web/src/lib/sources.ts",
+        "apps/web/src/networks/tiktok/Discover.tsx",
+        "apps/web/src/networks/tiktok/Stories.tsx",
+        "apps/web/src/networks/x/feed.ts",
+        "apps/web/src/networks/x/pages.ts",
+        "apps/web/src/pages/AdminAudit.tsx",
+        "apps/web/src/pages/AdminNetworks.tsx",
+        "apps/web/src/pages/AdminOverview.tsx",
+        "apps/web/src/pages/Archive.tsx",
+        "apps/web/src/pages/ArchiveProfile.tsx",
+        "apps/web/src/pages/CollectSettings.tsx",
+        "apps/web/src/pages/Explorer.tsx",
+        "apps/web/src/pages/Home.tsx",
+        "apps/web/src/pages/Search.tsx",
+        "apps/web/src/pages/SearchResults.tsx",
+        "apps/web/src/pages/SignIn.tsx",
+        "packages/accounts/src/accounts.ts",
+        "packages/accounts/src/cookies.ts",
+        "packages/accounts/src/networks.ts",
+        "packages/accounts/src/routes.ts",
+        "packages/contracts/src/heartbeat.ts",
+        "packages/contracts/src/login.ts",
+        "packages/contracts/src/users.ts",
+        "packages/contracts/src/watchdog.ts",
+        "packages/core/src/permissions.ts",
+        "packages/core/src/server/api.ts",
+        "packages/core/src/server/cache.ts",
+        "packages/db/src/client.ts",
+        "packages/db/src/content.ts",
+        "packages/db/src/jobs.ts",
+        "packages/db/src/library.ts",
+        "packages/db/src/stats.ts",
+        "packages/instagram/src/fetch.ts",
+        "packages/instagram/src/map.ts",
+        "packages/runtime/src/log.ts",
+        "packages/storage/src/index.ts",
+        "packages/telegram/src/api.ts",
+        "packages/telegram/src/map.ts",
+        "packages/threads/src/client.ts",
+        "packages/threads/src/map.ts",
+        "packages/tiktok/src/client.ts",
+        "packages/tiktok/src/fetch.ts",
+        "packages/x/src/client.ts",
+        "packages/x/src/map.ts",
+        "scripts/lint-baseline.ts",
+        "scripts/new-network.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
       }
     }
   ]

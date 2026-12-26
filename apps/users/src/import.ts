@@ -15,6 +15,9 @@ import { SQL } from 'bun'
 import { sql } from 'drizzle-orm'
 import { openUsersDatabase, readPassword } from './db'
 import { roles, users } from './schema'
+import { usersConfig } from './config'
+import { isObject } from '@social-apis/contracts'
+import { logToStderr } from '@social-apis/runtime'
 
 type LegacyRole = {
   id: string
@@ -48,7 +51,7 @@ const asObject = (value: unknown): Record<string, unknown> => {
       return {}
     }
   }
-  return typeof current === 'object' && current !== null && !Array.isArray(current) ? (current as Record<string, unknown>) : {}
+  return isObject(current) ? current : {}
 }
 
 export const importUsers = async ({
@@ -121,9 +124,10 @@ export const importUsers = async ({
 }
 
 if (import.meta.main) {
+  logToStderr()
   const legacy = new SQL({
-    url: process.env.LEGACY_DATABASE_URL ?? 'postgres://social_apis@db:5432/social_apis',
-    password: readPassword(process.env.LEGACY_DATABASE_PASSWORD_FILE ?? '/run/secrets/main_db_password'),
+    url: usersConfig().legacyDatabaseUrl,
+    password: readPassword(usersConfig().legacyDatabasePasswordFile),
     max: 1,
   })
   const target = await openUsersDatabase()

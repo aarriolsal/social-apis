@@ -25,6 +25,7 @@ import { audited } from './admin'
 import { requirePermission } from './auth'
 import { currentDatabase } from './library'
 import { currentSettings, MIN_PACE_MS, RUNS_KEPT_DAYS, SETTING_LIMITS } from './worker'
+import { readBody } from '@social-apis/core/server'
 
 const unavailable = (context: Context) =>
   context.json({ error: 'database_unavailable', message: 'No database (or not answering yet)' }, 503)
@@ -145,12 +146,7 @@ export const jobRoutes = (apis: NetworkApi[]) => {
   routes.post('/schedules', async (context) => {
     const db = currentDatabase()
     if (!db) return unavailable(context)
-    const body = (await context.req.json().catch(() => null)) as {
-      network?: unknown
-      kind?: unknown
-      values?: unknown
-      interval?: unknown
-    } | null
+    const body = await readBody(context)
     const collector = collectors.find((item) => item.network === body?.network && item.kind === body?.kind)
     if (!collector) return context.json({ error: 'Unknown collector' }, 400)
     const given = (body?.values && typeof body.values === 'object' ? body.values : {}) as Record<string, unknown>
@@ -228,7 +224,7 @@ export const jobRoutes = (apis: NetworkApi[]) => {
   routes.put('/topics', async (context) => {
     const db = currentDatabase()
     if (!db) return unavailable(context)
-    const body = (await context.req.json().catch(() => null)) as { query?: unknown; networks?: unknown; interval?: unknown } | null
+    const body = await readBody(context)
     const query = cleanQuery(body?.query)
     if (!query || query.length > 100) return context.json({ error: 'Invalid query: 1-100 characters' }, 400)
     const searchable = new Set(collectors.filter((item) => item.kind === TOPIC_KIND).map((item) => item.network))
@@ -258,7 +254,7 @@ export const jobRoutes = (apis: NetworkApi[]) => {
     if (!db) return unavailable(context)
     const topic = await topicOf(db, cleanQuery(context.req.query('q')))
     if (!topic) return context.json({ error: 'Not found' }, 404)
-    const body = (await context.req.json().catch(() => null)) as { state?: unknown } | null
+    const body = await readBody(context)
     if (body?.state !== 'active' && body?.state !== 'paused') return context.json({ error: 'Invalid state' }, 400)
     for (const target of topic.targets) await updateTarget(db, target.id, { state: body.state })
     return context.json({ ok: true, topic: await topicOf(db, topic.query) })
@@ -289,7 +285,7 @@ export const jobRoutes = (apis: NetworkApi[]) => {
     const db = currentDatabase()
     if (!db) return unavailable(context)
     const id = intParam(context.req.param('id'), 0)
-    const body = (await context.req.json().catch(() => null)) as { state?: unknown; interval?: unknown } | null
+    const body = await readBody(context)
     const state = body?.state === 'active' || body?.state === 'paused' ? body.state : undefined
     const interval = body?.interval === undefined ? undefined : Number(body.interval)
     if (interval !== undefined && (!Number.isInteger(interval) || interval < INTERVAL[0] || interval > INTERVAL[1]))
@@ -322,7 +318,7 @@ export const jobRoutes = (apis: NetworkApi[]) => {
   routes.post('/targets', async (context) => {
     const db = currentDatabase()
     if (!db) return unavailable(context)
-    const body = (await context.req.json().catch(() => null)) as { network?: unknown; key?: unknown } | null
+    const body = await readBody(context)
     const api = typeof body?.network === 'string' ? byId.get(body.network) : undefined
     const index = api?.index
     if (!api || !index) return context.json({ error: 'That network has no index' }, 400)
@@ -384,7 +380,7 @@ export const jobRoutes = (apis: NetworkApi[]) => {
   // administrators (from the administration, or the pause on «Recolección»), audited.
   routes.put('/settings', requirePermission(currentDatabase, 'admin.collection'), async (context) => {
     const db = context.get('db')
-    const body = (await context.req.json().catch(() => null)) as Record<string, unknown> | null
+    const body = await readBody(context)
     if (!body || typeof body !== 'object') return context.json({ error: 'Invalid body' }, 400)
     const changes: Record<string, unknown> = {}
     if ('paused' in body) {

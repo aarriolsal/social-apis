@@ -3,11 +3,50 @@
 
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { bearerToken, createTokenVerifier, startService, type TokenVerifier } from '@social-apis/service-kit'
+import { currentRequestId, log as rootLog, newRequestId, REQUEST_ID_HEADER, runInRequest, validRequestId } from '@social-apis/runtime'
 import type { NetworkApi } from './api'
+import { serverConfig } from './config'
 import { AccountError, errorResponse, NetworkError, ServiceUnavailableError } from './errors'
 import { runAsUser } from './user'
 
-const IS_DEBUG = Boolean(process.env.DEBUG)
+const log = rootLog.child({ component: 'http' })
+
+// Every request runs with its id (the one it came with, from the gateway, or a new one) and
+// says it in its answer; each one to the API leaves a line in the log (not the web's files,
+// nor the healthchecks: Docker asks every few seconds).
+export const requestContext: MiddlewareHandler = async (context, next) => {
+  const id = validRequestId(context.req.header(REQUEST_ID_HEADER)) ?? newRequestId()
+  const started = performance.now()
+  await runInRequest(id, async () => {
+    await next()
+    if (context.req.path.startsWith('/api/') && context.req.path !== '/api/health') {
+      const status = context.res.status
+      const fields = { method: context.req.method, path: context.req.path, status, ms: Math.round(performance.now() - started) }
+      if (status >= 500) log.warn('Request', fields)
+      else log.info('Request', fields)
+    }
+  })
+  context.header(REQUEST_ID_HEADER, id)
+}
+
+// The same answer for what fails anywhere: a network's errors as they are, a service that
+// can't be reached as 503, and anything else as 500 (logged with its stack).
+export const errorAnswer = (error: Error, context: Context) => {
+  // A network failed, limited this server, asked for a captcha or needs an account.
+  if (error instanceof NetworkError || error instanceof AccountError) {
+    if (error instanceof NetworkError) log.debug('Network error', { error, details: error.details })
+    const { status, body } = errorResponse(error)
+    if (error instanceof NetworkError && error.retryAfter) context.header('retry-after', String(error.retryAfter))
+    return context.json(body, status)
+  }
+  if (error instanceof DOMException && error.name === 'TimeoutError') return context.json({ error: 'Upstream request timed out' }, 504)
+  if (error instanceof ServiceUnavailableError) {
+    log.error('Service unavailable', { service: error.service, error })
+    return context.json({ error: 'service_unavailable', service: error.service, message: error.message }, 503)
+  }
+  log.error('Unexpected error', { path: context.req.path, error })
+  return context.json({ error: 'Internal Server Error' }, 500)
+}
 
 // The app's browser extension (apps/extension) sends the browser's session, and pairs itself
 // with a code, from its own origin, and only there. A website can't send from an extension's
@@ -35,7 +74,7 @@ const tokenGuard =
     const checked = await auth.verifier.check(bearerToken(context.req.header('authorization')))
     if ('claims' in checked) return runAsUser(checked.claims.sub, next)
     // Why, but never the token itself.
-    console.warn(`Refused a request to ${context.req.path}: ${checked.reason}`)
+    log.warn('Refused a request', { path: context.req.path, reason: checked.reason })
     return unauthorized(context, 'This service only answers requests with a valid token')
   }
 
@@ -58,6 +97,7 @@ export const createServer = ({
   guards?: MiddlewareHandler[]
 }) => {
   const app = new Hono()
+  app.use('*', requestContext)
 
   // Requests that change something must come from the app's own pages, so another website
   // open in the same browser can't send them (on top of the session cookie being SameSite).
@@ -81,22 +121,7 @@ export const createServer = ({
   if (accounts) app.route('/api/accounts', accounts)
   for (const api of apis) app.route(`/api/${api.id}`, api.routes)
 
-  app.onError((error, context) => {
-    // A network failed, limited this server, asked for a captcha or needs an account.
-    if (error instanceof NetworkError || error instanceof AccountError) {
-      if (IS_DEBUG && error instanceof NetworkError) console.error(error.message, error.details ? JSON.stringify(error.details) : '')
-      const { status, body } = errorResponse(error)
-      if (error instanceof NetworkError && error.retryAfter) context.header('retry-after', String(error.retryAfter))
-      return context.json(body, status)
-    }
-    if (error instanceof DOMException && error.name === 'TimeoutError') return context.json({ error: 'Upstream request timed out' }, 504)
-    if (error instanceof ServiceUnavailableError) {
-      console.error(`${error.service}: ${error.message}`)
-      return context.json({ error: 'service_unavailable', service: error.service, message: error.message }, 503)
-    }
-    console.error(error)
-    return context.json({ error: 'Internal Server Error' }, 500)
-  })
+  app.onError(errorAnswer)
   return app
 }
 
@@ -109,8 +134,8 @@ export const serveNetwork = ({ api, accounts, onStop }: { api: NetworkApi; accou
   app.get('/api/health', (context) => context.json({ ok: true, service: api.id }))
   app.all('*', (context) => context.json({ error: 'Not Found' }, 404))
 
-  const listen = Number(process.env.PORT ?? api.port)
-  console.log(`${api.id} service listening on http://localhost:${listen}`)
+  const listen = serverConfig().port ?? api.port
+  log.info('Listening', { port: listen })
   // Bun.serve options: a slow network's answer can take longer than Bun's default 10 s.
   return { port: listen, idleTimeout: 60, fetch: app.fetch }
 }
@@ -136,22 +161,16 @@ export const serveService = ({
   // How it checks who calls it (by default, the tokens; tests change it).
   auth?: ServiceAuth
 }) => {
-  const listen = Number(process.env.PORT ?? port)
+  const listen = serverConfig().port ?? port
   const service = startService({ name, onStop, http: { port: listen, permission } })
   const app = new Hono()
+  app.use('*', requestContext)
   app.get('/api/health', (context) => context.json({ ok: true, service: name }))
   app.use('/api/*', tokenGuard(auth ?? serviceAuth(service.bus, name)))
   app.route(`/api/${name}`, routes)
   app.all('*', (context) => context.json({ error: 'Not Found' }, 404))
-  app.onError((error, context) => {
-    if (error instanceof ServiceUnavailableError) {
-      console.error(`${error.service}: ${error.message}`)
-      return context.json({ error: 'service_unavailable', service: error.service, message: error.message }, 503)
-    }
-    console.error(error)
-    return context.json({ error: 'Internal Server Error' }, 500)
-  })
-  console.log(`${name} service listening on http://localhost:${listen}`)
+  app.onError(errorAnswer)
+  log.info('Listening', { port: listen })
   return { port: listen, idleTimeout: 60, fetch: app.fetch, app }
 }
 
@@ -161,11 +180,12 @@ export const serveService = ({
 // request is refused rather than let through unchecked.
 export const serviceAuth = (bus: Parameters<typeof createTokenVerifier>[0]['bus'] | null, audience: string): ServiceAuth => {
   if (bus) return { kind: 'tokens', verifier: createTokenVerifier({ bus, audience }) }
-  if (process.env.SERVICE_TOKENS === 'off' && !process.env.NATS_URL) {
-    console.warn(`${audience}: SERVICE_TOKENS=off, requests are not checked (development only)`)
+  const config = serverConfig()
+  if (config.tokensOff && !config.natsUrl) {
+    log.warn('SERVICE_TOKENS=off: requests are not checked (development only)', { audience })
     return { kind: 'none' }
   }
-  console.error(`${audience}: no bus to check tokens with; every request will be refused`)
+  log.error('No bus to check tokens with: every request will be refused', { audience })
   return { kind: 'refuse', why: 'This service cannot check tokens without the bus' }
 }
 
@@ -181,6 +201,8 @@ export const forward = async (request: Request, base: string, authorization: str
   const headers = new Headers(request.headers)
   for (const name of HOP_HEADERS) headers.delete(name)
   if (authorization) headers.set('authorization', authorization)
+  const requestId = currentRequestId()
+  if (requestId) headers.set(REQUEST_ID_HEADER, requestId)
   const hasBody = !['GET', 'HEAD'].includes(request.method)
   try {
     const answer = await fetch(new URL(url.pathname + url.search, base), {

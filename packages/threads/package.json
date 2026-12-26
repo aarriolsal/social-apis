@@ -16,6 +16,7 @@
     "@social-apis/accounts": "workspace:*",
     "@social-apis/core": "workspace:*",
     "@social-apis/db": "workspace:*",
+    "@social-apis/runtime": "workspace:*",
     "hono": "^3.3.0"
   },
   "devDependencies": {

@@ -1,11 +1,14 @@
 // Connects this process's APIs to the database: what passes through them (the `store` of
 // each endpoint) is kept. Used by each network's service and by the gateway.
 
+import { log as rootLog } from '@social-apis/runtime'
 import { setRecorder } from '@social-apis/core/server'
 import { registerCheck } from '@social-apis/service-kit'
 import { sql } from 'drizzle-orm'
 import { databaseConfigured, openDatabase, type Database } from './client'
 import { storeContent } from './content'
+
+const log = rootLog.child({ component: 'database' })
 
 const RETRY_MS = 10_000
 
@@ -25,13 +28,11 @@ export const startRecorder = (onReady?: (db: Database) => void) => {
         open = db
         setRecorder((records) => storeContent(db, records))
         onReady?.(db)
-        console.log('Database ready: content passing through is kept')
+        log.info('Database ready: content passing through is kept')
       })
       .catch((error: unknown) => {
         tried = true
-        console.error(
-          `Database not available (${error instanceof Error ? error.message : String(error)}); trying again in ${RETRY_MS / 1000} s`,
-        )
+        log.error('Database not available; trying again', { retry_s: RETRY_MS / 1000, error })
         setTimeout(() => void attempt(), RETRY_MS)
       })
   void attempt()

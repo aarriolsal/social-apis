@@ -4,6 +4,8 @@
 
 import { AUTH_SERVICE, parseUserEvent, subjects } from '@social-apis/contracts'
 import { consumeEvents, serveHealth, startService } from '@social-apis/service-kit'
+import { log } from '@social-apis/runtime'
+import { authConfig } from './config'
 import { openAuthDatabase } from './db'
 import { createIssuer } from './keys'
 import { createLogin } from './login'
@@ -31,7 +33,7 @@ const service = startService({
   },
 })
 if (!service.bus) {
-  console.error('The auth service needs the bus (NATS_URL, NATS_NKEY_FILE)')
+  log.error('Needs the bus (NATS_URL, NATS_NKEY_FILE)')
   process.exit(1)
 }
 const bus = service.bus
@@ -39,13 +41,13 @@ const bus = service.bus
 serveAuth(bus, issuer)
 serveHealth(bus)
 
-const totpKey = readKey(process.env.TOTP_KEY_FILE ?? '/run/secrets/totp_key')
+const totpKey = readKey(authConfig().totpKeyFile)
 for (;;) {
   try {
     database = await openAuthDatabase()
     break
   } catch (error) {
-    console.error(`Auth database: ${error instanceof Error ? error.message : String(error)}; trying again in 5 s`)
+    log.error('Database not available; trying again', { retry_s: 5, error })
     await Bun.sleep(5000)
   }
 }
@@ -66,5 +68,5 @@ consumeEvents(bus, subjects.userEvents, async (_subject, data) => {
   else await login.userChanged(event.id)
 })
 
-setInterval(() => void login.clean().catch((error: unknown) => console.error(error)), CLEAN_EVERY_MS)
-console.log('Auth service ready')
+setInterval(() => void login.clean().catch((error: unknown) => log.error('Could not clean expired sessions', { error })), CLEAN_EVERY_MS)
+log.info('Ready')

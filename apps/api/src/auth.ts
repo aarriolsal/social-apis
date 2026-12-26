@@ -10,7 +10,7 @@
 import type { Context, MiddlewareHandler } from 'hono'
 import { getCookie } from 'hono/cookie'
 import { allows, opensAdministration, type Permission } from '@social-apis/core'
-import { ServiceUnavailableError } from '@social-apis/core/server'
+import { readBody, ServiceUnavailableError } from '@social-apis/core/server'
 import { isSessionInfo, USERS_SERVICE, type ResolvedUser, type SessionInfo } from '@social-apis/contracts'
 import type { Database } from '@social-apis/db'
 import { askLogin, isRefusal, loginAvailable } from './login'
@@ -198,7 +198,7 @@ export const isDangerous = async (context: Context) => {
   if (!rule) return false
   if (!rule.when) return true
   // Read once; Hono keeps it for the route.
-  const body = (await context.req.json().catch(() => null)) as Record<string, unknown> | null
+  const body = await readBody(context)
   return rule.when(body)
 }
 

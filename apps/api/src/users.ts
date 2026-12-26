@@ -24,6 +24,7 @@ import {
   type UsersAction,
 } from '@social-apis/contracts'
 import type { Bus } from '@social-apis/service-kit'
+import { errorMessage } from '@social-apis/runtime'
 
 let bus: Pick<Bus, 'request'> | null = null
 
@@ -47,10 +48,7 @@ const ask = async <T>(
   try {
     answer = await bus.request(subjects.usersRequest(action), { v: USERS_VERSION, ...data }, timeoutMs)
   } catch (error) {
-    throw new ServiceUnavailableError(
-      USERS_SERVICE,
-      `The users service did not answer (${error instanceof Error ? error.message : String(error)})`,
-    )
+    throw new ServiceUnavailableError(USERS_SERVICE, `The users service did not answer (${errorMessage(error)})`)
   }
   const reply = parseUsersReply(answer)
   if (!reply) throw new ServiceUnavailableError(USERS_SERVICE, 'The users service answered something unexpected')

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@social-apis/contracts": "workspace:*",
+    "@social-apis/runtime": "workspace:*",
     "@social-apis/service-kit": "workspace:*"
   },
   "devDependencies": {

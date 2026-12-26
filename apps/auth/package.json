@@ -11,9 +11,10 @@
   },
   "dependencies": {
     "@social-apis/contracts": "workspace:*",
+    "@social-apis/runtime": "workspace:*",
     "@social-apis/service-kit": "workspace:*",
-    "jose": "6.3.1",
-    "drizzle-orm": "^0.45.0"
+    "drizzle-orm": "^0.45.0",
+    "jose": "6.3.1"
   },
   "devDependencies": {
     "@nats-io/transport-node": "3.5.0",

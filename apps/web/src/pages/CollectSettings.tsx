@@ -3,6 +3,7 @@ import { Async } from '../components/States'
 import { apiSend, invalidate, useApi } from '../lib/api'
 import { collectApi, INTERVALS, type JobSettings, type SettingsAnswer } from '../lib/collect'
 import { t } from '../lib/i18n'
+import { errorMessage } from '../lib/errors'
 
 type Editable = Omit<JobSettings, 'enabled' | 'paused'>
 
@@ -49,7 +50,7 @@ const SettingsForm = ({ answer, onSaved }: { answer: SettingsAnswer; onSaved: ()
       setState('saved')
       onSaved()
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
+      setError(errorMessage(caught))
       setState('idle')
     }
   }

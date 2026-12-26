@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { IconName } from './icons'
 import type { NetworkLibraryItem } from './library'
 import type { SubtitleTrack } from './media'
+import { errorMessage } from './errors'
 
 // A photo or video as the gallery shows it.
 export type GalleryItem = {
@@ -205,7 +206,7 @@ export const useFeed = (
           if (controller.signal.aborted) return
           setStates((current) => ({
             ...current,
-            [key]: { status: 'error', message: error instanceof Error ? error.message : String(error) },
+            [key]: { status: 'error', message: errorMessage(error) },
           }))
         })
     }
@@ -290,7 +291,7 @@ export const useFeed = (
         setStates((current) => {
           const now = current[key]
           if (now?.status !== 'done') return current
-          return { ...current, [key]: { ...now, loadingMore: false, moreError: error instanceof Error ? error.message : String(error) } }
+          return { ...current, [key]: { ...now, loadingMore: false, moreError: errorMessage(error) } }
         }),
       )
   }

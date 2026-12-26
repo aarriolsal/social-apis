@@ -3,6 +3,7 @@
 // on this server can read a copy, which is the point.
 
 import { readFileSync } from 'node:fs'
+import { backupConfig } from './config'
 
 // An age public key: the classic one (X25519, age1…) or the post-quantum hybrid that age 1.4
 // makes by default (ML-KEM + X25519, age1pq1…, much longer).
@@ -16,15 +17,15 @@ export const readRecipient = (path: string) => {
 
 // The database to dump: libpq's own variables, the password from its secret file.
 export const databaseEnv = () => {
-  const file = process.env.DATABASE_PASSWORD_FILE
+  const { path, host, port, user, name, passwordFile } = backupConfig().database
   return {
-    PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
-    PGHOST: process.env.PGHOST ?? 'db',
-    PGPORT: process.env.PGPORT ?? '5432',
-    PGUSER: process.env.PGUSER ?? 'social_apis',
-    PGDATABASE: process.env.PGDATABASE ?? 'social_apis',
+    PATH: path,
+    PGHOST: host,
+    PGPORT: port,
+    PGUSER: user,
+    PGDATABASE: name,
     PGCONNECT_TIMEOUT: '10',
-    ...(file ? { PGPASSWORD: readFileSync(file, 'utf8').trim() } : {}),
+    ...(passwordFile ? { PGPASSWORD: readFileSync(passwordFile, 'utf8').trim() } : {}),
   }
 }
 

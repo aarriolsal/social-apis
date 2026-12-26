@@ -13,6 +13,7 @@ import { TIKTOK_LINKS } from './shared'
 import { CommentList } from '../../components/library/CommentList'
 import { tiktokComments } from './feed'
 import { t } from '../../lib/i18n'
+import { errorMessage } from '../../lib/errors'
 
 // Videos left ahead before asking for more.
 const AHEAD = 3
@@ -96,7 +97,7 @@ export const TikTokDiscover = ({ hint = true }: { hint?: boolean }) => {
       const data = await apiGet<TikTokExplore>(tiktokApi.explore(120, batch.current))
       setVideos((known) => [...known, ...data.videos.filter((video) => !known.some((other) => other.id === video.id))])
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
+      setError(errorMessage(caught))
     } finally {
       loading.current = false
     }

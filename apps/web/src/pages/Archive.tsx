@@ -15,6 +15,7 @@ import { archiveApi, storedEntry } from '../networks/archive'
 import { formatCount } from '../lib/format'
 import { networkById } from '../networks'
 import { language, t } from '../lib/i18n'
+import { errorMessage } from '../lib/errors'
 
 type Update = (changes: Record<string, string | null>) => void
 
@@ -393,7 +394,7 @@ const Results = ({ params, title }: { params: URLSearchParams; title: string }) 
               const page = await apiGet<ContentSearch>(archiveApi.search(params, posts.length))
               setMore((current) => [...current, ...page.posts])
             } catch (caught) {
-              setError(caught instanceof Error ? caught.message : String(caught))
+              setError(errorMessage(caught))
             } finally {
               setLoading(false)
             }

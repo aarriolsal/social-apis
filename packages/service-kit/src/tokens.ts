@@ -17,6 +17,7 @@ import {
   type KeySet,
 } from '@social-apis/contracts'
 import type { Bus } from './bus'
+import { errorMessage } from '@social-apis/runtime'
 
 // The part of the bus tokens need (so tests can give a fake one).
 export type TokenBus = Pick<Bus, 'service' | 'request' | 'subscribe' | 'onConnect'>
@@ -148,7 +149,7 @@ export const createTokenSource = ({ bus, now = () => Date.now() }: { bus: TokenB
     const asked = bus
       .request(subjects.authToken(bus.service), { v: AUTH_VERSION, aud: audience, sub }, 3000)
       .catch((error: unknown) => {
-        throw new TokenError(`The auth service did not answer (${error instanceof Error ? error.message : String(error)})`)
+        throw new TokenError(`The auth service did not answer (${errorMessage(error)})`)
       })
       .then((answer) => {
         const reply = parseAuthReply(answer, isIssuedToken)

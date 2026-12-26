@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiGet, ApiError, type ApiState } from './api'
+import { errorMessage } from './errors'
 
 // Where a list comes from: an endpoint of the API and how to read its answer. A network
 // can also say it can't give the list (`unavailable`, with why), or that it doesn't know
@@ -125,7 +126,7 @@ export const usePagedSources = <T>(sources: Source<T[]>[]) => {
         return { key, pages: known }
       })
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure))
+      setError(errorMessage(failure))
     } finally {
       setLoading(false)
     }

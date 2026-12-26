@@ -25,6 +25,7 @@
         "@social-apis/core": "workspace:*",
         "@social-apis/db": "workspace:*",
         "@social-apis/networks": "workspace:*",
+        "@social-apis/runtime": "workspace:*",
         "@social-apis/service-kit": "workspace:*",
         "@social-apis/storage": "workspace:*",
         "hono": "^3.3.0",
@@ -42,6 +43,7 @@
       "version": "1.0.0",
       "dependencies": {
         "@social-apis/contracts": "workspace:*",
+        "@social-apis/runtime": "workspace:*",
         "@social-apis/service-kit": "workspace:*",
         "drizzle-orm": "^0.45.0",
         "jose": "6.3.1",
@@ -58,6 +60,7 @@
       "version": "1.0.0",
       "dependencies": {
         "@social-apis/contracts": "workspace:*",
+        "@social-apis/runtime": "workspace:*",
         "@social-apis/service-kit": "workspace:*",
         "@social-apis/storage": "workspace:*",
       },
@@ -72,6 +75,7 @@
       "dependencies": {
         "@social-apis/contracts": "workspace:*",
         "@social-apis/core": "workspace:*",
+        "@social-apis/runtime": "workspace:*",
         "@social-apis/service-kit": "workspace:*",
         "drizzle-orm": "^0.45.0",
       },
@@ -87,6 +91,7 @@
       "version": "1.0.0",
       "dependencies": {
         "@social-apis/contracts": "workspace:*",
+        "@social-apis/runtime": "workspace:*",
         "@social-apis/service-kit": "workspace:*",
       },
       "devDependencies": {
@@ -128,6 +133,7 @@
       "version": "1.0.0",
       "dependencies": {
         "@social-apis/core": "workspace:*",
+        "@social-apis/runtime": "workspace:*",
         "hono": "^3.3.0",
       },
       "devDependencies": {
@@ -147,6 +153,7 @@
       "name": "@social-apis/core",
       "version": "1.0.0",
       "dependencies": {
+        "@social-apis/runtime": "workspace:*",
         "@social-apis/service-kit": "workspace:*",
         "hono": "^3.3.0",
       },
@@ -160,6 +167,7 @@
       "version": "1.0.0",
       "dependencies": {
         "@social-apis/core": "workspace:*",
+        "@social-apis/runtime": "workspace:*",
         "@social-apis/service-kit": "workspace:*",
         "drizzle-orm": "^0.45.0",
       },
@@ -201,6 +209,14 @@
         "typescript": "~7.1.2",
       },
     },
+    "packages/runtime": {
+      "name": "@social-apis/runtime",
+      "version": "1.0.0",
+      "devDependencies": {
+        "bun-types": "latest",
+        "typescript": "~7.1.2",
+      },
+    },
     "packages/service-kit": {
       "name": "@social-apis/service-kit",
       "version": "1.0.0",
@@ -208,6 +224,7 @@
         "@nats-io/jetstream": "3.5.0",
         "@nats-io/transport-node": "3.5.0",
         "@social-apis/contracts": "workspace:*",
+        "@social-apis/runtime": "workspace:*",
         "jose": "6.3.1",
       },
       "devDependencies": {
@@ -218,6 +235,9 @@
     "packages/storage": {
       "name": "@social-apis/storage",
       "version": "1.0.0",
+      "dependencies": {
+        "@social-apis/runtime": "workspace:*",
+      },
       "devDependencies": {
         "bun-types": "latest",
         "typescript": "~7.1.2",
@@ -229,6 +249,7 @@
       "dependencies": {
         "@social-apis/core": "workspace:*",
         "@social-apis/db": "workspace:*",
+        "@social-apis/runtime": "workspace:*",
         "hono": "^3.3.0",
         "node-html-parser": "^7.0.1",
       },
@@ -244,6 +265,7 @@
         "@social-apis/accounts": "workspace:*",
         "@social-apis/core": "workspace:*",
         "@social-apis/db": "workspace:*",
+        "@social-apis/runtime": "workspace:*",
         "hono": "^3.3.0",
       },
       "devDependencies": {
@@ -456,6 +478,8 @@
     "@social-apis/instagram": ["@social-apis/instagram@workspace:packages/instagram"],
 
     "@social-apis/networks": ["@social-apis/networks@workspace:packages/networks"],
+
+    "@social-apis/runtime": ["@social-apis/runtime@workspace:packages/runtime"],
 
     "@social-apis/service-kit": ["@social-apis/service-kit@workspace:packages/service-kit"],
 

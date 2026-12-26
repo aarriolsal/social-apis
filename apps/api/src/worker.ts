@@ -23,12 +23,15 @@ import {
   type Target,
 } from '@social-apis/db'
 import type { NetworkApi } from '@social-apis/core/server'
+import { errorMessage, log as rootLog } from '@social-apis/runtime'
 import { loadAppConfig } from './appConfig'
+import { config } from './config'
+import { isBody } from '@social-apis/core/server'
 
-const number = (name: string, fallback: number) => Number(process.env[name]) || fallback
+const log = rootLog.child({ component: 'jobs' })
 
 // Requests to one network are never closer than this, whatever the settings say.
-export const MIN_PACE_MS = number('JOBS_PACE_MS', 3000)
+export const MIN_PACE_MS = config.jobs.paceMs
 
 export type JobSettings = {
   // Whether some gateway does the jobs (JOBS_WORKER=1 there): it leaves a sign in the
@@ -49,13 +52,13 @@ export type JobSettings = {
 
 // From the environment; the web's changes (job_settings) go on top.
 export const DEFAULT_SETTINGS: JobSettings = {
-  enabled: process.env.JOBS_WORKER === '1',
+  enabled: config.jobs.worker,
   workerSeen: null,
   paused: false,
-  followMinutes: number('FOLLOW_REFRESH_MINUTES', 120),
-  indexMinutes: number('INDEX_REFRESH_MINUTES', 180),
-  indexMax: number('INDEX_MAX', 500),
-  indexMinSize: number('INDEX_MIN_SIZE', 1000),
+  followMinutes: config.jobs.followMinutes,
+  indexMinutes: config.jobs.indexMinutes,
+  indexMax: config.jobs.indexMax,
+  indexMinSize: config.jobs.indexMinSize,
   paceMs: MIN_PACE_MS,
 }
 
@@ -71,10 +74,11 @@ export const SETTING_LIMITS = {
 const WORKER_SILENCE_MS = 2 * 60_000
 
 export const currentSettings = async (db: Database | null): Promise<JobSettings> => {
-  const saved = db ? await readSettings(db).catch(() => ({})) : {}
+  const read: unknown = db ? await readSettings(db).catch(() => ({})) : {}
+  const saved = isBody(read) ? read : {}
   const settings = { ...DEFAULT_SETTINGS }
-  if (typeof (saved as { paused?: unknown }).paused === 'boolean') settings.paused = (saved as { paused: boolean }).paused
-  const seen = (saved as { workerSeen?: unknown }).workerSeen
+  if (typeof saved.paused === 'boolean') settings.paused = saved.paused
+  const seen = saved.workerSeen
   if (typeof seen === 'string') {
     settings.workerSeen = seen
     // A round is every 30 s: two minutes without one, and nobody is doing them.
@@ -106,9 +110,9 @@ type Outcome = { ok: boolean; error?: string; posts: number }
 // Posts in an answer, whatever the network calls its list.
 const POST_LISTS = ['posts', 'videos', 'threads', 'reels', 'replies']
 const countPosts = (body: unknown) => {
-  if (!body || typeof body !== 'object') return 0
+  if (!isBody(body)) return 0
   return POST_LISTS.reduce((sum, name) => {
-    const list = (body as Record<string, unknown>)[name]
+    const list = body[name]
     return sum + (Array.isArray(list) ? list.length : 0)
   }, 0)
 }
@@ -289,22 +293,22 @@ export const startWorker = ({
             if (index) await sleep(settings.paceMs)
             const startedAt = new Date()
             const outcome = await run(db, target).catch(async (error: unknown): Promise<Outcome> => {
-              const message = error instanceof Error ? error.message : String(error)
+              const message = errorMessage(error)
               await finishTarget(db, target.id, { ok: false, error: message })
               return { ok: false, error: message, posts: 0 }
             })
-            await recordRun(db, { target, startedAt, ...outcome }).catch(() => {})
+            await recordRun(db, { target, startedAt, ...outcome }).catch((error: unknown) => log.error('Could not record a run', { error }))
           }
         }),
       )
       await checkGone(db)
     } catch (error) {
-      console.error('Background jobs:', error instanceof Error ? error.message : error)
+      log.error('Round failed', { error })
     } finally {
       busy = false
     }
   }
-  console.log(`Background jobs on: follows every ${DEFAULT_SETTINGS.followMinutes} min (settings can change from the web)`)
+  log.info('Background jobs on (settings can change from the web)', { follow_minutes: DEFAULT_SETTINGS.followMinutes })
   setInterval(() => void tick(), TICK_MS)
   setTimeout(() => void tick(), 5_000)
 }

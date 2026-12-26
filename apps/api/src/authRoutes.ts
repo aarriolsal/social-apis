@@ -22,6 +22,8 @@ import { currentUser, forgetSession, PENDING_COOKIE, requestSession, SESSION_COO
 import { currentDatabase } from './library'
 import { askLogin, isRefusal, loginAvailable, type Refusal } from './login'
 import { resolveUser } from './users'
+import { log } from '@social-apis/runtime'
+import { readBody } from '@social-apis/core/server'
 
 // How each refusal is answered (the web says it in the user's language from the code).
 const STATUS: Record<string, 400 | 401 | 403 | 404 | 409 | 429> = {
@@ -67,10 +69,7 @@ const startSession = (context: Context, session: NewSession) => {
 const isObjectValue = (value: unknown) => typeof value === 'object' && value !== null
 const isList = (value: unknown) => Array.isArray(value)
 
-const body = async (context: Context) => {
-  const value = await context.req.json().catch(() => null)
-  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
-}
+const body = readBody
 
 // Written down in the audit log, if there's a database (the sign-in works without it).
 const audit = async (entry: {
@@ -82,9 +81,7 @@ const audit = async (entry: {
 }) => {
   const db = currentDatabase()
   if (db)
-    await recordAudit(db, entry).catch((error: unknown) =>
-      console.error(`Audit: ${error instanceof Error ? error.message : String(error)}`),
-    )
+    await recordAudit(db, entry).catch((error: unknown) => log.error('Could not write the audit entry', { action: entry.action, error }))
 }
 const nobody = (username: string) => ({ id: null, username: username.slice(0, 64) })
 

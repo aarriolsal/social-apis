@@ -9,6 +9,7 @@ import { NetworkMark } from '../components/NetworkMark'
 import { NETWORKS } from '../networks'
 import { t } from '../lib/i18n'
 import { may } from '../lib/access'
+import { errorMessage } from '../lib/errors'
 
 // Each network's account (its definition's `account`: what it adds, its login page). Networks
 // without it use none: their card only shows up if one was connected before, to disconnect it.
@@ -48,7 +49,7 @@ const AccountRow = ({
       // Answers that depended on the account (e.g. X search) may change.
       invalidate('/api/')
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
+      setError(errorMessage(caught))
     } finally {
       setBusy(null)
       onChange()

@@ -4,7 +4,8 @@ APIs no oficiales de Threads, Instagram, X y TikTok (sin las APIs oficiales) y u
 explorar sus datos. Monorepo de Bun: `apps/api` (servidor Hono), `apps/web` (React + Vite),
 `apps/extension` (extensión del navegador que envía a la app la sesión de una red),
 `packages/<red>` (un cliente por red), `packages/accounts` (sesiones de las cuentas),
-`packages/core` (tipos comunes).
+`packages/core` (tipos comunes), `packages/runtime` (configuración, logs e id de petición de
+todos los servicios).
 
 Documentación: `docs/ARCHITECTURE.md` (todo el sistema), `docs/FRONTEND.md` (la web),
 `docs/ADDING_A_NETWORK.md` (añadir una red), y el `README.md` de cada paquete (sus endpoints,
@@ -121,8 +122,12 @@ Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado:
   No desactives una regla ni añadas un fichero a la línea base (las listas de ficheros al final de
   `.oxlintrc.json`): esa lista solo encoge (`bun run lint:baseline`). Si una regla no encaja, se
   cambia en la configuración para todos, con su motivo. Las capas de la web las comprueba el lint
-  (`no-restricted-imports`). Ojo con lo que el lint corrige solo: una conversión o comparación
-  que «sobra» según los tipos puede proteger de lo que de verdad llega de una red o de la base.
+  (`no-restricted-imports`). Configuración solo en el `src/config.ts` de cada app o librería
+  (`readConfig`; nunca `process.env` suelto), logs solo con `log` de `@social-apis/runtime` (nunca
+  `console` en un servicio), errores como texto con `errorMessage`, y cuerpos de petición con
+  `readBody`/`readJson` comprobando cada campo (nunca `as` sobre lo que llega de fuera). Ojo con
+  lo que el lint corrige solo: una conversión o comparación que «sobra» según los tipos puede
+  proteger de lo que de verdad llega de una red o de la base.
 - **Tests**: siempre en una carpeta `tests/` al lado de `src/`, con su misma estructura, y un
   fichero por fichero de código: los de `src/<ruta>/<fichero>.ts` van en
   `tests/<ruta>/<fichero>.test.ts` (y los que necesitan una base, un NATS o un Garage de

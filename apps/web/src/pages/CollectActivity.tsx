@@ -8,6 +8,7 @@ import { formatCount, formatRelative } from '../lib/format'
 import { NETWORKS } from '../networks'
 import { NetworkChips, TargetName } from './CollectParts'
 import { language, t } from '../lib/i18n'
+import { errorMessage } from '../lib/errors'
 
 const TIME = new Intl.DateTimeFormat(language(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -27,7 +28,7 @@ const RunList = ({ filter, round }: { filter: { network: string | null; failed: 
             const page = await apiGet<Runs>(collectApi.runs(filter, runs.length))
             setMore((current) => [...current, ...page.runs])
           } catch (caught) {
-            setError(caught instanceof Error ? caught.message : String(caught))
+            setError(errorMessage(caught))
           } finally {
             setLoading(false)
           }

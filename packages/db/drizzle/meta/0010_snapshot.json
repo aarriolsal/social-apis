@@ -40,12 +40,8 @@
           "name": "app_settings_updated_by_users_id_fk",
           "tableFrom": "app_settings",
           "tableTo": "users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -133,12 +129,8 @@
           "name": "audit_log_user_id_users_id_fk",
           "tableFrom": "audit_log",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -271,12 +263,8 @@
           "name": "crawl_runs_target_id_crawl_targets_id_fk",
           "tableFrom": "crawl_runs",
           "tableTo": "crawl_targets",
-          "columnsFrom": [
-            "target_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["target_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -626,12 +614,8 @@
           "name": "follows_user_id_users_id_fk",
           "tableFrom": "follows",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -666,9 +650,7 @@
         "hashtags_tag_unique": {
           "name": "hashtags_tag_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "tag"
-          ]
+          "columns": ["tag"]
         }
       },
       "policies": {},
@@ -828,12 +810,8 @@
           "name": "metric_snapshots_profile_id_profiles_id_fk",
           "tableFrom": "metric_snapshots",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -841,12 +819,8 @@
           "name": "metric_snapshots_post_id_posts_id_fk",
           "tableFrom": "metric_snapshots",
           "tableTo": "posts",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -896,12 +870,8 @@
           "name": "post_hashtags_post_id_posts_id_fk",
           "tableFrom": "post_hashtags",
           "tableTo": "posts",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -909,12 +879,8 @@
           "name": "post_hashtags_hashtag_id_hashtags_id_fk",
           "tableFrom": "post_hashtags",
           "tableTo": "hashtags",
-          "columnsFrom": [
-            "hashtag_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["hashtag_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -922,10 +888,7 @@
       "compositePrimaryKeys": {
         "post_hashtags_post_id_hashtag_id_pk": {
           "name": "post_hashtags_post_id_hashtag_id_pk",
-          "columns": [
-            "post_id",
-            "hashtag_id"
-          ]
+          "columns": ["post_id", "hashtag_id"]
         }
       },
       "uniqueConstraints": {},
@@ -978,12 +941,8 @@
           "name": "post_links_post_id_posts_id_fk",
           "tableFrom": "post_links",
           "tableTo": "posts",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -991,10 +950,7 @@
       "compositePrimaryKeys": {
         "post_links_post_id_url_pk": {
           "name": "post_links_post_id_url_pk",
-          "columns": [
-            "post_id",
-            "url"
-          ]
+          "columns": ["post_id", "url"]
         }
       },
       "uniqueConstraints": {},
@@ -1041,12 +997,8 @@
           "name": "post_mentions_post_id_posts_id_fk",
           "tableFrom": "post_mentions",
           "tableTo": "posts",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1054,10 +1006,7 @@
       "compositePrimaryKeys": {
         "post_mentions_post_id_username_pk": {
           "name": "post_mentions_post_id_username_pk",
-          "columns": [
-            "post_id",
-            "username"
-          ]
+          "columns": ["post_id", "username"]
         }
       },
       "uniqueConstraints": {},
@@ -1128,12 +1077,8 @@
           "name": "post_sources_post_id_posts_id_fk",
           "tableFrom": "post_sources",
           "tableTo": "posts",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1141,12 +1086,7 @@
       "compositePrimaryKeys": {
         "post_sources_post_id_network_kind_key_pk": {
           "name": "post_sources_post_id_network_kind_key_pk",
-          "columns": [
-            "post_id",
-            "network",
-            "kind",
-            "key"
-          ]
+          "columns": ["post_id", "network", "kind", "key"]
         }
       },
       "uniqueConstraints": {},
@@ -1382,12 +1322,8 @@
           "name": "posts_profile_id_profiles_id_fk",
           "tableFrom": "posts",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1690,12 +1626,8 @@
           "name": "users_role_roles_id_fk",
           "tableFrom": "users",
           "tableTo": "roles",
-          "columnsFrom": [
-            "role"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["role"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "cascade"
         }
@@ -1846,12 +1778,8 @@
           "name": "visits_user_id_users_id_fk",
           "tableFrom": "visits",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }

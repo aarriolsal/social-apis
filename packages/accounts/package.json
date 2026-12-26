@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@social-apis/core": "workspace:*",
+    "@social-apis/runtime": "workspace:*",
     "hono": "^3.3.0"
   },
   "devDependencies": {

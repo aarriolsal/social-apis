@@ -14,5 +14,8 @@
   "devDependencies": {
     "bun-types": "latest",
     "typescript": "~7.1.2"
+  },
+  "dependencies": {
+    "@social-apis/runtime": "workspace:*"
   }
 }

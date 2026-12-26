@@ -6,18 +6,20 @@
 //   bun run apps/backup/src/migrate.ts /legacy
 
 import { readdirSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { storageFromEnv } from '@social-apis/storage'
 import { BACKUPS_BUCKET } from '@social-apis/storage/access'
+import { backupConfig } from './config'
 import { encryptFile, readRecipient } from './dump'
 import { legacyName } from './names'
+import { logToStderr } from '@social-apis/runtime'
 
+logToStderr()
 const dir = process.argv[2]
 if (!dir) throw new Error('Where are the old copies? bun run apps/backup/src/migrate.ts <dir>')
 const storage = storageFromEnv(BACKUPS_BUCKET)
 if (!storage) throw new Error('No storage (S3_ENDPOINT, S3_CREDENTIALS_FILE)')
-const recipient = readRecipient(process.env.BACKUP_RECIPIENT_FILE ?? '/run/secrets/backup_recipient')
+const recipient = readRecipient(backupConfig().recipientFile)
 
 let moved = 0
 let skipped = 0
@@ -29,7 +31,7 @@ for (const file of readdirSync(dir).sort()) {
     skipped++
     continue
   }
-  const partial = join(process.env.TMPDIR || tmpdir(), `.partial-${name}`)
+  const partial = join(backupConfig().tmpDir, `.partial-${name}`)
   try {
     await encryptFile(recipient, join(dir, file), partial)
     const { bytes } = await storage.uploadVerified(name, partial)

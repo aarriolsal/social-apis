@@ -15,7 +15,10 @@ import {
 } from '@nats-io/jetstream'
 import type { NatsConnection } from '@nats-io/transport-node'
 import { EVENTS_STREAM_CONFIG, parseJson } from '@social-apis/contracts'
+import { log as rootLog } from '@social-apis/runtime'
 import type { Bus } from './bus'
+
+const log = rootLog.child({ component: 'events' })
 
 const nanos = (ms: number) => ms * 1_000_000
 
@@ -86,13 +89,12 @@ export const consumeEvents = (bus: Pick<Bus, 'service' | 'connection'>, filter: 
             await handle(message.subject, parseJson(message.data))
             message.ack()
           } catch (error) {
-            console.error(`Event ${message.subject} failed (${error instanceof Error ? error.message : String(error)}); it will come back`)
+            log.error('Event failed; it will come back', { subject: message.subject, error })
             message.nak(retryMs)
           }
         }
       } catch (error) {
-        if (!stopped)
-          console.error(`Events: ${error instanceof Error ? error.message : String(error)}; trying again in ${retryMs / 1000} s`)
+        if (!stopped) log.error('Events: trying again', { retry_s: retryMs / 1000, error })
       }
       if (!stopped) await Bun.sleep(retryMs)
     }

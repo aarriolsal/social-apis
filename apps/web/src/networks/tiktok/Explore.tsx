@@ -9,6 +9,7 @@ import { EntryGrid } from '../../components/library/EntryGrid'
 import { tiktokEntry } from './feed'
 import { LoadMore } from '../../components/LoadMore'
 import { t } from '../../lib/i18n'
+import { errorMessage } from '../../lib/errors'
 
 const ALL = 120
 // Each batch is another request to TikTok: enough for a long scroll, not endless.
@@ -31,7 +32,7 @@ export const ExploreVideos = ({ category, limit }: { category: number; limit?: n
       setBatch(batch + 1)
       setMore((current) => [...current, ...next.videos])
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
+      setError(errorMessage(caught))
     } finally {
       setLoading(false)
     }

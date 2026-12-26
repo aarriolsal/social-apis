@@ -6,6 +6,10 @@
 import { readFileSync } from 'node:fs'
 import { connect, nkeyAuthenticator, type NatsConnection } from '@nats-io/transport-node'
 import { parseJson, subjects } from '@social-apis/contracts'
+import { log as rootLog } from '@social-apis/runtime'
+import { serviceKitConfig } from './config'
+
+const log = rootLog.child({ component: 'bus' })
 
 export type BusMessage = { subject: string; data: unknown; respond: (answer: unknown) => void }
 
@@ -39,8 +43,8 @@ export const readSeed = (path: string) => {
 
 export const connectBus = ({
   service,
-  url = process.env.NATS_URL,
-  seedFile = process.env.NATS_NKEY_FILE,
+  url = serviceKitConfig().natsUrl,
+  seedFile = serviceKitConfig().natsSeedFile,
   retryMs = 30_000,
 }: {
   service: string
@@ -56,7 +60,7 @@ export const connectBus = ({
     seed = readSeed(seedFile)
   } catch (error) {
     // Never the seed itself: only that it couldn't be read.
-    console.error(`Bus: no credential for ${service} (${error instanceof Error ? error.message : String(error)}); running without it`)
+    log.error('No credential: running without the bus', { service, error })
     return null
   }
 
@@ -77,21 +81,21 @@ export const connectBus = ({
     reconnectTimeWait: 2000,
   }).then(async (opened) => {
     connection = opened
-    console.log(`Bus: ${service} connected to ${opened.getServer()}`)
+    log.info('Connected', { service, server: opened.getServer() })
     // After the subscriptions asked for before connecting are in place (they start once this
     // resolves), so what's sent on connecting can already be heard, by this service too.
     setTimeout(connected, 0)
     void (async () => {
       for await (const status of opened.status()) {
         if (status.type === 'disconnect' || status.type === 'reconnect' || status.type === 'error') {
-          console.log(`Bus: ${status.type}${'error' in status && status.error ? ` (${status.error.message})` : ''}`)
+          log.warn(`Bus ${status.type}`, 'error' in status && status.error ? { error: status.error } : {})
         }
         if (status.type === 'reconnect') connected()
       }
     })()
     return opened
   })
-  ready.catch((error: unknown) => console.error(`Bus: ${error instanceof Error ? error.message : String(error)}`))
+  ready.catch((error: unknown) => log.error('Could not connect', { error }))
 
   const open = () => (connection && !connection.isClosed() ? connection : null)
 
@@ -118,7 +122,7 @@ export const connectBus = ({
             if (error) {
               // Refused (its permissions): the subscription is over; try again in a while, in
               // case the server's configuration is being updated.
-              console.error(`Bus: ${subject}: ${error.message}; trying again in ${retryMs / 1000} s`)
+              log.error('Subscription refused; trying again', { subject, retry_s: retryMs / 1000, error })
               clearTimeout(retry)
               retry = setTimeout(() => start(opened), retryMs)
               return

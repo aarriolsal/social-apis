@@ -116,6 +116,9 @@ mensajes**, NATS (contenedor `nats`, solo en la red interna). Plan completo en
   (reintentando para siempre si NATS no está), late cada 10 s y se apaga limpio (un último
   latido `stopping`, lo pendiente enviado). Sin `NATS_URL` no hay bus y todo funciona como
   antes (desarrollo, tests).
+- **`packages/runtime`**, lo que necesita cualquier proceso del servidor sin depender de nada
+  más: su configuración (`readConfig`), el logger y el id de cada petición (ver «Variables de
+  entorno» y «Logs»).
 - **Latido:** servicio, copia (el nombre de su contenedor: varias réplicas se distinguen),
   versión, cuándo arrancó, memoria y sus **comprobaciones**: quien abre algo de lo que depende
   la registra (`registerCheck`; la base de datos hace un `SELECT 1`), y mientras abre cuenta
@@ -432,13 +435,24 @@ de esa red. La recolección usa las del usuario por defecto. Ver
 
 ## Variables de entorno
 
+Cada app las lee en un solo sitio, su `src/config.ts` (las librerías, en el suyo, cuando se
+piden), con `readConfig` de `packages/runtime`: tienen tipo y se comprueban al arrancar. Un valor
+que no tiene sentido (un puerto `x`, `JOBS_WORKER=sí`, una URL sin `http`) para el servicio en
+el acto con todos los problemas juntos, nombrando la variable y nunca su valor. Los secretos
+nunca son variables: siempre un fichero (`…_FILE`).
+
 | Variable                                          | Para qué                                                                                                                                                    |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PORT`                                            | Puerto de la pasarela (3001) o de un servicio (el de su `defineApi`); 3000 en Docker                                                                        |
 | `<RED>_SERVICE_URL`, `NETWORK_SERVICE_URL`        | En la pasarela: dirección del servicio de una red (`X_SERVICE_URL`…) o de todas con `{id}` (`http://{id}:3000`). Sin ellas, la red va dentro de la pasarela |
 | `DATA_DIR`                                        | Carpeta de datos                                                                                                                                            |
 | `WEB_DIST`                                        | Web compilada que sirve el servidor (por defecto `apps/web/dist`)                                                                                           |
-| `DEBUG=1`                                         | Escribe en el log las consultas a cada red                                                                                                                  |
+| `DEBUG=1`                                         | Escribe en el log las consultas a cada red (es `LOG_LEVEL=debug`)                                                                                           |
+| `LOG_LEVEL`                                       | `debug`, `info` (por defecto), `warn`, `error` o `silent`. En los tests (`bun test`), `silent` salvo que se pida otro                                         |
+| `LOG_FORMAT`                                      | `json` (una línea JSON por evento, lo de producción) o `text` (legible; lo de por defecto en una terminal)                                                  |
+| `SERVICE_URL_TEMPLATE`                            | En la pasarela: dónde está un servicio de la app (`http://{name}:{port}`)                                                                                   |
+| `PUBLIC_URL`, `TOTP_KEY_FILE`                     | En `auth`: la dirección de la app para los enlaces de contraseña y la clave que cifra los segundos factores                                                 |
+| `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`        | En `backup`: la base de la que se hace la copia (`db`, 5432, `social_apis`, `social_apis`)                                                                  |
 | `API_URL`                                         | Solo en desarrollo: adónde reenvía Vite `/api`                                                                                                              |
 | `DATABASE_URL`, `DATABASE_PASSWORD_FILE`          | En la pasarela: la base de datos (sin contraseña en la URL) y el fichero con la contraseña                                                                  |
 | `TEST_DATABASE_URL`                               | Tests de `packages/db` contra una base de pruebas (se vacía)                                                                                                |
@@ -455,6 +469,28 @@ de esa red. La recolección usa las del usuario por defecto. Ver
 | `FOLLOW_REFRESH_MINUTES`, `INDEX_REFRESH_MINUTES` | Cada cuánto se refresca lo seguido (120) y los canales del índice (180)                                                                                     |
 | `INDEX_MAX`, `INDEX_MIN_SIZE`                     | Tamaño máximo de cada índice (500) y tamaño mínimo (suscriptores, seguidores…) para entrar (1000)                                                           |
 | `JOBS_PACE_MS`                                    | Espera entre dos peticiones del trabajador a la misma red (3000)                                                                                            |
+
+## Logs
+
+Todos los servicios escriben con el logger de `packages/runtime` (`log`, o
+`log.child({ component })`), nunca con `console` (lo comprueba el lint; solo los scripts y los
+programas que se ejecutan a mano, como `reset.ts`, escriben para quien los ejecuta). En
+producción, una línea JSON por evento:
+
+```json
+{"at":"…","level":"info","service":"gateway","msg":"Request","request_id":"…","component":"http","method":"GET","path":"/api/x/users/NASA","status":200,"ms":412}
+```
+
+- **Id de petición:** la pasarela da a cada petición un id (`x-request-id`, o el que traiga si
+  tiene forma de id), lo devuelve en la respuesta y lo pasa a los servicios a los que la
+  reenvía; todo lo que se escribe mientras se responde lleva ese `request_id`, así que
+  `docker compose logs | grep <id>` sigue una petición por todos los servicios.
+- **Una línea por petición** a `/api` (método, ruta sin la query, estado y milisegundos); no las
+  de los ficheros de la web ni `/api/health`.
+- **Secretos:** un campo con nombre de secreto (contraseñas, tokens, cookies, sesiones,
+  semillas, claves privadas, códigos de un solo uso…) sale como `[hidden]`, a cualquier
+  profundidad. Aun así, nunca se pasa al log una petición entera ni lo que llega de una red.
+- **Errores:** su mensaje siempre; la traza solo en el nivel `error`.
 
 ## Forma común de un paquete de red
 

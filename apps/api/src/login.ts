@@ -5,6 +5,7 @@
 import { ServiceUnavailableError } from '@social-apis/core/server'
 import { AUTH_SERVICE, LOGIN_VERSION, parseLoginReply, subjects, type LoginAction, type LoginError } from '@social-apis/contracts'
 import type { Bus } from '@social-apis/service-kit'
+import { errorMessage } from '@social-apis/runtime'
 
 let bus: Pick<Bus, 'request' | 'subscribe'> | null = null
 
@@ -30,10 +31,7 @@ export const askLogin = async <T>(
   try {
     answer = await bus.request(subjects.loginRequest(action), { v: LOGIN_VERSION, ...data }, timeoutMs)
   } catch (error) {
-    throw new ServiceUnavailableError(
-      AUTH_SERVICE,
-      `The auth service did not answer (${error instanceof Error ? error.message : String(error)})`,
-    )
+    throw new ServiceUnavailableError(AUTH_SERVICE, `The auth service did not answer (${errorMessage(error)})`)
   }
   const reply = parseLoginReply(answer)
   if (!reply) throw new ServiceUnavailableError(AUTH_SERVICE, 'The auth service answered something unexpected')

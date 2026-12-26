@@ -25,6 +25,8 @@ import {
   type Database,
   type LibraryItem,
 } from '@social-apis/db'
+import { log } from '@social-apis/runtime'
+import { isBody, readBody, readJson } from '@social-apis/core/server'
 
 // The database once connected; null until then (or without one).
 let database: Database | null = null
@@ -34,7 +36,7 @@ let database: Database | null = null
 export const connectDatabase = (onConnect?: (db: Database) => Promise<unknown>) =>
   startRecorder((db) => {
     database = db
-    void onConnect?.(db).catch((error: unknown) => console.error(error))
+    void onConnect?.(db).catch((error: unknown) => log.error('After connecting to the database', { error }))
   })
 
 // The database, once connected (for the other routes of the gateway).
@@ -57,8 +59,8 @@ const text = (value: unknown, max: number) => (typeof value === 'string' && valu
 
 // An item as the web sends it, checked; null when something doesn't fit.
 const parseItem = (value: unknown): LibraryItem | null => {
-  if (!value || typeof value !== 'object') return null
-  const raw = value as Record<string, unknown>
+  if (!isBody(value)) return null
+  const raw = value
   const network = text(raw.network, 40)
   const kind = text(raw.kind, 20)
   const key = text(raw.key, 500)
@@ -99,9 +101,9 @@ libraryRoutes.get('/me', async (context) => {
 // The user's preferences, the same in every browser (the web also keeps them in each one, to
 // apply them before this answers). Only these, with these values: `null` removes one.
 const PREFERENCES: Record<string, (value: unknown) => boolean> = {
-  theme: (value) => ['system', 'light', 'dark'].includes(value as string),
-  language: (value) => ['system', 'es', 'en'].includes(value as string),
-  sidebar: (value) => ['expanded', 'collapsed'].includes(value as string),
+  theme: (value) => typeof value === 'string' && ['system', 'light', 'dark'].includes(value),
+  language: (value) => typeof value === 'string' && ['system', 'es', 'en'].includes(value),
+  sidebar: (value) => typeof value === 'string' && ['expanded', 'collapsed'].includes(value),
   autoplay: (value) => typeof value === 'boolean',
   history: (value) => typeof value === 'boolean',
   subtitles: (value) => typeof value === 'string' && /^(off|[a-z]{2,3}(-[a-z0-9]{2,8})?)$/i.test(value),
@@ -109,7 +111,7 @@ const PREFERENCES: Record<string, (value: unknown) => boolean> = {
 
 libraryRoutes.patch('/me/settings', async (context) => {
   if (!database) return unavailable(context)
-  const body = (await context.req.json().catch(() => null)) as Record<string, unknown> | null
+  const body = await readBody(context)
   if (!body || typeof body !== 'object' || Array.isArray(body)) return context.json({ error: 'Invalid settings' }, 400)
   const entries = Object.entries(body)
   const wrong = entries.filter(([key, value]) => !PREFERENCES[key] || (value !== null && !PREFERENCES[key](value))).map(([key]) => key)
@@ -160,7 +162,7 @@ libraryRoutes.post('/library/seen', async (context) => {
 
 libraryRoutes.put('/library/favorites', async (context) => {
   if (!database) return unavailable(context)
-  const item = parseItem(await context.req.json().catch(() => null))
+  const item = parseItem(await readJson(context))
   if (!item) return context.json({ error: 'Invalid item' }, 400)
   await follow(database, (await userOf(database, context)).id, item)
   return context.json({ ok: true })
@@ -180,7 +182,7 @@ libraryRoutes.delete('/library/favorites', async (context) => {
 
 libraryRoutes.post('/library/history', async (context) => {
   if (!database) return unavailable(context)
-  const item = parseItem(await context.req.json().catch(() => null))
+  const item = parseItem(await readJson(context))
   if (!item) return context.json({ error: 'Invalid item' }, 400)
   const userId = (await userOf(database, context)).id
   // Opening a followed item's page is seeing what it published.
@@ -203,7 +205,7 @@ libraryRoutes.delete('/library/history', async (context) => {
 // What a browser stored before the database (localStorage), brought in once.
 libraryRoutes.post('/library/import', async (context) => {
   if (!database) return unavailable(context)
-  const body = (await context.req.json().catch(() => null)) as { favorites?: unknown[]; history?: unknown[] } | null
+  const body = await readBody(context)
   const items = (list: unknown) =>
     Array.isArray(list)
       ? list

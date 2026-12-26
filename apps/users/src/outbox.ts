@@ -5,6 +5,7 @@
 import { asc, isNull, lt, and, isNotNull, eq } from 'drizzle-orm'
 import type { UsersDatabase } from './db'
 import { outbox } from './schema'
+import { log } from '@social-apis/runtime'
 
 export type Publish = (subject: string, payload: unknown, id: string) => Promise<void>
 
@@ -34,11 +35,11 @@ export const createOutbox = ({ db, publish, everyMs = 5000 }: { db: UsersDatabas
           }
           if (pending.length === 100) again = true
         } while (again)
-        if (failing) console.log('Outbox: sending again')
+        if (failing) log.info('Outbox: sending again')
         failing = false
       } catch (error) {
         // Left for the next run, in order.
-        if (!failing) console.error(`Outbox: ${error instanceof Error ? error.message : String(error)}; trying again in a while`)
+        if (!failing) log.error('Outbox: could not send; trying again in a while', { error })
         failing = true
       } finally {
         running = null
@@ -51,7 +52,10 @@ export const createOutbox = ({ db, publish, everyMs = 5000 }: { db: UsersDatabas
   const clear = () => db.delete(outbox).where(and(isNotNull(outbox.sentAt), lt(outbox.sentAt, new Date(Date.now() - WEEK_MS))))
 
   const timer = setInterval(() => void flush(), everyMs)
-  const cleaner = setInterval(() => void clear().catch(() => {}), 60 * 60 * 1000)
+  const cleaner = setInterval(
+    () => void clear().catch((error: unknown) => log.warn('Outbox: could not clear sent events', { error })),
+    60 * 60 * 1000,
+  )
   return {
     wake: () => void flush(),
     flush,

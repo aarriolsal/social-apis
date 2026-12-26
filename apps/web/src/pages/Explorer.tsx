@@ -10,6 +10,7 @@ import { NETWORKS, networkById } from '../networks'
 import { t } from '../lib/i18n'
 import { localEndpoint } from '../lib/serverText'
 import { isEndpointDisabled } from '../lib/config'
+import { errorMessage } from '../lib/errors'
 
 type Entry = { network: string; basePath: string; endpoint: ApiEndpoint }
 type Result = { url: string; status: number; ms: number; bytes: number; type: string; text: string | null }
@@ -290,7 +291,7 @@ export const ExplorerPage = () => {
   useEffect(() => {
     Promise.all(NETWORKS.map(async (network) => [network.id, await apiGet<ApiCatalog>(network.apiBase)] as const))
       .then((loaded) => setCatalogs(Object.fromEntries(loaded)))
-      .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)))
+      .catch((caught: unknown) => setError(errorMessage(caught)))
   }, [])
 
   const networkId = NETWORKS.some((network) => network.id === params.get('network')) ? params.get('network')! : (NETWORKS[0]?.id ?? '')

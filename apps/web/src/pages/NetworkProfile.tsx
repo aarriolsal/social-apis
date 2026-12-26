@@ -23,6 +23,7 @@ import { useUpdateParams } from '../lib/useUpdateParams'
 import type { Network } from '../networks'
 import type { ProfileTab, ProfileView } from '../networks/types'
 import { t } from '../lib/i18n'
+import { errorMessage } from '../lib/errors'
 
 const libraryItem = (network: Network, view: ProfileView): Omit<LibraryItem, 'at'> => ({
   kind: 'profile',
@@ -145,7 +146,7 @@ const KeptPosts = ({ network, username, shown }: { network: Network; username: s
       const page = await apiGet<ContentSearch>(archiveApi.search(params, all.length))
       setMore((current) => [...current, ...page.posts])
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
+      setError(errorMessage(caught))
     } finally {
       setLoading(false)
     }

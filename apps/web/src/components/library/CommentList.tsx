@@ -9,10 +9,9 @@ import { MediaGallery } from '../MediaGallery'
 import { RichText } from '../RichText'
 import { profilePath, textLinksOf } from './accounts'
 import { t } from '../../lib/i18n'
+import { errorMessage } from '../../lib/errors'
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'done'; data: CommentPage }
-
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 // Emoji reactions with how many gave each (Telegram's, in place of likes).
 export const Reactions = ({ reactions }: { reactions: FeedReaction[] }) => (
@@ -57,7 +56,7 @@ const Replies = ({ comment, network }: { comment: FeedComment; network: string }
       const known = new Set(before.map((reply) => reply.id))
       setState({ status: 'open', page: { ...page, comments: [...before, ...page.comments.filter((reply) => !known.has(reply.id))] } })
     } catch (error) {
-      setState({ status: 'error', message: message(error) })
+      setState({ status: 'error', message: errorMessage(error) })
     }
   }
   const count = comment.replies ?? 0
@@ -151,7 +150,7 @@ export const CommentList = ({ load, network, paced = false }: { load: CommentLoa
     const controller = new AbortController()
     load(controller.signal)
       .then((data) => setState({ status: 'done', data: Array.isArray(data) ? { comments: data } : data }))
-      .catch((error: unknown) => !controller.signal.aborted && setState({ status: 'error', message: message(error) }))
+      .catch((error: unknown) => !controller.signal.aborted && setState({ status: 'error', message: errorMessage(error) }))
     return () => controller.abort()
     // A new function for the same list (a parent's render) loads nothing new.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,7 +177,7 @@ export const CommentList = ({ load, network, paced = false }: { load: CommentLoa
       })
       setMore({ loading: false, error: null })
     } catch (error) {
-      setMore({ loading: false, error: message(error) })
+      setMore({ loading: false, error: errorMessage(error) })
     }
   }
 

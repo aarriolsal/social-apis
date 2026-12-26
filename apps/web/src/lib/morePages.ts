@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { apiGet } from './api'
+import { errorMessage } from './errors'
 
 // The pages after a first one already loaded (`first`, null while it loads): `pathFor(cursor)`
 // is the endpoint of the page after that cursor and `itemsOf` its items. Starts over when
@@ -32,7 +33,7 @@ export const useMorePages = <P extends { next_cursor: string | null }, T extends
       setItems((current) => [...current, ...found.filter((item) => !current.some((known) => known.id === item.id))])
       setCursor(found.length ? page.next_cursor : null)
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
+      setError(errorMessage(caught))
     } finally {
       setLoading(false)
     }

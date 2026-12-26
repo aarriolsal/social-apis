@@ -5,6 +5,7 @@
 import { LOGIN_ACTIONS, parseLoginRequest, subjects, type LoginAction, type LoginRequests } from '@social-apis/contracts'
 import type { Bus } from '@social-apis/service-kit'
 import { Refused, type Login } from './login'
+import { log } from '@social-apis/runtime'
 
 type Handlers = { [A in LoginAction]: (request: LoginRequests[A]) => Promise<unknown> }
 
@@ -42,7 +43,7 @@ export const answerLogin = async (login: Login, action: LoginAction, data: unkno
   } catch (error) {
     if (error instanceof Refused) return { ok: false, error: error.code, ...(error.retryAfter ? { retry_after: error.retryAfter } : {}) }
     // Only the action and what went wrong: the request has passwords and tokens.
-    console.error(`login ${action}: ${error instanceof Error ? error.message : String(error)}`)
+    log.error('Login action failed', { action, error })
     return { ok: false, error: 'unavailable' }
   }
 }

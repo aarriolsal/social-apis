@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { accountsStatus, checkAccount, disconnectAccount, importSession } from './accounts'
 import { ACCOUNT_NETWORKS, type AccountNetwork } from './networks'
+import { readBody } from '@social-apis/core/server'
 
 // The accounts routes for some networks (a network's own service serves only its own).
 export const accountRoutesFor = (networks: AccountNetwork[]) => {
@@ -15,7 +16,7 @@ export const accountRoutesFor = (networks: AccountNetwork[]) => {
   accountRoutes.post('/:network/session', async (context) => {
     const network = context.req.param('network')
     if (!isAccountNetwork(network)) return context.json({ error: 'Unknown network' }, 404)
-    const body = (await context.req.json().catch(() => null)) as { cookies?: unknown } | null
+    const body = await readBody(context)
     if (typeof body?.cookies !== 'string' || !body.cookies.trim() || body.cookies.length > 100_000)
       return context.json({ error: 'Invalid cookies' }, 400)
     const result = await importSession(network, body.cookies)

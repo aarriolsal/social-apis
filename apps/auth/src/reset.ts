@@ -9,11 +9,14 @@
 
 import { AUTH_SERVICE } from '@social-apis/contracts'
 import { connectBus } from '@social-apis/service-kit'
+import { errorMessage, logToStderr } from '@social-apis/runtime'
+import { authConfig } from './config'
 import { openAuthDatabase } from './db'
 import { createLogin } from './login'
 import { readKey } from './secrets'
 import { usersOverBus } from './users'
 
+logToStderr()
 const [username, ...flags] = process.argv.slice(2)
 if (!username || flags.some((flag) => flag !== '--remove-totp')) {
   console.error('Usage: reset.ts <username> [--remove-totp]')
@@ -31,14 +34,14 @@ try {
   const user = await users.lookup(username.replace(/^@/, ''))
   if (!user) throw new Error(`There is no user @${username.replace(/^@/, '')}`)
   if (user.disabled_at) throw new Error(`@${user.username} is disabled; enable them first`)
-  const login = createLogin({ db, users, totpKey: readKey(process.env.TOTP_KEY_FILE ?? '/run/secrets/totp_key') })
+  const login = createLogin({ db, users, totpKey: readKey(authConfig().totpKeyFile) })
   if (flags.includes('--remove-totp')) await login.totpRemove({ user_id: user.id })
   const { token, expires_at } = await login.resetCreate({ user_id: user.id, by: user.id })
-  const base = (process.env.PUBLIC_URL ?? 'http://localhost:3010').replace(/\/$/, '')
+  const base = authConfig().publicUrl
   // In the fragment: never sent to the server, so never in a log or a Referer.
   console.log(`Link for @${user.username} (once, until ${expires_at}):\n${base}/reset#${token}`)
 } catch (error) {
-  console.error(error instanceof Error ? error.message : error)
+  console.error(errorMessage(error))
   process.exitCode = 1
 } finally {
   await close()

@@ -3,14 +3,16 @@
 
 import { hostname } from 'node:os'
 import { subjects, type ServiceHttp } from '@social-apis/contracts'
+import { log, nameService } from '@social-apis/runtime'
 import { connectBus, type Bus } from './bus'
+import { serviceKitConfig } from './config'
 import { registeredChecks, startHeartbeat, type CheckFns } from './heartbeat'
 
 export type RunningService = { name: string; bus: Bus | null; stop: () => Promise<void> }
 
 // Which copy this is: its container's name (kept across restarts, different for each
 // replica), or INSTANCE_ID.
-export const instanceId = () => process.env.INSTANCE_ID || hostname()
+export const instanceId = () => serviceKitConfig().instanceId ?? hostname()
 
 export const startService = ({
   name,
@@ -27,12 +29,13 @@ export const startService = ({
   onStop?: () => Promise<unknown>
   exitOnSignal?: boolean
 }): RunningService => {
+  nameService(name)
   const bus = connectBus({ service: name })
   const heartbeat = bus
     ? startHeartbeat({
         service: name,
         instance: instanceId(),
-        version: process.env.APP_VERSION || 'dev',
+        version: serviceKitConfig().version,
         startedAt: new Date(),
         http,
         publish: bus.publish,
@@ -54,7 +57,7 @@ export const startService = ({
     (stopping ??= (async () => {
       await heartbeat?.stop().catch(() => {})
       await bus?.close().catch(() => {})
-      await onStop?.().catch((error: unknown) => console.error(error))
+      await onStop?.().catch((error: unknown) => log.error('Could not close cleanly', { error }))
     })())
 
   if (exitOnSignal) {

@@ -36,8 +36,10 @@ import { connectBackups } from './backups'
 import { connectUsers, resolveUser, usersAvailable } from './users'
 import { startUserEvents } from './userEvents'
 import { bearer, createTokenSource, startService, TokenError } from '@social-apis/service-kit'
+import { log } from '@social-apis/runtime'
+import { config } from './config'
 
-const port = +(process.env.PORT ?? 3001)
+const { port, webDist } = config
 // On the bus (if there's one): beats, and later asks the watchdog how every service is.
 const service = startService({ name: GATEWAY })
 // The database's copies: asked to the backup service over this bus.
@@ -49,13 +51,8 @@ if (service.bus) startUserEvents(service.bus)
 // kept here go at once.
 connectLogin(service.bus)
 onSessionsRevoked(forgetSessionsOf)
-// Built frontend (apps/web/dist), served by this same server in production.
-const webDist = resolve(process.env.WEB_DIST ?? resolve(import.meta.dir, '../../web/dist'))
-
-// Where a network's own service is, if it runs apart: <NETWORK>_SERVICE_URL, or for all of
-// them NETWORK_SERVICE_URL with {id} in it (http://{id}:3000 in docker-compose.yml).
-const serviceUrl = (id: string) =>
-  (process.env[`${id.toUpperCase()}_SERVICE_URL`] || process.env.NETWORK_SERVICE_URL?.replaceAll('{id}', id))?.replace(/\/$/, '') || null
+// Where a network's own service is, if it runs apart (config.ts).
+const serviceUrl = (id: string) => config.networkServices.get(id) ?? null
 
 // The token a network's service needs to answer (from the auth service, over the bus), for
 // this request's user. Without the bus, none (development: SERVICE_TOKENS=off on both sides).
@@ -64,8 +61,7 @@ const authorizationFor = async (id: string) => (tokens ? bearer(await tokens.tok
 
 // A request to a network's service, with its token. A token refused (the auth service
 // restarted and its keys changed) is asked for again once for what can be sent again.
-const toService = async (id: string, request: Request) => {
-  const base = serviceUrl(id)!
+const toService = async (id: string, base: string, request: Request) => {
   try {
     const answer = await forward(request, base, await authorizationFor(id))
     if (answer.status !== 401 || !tokens || !['GET', 'HEAD'].includes(request.method)) return answer
@@ -73,9 +69,15 @@ const toService = async (id: string, request: Request) => {
     return forward(request, base, await authorizationFor(id))
   } catch (error) {
     if (!(error instanceof TokenError)) throw error
-    console.error(`No token for ${id}: ${error.message}`)
+    log.error('No token to call a service', { service: id, error })
     return Response.json({ error: 'Service unavailable', message: `Could not get a token to call ${id}` }, { status: 503 })
   }
+}
+
+// The same, to a network known to run apart (its address made into the request).
+const toServiceAt = (id: string, make: (base: string) => Request) => {
+  const base = serviceUrl(id)
+  return base ? toService(id, base, make(base)) : Promise.resolve(Response.json({ error: 'Not Found' }, { status: 404 }))
 }
 
 // The app's own services with routes: they say so in their heartbeats (registry.ts).
@@ -91,7 +93,7 @@ const toAppService = async (name: string, request: Request) => {
     return await forward(request, found.url, await authorizationFor(name))
   } catch (error) {
     if (!(error instanceof TokenError)) throw error
-    console.error(`No token for ${name}: ${error.message}`)
+    log.error('No token to call a service', { service: name, error })
     return Response.json({ error: 'Service unavailable', message: `Could not get a token to call ${name}` }, { status: 503 })
   }
 }
@@ -115,7 +117,7 @@ accounts.get('/', async (context) => {
   const lists = await Promise.all([
     localAccounts.length ? Promise.resolve(localAccountRoutes.request('/')).then((answer) => answer.json() as Promise<AccountsList>) : null,
     ...remoteAccounts.map((network) =>
-      toService(network, new Request(`${serviceUrl(network)}/api/accounts`))
+      toServiceAt(network, (base) => new Request(`${base}/api/accounts`))
         .then((answer) => (answer.ok ? (answer.json() as Promise<AccountsList>) : null))
         .catch(() => null),
     ),
@@ -131,11 +133,13 @@ accounts.get('/', async (context) => {
 // One network's account: to its service if it runs apart; else to the routes below.
 accounts.all('/:network/*', (context, next) => {
   const network = context.req.param('network')
-  return isAccountNetwork(network) && serviceUrl(network) ? toService(network, context.req.raw) : next()
+  const base = isAccountNetwork(network) ? serviceUrl(network) : null
+  return base ? toService(network, base, context.req.raw) : next()
 })
 accounts.all('/:network', (context, next) => {
   const network = context.req.param('network')
-  return isAccountNetwork(network) && serviceUrl(network) ? toService(network, context.req.raw) : next()
+  const base = isAccountNetwork(network) ? serviceUrl(network) : null
+  return base ? toService(network, base, context.req.raw) : next()
 })
 accounts.route('/', localAccountRoutes)
 
@@ -186,7 +190,7 @@ app.get('/api/media', async (context) => {
     const copy = await media.serve(db, url, context.req.header('range'))
     return copy ?? context.json({ error: 'Not Found' }, 404)
   } catch (error) {
-    console.error(storageFailure('reading a copy', error).message)
+    log.error('Could not read a copy', { error: storageFailure('reading a copy', error) })
     return context.json({ error: 'storage_unavailable', message: 'The storage of the copies does not answer' }, 503)
   }
 })
@@ -223,8 +227,10 @@ startWorker({
 if (DEFAULT_SETTINGS.enabled) media.start()
 
 // Networks running apart: everything under /api/<network> goes to their service.
-for (const api of remote) app.all(`/api/${api.id}/*`, (context) => toService(api.id, context.req.raw))
-for (const api of remote) app.all(`/api/${api.id}`, (context) => toService(api.id, context.req.raw))
+for (const [id, base] of config.networkServices) {
+  app.all(`/api/${id}/*`, (context) => toService(id, base, context.req.raw))
+  app.all(`/api/${id}`, (context) => toService(id, base, context.req.raw))
+}
 
 // Whether each service answers.
 const servicesHealth = async () => ({
@@ -301,9 +307,11 @@ if (existsSync(webDist)) {
 
 app.notFound((context) => context.json({ error: 'Not Found' }, 404))
 
-console.log(`Gateway listening on http://localhost:${port}`)
-console.log(`  in this process: ${local.map((api) => api.id).join(', ') || 'none'}`)
-for (const api of remote) console.log(`  ${api.id} → ${serviceUrl(api.id)}`)
+log.info('Listening', {
+  port,
+  in_process: local.map((api) => api.id),
+  services: Object.fromEntries(remote.map((api) => [api.id, serviceUrl(api.id)])),
+})
 
 // Security headers on everything this server answers (headers.ts).
 const withHeaders = securityHeaders(existsSync(webDist) ? resolve(webDist, 'index.html') : null)

@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { FeedEntry, FeedPage, FeedSource } from './feed'
+import { errorMessage } from './errors'
 
 type State =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'done'; entries: FeedEntry[]; next?: FeedPage['next']; loadingMore: boolean; moreError: string | null }
-
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 // Without repeats (a page may overlap the previous one).
 const join = (current: FeedEntry[], added: FeedEntry[]) => {
@@ -33,7 +32,7 @@ export const usePagedFeed = (key: string | null, load: FeedSource | null) => {
       .then((page) =>
         setState({ status: 'done', entries: join(page.extra ?? [], page.entries), next: page.next, loadingMore: false, moreError: null }),
       )
-      .catch((error: unknown) => !controller.signal.aborted && setState({ status: 'error', message: message(error) }))
+      .catch((error: unknown) => !controller.signal.aborted && setState({ status: 'error', message: errorMessage(error) }))
     return () => controller.abort()
     // `load` is the source named by `key`: a new function for the same key changes nothing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -58,7 +57,7 @@ export const usePagedFeed = (key: string | null, load: FeedSource | null) => {
             },
       )
     } catch (error) {
-      setState((current) => (current.status === 'done' ? { ...current, loadingMore: false, moreError: message(error) } : current))
+      setState((current) => (current.status === 'done' ? { ...current, loadingMore: false, moreError: errorMessage(error) } : current))
     }
   }
 

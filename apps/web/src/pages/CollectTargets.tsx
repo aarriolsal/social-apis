@@ -10,6 +10,7 @@ import { NetworkChips, StateTag, TargetActions, TargetName } from './CollectPart
 import { t } from '../lib/i18n'
 import { serverText } from '../lib/serverText'
 import { may } from '../lib/access'
+import { errorMessage } from '../lib/errors'
 
 const Empty = () => (
   <div className="archive-empty">
@@ -86,7 +87,7 @@ const AddToIndex = ({ index, onAdded }: { index: CollectIndex; onAdded: () => vo
       setValue('')
       onAdded()
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
+      setError(errorMessage(caught))
     }
   }
   return (

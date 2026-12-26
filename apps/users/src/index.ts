@@ -3,6 +3,7 @@
 
 import { USERS_SERVICE } from '@social-apis/contracts'
 import { publishEvent, serveHealth, startService } from '@social-apis/service-kit'
+import { log } from '@social-apis/runtime'
 import { openUsersDatabase } from './db'
 import { createOutbox } from './outbox'
 import { serveUsers } from './serve'
@@ -23,7 +24,7 @@ const service = startService({
   },
 })
 if (!service.bus) {
-  console.error('The users service needs the bus (NATS_URL, NATS_NKEY_FILE)')
+  log.error('Needs the bus (NATS_URL, NATS_NKEY_FILE)')
   process.exit(1)
 }
 const bus = service.bus
@@ -35,7 +36,7 @@ for (;;) {
     database = await openUsersDatabase()
     break
   } catch (error) {
-    console.error(`Users database: ${error instanceof Error ? error.message : String(error)}; trying again in 5 s`)
+    log.error('Database not available; trying again', { retry_s: 5, error })
     await Bun.sleep(5000)
   }
 }
@@ -49,4 +50,4 @@ await store.defaultUser()
 outbox.wake()
 
 serveHealth(bus)
-console.log('Users service ready')
+log.info('Ready')

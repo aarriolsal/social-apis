@@ -5,6 +5,7 @@
 import { parseTokenRequest, subjects, tokenRequester } from '@social-apis/contracts'
 import type { Bus } from '@social-apis/service-kit'
 import { RefusedToken, type Issuer } from './keys'
+import { log } from '@social-apis/runtime'
 
 export const ROTATE_CHECK_MS = 60_000
 
@@ -24,8 +25,8 @@ export const serveAuth = (bus: Pick<Bus, 'publish' | 'subscribe' | 'onConnect'>,
       (result) => respond({ ok: true, result }),
       (error: unknown) => {
         // Never the token: only who asked for what.
-        if (error instanceof RefusedToken) console.warn(`Refused: ${error.message}`)
-        else console.error(error)
+        if (error instanceof RefusedToken) log.warn('Refused a token', { reason: error.message })
+        else log.error('Could not sign a token', { error })
         respond({ ok: false, error: error instanceof RefusedToken ? error.message : 'Could not sign the token' })
       },
     )
@@ -37,11 +38,11 @@ export const serveAuth = (bus: Pick<Bus, 'publish' | 'subscribe' | 'onConnect'>,
         .rotate()
         .then((changed) => {
           if (changed) {
-            console.log('Signing keys rotated')
+            log.info('Signing keys rotated')
             publishKeys()
           }
         })
-        .catch((error: unknown) => console.error(error)),
+        .catch((error: unknown) => log.error('Could not rotate the signing keys', { error })),
     rotateCheckMs,
   )
 

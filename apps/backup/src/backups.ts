@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import type { BackupInfo } from '@social-apis/contracts'
 import type { Storage } from '@social-apis/storage'
 import { backupName, byDate, DAILY, dailyDue, parseBackup, toPrune } from './names'
+import { errorMessage, log as rootLog } from '@social-apis/runtime'
 
 export type Dump = (out: string) => Promise<void>
 export type BackupStore = Pick<Storage, 'list' | 'uploadVerified' | 'remove' | 'exists'>
@@ -18,7 +19,7 @@ export const createBackups = ({
   dump,
   tmpDir,
   now = () => new Date(),
-  log = console.log,
+  log = (line: string) => rootLog.info(line),
 }: {
   storage: BackupStore
   dump: Dump
@@ -52,9 +53,7 @@ export const createBackups = ({
       await dump(partial)
       const { bytes } = await storage.uploadVerified(name, partial)
       log(`Backup done: ${name} (${bytes} bytes, checked)`)
-      await prune().catch((error: unknown) =>
-        log(`Could not remove old backups: ${error instanceof Error ? error.message : String(error)}`),
-      )
+      await prune().catch((error: unknown) => log(`Could not remove old backups: ${errorMessage(error)}`))
       return parseBackup(name, bytes)!
     } finally {
       // Encrypted, but still not left behind.

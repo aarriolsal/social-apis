@@ -12,6 +12,7 @@ import { StateTag, TargetActions, TargetName } from './CollectParts'
 import { t } from '../lib/i18n'
 import { serverText } from '../lib/serverText'
 import { may } from '../lib/access'
+import { errorMessage } from '../lib/errors'
 
 const GROUP_LABEL = {
   trend: t('collectPage.group.trend'),
@@ -66,7 +67,7 @@ const NewSchedule = ({
       onCreated()
       onClose()
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
+      setError(errorMessage(caught))
     } finally {
       setSaving(false)
     }
