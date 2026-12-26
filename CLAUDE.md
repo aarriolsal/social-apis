@@ -8,8 +8,10 @@ explorar sus datos. Monorepo de Bun: `apps/api` (servidor Hono), `apps/web` (Rea
 todos los servicios).
 
 Documentación: `docs/ARCHITECTURE.md` (todo el sistema), `docs/FRONTEND.md` (la web),
-`docs/ADDING_A_NETWORK.md` (añadir una red), y el `README.md` de cada paquete (sus endpoints,
-límites y de dónde sale cada dato). Mantenlos al día cuando cambies algo de lo que cuentan.
+`docs/ADDING_A_NETWORK.md` (añadir una red), `docs/adr/` (por qué se decidió cada cosa: léelo
+antes de cambiar una regla, y si la cambias escribe un ADR nuevo) y el `README.md` de cada
+paquete (sus endpoints, límites y de dónde sale cada dato). Mantenlos al día cuando cambies algo
+de lo que cuentan.
 
 ## Comandos
 

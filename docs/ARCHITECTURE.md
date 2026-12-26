@@ -1,5 +1,8 @@
 # Arquitectura
 
+Este documento cuenta cómo es el sistema; por qué se decidió cada parte está en
+[`docs/adr/`](adr/README.md).
+
 Social APIs lee datos públicos de Threads, Instagram, X, TikTok y Telegram sin las APIs oficiales y los
 enseña en una web. Es un monorepo de [Bun](https://bun.sh) con workspaces:
 

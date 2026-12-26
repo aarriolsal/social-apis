@@ -4,7 +4,7 @@ APIs no oficiales de redes sociales y un frontend para explorar sus datos.
 
 <small>Para fines educativos.</small>
 
-Documentación: [arquitectura](docs/ARCHITECTURE.md) · [frontend](docs/FRONTEND.md) ·
+Documentación: [arquitectura](docs/ARCHITECTURE.md) · [decisiones (ADR)](docs/adr/README.md) · [frontend](docs/FRONTEND.md) ·
 [añadir una red](docs/ADDING_A_NETWORK.md) · [propuesta de mensajería](docs/PROPUESTA_MENSAJERIA.md) ·
 [propuesta de búsqueda en Telegram](docs/PROPUESTA_BUSQUEDA_TELEGRAM.md) ·
 [propuesta de base de datos](docs/PROPUESTA_BASE_DE_DATOS.md) ·
