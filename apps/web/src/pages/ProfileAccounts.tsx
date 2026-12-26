@@ -109,7 +109,7 @@ const AccountRow = ({
               type="button"
               className="secondary-button small"
               disabled={Boolean(busy)}
-              onClick={() => act('check', 'POST', `${base}/check`)}
+              onClick={() => void act('check', 'POST', `${base}/check`)}
             >
               {busy === 'check' ? t('paste.checking') : t('accounts.check')}
             </button>

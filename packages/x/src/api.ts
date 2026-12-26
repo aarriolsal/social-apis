@@ -228,7 +228,7 @@ export const xApi = defineApi({
         type: param.oneOf(SEARCH_TYPES, 'top', 'Qué buscar'),
         cursor: param.optional('next_cursor de la página anterior', '', { pattern: LONG_CURSOR_PATTERN, max: 8000 }),
       },
-      load: ({ q, type, cursor }) => searchWithAccount({ query: q, type, cursor }),
+      load: ({ q, type, cursor }) => searchWithAccount({ query: q, type, cursor: cursor ?? undefined }),
       map: (data, { q, type }) => mapSearch({ query: q, type, data }),
       store: (found) => ({ posts: found.posts.map(xPost), profiles: found.users.map(xProfile) }),
     }),

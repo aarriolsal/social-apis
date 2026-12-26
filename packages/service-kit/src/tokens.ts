@@ -46,6 +46,7 @@ export const createTokenVerifier = ({
   let known: KeySet | null = null
   let keys: JWTVerifyGetKey | null = null
   let asking: Promise<void> | null = null
+  const inFlight = () => asking
   let askedAt = -Infinity
   const tried = new Map<string, number>()
 
@@ -89,7 +90,9 @@ export const createTokenVerifier = ({
         tried.set(kid, now())
         const wait = ASK_FLOOR_MS - (now() - askedAt)
         if (wait > 0) await sleep(wait)
-        if (asking) await asking
+        // Read again: another call may have started asking while this one slept.
+        const pending = inFlight()
+        if (pending) await pending
         else if (!hasKey(kid)) await ask()
       }
     }
@@ -145,7 +148,7 @@ export const createTokenSource = ({ bus, now = () => Date.now() }: { bus: TokenB
     const asked = bus
       .request(subjects.authToken(bus.service), { v: AUTH_VERSION, aud: audience, sub }, 3000)
       .catch((error: unknown) => {
-        throw new TokenError(`The auth service did not answer (${error instanceof Error ? error.message : error})`)
+        throw new TokenError(`The auth service did not answer (${error instanceof Error ? error.message : String(error)})`)
       })
       .then((answer) => {
         const reply = parseAuthReply(answer, isIssuedToken)

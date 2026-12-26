@@ -14,7 +14,7 @@ export const AUTH_SERVICE = 'auth'
 export const USERS_SERVICE = 'users'
 
 const checked = (service: string) => {
-  if (!isServiceName(service)) throw new Error(`Not a service name: ${service}`)
+  if (!isServiceName(service)) throw new Error(`Not a service name: ${String(service)}`)
   return service
 }
 

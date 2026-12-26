@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { ForYouTab } from '../components/library/PersonalSpace'
 import { NetworkMark } from '../components/NetworkMark'
 import { SmartSearch } from '../components/SmartSearch'
-import { networkSearch } from '../app/globalSource'
+import { networkSearch } from '../networks/globalSource'
 import type { Network } from '../networks'
 import { t } from '../lib/i18n'
 

@@ -52,7 +52,7 @@ describe('key sets', () => {
       { ...key, use: 'enc' },
     ])
       expect(parseKeySet({ v: 1, keys: [bad] })).toBeNull()
-    expect(parseKeySet({ v: 1, keys: Array(11).fill(key) })).toBeNull()
+    expect(parseKeySet({ v: 1, keys: Array.from({ length: 11 }, () => key) })).toBeNull()
   })
 })
 

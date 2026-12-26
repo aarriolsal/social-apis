@@ -10,6 +10,10 @@ import * as schema from './schema'
 
 export type Database = ReturnType<typeof drizzle<typeof schema>>
 
+// Bun's driver types the rows of a raw `db.execute` as `Record<string, any>`, whatever the
+// query selects: this names, once, the shape the query gives.
+export const rowsAs = <Row>(rows: Iterable<Record<string, unknown>>) => [...rows] as Row[]
+
 const MIGRATIONS = resolve(import.meta.dir, '../drizzle')
 // Any fixed number: the lock that keeps two instances from migrating at the same time.
 const MIGRATION_LOCK = 72_514_001
@@ -32,7 +36,7 @@ export const openDatabase = async (url = process.env.DATABASE_URL!) => {
     await migrate(drizzle({ client: lock as unknown as SQL, schema }), { migrationsFolder: MIGRATIONS })
     await lock`SELECT pg_advisory_unlock(${MIGRATION_LOCK})`
   } finally {
-    lock.release()
+    await lock.release()
   }
   return { db: drizzle({ client, schema }), close: () => client.close() }
 }

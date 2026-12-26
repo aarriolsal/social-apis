@@ -1,7 +1,7 @@
 import type { ContentSearch, StoredPost } from '@social-apis/db/api-types'
 import type { TikTokUserStories, TikTokVideo } from '@social-apis/tiktok/api-types'
 import { useApi } from '../../lib/api'
-import { archiveApi } from '../../lib/archive'
+import { archiveApi } from '../archive'
 import { tiktokApi } from './api'
 
 // A story as the viewer shows it, whether TikTok gave it now or it was kept in the archive.

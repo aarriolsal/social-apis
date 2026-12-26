@@ -13,9 +13,6 @@ src/
     Layout.tsx          Menú lateral (General, Redes, Próximamente y abajo el usuario actual), barra superior (pestañas + buscador)
     NetworkLayout.tsx   Pestañas de una red; ancho completo en sus pestañas, columna de lectura en lo demás
     HomeTabs.tsx        Pestañas del inicio en la barra superior (cuando se sigue algo)
-    homeTabs.ts         Qué pestañas tiene el inicio (Tendencias/Directos solo si alguna red los da)
-    globalSearch.ts     El buscador de todas las redes a la vez (sugerencias agrupadas por red)
-    globalSource.ts     Crea una vez cada buscador (general y de cada red) y de qué redes enseña las búsquedas recientes al abrirlo vacío
   pages/              Páginas que no son de una red
     Home.tsx            Inicio: Siguiendo (si se sigue algo) · Explorar · Tendencias · Directos · Redes
     HomeExplore.tsx     Explorar: lo que cada red da para descubrir (useExplore), mezclado
@@ -57,6 +54,10 @@ src/
     index.ts            Registro: la lista de redes y funciones para consultarla
     types.ts            El contrato: NetworkDefinition (qué describe una red, su tipo media/text, su perfil y su post)
     upcoming.ts         Redes «Próximamente»: nombre, color y qué ofrecerán (menú e inicio, sin enlace)
+    homeTabs.ts         Qué pestañas tiene el inicio (Tendencias/Directos solo si alguna red los da)
+    globalSearch.ts     El buscador de todas las redes a la vez (sugerencias agrupadas por red)
+    globalSource.ts     Crea una vez cada buscador (general y de cada red) y de qué redes enseña las búsquedas recientes al abrirlo vacío
+    archive.ts          El Archivo (/api/content): sus búsquedas y sus posts como FeedEntry
     <red>/index.tsx     La definición de la red
     <red>/pages.ts      Qué enseñan su perfil y sus posts (defineProfile, definePost)
     <red>/…             Sus otras páginas, su api.ts, links.ts, feed.ts, searchAdapter.ts, styles.css
@@ -91,7 +92,8 @@ src/
     morePages.ts        useMorePages: las páginas siguientes de una lista con next_cursor
     pagedFeed.ts        usePagedFeed: los posts de una FeedSource, página a página
     accounts.ts         useAccounts, useConnected(red)
-    feed.ts             FeedEntry (publicación de cualquier red) y useFeed («Siguiendo»)
+    feed.ts             FeedEntry (publicación de cualquier red), GalleryItem (una foto o vídeo) y useFeed («Siguiendo»)
+    icons.ts            Los trazos de los iconos y sus nombres (IconName); los dibuja components/Icons.tsx
     filters.ts          Filtros en la URL: las redes (?redes=, todos los diálogos) y los de una lista de publicaciones
                         (periodo, tipo; useFeedFilter)
     library.ts          Seguidos e historial (en la base de datos, o en localStorage sin ella)
@@ -198,7 +200,8 @@ está en `--network`.
   (foto y nombre) abre su perfil. Contadores extra de cada red en `FeedEntry.extra`.
 - Listas por páginas: siempre `LoadMore` (nada de botones «Cargar más»). Con `onlyAfterScroll`
   cada página espera a que el usuario baje (para no encadenar peticiones a la red).
-- Comprobar: `bun run typecheck`, `cd apps/web && bun run lint`, `bun run build`.
+- Comprobar: `bun run check` (formato, lint, tipos, tests y build). Las capas
+  (`app → pages → networks → components, lib`, una red no importa de otra) las comprueba el lint.
 - Perfiles y posts de las redes: las páginas comunes de su tipo (`NetworkProfile`, `NetworkPost`); una
   red no escribe las suyas, rellena `profile` y `post` (ver ADDING_A_NETWORK.md). Lo nuevo que una red
   sepa de un post va a `FeedEntry` (y su dibujo a `FeedPost`), así lo tienen todas las listas.

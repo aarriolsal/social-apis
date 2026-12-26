@@ -29,8 +29,10 @@ export const startRecorder = (onReady?: (db: Database) => void) => {
       })
       .catch((error: unknown) => {
         tried = true
-        console.error(`Database not available (${error instanceof Error ? error.message : error}); trying again in ${RETRY_MS / 1000} s`)
-        setTimeout(attempt, RETRY_MS)
+        console.error(
+          `Database not available (${error instanceof Error ? error.message : String(error)}); trying again in ${RETRY_MS / 1000} s`,
+        )
+        setTimeout(() => void attempt(), RETRY_MS)
       })
   void attempt()
 }

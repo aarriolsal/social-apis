@@ -35,13 +35,14 @@ describe('a network’s own service', () => {
   })
 
   test('refuses one without a token, with a bad one, or with the old user header', async () => {
-    for (const headers of [
+    const cases: Record<string, string>[] = [
       {},
       { authorization: 'Bearer bad' },
       { authorization: 'good' },
       { authorization: 'Basic Z29vZA==' },
       { 'x-social-apis-user': USER },
-    ]) {
+    ]
+    for (const headers of cases) {
       const answer = await app.request('/api/x/whoami', { headers })
       expect(answer.status).toBe(401)
       expect(answer.headers.get('www-authenticate')).toContain('invalid_token')

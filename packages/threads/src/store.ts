@@ -18,7 +18,7 @@ export const threadsPost = (post: Post): PostRecord => ({
   media: post.media.map((item) => ({
     type: item.type,
     url: item.url,
-    thumbnailUrl: 'thumbnail_url' in item ? (item.thumbnail_url as string | null) : null,
+    thumbnailUrl: 'thumbnail_url' in item ? item.thumbnail_url : null,
     ...sizeOf(item),
   })),
   likes: post.likes,

@@ -44,7 +44,8 @@ const useFilterGroups = (params: URLSearchParams) => {
 
 const clearFilters = (params: URLSearchParams) => {
   setChosenNetworks(params, [])
-  for (const key of [...params.keys()]) if (WITH_TRENDS.some((network) => key.startsWith(`${network.id}_`))) params.delete(key)
+  // A copy of the keys: deleting while going through them would skip some.
+  for (const key of Array.from(params.keys())) if (WITH_TRENDS.some((network) => key.startsWith(`${network.id}_`))) params.delete(key)
 }
 
 // The dialog's tabs: the networks, then each shown network's groups (country, language,

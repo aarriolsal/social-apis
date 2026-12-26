@@ -165,14 +165,14 @@ const parsers: { [A in LoginAction]: (value: Json) => LoginRequests[A] | null } 
   'reset-check': (value) => (isToken(value.token) ? { token: value.token } : null),
   'reset-use': (value) => (isToken(value.token) && isPassword(value.password) ? { token: value.token, password: value.password } : null),
   'users-status': (value) =>
-    Array.isArray(value.ids) && value.ids.length <= 1000 && value.ids.every(isUserId) ? { ids: value.ids as string[] } : null,
+    Array.isArray(value.ids) && value.ids.length <= 1000 && value.ids.every(isUserId) ? { ids: value.ids } : null,
   'totp-disable': (value) =>
     isToken(value.token) && isPassword(value.password) && isCode(value.code)
       ? { token: value.token, password: value.password, code: value.code }
       : null,
   confirm: (value) =>
     isToken(value.token) && isPassword(value.password) && (value.code === undefined || isCode(value.code))
-      ? { token: value.token, password: value.password, ...(value.code === undefined ? {} : { code: value.code as string }) }
+      ? { token: value.token, password: value.password, ...(value.code === undefined ? {} : { code: value.code }) }
       : null,
   'sessions-list': (value) => (isToken(value.token) ? { token: value.token } : null),
   'sessions-revoke': (value) => {
@@ -204,7 +204,7 @@ export const parseLoginReply = (value: unknown): LoginReply<unknown> | null => {
     return {
       ok: false,
       error: value.error as LoginError,
-      ...(isCount(value.retry_after) ? { retry_after: value.retry_after as number } : {}),
+      ...(isCount(value.retry_after) ? { retry_after: value.retry_after } : {}),
     }
   return null
 }

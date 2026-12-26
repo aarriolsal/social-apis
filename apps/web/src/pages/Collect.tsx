@@ -99,7 +99,7 @@ const WhatTab = ({ jobs, topics, round, onChange }: { jobs: Jobs; topics: Topic[
     live
       .filter((group) => sources.includes(group.source))
       .map((group) => group.last_ok)
-      .filter(Boolean)
+      .filter((at): at is string => Boolean(at))
       .sort()
       .at(-1)
   const note = (sources: TargetSource[]) => {

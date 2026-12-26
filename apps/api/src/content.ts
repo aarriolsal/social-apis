@@ -121,6 +121,6 @@ export const startRetention = () => {
     })
     if (posts) console.log(`Pruned ${posts} posts not seen in ${RETENTION_DAYS} days`)
   }
-  setTimeout(prune, 60_000)
-  setInterval(prune, DAY_MS)
+  setTimeout(() => void prune(), 60_000)
+  setInterval(() => void prune(), DAY_MS)
 }

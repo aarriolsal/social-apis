@@ -25,7 +25,7 @@ export const openUsersDatabase = async (url = process.env.DATABASE_URL, password
     await migrate(drizzle({ client: lock as unknown as SQL, schema }), { migrationsFolder: MIGRATIONS })
     await lock`SELECT pg_advisory_unlock(${MIGRATION_LOCK})`
   } finally {
-    lock.release()
+    await lock.release()
   }
   return { db: drizzle({ client, schema }), close: () => client.close() }
 }

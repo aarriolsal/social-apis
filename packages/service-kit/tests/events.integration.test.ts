@@ -95,7 +95,11 @@ run('events over JetStream', () => {
     await expect(jsm.consumers.delete('EVENTS', 'gateway')).rejects.toThrow()
     await expect(jsm.streams.delete('EVENTS')).rejects.toThrow()
     const errors: string[] = []
-    x.subscribe('evt.>', { callback: (error) => void (error && errors.push(error.message)) })
+    x.subscribe('evt.>', {
+      callback: (error) => {
+        if (error) errors.push(error.message)
+      },
+    })
     await Bun.sleep(400)
     expect(errors.length).toBe(1)
     await x.close()

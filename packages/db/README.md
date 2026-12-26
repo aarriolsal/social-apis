@@ -41,7 +41,9 @@ inmutable de `unaccent` para poder indexar.
 
 ## Tests
 
-Contra una base de pruebas real, que se vacía (sin `TEST_DATABASE_URL` se saltan):
+Contra una base de pruebas real, que se vacía (sin `TEST_DATABASE_URL` se saltan). Lo más
+sencillo es `bun run test:integration` en la raíz (la crea en un contenedor de prueba); o contra
+la de `docker compose`:
 
 ```sh
 docker compose exec -T db psql -U social_apis -c 'CREATE DATABASE social_apis_test'   # una vez

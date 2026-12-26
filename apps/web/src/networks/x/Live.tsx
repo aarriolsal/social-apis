@@ -43,7 +43,7 @@ const BroadcastView = ({ broadcast }: { broadcast: XBroadcast }) => {
         <div className="live-player">
           {/* Live: starts by itself, silent (browsers don't let it start with sound). */}
           <VideoPlayer
-            src={broadcast.stream_url!}
+            src={broadcast.stream_url}
             poster={broadcast.cover_url}
             autoPlay={broadcast.is_live}
             startMuted={broadcast.is_live}

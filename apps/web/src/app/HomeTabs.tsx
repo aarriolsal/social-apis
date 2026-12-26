@@ -2,7 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import { formatCount } from '../lib/format'
 import { t } from '../lib/i18n'
 import { useUnread } from '../lib/unread'
-import { homeTabs } from './homeTabs'
+import { homeTabs } from '../networks/homeTabs'
 
 // The home page's tabs in the top bar, like a network's (once something is followed).
 export const HomeTabsBar = () => {

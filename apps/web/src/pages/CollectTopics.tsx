@@ -146,7 +146,7 @@ const TopicCard = ({ topic }: { topic: Topic }) => {
   const tag = topicTag(topic)
   const lastOk = topic.targets
     .map((target) => target.last_ok)
-    .filter(Boolean)
+    .filter((at): at is string => Boolean(at))
     .sort()
     .at(-1)
   const brought = topic.targets.reduce((sum, target) => sum + (target.last_posts ?? 0), 0)

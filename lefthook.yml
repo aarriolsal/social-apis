@@ -1,0 +1,19 @@
+# Git hooks (installed by `bun install`, through the `prepare` script). Quick checks on
+# commit, only on what is staged; the slower ones before a push. CI runs them all anyway.
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      glob: '*.{ts,tsx,json}'
+      run: bun x prettier --check {staged_files}
+    lint:
+      glob: '*.{ts,tsx,js}'
+      run: bun x oxlint --type-aware --deny-warnings {staged_files}
+
+pre-push:
+  parallel: true
+  commands:
+    typecheck:
+      run: bun run typecheck
+    test:
+      run: bun test

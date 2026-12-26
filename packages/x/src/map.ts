@@ -338,7 +338,7 @@ export const mapCommunity = (data: XCommunityData) => {
 // The timeline is a few levels down; found by its `instructions`.
 export const findTimeline = (value: unknown, depth = 0): XTimeline | null => {
   if (!value || typeof value !== 'object' || depth > 8) return null
-  if (Array.isArray((value as XTimeline).instructions)) return value as XTimeline
+  if (Array.isArray((value as XTimeline).instructions)) return value
   for (const child of Object.values(value)) {
     const found = findTimeline(child, depth + 1)
     if (found) return found

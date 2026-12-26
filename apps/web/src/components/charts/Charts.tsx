@@ -217,7 +217,7 @@ export const BarList = ({
   return (
     <ol className="bar-list">
       {rows.map((row) => (
-        <li key={row.key} title={row.title ?? `${formatValue(row.value)}`}>
+        <li key={row.key} title={row.title ?? formatValue(row.value)}>
           <span className="bar-list-label">{row.label}</span>
           <span className="bar-list-track">
             <span className="bar-list-bar" style={{ '--share': row.value / top, '--key': row.color ?? color } as CSSProperties} />

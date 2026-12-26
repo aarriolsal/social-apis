@@ -27,7 +27,7 @@ const request = async (url, init = {}) => {
   return fetch(url, {
     ...init,
     credentials: 'include',
-    headers: { ...(init.headers ?? {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    headers: { ...init.headers, ...(token ? { authorization: `Bearer ${token}` } : {}) },
   })
 }
 

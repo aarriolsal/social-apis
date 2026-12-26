@@ -42,7 +42,7 @@ export const answerLogin = async (login: Login, action: LoginAction, data: unkno
   } catch (error) {
     if (error instanceof Refused) return { ok: false, error: error.code, ...(error.retryAfter ? { retry_after: error.retryAfter } : {}) }
     // Only the action and what went wrong: the request has passwords and tokens.
-    console.error(`login ${action}: ${error instanceof Error ? error.message : error}`)
+    console.error(`login ${action}: ${error instanceof Error ? error.message : String(error)}`)
     return { ok: false, error: 'unavailable' }
   }
 }

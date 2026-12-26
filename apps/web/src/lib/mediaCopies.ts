@@ -10,7 +10,7 @@ export const copyUrl = (url: string) => `${COPY}${encodeURIComponent(url)}`
 
 const original = (element: HTMLImageElement | HTMLVideoElement | HTMLSourceElement) => {
   const src = element.getAttribute('src') ?? ''
-  return /^https:\/\//.test(src) ? src : null
+  return src.startsWith('https://') ? src : null
 }
 
 export const startMediaCopies = () => {

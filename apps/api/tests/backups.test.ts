@@ -59,8 +59,8 @@ describe('the gateway’s backups', () => {
     ]
     for (const [fake, error] of cases) {
       const client = createBackupClient({ bus: fake, storage: storage([]) })
-      expect(client.make('manual')).rejects.toThrow(error)
-      expect(client.make('manual')).rejects.toBeInstanceOf(BackupError)
+      await expect(client.make('manual')).rejects.toThrow(error)
+      await expect(client.make('manual')).rejects.toBeInstanceOf(BackupError)
     }
   })
 

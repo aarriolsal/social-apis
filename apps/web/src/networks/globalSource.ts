@@ -1,4 +1,4 @@
-import { NETWORKS, type Network } from '../networks'
+import { NETWORKS, type Network } from '.'
 import { globalSearch } from './globalSearch'
 import { networkSource, type SearchSource } from '../lib/search'
 import { ALL_NETWORKS } from '../lib/library'

@@ -4,7 +4,7 @@
 import { sql, type SQL } from 'drizzle-orm'
 import type { ContentSource, PostRecord, ProfileRecord } from '@social-apis/core/server'
 import type { ContentSearch, PostStats, ProfileHistory, ProfileSearch, StoredPost, StoredProfile, TopHashtags } from './api-types'
-import type { Database } from './client'
+import { rowsAs, type Database } from './client'
 
 // The common shapes every network's answers are turned into.
 export type { ContentSource, PostRecord, ProfileRecord } from '@social-apis/core/server'
@@ -354,7 +354,7 @@ export const searchPosts = async (db: Database, search: PostSearch): Promise<Con
       ${where} ${order} LIMIT ${limit} OFFSET ${offset}`),
     db.execute<{ total: number }>(sql`SELECT count(*)::int AS total FROM posts p ${where}`),
   ])
-  return { query: raw, hashtag: tags[0] ?? null, hashtags: tags, total: total[0].total, offset, posts: [...rows].map(toPost) }
+  return { query: raw, hashtag: tags[0] ?? null, hashtags: tags, total: total[0].total, offset, posts: rowsAs<PostRow>(rows).map(toPost) }
 }
 
 // What the kept posts of a search add up to (a topic of the collection page): how many,
@@ -446,7 +446,7 @@ export const searchProfiles = async (
       ${network ? sql`AND pr.network = ${network}` : sql``}
     ORDER BY similarity(f_unaccent(lower(pr.username || ' ' || coalesce(pr.name, ''))), f_unaccent(lower(${term}))) DESC, pr.followers DESC NULLS LAST
     LIMIT ${Math.min(Math.max(limit, 1), 100)}`)
-  return { query, profiles: [...rows].map(toProfile) }
+  return { query, profiles: rowsAs<ProfileRow>(rows).map(toProfile) }
 }
 
 // One kept profile, its figures over time and its latest kept posts.

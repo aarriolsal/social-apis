@@ -117,7 +117,7 @@ const parseUserChange = (value: unknown): UserChange | null => {
   }
   if (value.name !== undefined) {
     if (!isName(value.name)) return null
-    change.name = value.name as string
+    change.name = value.name
   }
   if (value.role !== undefined) {
     if (!isRoleId(value.role)) return null
@@ -135,7 +135,7 @@ const parseRoleChange = (value: unknown): RoleChange | null => {
   const change: RoleChange = {}
   if (value.name !== undefined) {
     if (!isName(value.name)) return null
-    change.name = value.name as string
+    change.name = value.name
   }
   if (value.description !== undefined) {
     if (!isDescription(value.description)) return null
@@ -154,11 +154,11 @@ const nothing = (value: Json) => (Object.keys(value).length === 0 ? {} : null)
 const parsers: { [A in UsersAction]: (value: Json) => UsersRequests[A] | null } = {
   resolve: (value) => (value.id === null ? { id: null } : isUserId(value.id) ? { id: value.id } : null),
   lookup: (value) => (typeof value.username === 'string' && value.username.length <= 64 ? { username: value.username } : null),
-  list: (value) => nothing(value) as Record<string, never> | null,
+  list: (value) => nothing(value),
   get: (value) => (isUserId(value.id) ? { id: value.id } : null),
   create: (value) =>
     isUsername(value.username) && isName(value.name) && (value.role === undefined || isRoleId(value.role))
-      ? { username: value.username, name: value.name as string, ...(value.role === undefined ? {} : { role: value.role as string }) }
+      ? { username: value.username, name: value.name, ...(value.role === undefined ? {} : { role: value.role }) }
       : null,
   update: (value) => {
     const change = parseUserChange(value.change)
@@ -166,8 +166,8 @@ const parsers: { [A in UsersAction]: (value: Json) => UsersRequests[A] | null } 
   },
   delete: (value) => (isUserId(value.id) ? { id: value.id } : null),
   settings: (value) => (isUserId(value.id) && isSettings(value.change) ? { id: value.id, change: value.change } : null),
-  'reset-settings': (value) => nothing(value) as Record<string, never> | null,
-  roles: (value) => nothing(value) as Record<string, never> | null,
+  'reset-settings': (value) => nothing(value),
+  roles: (value) => nothing(value),
   'role-create': (value) =>
     isRoleId(value.id) &&
     isName(value.name) &&
@@ -175,7 +175,7 @@ const parsers: { [A in UsersAction]: (value: Json) => UsersRequests[A] | null } 
     isPermissionList(value.permissions)
       ? {
           id: value.id,
-          name: value.name as string,
+          name: value.name,
           ...(value.description === undefined ? {} : { description: value.description as string }),
           permissions: value.permissions,
         }
@@ -256,5 +256,5 @@ export const parseUserEvent = (value: unknown): UserEvent | null => {
   if (!isObject(value) || value.v !== USERS_VERSION || !USER_EVENTS.includes(value.kind as UserEventKind) || !isDate(value.at)) return null
   const kind = value.kind as UserEventKind
   const goodId = kind === 'role-changed' ? isRoleId(value.id) : isUserId(value.id)
-  return goodId ? { v: USERS_VERSION, kind, id: value.id as string, at: value.at as string } : null
+  return goodId ? { v: USERS_VERSION, kind, id: value.id as string, at: value.at } : null
 }

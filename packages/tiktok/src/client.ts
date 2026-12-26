@@ -149,7 +149,7 @@ export const getJson = <T>(base: string, path: string, params: Record<string, st
     ...(bare ? { aid: WEB_PARAMS.aid } : WEB_PARAMS),
     ...Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)])),
   })
-  const url = `${base}${path}?${query}`
+  const url = `${base}${path}?${query.toString()}`
   return fresh
     ? loadJson<T>(url, who, false)
     : cache.get(`${who === 'account' ? `account ${requestUser()}` : who} json ${url}`, () => loadJson<T>(url, who, false))

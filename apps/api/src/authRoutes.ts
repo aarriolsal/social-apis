@@ -81,7 +81,10 @@ const audit = async (entry: {
   ok: boolean
 }) => {
   const db = currentDatabase()
-  if (db) await recordAudit(db, entry).catch((error: unknown) => console.error(`Audit: ${error instanceof Error ? error.message : error}`))
+  if (db)
+    await recordAudit(db, entry).catch((error: unknown) =>
+      console.error(`Audit: ${error instanceof Error ? error.message : String(error)}`),
+    )
 }
 const nobody = (username: string) => ({ id: null, username: username.slice(0, 64) })
 
@@ -348,7 +351,7 @@ authRoutes.post(
     const result = await askLogin<{ code: string; expires_at: string }>(
       'pair-create',
       { token },
-      (value) => isObjectValue(value) && 'code' in (value as object),
+      (value) => isObjectValue(value) && 'code' in value,
     )
     if (isRefusal(result)) return refused(context, result)
     await audit({ user, action: 'auth.extension.pair_code', ok: true })
@@ -379,7 +382,7 @@ authRoutes.post('/pair/use', async (context) => {
   const result = await askLogin<{ token: string; user_id: string; username: string }>(
     'pair-use',
     { code, ip: clientIp(context), agent: clientAgent(context) },
-    (value) => isObjectValue(value) && 'token' in (value as object),
+    (value) => isObjectValue(value) && 'token' in value,
   )
   if (isRefusal(result)) {
     await audit({ user: nobody('(extension)'), action: 'auth.extension.pair', details: { refused: result.refused }, ok: false })

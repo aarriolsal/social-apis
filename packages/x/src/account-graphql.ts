@@ -60,6 +60,6 @@ export const graphqlWithAccount = <T>(
     const payload = JSON.stringify({ queryId: query.id, variables })
     return cache.get(`${requestUser()} ${language} ${url} ${payload}`, () => request<T>(query, url, language, payload))
   }
-  const url = `${X_API_URL}/graphql/${query.id}/${query.name}?${new URLSearchParams({ variables: JSON.stringify(variables) })}`
+  const url = `${X_API_URL}/graphql/${query.id}/${query.name}?${new URLSearchParams({ variables: JSON.stringify(variables) }).toString()}`
   return cache.get(`${requestUser()} ${language} ${url}`, () => request<T>(query, url, language))
 }

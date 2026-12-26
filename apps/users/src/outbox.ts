@@ -38,7 +38,7 @@ export const createOutbox = ({ db, publish, everyMs = 5000 }: { db: UsersDatabas
         failing = false
       } catch (error) {
         // Left for the next run, in order.
-        if (!failing) console.error(`Outbox: ${error instanceof Error ? error.message : error}; trying again in a while`)
+        if (!failing) console.error(`Outbox: ${error instanceof Error ? error.message : String(error)}; trying again in a while`)
         failing = true
       } finally {
         running = null

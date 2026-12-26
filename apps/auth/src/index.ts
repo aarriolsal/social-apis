@@ -45,7 +45,7 @@ for (;;) {
     database = await openAuthDatabase()
     break
   } catch (error) {
-    console.error(`Auth database: ${error instanceof Error ? error.message : error}; trying again in 5 s`)
+    console.error(`Auth database: ${error instanceof Error ? error.message : String(error)}; trying again in 5 s`)
     await Bun.sleep(5000)
   }
 }

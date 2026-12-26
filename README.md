@@ -69,7 +69,9 @@ La web reenvía `/api` a la API (ver `apps/web/vite.config.ts`). Otros scripts:
 | `bun run dev:api` / `bun run dev:web` | Arranca solo una de las dos partes                                     |
 | `bun run typecheck`                   | Comprueba los tipos de todos los paquetes                              |
 | `bun test`                            | Tests de los paquetes                                                  |
-| `cd apps/web && bun run lint`         | Lint de la web (oxlint)                                                |
+| `bun run lint`                        | Lint de todo el repo (oxlint, con tipos; ver «Calidad»)                |
+| `bun run check`                       | Todo lo que comprueba la CI: formato, lint, tipos, tests y build       |
+| `bun run test:integration`            | Todos los tests, con PostgreSQL, NATS y Garage de prueba en Docker     |
 | `bun run build`                       | Compila la web en `apps/web/dist`                                      |
 | `bun run start`                       | Arranca la API, que sirve también la web compilada                     |
 | `bun run nats:setup`                  | Credenciales del bus para cada servicio (ver «Bus»)                    |
@@ -112,15 +114,8 @@ bun run nats:setup                   # credenciales en ~/.local/share/social-api
 docker compose kill -s HUP nats      # si NATS ya está en marcha: recarga sin cortar a nadie
 ```
 
-Los tests de integración del bus van contra un NATS de pruebas aparte:
-
-```sh
-NATS_SECRETS_DIR=/tmp/nats-test bun run nats:setup
-docker run -d --name social-apis-nats-test -p 127.0.0.1:4223:4222 \
-  -v /tmp/nats-test/nats.conf:/etc/nats/nats.conf:ro nats:2.12-alpine -c /etc/nats/nats.conf
-TEST_NATS_URL=nats://127.0.0.1:4223 TEST_NATS_SECRETS_DIR=/tmp/nats-test bun test packages/service-kit apps/watchdog
-docker rm -f social-apis-nats-test
-```
+Los tests de integración del bus van contra un NATS de pruebas aparte: `bun run test:integration`
+(ver «Calidad»).
 
 ## Base de datos
 
@@ -233,15 +228,26 @@ leer una copia.
   se puede recuperar. Tras actualizar, `bun run garage:setup` crea el cubo y el permiso.
 - **Un solo disco:** si se pierde, se pierden las copias con él. El siguiente paso sería una
   réplica fuera (otro Garage o un S3 externo); como van cifradas, es seguro.
-- Tests de integración contra un Garage de pruebas:
+- Tests de integración contra un Garage de pruebas: `bun run test:integration` (ver «Calidad»).
 
-  ```sh
-  GARAGE_SECRETS_DIR=/tmp/garage-test bun run garage:setup   # su secreto
-  docker run -d --name social-apis-garage-test -p 127.0.0.1:3910:3900 -v $PWD/infra/garage/garage.toml:/etc/garage.toml:ro \
-    -v /tmp/garage-test/rpc-secret:/run/secrets/garage_rpc_secret:ro dxflrs/garage:v2.6.0
-  GARAGE_SECRETS_DIR=/tmp/garage-test GARAGE_EXEC="docker exec social-apis-garage-test" bun run garage:setup
-  TEST_S3_ENDPOINT=http://127.0.0.1:3910 TEST_S3_SECRETS_DIR=/tmp/garage-test bun test packages/storage
-  ```
+## Calidad
+
+- **TypeScript estricto** en todos los paquetes (`strict`, sin variables ni parámetros sin usar).
+- **Lint** (`bun run lint`, oxlint con información de tipos, configurado en `.oxlintrc.json`):
+  promesas que nadie espera, `===`, ciclos de imports, `any`, tamaño y complejidad de ficheros y
+  funciones, `console` fuera de los scripts, `!`… y las capas de la web
+  (`app → pages → networks → components, lib`; una red no importa de otra).
+- **Línea base:** las reglas que llegaron con código que ya las incumplía lo excusan solo en los
+  ficheros que lo hacían, nombrados uno a uno al final de `.oxlintrc.json`. Esa lista solo
+  encoge: `bun run lint:baseline` quita los que ya cumplen y la CI falla si alguno sigue en ella
+  (`--check`). Nunca se añade un fichero.
+- **Tests de integración:** `bun run test:integration` levanta PostgreSQL, NATS y Garage de
+  prueba en contenedores (puertos 5433, 4223 y 3910), con credenciales nuevas en una carpeta
+  temporal que nunca se imprime, pasa todos los tests y lo borra todo; falla si alguno se salta.
+- **Hooks de git** (lefthook, se instalan con `bun install`): formato y lint de lo que se
+  commitea; tipos y tests antes de un push.
+- **CI** (`.github/workflows/ci.yml`), en cada push a `main` y cada pull request: lo de
+  `bun run check`, `bun run test:integration` y la construcción de las imágenes Docker.
 
 ## Producción
 

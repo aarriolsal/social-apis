@@ -5,7 +5,8 @@ WORKDIR /app
 COPY package.json bun.lock ./
 # Every package's package.json, in its folder (a new network needs nothing here).
 COPY --parents apps/*/package.json packages/*/package.json ./
-RUN bun install --frozen-lockfile
+# No lifecycle scripts: `prepare` installs the git hooks, which mean nothing in an image.
+RUN bun install --frozen-lockfile --ignore-scripts
 COPY . .
 RUN bun run build
 

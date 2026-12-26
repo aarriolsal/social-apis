@@ -1,9 +1,8 @@
 import type { TikTokCommentReplies, TikTokComments, TikTokVideo } from '@social-apis/tiktok/api-types'
-import type { GalleryItem } from '../../components/MediaGallery'
+import type { GalleryItem, CommentPage, FeedComment, FeedEntry, FeedLoader, FeedSource } from '../../lib/feed'
 import { apiGet } from '../../lib/api'
 import { languageName } from '../../lib/media'
 import { tiktokApi } from './api'
-import type { CommentPage, FeedComment, FeedEntry, FeedLoader, FeedSource } from '../../lib/feed'
 import { t } from '../../lib/i18n'
 
 // A video plays through the app (TikTok serves it only with its cookies); photo posts are photos.

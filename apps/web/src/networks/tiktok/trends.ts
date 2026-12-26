@@ -1,5 +1,5 @@
 import type { ContentSearch } from '@social-apis/db/api-types'
-import { archiveApi, storedEntry } from '../../lib/archive'
+import { archiveApi, storedEntry } from '../archive'
 import { periodStart, type TrendPeriod } from '../../lib/periods'
 import { source } from '../../lib/sources'
 

@@ -15,7 +15,7 @@ export const useOpenOnClick = (path: string | null) => {
     if ((event.target as HTMLElement).closest(INTERACTIVE)) return
     if (window.getSelection()?.toString()) return
     if (event.ctrlKey || event.metaKey || event.button === 1) window.open(path, '_blank', 'noopener')
-    else if (event.button === 0) navigate(path)
+    else if (event.button === 0) void navigate(path)
   }
   return { onClick: open, onAuxClick: open, className: path && location.pathname !== path ? 'opens-post' : '' }
 }

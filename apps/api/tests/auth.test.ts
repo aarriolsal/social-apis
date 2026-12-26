@@ -19,7 +19,7 @@ const ROLES: Record<string, string[]> = {
 const others = new Map<string, typeof user>()
 let down = false
 let asked = 0
-mock.module('../src/users', () => ({
+await mock.module('../src/users', () => ({
   usersAvailable: () => true,
   resolveUser: async (id: string | null) => {
     asked++
@@ -178,7 +178,7 @@ const withCookie = (token: string, extra = '') => ({ headers: { cookie: `${SESSI
 
 describe('with the login', () => {
   beforeEach(() => {
-    connectLogin(fakeBus as never)
+    connectLogin(fakeBus)
     as('admin')
     others.clear()
     others.set(ANA, { id: ANA, username: 'ana', name: 'Ana', role: 'user', is_default: false, disabled_at: null })

@@ -1,6 +1,7 @@
 {
   "name": "social-apis",
   "private": true,
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -13,22 +14,30 @@
     "start": "bun run --filter '@social-apis/api' start",
     "typecheck": "bun run --filter '*' typecheck",
     "test": "bun run --filter '*' test",
-    "format": "prettier --write 'apps/*/src/**/*.{ts,tsx}' 'packages/*/src/**/*.ts' 'scripts/*.ts' '*.json' 'apps/*/*.json' 'packages/*/*.json'",
-    "format:check": "prettier --check 'apps/*/src/**/*.{ts,tsx}' 'packages/*/src/**/*.ts' 'scripts/*.ts'",
+    "format": "prettier --write 'apps/*/{src,tests}/**/*.{ts,tsx}' 'packages/*/{src,tests}/**/*.ts' 'scripts/**/*.ts' '*.json' 'apps/*/*.json' 'packages/*/*.json'",
+    "format:check": "prettier --check 'apps/*/{src,tests}/**/*.{ts,tsx}' 'packages/*/{src,tests}/**/*.ts' 'scripts/**/*.ts' '*.json' 'apps/*/*.json' 'packages/*/*.json'",
     "start:services": "bun run scripts/services.ts",
     "new-network": "bun run scripts/new-network.ts",
     "new-service": "bun run scripts/new-service.ts",
     "nats:setup": "bun run scripts/nats-setup.ts",
     "garage:setup": "bun run scripts/garage-setup.ts",
     "db:setup": "bun run scripts/db-setup.ts",
-    "auth:setup": "bun run scripts/auth-setup.ts"
+    "auth:setup": "bun run scripts/auth-setup.ts",
+    "lint": "oxlint --type-aware --deny-warnings",
+    "check": "bun run format:check && bun run lint && bun run lint:baseline --check && bun run typecheck && bun test && bun run build",
+    "lint:baseline": "bun run scripts/lint-baseline.ts",
+    "test:integration": "bun run scripts/test-integration.ts",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
-    "prettier": "^3.6.0",
-    "@social-apis/networks": "workspace:*",
     "@social-apis/contracts": "workspace:*",
     "@social-apis/core": "workspace:*",
+    "@social-apis/networks": "workspace:*",
     "@social-apis/service-kit": "workspace:*",
-    "@social-apis/storage": "workspace:*"
+    "@social-apis/storage": "workspace:*",
+    "lefthook": "^2.3.3",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "prettier": "^3.6.0"
   }
 }

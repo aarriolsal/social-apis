@@ -61,6 +61,15 @@ const byCode =
     return postId ? load({ postId }) : Promise.resolve(null)
   }
 
+// The same, along with the post id its mapping needs.
+const withPostId =
+  <T>(load: (input: { postId: string }) => Promise<T | null>) =>
+  async ({ code }: { code: string }) => {
+    const postId = toPostId(code)
+    const response = postId ? await load({ postId }) : null
+    return postId && response ? { postId, response } : null
+  }
+
 export const threadsApi = defineApi({
   id: 'threads',
   port: 3101,
@@ -172,8 +181,8 @@ export const threadsApi = defineApi({
       group: 'Posts',
       summary: 'Respuestas a un post',
       params: { code },
-      load: byCode(fetchPostReplies),
-      map: (response, { code }) => mapPostReplies({ postId: toPostId(code)!, response }),
+      load: withPostId(fetchPostReplies),
+      map: mapPostReplies,
       notFound: 'Post not found',
       store: (page) => ({ posts: page.replies.map(threadsPost) }),
     }),
@@ -182,8 +191,8 @@ export const threadsApi = defineApi({
       group: 'Posts',
       summary: 'Posts por encima de una respuesta, del primero a su padre',
       params: { code },
-      load: byCode(fetchPostParents),
-      map: (response, { code }) => mapPostParents({ postId: toPostId(code)!, response }),
+      load: withPostId(fetchPostParents),
+      map: mapPostParents,
       notFound: 'Post not found',
       store: (page) => ({ posts: page.parents.map(threadsPost) }),
     }),
@@ -192,8 +201,8 @@ export const threadsApi = defineApi({
       group: 'Posts',
       summary: 'Hilos relacionados (los que ve un visitante debajo del post)',
       params: { code },
-      load: byCode(fetchPostRelated),
-      map: (response, { code }) => mapPostRelated({ postId: toPostId(code)!, response }),
+      load: withPostId(fetchPostRelated),
+      map: mapPostRelated,
       notFound: 'Post not found',
       store: (page) => ({ posts: page.related.map(threadsPost) }),
     }),

@@ -17,7 +17,7 @@ const COMMON = new Set(
 export type PasswordProblem = 'too_short' | 'too_long' | 'too_common' | 'like_username'
 
 export const passwordProblem = (password: string, username: string): PasswordProblem | null => {
-  const length = [...password].length
+  const length = Array.from(password).length
   if (length < MIN_LENGTH) return 'too_short'
   if (length > MAX_LENGTH) return 'too_long'
   const lower = password.toLowerCase()

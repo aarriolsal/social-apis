@@ -47,7 +47,7 @@ export const answer = async (store: Store, action: UsersAction, data: unknown, c
     if (!['resolve', 'lookup', 'list', 'get', 'roles'].includes(action)) changed()
     return { ok: true, result }
   } catch (error) {
-    console.error(`users ${action}: ${error instanceof Error ? error.message : error}`)
+    console.error(`users ${action}: ${error instanceof Error ? error.message : String(error)}`)
     return { ok: false, error: 'unavailable' }
   }
 }

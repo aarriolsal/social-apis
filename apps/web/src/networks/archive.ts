@@ -1,9 +1,9 @@
 import type { ContentSearch, StoredPost } from '@social-apis/db/api-types'
-import { networkById } from '../networks'
-import { enc } from './api'
-import type { FeedEntry } from './feed'
-import { source } from './sources'
-import { t } from './i18n'
+import { networkById } from '.'
+import { enc } from '../lib/api'
+import type { FeedEntry } from '../lib/feed'
+import { source } from '../lib/sources'
+import { t } from '../lib/i18n'
 
 // The archive's endpoints (search over what was kept from every network).
 export const archiveApi = {

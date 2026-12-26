@@ -64,7 +64,7 @@ describe('making a copy', () => {
       tmpDir: tmp,
       log: () => {},
     })
-    expect(backups.create('manual')).rejects.toThrow('connection refused')
+    await expect(backups.create('manual')).rejects.toThrow('connection refused')
     await Bun.sleep(10)
     expect(calls).toEqual([])
     expect(readdirSync(tmp)).toEqual([])
@@ -76,7 +76,7 @@ describe('making a copy', () => {
       throw new Error('did not arrive whole')
     }
     const backups = createBackups({ storage: store, dump: dumpOk, tmpDir: tmp, log: () => {} })
-    expect(backups.create('manual')).rejects.toThrow('did not arrive whole')
+    await expect(backups.create('manual')).rejects.toThrow('did not arrive whole')
     await Bun.sleep(10)
     expect(readdirSync(tmp)).toEqual([])
   })
@@ -84,7 +84,7 @@ describe('making a copy', () => {
   test('«daily» is not a label one can ask for (it would count as a daily copy)', async () => {
     const { store } = memoryStore()
     const backups = createBackups({ storage: store, dump: dumpOk, tmpDir: tmp, log: () => {} })
-    expect(backups.create('daily')).rejects.toThrow()
+    await expect(backups.create('daily')).rejects.toThrow()
   })
 
   test('one at a time: two asked together run one after the other', async () => {

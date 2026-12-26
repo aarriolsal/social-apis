@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { FollowedPosts } from '@social-apis/db/api-types'
 import { invalidate, useApi } from '../../lib/api'
-import { storedEntry } from '../../lib/archive'
+import { storedEntry } from '../../networks/archive'
 import { useFeed, type FeedEntry } from '../../lib/feed'
 import { useInDatabase, type NetworkLibraryItem } from '../../lib/library'
 import { networkById } from '../../networks'

@@ -184,7 +184,7 @@ export const createMediaArchive = ({
       for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
         bytes += chunk.byteLength
         if (bytes > maxBytes) break
-        writer.write(chunk)
+        await writer.write(chunk)
       }
     } catch (error) {
       await writer.end()

@@ -19,7 +19,7 @@ const list = (subjects: string[]) => `[${subjects.map((subject) => JSON.stringif
 
 export const natsConfig = (keys: ServiceKey[]) => {
   const users = keys.map(({ service, publicKey }) => {
-    if (!isServiceName(service)) throw new Error(`Not a service name: ${service}`)
+    if (!isServiceName(service)) throw new Error(`Not a service name: ${String(service)}`)
     if (!/^U[A-Z2-7]{55}$/.test(publicKey)) throw new Error(`Not a user public key: ${service}`)
     const access = busAccess(service)
     return [

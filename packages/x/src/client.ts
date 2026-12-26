@@ -82,7 +82,7 @@ export const graphql = <T>(
   variables: Record<string, unknown>,
   { language }: { language?: string } = {},
 ): Promise<T> => {
-  const url = `${X_API_URL}/graphql/${query.id}/${query.name}?${new URLSearchParams({ variables: JSON.stringify(variables) })}`
+  const url = `${X_API_URL}/graphql/${query.id}/${query.name}?${new URLSearchParams({ variables: JSON.stringify(variables) }).toString()}`
   return cache.get(`${language ?? 'es'} ${url}`, () => request<T>(url, false, language))
 }
 

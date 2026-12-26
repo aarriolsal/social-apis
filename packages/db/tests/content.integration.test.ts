@@ -8,7 +8,6 @@ import { follow } from '../src/library'
 
 // The users are the users service's (apps/users): here only their ids.
 const ADMIN = { id: '0b8e3a52-3f1e-4c55-9d43-8f8d5d1b2c3a', username: 'admin' }
-const OTHER = '1c8e3a52-3f1e-4c55-9d43-8f8d5d1b2c3a'
 
 const url = process.env.TEST_DATABASE_URL
 
@@ -27,8 +26,6 @@ describe.skipIf(!url)('database', () => {
     userId = ADMIN.id
   })
   afterAll(() => close())
-
-  const profile = { network: 'x', kind: 'profile', key: 'NASA', label: '@NASA', path: '/x/@NASA' }
 
   describe('content', () => {
     const post = (id: string, text: string, extra: Record<string, unknown> = {}) => ({

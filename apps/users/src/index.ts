@@ -35,7 +35,7 @@ for (;;) {
     database = await openUsersDatabase()
     break
   } catch (error) {
-    console.error(`Users database: ${error instanceof Error ? error.message : error}; trying again in 5 s`)
+    console.error(`Users database: ${error instanceof Error ? error.message : String(error)}; trying again in 5 s`)
     await Bun.sleep(5000)
   }
 }

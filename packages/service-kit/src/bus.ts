@@ -56,7 +56,7 @@ export const connectBus = ({
     seed = readSeed(seedFile)
   } catch (error) {
     // Never the seed itself: only that it couldn't be read.
-    console.error(`Bus: no credential for ${service} (${error instanceof Error ? error.message : error}); running without it`)
+    console.error(`Bus: no credential for ${service} (${error instanceof Error ? error.message : String(error)}); running without it`)
     return null
   }
 
@@ -91,7 +91,7 @@ export const connectBus = ({
     })()
     return opened
   })
-  ready.catch((error: unknown) => console.error(`Bus: ${error instanceof Error ? error.message : error}`))
+  ready.catch((error: unknown) => console.error(`Bus: ${error instanceof Error ? error.message : String(error)}`))
 
   const open = () => (connection && !connection.isClosed() ? connection : null)
 

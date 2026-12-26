@@ -97,7 +97,7 @@ describe.skipIf(!url)('a round, against the test database', () => {
     stream: (key: string) => new Response(objects.get(key)).body!,
     streamRange: (key: string, start: number, end: number) => new Response(objects.get(key)!.slice(start, end + 1)).body!,
   }
-  const archive = createMediaArchive({ apis, storage: storage as never, database: () => db, fetcher: fetcher as never, pace: 0 })
+  const archive = createMediaArchive({ apis, storage: storage, database: () => db, fetcher: fetcher, pace: 0 })
 
   const post = (network: string, id: string, media: unknown[], seen: string) => ({
     network,

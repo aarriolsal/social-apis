@@ -11,14 +11,13 @@
 
 import { chmodSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { isUserId, requestUser } from '@social-apis/core/server'
+import { AccountError, isUserId, requestUser } from '@social-apis/core/server'
 import type { AccountStatus } from './api-types'
 import { parsePastedCookies } from './cookies'
 import { ACCOUNT_NETWORKS, cookieHeader, type AccountNetwork } from './networks'
 import { dataDir, privateDir } from './paths'
 
 // Shared with the API server, which answers it the same way for every network.
-import { AccountError } from '@social-apis/core/server'
 export { AccountError, type AccountErrorCode } from '@social-apis/core/server'
 
 // ---- Metadata (no secrets: ids, names and dates) ----

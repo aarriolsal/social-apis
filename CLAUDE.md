@@ -16,10 +16,11 @@ límites y de dónde sale cada dato). Mantenlos al día cuando cambies algo de l
 bun install
 bun run dev                     # API en :3001 + web en :5173 (Vite reenvía /api)
 bun run typecheck               # tsc de todos los paquetes
-bun test                        # tests de los paquetes (sin red)
-# los de packages/db necesitan una base de pruebas (se vacía):
-TEST_DATABASE_URL=postgres://social_apis@127.0.0.1:5432/social_apis_test DATABASE_PASSWORD_FILE=~/.local/share/social-apis/db-password bun test
-(cd apps/web && bun run lint)   # oxlint
+bun test                        # tests (sin red; los de integración se saltan)
+bun run test:integration        # todos, con PostgreSQL, NATS y Garage de prueba en contenedores
+bun run lint                    # oxlint de todo el repo, con tipos (.oxlintrc.json)
+bun run lint:baseline           # quita de la línea base del lint los ficheros que ya cumplen
+bun run check                   # lo que comprueba la CI: formato, lint, línea base, tipos, tests y build
 bun run format                  # Prettier (sin ;, comillas simples, 140 columnas)
 bun run build                   # web en apps/web/dist
 bun run start                   # todo en un proceso: pasarela + todas las redes (PORT, por defecto 3001)
@@ -30,15 +31,10 @@ bun run nats:setup              # credenciales del bus (NATS) de cada servicio y
 bun run garage:setup            # Garage: secreto, nodo, cubos y una clave por servicio
 bun run db:setup                # una base y un usuario de PostgreSQL por servicio (users, auth)
 bun run auth:setup              # la clave que cifra los segundos factores (TOTP)
-# los del servicio de usuarios y los del login necesitan su base de pruebas:
-TEST_USERS_DATABASE_URL=postgres://social_apis_users@127.0.0.1:5432/social_apis_users_test TEST_USERS_DATABASE_PASSWORD_FILE=~/.local/share/social-apis/db/users-password bun test apps/users
-TEST_AUTH_DATABASE_URL=postgres://social_apis_auth@127.0.0.1:5432/social_apis_auth_test TEST_AUTH_DATABASE_PASSWORD_FILE=~/.local/share/social-apis/db/auth-password bun test apps/auth
-# los de integración del bus, contra un NATS de pruebas (ver README, «Bus»):
-TEST_NATS_URL=nats://127.0.0.1:4223 TEST_NATS_SECRETS_DIR=/tmp/nats-test bun test packages/service-kit apps/watchdog
 ```
 
-Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado: typecheck, tests,
-lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
+Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado: `bun run check` y
+`bun run test:integration` limpios, y probarlo en el navegador si toca la web.
 
 ## Cómo está hecho
 
@@ -121,6 +117,12 @@ lint, `format:check` y build limpios, y probarlo en el navegador si toca la web.
   (salvo `sticky={false}`, p. ej. dentro de un diálogo o de una caja con su propio scroll).
 - Avisos y confirmaciones con `components/Dialog.tsx` (`Dialog`, `ConfirmDialog`), nunca con
   `window.alert`/`confirm`/`prompt`.
+- **Calidad** (README, «Calidad»): TypeScript estricto y el lint de `.oxlintrc.json` sin avisos.
+  No desactives una regla ni añadas un fichero a la línea base (las listas de ficheros al final de
+  `.oxlintrc.json`): esa lista solo encoge (`bun run lint:baseline`). Si una regla no encaja, se
+  cambia en la configuración para todos, con su motivo. Las capas de la web las comprueba el lint
+  (`no-restricted-imports`). Ojo con lo que el lint corrige solo: una conversión o comparación
+  que «sobra» según los tipos puede proteger de lo que de verdad llega de una red o de la base.
 - **Tests**: siempre en una carpeta `tests/` al lado de `src/`, con su misma estructura, y un
   fichero por fichero de código: los de `src/<ruta>/<fichero>.ts` van en
   `tests/<ruta>/<fichero>.test.ts` (y los que necesitan una base, un NATS o un Garage de

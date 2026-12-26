@@ -6,6 +6,7 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
+import type { Server } from 'bun'
 import { Hono } from 'hono'
 import { serveStatic } from 'hono/bun'
 import { accountRoutesFor, ACCOUNT_NETWORKS, adoptAccounts, isAccountNetwork, type AccountNetwork } from '@social-apis/accounts'
@@ -194,11 +195,15 @@ app.get('/api/media', async (context) => {
 // each user had their own become the default user's.
 const adoptOnce = (): Promise<void> =>
   resolveUser(null).then(
-    (user) => void (user && adoptAccounts(user.id)),
+    (user) => {
+      if (user) adoptAccounts(user.id)
+    },
     // The users service may not be up yet.
     () => void setTimeout(() => void adoptOnce(), 10_000),
   )
-connectDatabase(() => (usersAvailable() ? adoptOnce() : undefined))
+connectDatabase(async () => {
+  if (usersAvailable()) await adoptOnce()
+})
 app.route('/api', libraryRoutes)
 // Search over what was kept from every network.
 app.route('/api/content', contentRoutes)
@@ -307,5 +312,5 @@ export default {
   port,
   // Some answers (a network that is slow, a service starting) take longer than Bun's default 10 s.
   idleTimeout: 60,
-  fetch: async (request: Request, server: unknown) => withHeaders(request, await app.fetch(request, server)),
+  fetch: async (request: Request, server: Server<unknown>) => withHeaders(request, await app.fetch(request, server)),
 }

@@ -208,7 +208,7 @@ Con eso, sin tocar nada más:
 ```sh
 bun run typecheck
 bun test                          # incluye el registro: falla si falta algo (icono, compose, web…)
-(cd apps/web && bun run lint)
+bun run lint
 bun run format:check
 bun run build
 bun run nats:setup                # su credencial del bus

@@ -68,6 +68,6 @@ export const parseHeartbeat = (value: unknown): Heartbeat | null => {
     interval_ms,
     memory: { rss: memory.rss, heap: memory.heap },
     checks,
-    ...(http === undefined ? {} : { http: { port: (http as ServiceHttp).port, permission: (http as ServiceHttp).permission } }),
+    ...(http === undefined ? {} : { http: { port: http.port, permission: http.permission } }),
   }
 }

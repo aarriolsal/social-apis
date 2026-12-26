@@ -52,7 +52,9 @@ export const createBackups = ({
       await dump(partial)
       const { bytes } = await storage.uploadVerified(name, partial)
       log(`Backup done: ${name} (${bytes} bytes, checked)`)
-      await prune().catch((error: unknown) => log(`Could not remove old backups: ${error instanceof Error ? error.message : error}`))
+      await prune().catch((error: unknown) =>
+        log(`Could not remove old backups: ${error instanceof Error ? error.message : String(error)}`),
+      )
       return parseBackup(name, bytes)!
     } finally {
       // Encrypted, but still not left behind.

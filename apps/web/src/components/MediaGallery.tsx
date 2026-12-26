@@ -1,25 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { downloadHref, downloadName } from '../lib/download'
-import { isGif, isVideo, type SubtitleTrack } from '../lib/media'
+import type { GalleryItem } from '../lib/feed'
+import { isGif, isVideo } from '../lib/media'
 import { Icon } from './Icons'
 import { Lightbox } from './Lightbox'
 import { VideoPlayer } from './VideoPlayer'
 import { t } from '../lib/i18n'
 
 // A photo or video, as the networks' APIs return them.
-export type GalleryItem = {
-  type: string
-  url: string | null
-  thumbnail_url: string | null
-  width: number | null
-  height: number | null
-  // A video whose address is only asked for when it's played (a live stream linked from a
-  // post: no request until then). `link`: where to see it if it can't play here.
-  load?: () => Promise<string | null>
-  link?: string
-  // Its subtitles, asked for when it's played (some networks only say which there are then).
-  subtitles?: () => Promise<SubtitleTrack[]>
-}
 
 const ratioOf = (item: GalleryItem) => (item.width && item.height ? `${item.width} / ${item.height}` : undefined)
 

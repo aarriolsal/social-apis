@@ -149,7 +149,8 @@ const checkPathParams = (network: string, definition: Endpoint) => {
     .filter(([, item]) => item.in === 'path')
     .map(([name]) => name)
     .sort()
-  if (inPath.join() !== declared.join()) throw new Error(`${network} ${definition.path}: path params ${inPath} but declared ${declared}`)
+  if (inPath.join() !== declared.join())
+    throw new Error(`${network} ${definition.path}: path params ${inPath.join(', ')} but declared ${declared.join(', ')}`)
 }
 
 // How to bring a followed item up to date in the background (packages/db jobs): the paths
@@ -274,19 +275,19 @@ export const defineApi = ({
         }
         values[name] = parsed.value
       }
-      const problem = definition.check?.(values as never)
+      const problem = definition.check?.(values)
       if (problem) return json({ error: problem }, 400)
 
-      if ('handle' in definition) return definition.handle(values as never, context)
+      if ('handle' in definition) return definition.handle(values, context)
 
       const notFound = { error: definition.notFound ?? 'Not found' }
-      const data = await definition.load(values as never)
+      const data = await definition.load(values)
       if (data == null) return json(notFound, 404)
       if (definition.map && wantsRaw(context)) return json(definition.raw ? definition.raw(data) : data)
-      const answer = definition.map ? definition.map(data, values as never) : data
+      const answer = definition.map ? definition.map(data, values) : data
       if (answer == null) return json(notFound, 404)
       const store = definition.store
-      if (store) record(() => store(answer as never, values as never))
+      if (store) record(() => store(answer, values))
       return json(answer)
     })
   }

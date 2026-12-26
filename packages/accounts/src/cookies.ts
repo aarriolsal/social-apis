@@ -21,7 +21,7 @@ const NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/
 const YEAR = 365 * 24 * 60 * 60
 
 const sameSiteOf = (value: unknown): PastedCookie['sameSite'] => {
-  const text = String(value ?? '').toLowerCase()
+  const text = typeof value === 'string' ? value.toLowerCase() : ''
   return text === 'strict' ? 'Strict' : text === 'lax' ? 'Lax' : text === 'none' || text === 'no_restriction' ? 'None' : undefined
 }
 

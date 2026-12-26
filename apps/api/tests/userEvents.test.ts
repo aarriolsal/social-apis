@@ -2,13 +2,13 @@ import { describe, expect, mock, test } from 'bun:test'
 
 const done: string[] = []
 let connected = true
-mock.module('@social-apis/db', () => ({
+await mock.module('@social-apis/db', () => ({
   databaseConfigured: () => true,
   forgetUserData: async (_db: unknown, id: string) => void done.push(`data ${id}`),
 }))
-mock.module('@social-apis/accounts', () => ({ forgetUserAccounts: (id: string) => void done.push(`accounts ${id}`) }))
-mock.module('../src/auth', () => ({ forgetCurrentUser: () => void done.push('forget') }))
-mock.module('../src/library', () => ({ currentDatabase: () => (connected ? {} : null) }))
+await mock.module('@social-apis/accounts', () => ({ forgetUserAccounts: (id: string) => void done.push(`accounts ${id}`) }))
+await mock.module('../src/auth', () => ({ forgetCurrentUser: () => void done.push('forget') }))
+await mock.module('../src/library', () => ({ currentDatabase: () => (connected ? {} : null) }))
 const { handleUserEvent } = await import('../src/userEvents')
 
 const USER = '0b8e3a52-3f1e-4c55-9d43-8f8d5d1b2c3a'

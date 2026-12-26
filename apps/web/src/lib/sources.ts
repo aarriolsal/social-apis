@@ -44,7 +44,7 @@ export const useSources = <T>(sources: Source<T>[]): SourceState<T>[] => {
     // Results of earlier paths are ignored below (their key differs), so nothing to reset.
     const data = new Map<string, ApiState<unknown>>()
     for (const path of new Set(key.split('\n').filter(Boolean))) {
-      apiGet<unknown>(path, controller.signal)
+      void apiGet<unknown>(path, controller.signal)
         .then((body) => ({ status: 'success', data: body }) as const)
         .catch((error: unknown) => ({
           status: 'error' as const,
@@ -67,7 +67,7 @@ export const useSources = <T>(sources: Source<T>[]): SourceState<T>[] => {
     if (state.status === 'success') return { status: 'success', data: item.read(state.data), next: item.next?.(state.data) ?? null }
     if (state.status === 'error' && state.error.status === 404 && item.emptyOn404 !== undefined)
       return { status: 'success', data: item.emptyOn404 }
-    return state as ApiState<T>
+    return state
   })
 }
 

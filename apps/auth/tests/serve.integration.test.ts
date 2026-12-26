@@ -65,8 +65,16 @@ run('tokens over the real bus', () => {
       authenticator: nkeyAuthenticator(readSeed(join(dir!, 'x.nk'))),
       inboxPrefix: subjects.inbox('x'),
     })
-    raw.subscribe(subjects.authTokenRequests, { callback: (error) => void (error && errors.push(error.message)) })
-    raw.subscribe('_INBOX.gateway.>', { callback: (error) => void (error && errors.push(error.message)) })
+    raw.subscribe(subjects.authTokenRequests, {
+      callback: (error) => {
+        if (error) errors.push(error.message)
+      },
+    })
+    raw.subscribe('_INBOX.gateway.>', {
+      callback: (error) => {
+        if (error) errors.push(error.message)
+      },
+    })
     await Bun.sleep(500)
     expect(errors).toHaveLength(2)
     for (const error of errors) expect(error.toLowerCase()).toContain('permission')

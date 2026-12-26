@@ -30,7 +30,10 @@ export const askLogin = async <T>(
   try {
     answer = await bus.request(subjects.loginRequest(action), { v: LOGIN_VERSION, ...data }, timeoutMs)
   } catch (error) {
-    throw new ServiceUnavailableError(AUTH_SERVICE, `The auth service did not answer (${error instanceof Error ? error.message : error})`)
+    throw new ServiceUnavailableError(
+      AUTH_SERVICE,
+      `The auth service did not answer (${error instanceof Error ? error.message : String(error)})`,
+    )
   }
   const reply = parseLoginReply(answer)
   if (!reply) throw new ServiceUnavailableError(AUTH_SERVICE, 'The auth service answered something unexpected')

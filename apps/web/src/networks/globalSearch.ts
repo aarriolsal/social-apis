@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n'
-import type { Network } from '../networks'
+import type { Network } from '.'
 import type { SearchSource, Suggestion, SuggestionGroup } from '../lib/search'
 
 export const globalSearchPath = (query: string) => `/search?q=${encodeURIComponent(query.trim())}`
@@ -22,7 +22,7 @@ export const globalSearch = (networks: Network[]): SearchSource => {
     suggest: async (input, signal, update) => {
       // A link belongs to one network: only that network suggests (it opens the link).
       const owner = searchable.find((network) => network.search.resolveLink(input))
-      if (owner) return [{ title: owner.name, items: await owner.search!.suggest(input, signal, () => undefined) }]
+      if (owner) return [{ title: owner.name, items: await owner.search.suggest(input, signal, () => undefined) }]
 
       const everywhere: SuggestionGroup = {
         items: [

@@ -1,7 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { IconName } from '../components/Icons'
-import type { GalleryItem } from '../components/MediaGallery'
+import type { IconName } from './icons'
 import type { NetworkLibraryItem } from './library'
+import type { SubtitleTrack } from './media'
+
+// A photo or video as the gallery shows it.
+export type GalleryItem = {
+  type: string
+  url: string | null
+  thumbnail_url: string | null
+  width: number | null
+  height: number | null
+  // A video whose address is only asked for when it's played (a live stream linked from a
+  // post: no request until then). `link`: where to see it if it can't play here.
+  load?: () => Promise<string | null>
+  link?: string
+  // Its subtitles, asked for when it's played (some networks only say which there are then).
+  subtitles?: () => Promise<SubtitleTrack[]>
+}
 
 // A comment under a post, whatever network it comes from.
 export type FeedComment = {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { CONTROL_SIZES, splitControls } from '../lib/playerControls'
-import { Icon, type IconName } from './Icons'
+import { Icon } from './Icons'
+import type { IconName } from '../lib/icons'
 import { t } from '../lib/i18n'
 
 // The row's padding on each side (in .player-controls), part of the width the buttons share.

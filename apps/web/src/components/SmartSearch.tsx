@@ -111,7 +111,7 @@ export const SmartSearch = ({
   const go = (path: string) => {
     setOpen(false)
     inputRef.current?.blur()
-    navigate(path)
+    void navigate(path)
   }
 
   const submit = (event: FormEvent) => {

@@ -1,4 +1,4 @@
-import { NETWORKS } from '../networks'
+import { NETWORKS } from '.'
 import { t } from '../lib/i18n'
 import { useAllLibrary } from '../lib/library'
 import type { Tab } from '../lib/useTab'

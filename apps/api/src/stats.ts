@@ -9,7 +9,8 @@ const PERIODS = [7, 30, 90] as const
 const validTimeZone = (value: string | undefined) => {
   if (!value || value.length > 64) return 'UTC'
   try {
-    new Intl.DateTimeFormat('en', { timeZone: value })
+    // Throws for a time zone it does not know.
+    Intl.DateTimeFormat('en', { timeZone: value })
     return value
   } catch {
     return 'UTC'

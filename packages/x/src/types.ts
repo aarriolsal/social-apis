@@ -33,7 +33,7 @@ export type XUserResult = {
 export type XUrlEntity = { url: string; expanded_url?: string; display_url?: string }
 
 export type XMediaEntity = {
-  type: 'photo' | 'video' | 'animated_gif' | string
+  type: 'photo' | 'video' | 'animated_gif' | (string & {})
   media_url_https: string
   ext_alt_text?: string | null
   original_info?: { width?: number; height?: number }

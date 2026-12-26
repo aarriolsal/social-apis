@@ -82,7 +82,7 @@ run('the bus with each service’s credential', () => {
     const stop = watchdog.subscribe(subjects.watchdogStatus, ({ respond }) => respond({ fine: true }))
     const x = await bus('x')
     await Bun.sleep(200)
-    expect(x.request(subjects.watchdogStatus, null, 1000)).rejects.toThrow()
+    await expect(x.request(subjects.watchdogStatus, null, 1000)).rejects.toThrow()
     await Bun.sleep(1100)
     stop()
   })
@@ -108,6 +108,6 @@ run('the bus with each service’s credential', () => {
 
   test('a credential the server does not know is refused', async () => {
     const stranger = createServiceKey()
-    expect(raw('x', new TextEncoder().encode(stranger.seed))).rejects.toThrow()
+    await expect(raw('x', new TextEncoder().encode(stranger.seed))).rejects.toThrow()
   })
 })

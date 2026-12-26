@@ -65,7 +65,7 @@ const CopyButton = ({ text, label = t('explorer.copy') }: { text: string; label?
       type="button"
       className="text-button"
       onClick={() =>
-        navigator.clipboard.writeText(text).then(() => {
+        void navigator.clipboard.writeText(text).then(() => {
           setCopied(true)
           setTimeout(() => setCopied(false), 1500)
         })
@@ -237,7 +237,7 @@ const EndpointConsole = ({ entry }: { entry: Entry }) => {
 
       <form
         className="explorer-card"
-        onSubmit={send}
+        onSubmit={(event) => void send(event)}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void send()
         }}

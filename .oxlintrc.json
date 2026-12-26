@@ -1,0 +1,469 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc", "import", "unicorn"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/drizzle/**", "scripts/*-template/**"],
+  "rules": {
+    "eqeqeq": ["error", "smart"],
+    "no-var": "error",
+    "prefer-const": "error",
+    "import/no-cycle": "error",
+    "import/no-self-import": "error",
+    "import/no-duplicates": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "max-lines": [
+      "error",
+      {
+        "max": 300,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "max-lines-per-function": [
+      "error",
+      {
+        "max": 80,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "max-params": ["error", 4],
+    "max-depth": ["error", 4],
+    "complexity": ["error", 15],
+    "no-console": "error",
+    "typescript/no-non-null-assertion": "error",
+    "no-shadow": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    "no-underscore-dangle": "off",
+    "typescript/no-unsafe-type-assertion": "off",
+    "typescript/consistent-return": "off",
+    "no-unmodified-loop-condition": "off",
+    "typescript/no-unsafe-class-instance-assignment": "off",
+    "typescript/no-unnecessary-type-conversion": "off",
+    "typescript/no-unnecessary-type-parameters": "off",
+    "unicorn/prefer-add-event-listener": "off",
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css", "i18next", "./lib/i18n"]
+      }
+    ],
+    "import/no-named-as-default-member": "off",
+    "typescript/no-unnecessary-boolean-literal-compare": "off"
+  },
+  "overrides": [
+    {
+      "files": ["scripts/**"],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
+      "files": ["apps/web/**"],
+      "plugins": ["typescript", "oxc", "import", "unicorn", "react"],
+      "rules": {
+        "react/rules-of-hooks": "error",
+        "react/only-export-components": [
+          "error",
+          {
+            "allowConstantExport": true
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/tests/**"],
+      "rules": {
+        "typescript/no-explicit-any": "off",
+        "typescript/no-non-null-assertion": "off",
+        "max-lines": "off",
+        "max-lines-per-function": "off",
+        "no-console": "off"
+      }
+    },
+    {
+      "files": ["apps/extension/**"],
+      "rules": {
+        "typescript/no-misused-promises": "off"
+      }
+    },
+    {
+      "files": ["apps/web/src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(components)(/|$)",
+                "message": "lib/ no conoce componentes, redes, páginas ni la app (app → pages → networks → components, lib)."
+              },
+              {
+                "regex": "^(\\.\\./)+(networks)(/|$)",
+                "message": "lib/ no conoce componentes, redes, páginas ni la app (app → pages → networks → components, lib)."
+              },
+              {
+                "regex": "^(\\.\\./)+(pages)(/|$)",
+                "message": "lib/ no conoce componentes, redes, páginas ni la app (app → pages → networks → components, lib)."
+              },
+              {
+                "regex": "^(\\.\\./)+(app)(/|$)",
+                "message": "lib/ no conoce componentes, redes, páginas ni la app (app → pages → networks → components, lib)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/components/*.tsx", "apps/web/src/components/*.ts", "apps/web/src/components/charts/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(networks)(/|$)",
+                "message": "components/ no conoce las redes, las páginas ni la app (solo components/library usa networkById)."
+              },
+              {
+                "regex": "^(\\.\\./)+(pages)(/|$)",
+                "message": "components/ no conoce las redes, las páginas ni la app (solo components/library usa networkById)."
+              },
+              {
+                "regex": "^(\\.\\./)+(app)(/|$)",
+                "message": "components/ no conoce las redes, las páginas ni la app (solo components/library usa networkById)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/components/library/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(pages)(/|$)",
+                "message": "components/ no conoce las páginas ni la app."
+              },
+              {
+                "regex": "^(\\.\\./)+(app)(/|$)",
+                "message": "components/ no conoce las páginas ni la app."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/networks/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(pages)(/|$)",
+                "message": "Las redes no importan de las páginas ni de la app."
+              },
+              {
+                "regex": "^(\\.\\./)+(app)(/|$)",
+                "message": "Las redes no importan de las páginas ni de la app."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/pages/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(app)(/|$)",
+                "message": "pages/ no importa de app/ (app → pages)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/networks/*/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(pages|app)(/|$)",
+                "message": "Las redes no importan de las páginas ni de la app."
+              },
+              {
+                "regex": "^\\.\\./[a-z]+/",
+                "message": "Una red no importa de otra: lo común va a lib/, components/ o la definición (networks/types.ts)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/api/src/admin.ts",
+        "apps/api/src/jobs.ts",
+        "apps/api/src/library.ts",
+        "apps/api/src/mediaArchive.ts",
+        "apps/api/src/worker.ts",
+        "apps/users/src/store.ts",
+        "apps/web/src/app/Layout.tsx",
+        "apps/web/src/components/Lightbox.tsx",
+        "apps/web/src/components/MediaGallery.tsx",
+        "apps/web/src/components/SmartSearch.tsx",
+        "apps/web/src/components/VideoPlayer.tsx",
+        "apps/web/src/components/library/CommentList.tsx",
+        "apps/web/src/components/library/EntryGrid.tsx",
+        "apps/web/src/components/library/FeedPost.tsx",
+        "apps/web/src/components/library/PostExtras.tsx",
+        "apps/web/src/lib/api.ts",
+        "apps/web/src/lib/feed.ts",
+        "apps/web/src/networks/instagram/feed.ts",
+        "apps/web/src/networks/instagram/links.ts",
+        "apps/web/src/networks/tiktok/Stories.tsx",
+        "apps/web/src/networks/tiktok/feed.ts",
+        "apps/web/src/networks/tiktok/links.ts",
+        "apps/web/src/networks/x/Live.tsx",
+        "apps/web/src/networks/x/links.ts",
+        "apps/web/src/networks/x/trends.ts",
+        "apps/web/src/pages/Collect.tsx",
+        "apps/web/src/pages/Explorer.tsx",
+        "apps/web/src/pages/NetworkProfile.tsx",
+        "apps/web/src/pages/ProfileAccounts.tsx",
+        "apps/web/src/pages/Search.tsx",
+        "packages/contracts/src/heartbeat.ts",
+        "packages/core/src/server/api.ts",
+        "packages/db/src/content.ts",
+        "packages/instagram/src/graphql.ts",
+        "packages/instagram/src/map.ts",
+        "packages/service-kit/src/tokens.ts",
+        "packages/telegram/src/map.ts",
+        "packages/threads/src/map.ts",
+        "packages/tiktok/src/map.ts",
+        "packages/x/src/map.ts",
+        "packages/x/src/subtitles.ts"
+      ],
+      "rules": {
+        "complexity": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/components/library/CommentList.tsx",
+        "apps/web/src/components/library/FeedFilters.tsx",
+        "apps/web/src/components/library/FeedPost.tsx",
+        "apps/web/src/components/library/ForYou.tsx",
+        "apps/web/src/components/library/NetworkChoice.tsx",
+        "apps/web/src/components/library/PagedEntries.tsx",
+        "apps/web/src/components/library/PagedFeed.tsx",
+        "apps/web/src/components/library/PostExtras.tsx",
+        "apps/web/src/components/library/ShownAccounts.tsx",
+        "apps/web/src/components/library/accounts.ts",
+        "apps/web/src/networks/archive.ts",
+        "apps/web/src/networks/index.ts",
+        "apps/web/src/networks/threads/SearchResults.tsx",
+        "apps/web/src/networks/threads/Tag.tsx",
+        "apps/web/src/networks/threads/index.tsx",
+        "apps/web/src/networks/tiktok/Discover.tsx",
+        "apps/web/src/networks/tiktok/Playlist.tsx",
+        "apps/web/src/networks/tiktok/ProfileStories.tsx",
+        "apps/web/src/networks/tiktok/index.tsx",
+        "apps/web/src/networks/tiktok/pages.ts",
+        "apps/web/src/networks/tiktok/stories.ts",
+        "apps/web/src/networks/tiktok/trends.ts",
+        "apps/web/src/networks/x/Community.tsx",
+        "apps/web/src/networks/x/Explore.tsx",
+        "apps/web/src/networks/x/Trending.tsx",
+        "apps/web/src/networks/x/index.tsx",
+        "apps/web/src/pages/AdminUser.tsx",
+        "apps/web/src/pages/AdminUsers.tsx"
+      ],
+      "rules": {
+        "import/no-cycle": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/api/src/admin.ts",
+        "apps/api/src/authRoutes.ts",
+        "apps/api/src/jobs.ts",
+        "apps/api/src/mediaArchive.ts",
+        "apps/auth/src/login.ts",
+        "apps/web/src/components/VideoPlayer.tsx",
+        "apps/web/src/pages/AdminDatabase.tsx",
+        "apps/web/src/pages/AdminUser.tsx",
+        "apps/web/src/pages/Archive.tsx",
+        "apps/web/src/pages/Explorer.tsx",
+        "apps/web/src/pages/NetworkPost.tsx",
+        "apps/web/src/pages/ProfileSecurity.tsx",
+        "apps/web/src/pages/Stats.tsx",
+        "packages/db/src/content.ts",
+        "packages/db/src/jobs.ts",
+        "packages/telegram/src/map.ts",
+        "packages/threads/src/queries.ts",
+        "packages/x/src/api.ts",
+        "packages/x/src/map.ts"
+      ],
+      "rules": {
+        "max-lines": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/api/src/admin.ts",
+        "apps/api/src/jobs.ts",
+        "apps/api/src/mediaArchive.ts",
+        "apps/api/src/worker.ts",
+        "apps/auth/src/login.ts",
+        "apps/users/src/store.ts",
+        "apps/watchdog/src/tracker.ts",
+        "apps/web/src/app/App.tsx",
+        "apps/web/src/app/Layout.tsx",
+        "apps/web/src/components/Lightbox.tsx",
+        "apps/web/src/components/PlayerControls.tsx",
+        "apps/web/src/components/SmartSearch.tsx",
+        "apps/web/src/components/VideoPlayer.tsx",
+        "apps/web/src/components/library/FeedPost.tsx",
+        "apps/web/src/components/library/History.tsx",
+        "apps/web/src/lib/feed.ts",
+        "apps/web/src/networks/instagram/Popular.tsx",
+        "apps/web/src/networks/tiktok/Discover.tsx",
+        "apps/web/src/networks/tiktok/Stories.tsx",
+        "apps/web/src/networks/x/Trending.tsx",
+        "apps/web/src/pages/AdminDatabase.tsx",
+        "apps/web/src/pages/AdminMedia.tsx",
+        "apps/web/src/pages/AdminRole.tsx",
+        "apps/web/src/pages/AdminRoles.tsx",
+        "apps/web/src/pages/AdminUser.tsx",
+        "apps/web/src/pages/AdminUsers.tsx",
+        "apps/web/src/pages/Archive.tsx",
+        "apps/web/src/pages/CollectSchedules.tsx",
+        "apps/web/src/pages/CollectSettings.tsx",
+        "apps/web/src/pages/CollectTargets.tsx",
+        "apps/web/src/pages/CollectTopic.tsx",
+        "apps/web/src/pages/CollectTopics.tsx",
+        "apps/web/src/pages/Explorer.tsx",
+        "apps/web/src/pages/NetworkProfile.tsx",
+        "apps/web/src/pages/PasteSession.tsx",
+        "apps/web/src/pages/ProfileAccounts.tsx",
+        "apps/web/src/pages/ProfileSecurity.tsx",
+        "apps/web/src/pages/ResetPassword.tsx",
+        "packages/db/src/stats.ts",
+        "packages/service-kit/src/bus.ts",
+        "packages/service-kit/src/tokens.ts",
+        "packages/x/src/map.ts"
+      ],
+      "rules": {
+        "max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["apps/auth/src/login.ts", "packages/core/src/server/errors.ts", "packages/instagram/src/fetch.ts"],
+      "rules": {
+        "max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/api/src/authRoutes.ts",
+        "apps/api/src/content.ts",
+        "apps/api/src/index.ts",
+        "apps/api/src/library.ts",
+        "apps/api/src/mediaArchive.ts",
+        "apps/api/src/registry.ts",
+        "apps/api/src/userEvents.ts",
+        "apps/api/src/worker.ts",
+        "apps/auth/src/index.ts",
+        "apps/auth/src/reset.ts",
+        "apps/auth/src/serve.ts",
+        "apps/auth/src/serveLogin.ts",
+        "apps/backup/src/backups.ts",
+        "apps/backup/src/index.ts",
+        "apps/backup/src/migrate.ts",
+        "apps/users/src/import.ts",
+        "apps/users/src/index.ts",
+        "apps/users/src/outbox.ts",
+        "apps/users/src/serve.ts",
+        "apps/watchdog/src/index.ts",
+        "packages/core/src/server/records.ts",
+        "packages/core/src/server/service.ts",
+        "packages/db/src/recorder.ts",
+        "packages/service-kit/src/bus.ts",
+        "packages/service-kit/src/events.ts",
+        "packages/service-kit/src/service.ts",
+        "packages/telegram/src/client.ts",
+        "packages/threads/src/client.ts"
+      ],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/api/src/admin.ts",
+        "apps/api/src/authRoutes.ts",
+        "apps/api/src/index.ts",
+        "apps/api/src/jobs.ts",
+        "apps/api/src/library.ts",
+        "apps/api/src/mediaArchive.ts",
+        "apps/backup/src/backups.ts",
+        "apps/watchdog/src/tracker.ts",
+        "apps/web/src/components/library/FeedPost.tsx",
+        "apps/web/src/components/library/PostExtras.tsx",
+        "apps/web/src/components/library/accounts.ts",
+        "apps/web/src/lib/feed.ts",
+        "apps/web/src/main.tsx",
+        "apps/web/src/networks/globalSource.ts",
+        "apps/web/src/networks/telegram/feed.ts",
+        "apps/web/src/networks/threads/SearchResults.tsx",
+        "apps/web/src/networks/threads/feed.ts",
+        "apps/web/src/networks/tiktok/pages.ts",
+        "apps/web/src/networks/x/feed.ts",
+        "apps/web/src/networks/x/trends.ts",
+        "apps/web/src/pages/Archive.tsx",
+        "apps/web/src/pages/ArchiveProfile.tsx",
+        "apps/web/src/pages/Explorer.tsx",
+        "apps/web/src/pages/HomeExplore.tsx",
+        "apps/web/src/pages/HomeLive.tsx",
+        "apps/web/src/pages/HomeTrends.tsx",
+        "apps/web/src/pages/NetworkPost.tsx",
+        "apps/web/src/pages/NetworkProfile.tsx",
+        "apps/web/src/pages/Stats.tsx",
+        "packages/core/src/server/cache.ts",
+        "packages/db/src/client.ts",
+        "packages/instagram/src/map.ts",
+        "packages/telegram/src/map.ts",
+        "packages/tiktok/src/map.ts",
+        "packages/x/src/map.ts"
+      ],
+      "rules": {
+        "typescript/no-non-null-assertion": "off"
+      }
+    }
+  ]
+}

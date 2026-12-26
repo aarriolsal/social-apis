@@ -33,7 +33,7 @@ import {
   sessions,
   totp,
 } from './schema'
-import { decrypt, encrypt, hashToken, newToken, sameText } from './secrets'
+import { decrypt, encrypt, hashToken, newToken } from './secrets'
 import { base32, newTotpSecret, otpauthUri, verifyTotp } from './totp'
 
 const MINUTE = 60_000
@@ -445,7 +445,10 @@ export const createLogin = ({
   }
   const userChanged = async (userId: string) => {
     const user = await users.resolve(userId)
-    if (!user || user.disabled_at) return void (await revokeAll(userId))
+    if (!user || user.disabled_at) {
+      await revokeAll(userId)
+      return
+    }
     if (isAdmin(user) && !(await confirmedTotp(userId)))
       await db
         .update(sessions)

@@ -47,7 +47,9 @@ export const instagramProfile = (profile: InstagramProfile): ProfileRecord => ({
 
 // A profile in a list (search, similar accounts): some lists leave out the bio.
 export const instagramProfileSummary = (
-  profile: Pick<InstagramProfileSummary, 'username' | 'full_name' | 'is_verified' | 'profile_pic_url' | 'url'> & {
+  profile: Pick<InstagramProfileSummary, 'username' | 'is_verified' | 'url'> & {
+    full_name: string | null
+    profile_pic_url: string | null
     biography?: string | null
   },
 ): ProfileRecord => ({

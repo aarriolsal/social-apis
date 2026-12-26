@@ -22,10 +22,9 @@ export const xPost = (post: Post): PostRecord => ({
   views: post.views,
 })
 
-type Profile = Pick<
-  XProfile,
-  'id' | 'username' | 'name' | 'bio' | 'avatar_url' | 'url' | 'is_verified' | 'followers' | 'following' | 'posts_count'
->
+// Search results leave out the link and some figures.
+type Profile = Pick<XProfile, 'id' | 'username' | 'name' | 'bio' | 'avatar_url' | 'is_verified' | 'followers'> &
+  Partial<Pick<XProfile, 'url' | 'following' | 'posts_count'>>
 
 export const xProfile = (profile: Profile): ProfileRecord => ({
   network: 'x',

@@ -260,6 +260,6 @@ test('timelineTweets: leaves out «Discover more» under the replies', () => {
         ],
       },
     ],
-  } as never)
+  })
   expect(posts.map((post) => post.id)).toEqual(['1'])
 })

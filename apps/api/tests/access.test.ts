@@ -5,9 +5,9 @@ import { allPermissions, DEFAULT_USER_PERMISSIONS, type Permission } from '@soci
 
 // The request's user has these permissions (auth.ts resolves them from their role).
 let permissions: string[] = []
-mock.module('../src/auth', () => ({ currentUser: async () => ({ id: '1', permissions }) }))
+await mock.module('../src/auth', () => ({ currentUser: async () => ({ id: '1', permissions }) }))
 let usersThere = true
-mock.module('../src/users', () => ({ usersAvailable: () => usersThere }))
+await mock.module('../src/users', () => ({ usersAvailable: () => usersThere }))
 const { accessGuard, mayAccess, mayChangeRole, mayChangeUser, requiredPermissions, RULES } = await import('../src/access')
 const { createRegistry, setAppServices } = await import('../src/registry')
 

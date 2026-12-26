@@ -80,18 +80,19 @@ export const consumeEvents = (bus: Pick<Bus, 'service' | 'connection'>, filter: 
         })
         const consumer = await jetstream(connection).consumers.get(EVENTS_STREAM_CONFIG.name, bus.service)
         const messages = await consumer.consume({ max_messages: 20 })
-        current = { stop: () => void messages.stop() }
+        current = { stop: () => messages.stop() }
         for await (const message of messages) {
           try {
             await handle(message.subject, parseJson(message.data))
             message.ack()
           } catch (error) {
-            console.error(`Event ${message.subject} failed (${error instanceof Error ? error.message : error}); it will come back`)
+            console.error(`Event ${message.subject} failed (${error instanceof Error ? error.message : String(error)}); it will come back`)
             message.nak(retryMs)
           }
         }
       } catch (error) {
-        if (!stopped) console.error(`Events: ${error instanceof Error ? error.message : error}; trying again in ${retryMs / 1000} s`)
+        if (!stopped)
+          console.error(`Events: ${error instanceof Error ? error.message : String(error)}; trying again in ${retryMs / 1000} s`)
       }
       if (!stopped) await Bun.sleep(retryMs)
     }
