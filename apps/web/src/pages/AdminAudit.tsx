@@ -3,12 +3,12 @@ import { Empty, ErrorState, Loading } from '../components/States'
 import { adminApi, type AuditEntry } from '../lib/admin'
 import { apiGet, type ApiError } from '../lib/api'
 import { formatDate, formatRelative } from '../lib/format'
-import { t } from '../lib/i18n'
+import { t, textOf } from '../lib/i18n'
 
 // What an entry did, in words (an action without words yet shows its code).
 const actionText = (action: string) => {
   const key = `admin.actions.${action}`
-  const text = t(key as never)
+  const text = textOf(key)
   return text === key ? action : text
 }
 

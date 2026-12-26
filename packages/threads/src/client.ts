@@ -2,7 +2,7 @@
 // query's doc_id plus the LSD token a public page carries. No cookies or login.
 
 import { log as rootLog } from '@social-apis/runtime'
-import { createCache, NetworkError, renewable, type NetworkErrorCode } from '@social-apis/core/server'
+import { createCache, NetworkError, type NetworkErrorCode, rawJsonOrNull, renewable } from '@social-apis/core/server'
 import {
   GRAPHQL_ENDPOINT,
   REQUEST_TIMEOUT_MS,
@@ -77,7 +77,7 @@ const request = async <T extends ThreadsGraphQLResponse>(
     }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   })
-  const json = (await response.json().catch(() => null)) as T | null
+  const json = await rawJsonOrNull<T>(response)
 
   // Threads reports unknown users/posts as an error; callers turn the empty data into a 404.
   if (json?.errors?.some((error) => error.code === THREADS_NOT_FOUND_CODE)) return { ...json, data: null }

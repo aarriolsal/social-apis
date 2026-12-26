@@ -2,6 +2,7 @@
 // lately. Version 1.
 
 import type { Checks } from './heartbeat'
+import { isOneOf } from '@social-apis/core'
 import { isServiceName } from './subjects'
 import { isCount, isDate, isObject, isText } from './validate'
 
@@ -38,7 +39,7 @@ export type WatchdogStatus = {
   events: WatchdogEvent[]
 }
 
-const isState = (value: unknown): value is ServiceState => SERVICE_STATES.includes(value as ServiceState)
+const isState = (value: unknown): value is ServiceState => isOneOf(SERVICE_STATES, value)
 
 const isInstance = (value: unknown): value is InstanceStatus =>
   isObject(value) &&
@@ -66,13 +67,18 @@ const isEvent = (value: unknown): value is WatchdogEvent =>
   isDate(value.at) &&
   isServiceName(value.service) &&
   isText(value.instance, 100) &&
-  EVENT_KINDS.includes(value.kind as WatchdogEventKind) &&
+  isOneOf(EVENT_KINDS, value.kind) &&
   (value.failing === undefined || (Array.isArray(value.failing) && value.failing.every((name) => isText(name, 32))))
 
+const isWatchdogStatus = (value: unknown): value is WatchdogStatus =>
+  isObject(value) &&
+  value.v === WATCHDOG_VERSION &&
+  isDate(value.at) &&
+  isDate(value.started_at) &&
+  Array.isArray(value.services) &&
+  value.services.every(isService) &&
+  Array.isArray(value.events) &&
+  value.events.every(isEvent)
+
 // The watchdog's answer, or null if it isn't a valid one.
-export const parseWatchdogStatus = (value: unknown): WatchdogStatus | null => {
-  if (!isObject(value) || value.v !== WATCHDOG_VERSION || !isDate(value.at) || !isDate(value.started_at)) return null
-  if (!Array.isArray(value.services) || !value.services.every(isService)) return null
-  if (!Array.isArray(value.events) || !value.events.every(isEvent)) return null
-  return value as WatchdogStatus
-}
+export const parseWatchdogStatus = (value: unknown): WatchdogStatus | null => (isWatchdogStatus(value) ? value : null)

@@ -14,6 +14,15 @@ const ROOT = join(import.meta.dir, '..')
 const CONFIG = join(ROOT, '.oxlintrc.json')
 const WITHOUT = join(ROOT, '.oxlintrc.no-baseline.json')
 
+const isConfig = (value: unknown): value is { overrides: Override[] } =>
+  typeof value === 'object' &&
+  value !== null &&
+  'overrides' in value &&
+  Array.isArray(value.overrides) &&
+  value.overrides.every(
+    (override: unknown) => typeof override === 'object' && override !== null && 'files' in override && 'rules' in override,
+  )
+
 // A baseline entry turns rules off for files named one by one (no globs).
 export const isBaseline = (override: Override) =>
   Object.values(override.rules).every((value) => value === 'off') && override.files.every((file) => !file.includes('*'))
@@ -64,7 +73,8 @@ const lintWithout = (config: { overrides: Override[] }) => {
 }
 
 if (import.meta.main) {
-  const config = JSON.parse(readFileSync(CONFIG, 'utf8')) as { overrides: Override[] }
+  const config: unknown = JSON.parse(readFileSync(CONFIG, 'utf8'))
+  if (!isConfig(config)) throw new Error(`${CONFIG} has no list of overrides`)
   const { overrides, dropped } = shrink(config.overrides, failingOf(lintWithout(config)))
   if (!dropped.length) {
     console.log('✓ La línea base del lint está al día')

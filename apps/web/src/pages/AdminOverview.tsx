@@ -7,7 +7,7 @@ import type { IconName } from '../lib/icons'
 import { adminApi, type AdminOverview, type ServiceRow, type ServicesStatus } from '../lib/admin'
 import { useLiveApi } from '../lib/api'
 import { formatBytes, formatDate, formatFullCount, formatRelative } from '../lib/format'
-import { t } from '../lib/i18n'
+import { t, textOf } from '../lib/i18n'
 import { networkById } from '../networks'
 import type { AdminTab } from './Admin'
 
@@ -34,7 +34,7 @@ const Fact = ({ label, value }: { label: string; value: ReactNode }) => (
 
 // The services' names: a network's own, or the app's (gateway, watchdog).
 const APP_SERVICES = ['gateway', 'watchdog', 'auth', 'users', 'backup']
-const serviceName = (id: string) => networkById(id)?.name ?? (APP_SERVICES.includes(id) ? t(`servicesPanel.name.${id}` as never) : id)
+const serviceName = (id: string) => networkById(id)?.name ?? (APP_SERVICES.includes(id) ? textOf(`servicesPanel.name.${id}`) : id)
 
 const SERVICE_ICONS: Record<string, IconName> = {
   gateway: 'globe',
@@ -62,7 +62,7 @@ const BADGE: Record<ServiceRow['state'], string> = {
 
 const HINTED = ['degraded', 'late', 'down', 'stopped', 'unknown']
 
-const checkName = (name: string) => t(`servicesPanel.check.${name}` as never, { defaultValue: name })
+const checkName = (name: string) => textOf(`servicesPanel.check.${name}`, { defaultValue: name })
 
 // One service: its state and, from its heartbeats, since when, how much memory and what fails.
 const Service = ({ row }: { row: ServiceRow }) => {
@@ -84,7 +84,7 @@ const Service = ({ row }: { row: ServiceRow }) => {
         {row.failing.length > 0 && (
           <span className="admin-bad">{t('servicesPanel.failing', { checks: row.failing.map(checkName).join(', ') })}</span>
         )}
-        {HINTED.includes(row.state) && <span>{t(`servicesPanel.stateHint.${row.state}` as never)}</span>}
+        {HINTED.includes(row.state) && <span>{textOf(`servicesPanel.stateHint.${row.state}`)}</span>}
       </span>
       <span className={`account-badge ${BADGE[row.state]}`}>{t(`servicesPanel.state.${row.state}`)}</span>
     </li>

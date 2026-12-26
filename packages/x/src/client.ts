@@ -2,7 +2,7 @@
 // the web's public bearer plus a guest token from /1.1/guest/activate.json.
 // No cookies, login or x-client-transaction-id are needed for these queries.
 
-import { createCache, NetworkError, rawJson, renewable, type NetworkErrorCode } from '@social-apis/core/server'
+import { createCache, NetworkError, type NetworkErrorCode, rawJson, rawJsonOrNull, renewable } from '@social-apis/core/server'
 import {
   GUEST_TOKEN_TTL_MS,
   REQUEST_TIMEOUT_MS,
@@ -39,7 +39,7 @@ const activateGuest = async () => {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   })
   if (response.status === 429) throw new XApiError('X is limiting guest tokens', 'rate_limited')
-  const body = (await response.json().catch(() => null)) as { guest_token?: string } | null
+  const body = await rawJsonOrNull<{ guest_token?: string }>(response)
   if (!response.ok || !body?.guest_token) throw new XApiError(`guest/activate: HTTP ${response.status}`)
   return body.guest_token
 }

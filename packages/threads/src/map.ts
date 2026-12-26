@@ -1,3 +1,4 @@
+import { entriesOf } from '@social-apis/core'
 import type { SearchResponses, SearchSource } from './search'
 import type {
   ImageCandidate,
@@ -140,7 +141,8 @@ const mergeSearchThreads = (responses: SearchResponses) => {
   const byId = new Map<string, NonNullable<ReturnType<typeof mapSearchThread>> & { found_in: SearchSource[] }>()
   const counts: Partial<Record<SearchSource, number>> = {}
 
-  for (const [source, response] of Object.entries(responses) as [SearchSource, ThreadsSearchPostsResponse][]) {
+  for (const [source, response] of entriesOf(responses)) {
+    if (!response) continue
     const threads = mapSearchThreads(response)
     counts[source] = threads.length
     for (const thread of threads) {

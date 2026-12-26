@@ -6,6 +6,7 @@
 // `refresh` or `collect` (see defineApi), so what comes back is kept like any other answer.
 // Then it checks a few posts that followed profiles' lists stopped showing (deleted?).
 
+import { entriesOf } from '@social-apis/core'
 import {
   addTarget,
   claimDue,
@@ -27,6 +28,12 @@ import { errorMessage, log as rootLog } from '@social-apis/runtime'
 import { loadAppConfig } from './appConfig'
 import { config } from './config'
 import { isBody } from '@social-apis/core/server'
+
+// How big an item is, as its page says it (subscribers of a channel, followers of a profile).
+const sizeOf = (body: unknown) => {
+  if (!isBody(body)) return null
+  return [body.subscribers, body.followers, body.follower_count].find((value) => typeof value === 'number') ?? null
+}
 
 const log = rootLog.child({ component: 'jobs' })
 
@@ -84,7 +91,7 @@ export const currentSettings = async (db: Database | null): Promise<JobSettings>
     // A round is every 30 s: two minutes without one, and nobody is doing them.
     if (Date.now() - new Date(seen).getTime() < WORKER_SILENCE_MS) settings.enabled = true
   }
-  for (const [name, [min, max]] of Object.entries(SETTING_LIMITS) as [keyof typeof SETTING_LIMITS, readonly [number, number]][]) {
+  for (const [name, [min, max]] of entriesOf(SETTING_LIMITS)) {
     const value = (saved as Record<string, unknown>)[name]
     if (typeof value === 'number' && Number.isFinite(value)) settings[name] = Math.min(max, Math.max(min, Math.round(value)))
   }
@@ -216,8 +223,7 @@ export const startWorker = ({
       if (answer.status === 404 && index === 0) return fail('No encontrado', posts)
       if (answer.status >= 500 || (answer.status >= 400 && answer.status !== 404)) return fail(`HTTP ${answer.status} en ${path}`, posts)
       posts += countPosts(answer.body)
-      const body = answer.body as { subscribers?: number; followers?: number; follower_count?: number } | null
-      if (index === 0) size = body?.subscribers ?? body?.followers ?? body?.follower_count ?? null
+      if (index === 0) size = sizeOf(answer.body)
     }
 
     // An index's channel: its history, a few pages a run, and the channels it mentions.

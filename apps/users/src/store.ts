@@ -188,7 +188,7 @@ export const createStore = (db: UsersDatabase) => {
   }
 
   // Everyone's preferences back to nothing (resetting the database).
-  const resetSettings = async () => {
+  const resetSettings = async (): Promise<true> => {
     await db.update(users).set({ settings: {} })
     return true
   }

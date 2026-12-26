@@ -120,7 +120,14 @@ export const xPost = definePost<XPostPage>({
       return {
         key: `${post.id}:${sort}`,
         load: { posts: xPages((cursor) => xApi.postReplies(post.id, sort, cursor), { hide: post.id }) },
-        sorts: { tabs: REPLY_SORTS, current: sort, select: (id) => setSort(id as ReplySort) },
+        sorts: {
+          tabs: REPLY_SORTS,
+          current: sort,
+          select: (id) => {
+            const chosen = REPLY_SORTS.find((item) => item.id === id)
+            if (chosen) setSort(chosen.id)
+          },
+        },
         empty: t('x.noVisibleReplies'),
       }
     return {

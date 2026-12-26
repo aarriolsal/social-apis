@@ -56,6 +56,9 @@ describe('what each route needs', () => {
     expect(required('GET', '/api/notas/list')).toEqual(['archive.view'])
     expect(required('POST', '/api/notas')).toEqual(['archive.view'])
     expect(required('GET', '/api/avisos')).toBeNull()
+    // A permission the catalog doesn't know: the registry doesn't take that service at all.
+    registry.hear('svc.raro.heartbeat', beat('raro', 'nothing.like.this'))
+    expect(required('GET', '/api/raro')).toBeNull()
     // A service can't take over the administration's rules.
     registry.hear('svc.admin.heartbeat', beat('admin', null))
     expect(required('GET', '/api/admin/users')).toEqual(['admin.users'])

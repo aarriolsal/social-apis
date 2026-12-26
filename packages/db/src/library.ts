@@ -1,7 +1,7 @@
 // What each user follows and visited: the app's «Seguidos» and «Historial».
 
 import { and, count, desc, eq, inArray, sql } from 'drizzle-orm'
-import type { Database } from './client'
+import type { Database, Executor } from './client'
 import { follows, visits } from './schema'
 
 export type Collection = 'favorites' | 'history'
@@ -76,7 +76,7 @@ const visitValues = (userId: string, item: LibraryItem) => {
 }
 
 // Follows an item (again: refreshes how it's shown, keeps when it was first followed).
-export const follow = (db: Database, userId: string, item: LibraryItem) =>
+export const follow = (db: Executor, userId: string, item: LibraryItem) =>
   db.execute(sql`
     INSERT INTO follows (user_id, network, kind, key, label, sublabel, image, path, created_at)
     VALUES ${values(userId, item)}
@@ -142,7 +142,7 @@ export const importLibrary = async (
   { favorites, history }: { favorites: LibraryItem[]; history: LibraryItem[] },
 ) => {
   await db.transaction(async (tx) => {
-    for (const item of favorites) await follow(tx as unknown as Database, userId, item)
+    for (const item of favorites) await follow(tx, userId, item)
     for (const item of history) {
       await tx.execute(sql`
         INSERT INTO visits (user_id, network, kind, key, label, sublabel, image, path, visited_at, account)

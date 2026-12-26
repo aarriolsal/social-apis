@@ -1,5 +1,6 @@
 // The heartbeat: what every service says about itself every few seconds. Version 1.
 
+import { isOneOf } from '@social-apis/core'
 import { isServiceName } from './subjects'
 import { isCount, isDate, isObject, isText } from './validate'
 
@@ -34,9 +35,10 @@ export type ServiceHttp = { port: number; permission: string | null }
 
 const isServiceHttp = (value: unknown): value is ServiceHttp =>
   isObject(value) &&
+  typeof value.port === 'number' &&
   Number.isInteger(value.port) &&
-  (value.port as number) > 0 &&
-  (value.port as number) < 65536 &&
+  value.port > 0 &&
+  value.port < 65536 &&
   (value.permission === null || (typeof value.permission === 'string' && /^[a-z][a-z0-9.*-]{0,59}$/.test(value.permission)))
 
 const MAX_CHECKS = 20
@@ -51,7 +53,7 @@ export const parseHeartbeat = (value: unknown): Heartbeat | null => {
   if (!isObject(value) || value.v !== HEARTBEAT_VERSION) return null
   const { service, instance, state, version, started_at, at, interval_ms, memory, checks, http } = value
   if (!isServiceName(service) || !isText(instance, 100) || !isText(version, 60)) return null
-  if (!HEARTBEAT_STATES.includes(state as HeartbeatState)) return null
+  if (!isOneOf(HEARTBEAT_STATES, state)) return null
   if (!isDate(started_at) || !isDate(at)) return null
   if (!isCount(interval_ms) || interval_ms < 1000 || interval_ms > 300_000) return null
   if (!isObject(memory) || !isCount(memory.rss) || !isCount(memory.heap)) return null
@@ -61,7 +63,7 @@ export const parseHeartbeat = (value: unknown): Heartbeat | null => {
     v: HEARTBEAT_VERSION,
     service,
     instance,
-    state: state as HeartbeatState,
+    state,
     version,
     started_at,
     at,

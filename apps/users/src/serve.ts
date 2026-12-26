@@ -2,12 +2,22 @@
 // the gateway may ask (its NATS permissions). Each request is read field by field; a refusal
 // by the rules is `{ ok: false, error: <code> }`, which the gateway turns into its answer.
 
-import { parseUsersRequest, subjects, USERS_ACTIONS, type UsersAction, type UsersRequests } from '@social-apis/contracts'
+import { isOneOf } from '@social-apis/core'
+import {
+  parseUsersRequest,
+  subjects,
+  USERS_ACTIONS,
+  type UsersAction,
+  type UsersRefusals,
+  type UsersRequests,
+  type UsersResults,
+} from '@social-apis/contracts'
 import type { Bus } from '@social-apis/service-kit'
 import type { Store } from './store'
 import { log } from '@social-apis/runtime'
 
-type Handlers = { [A in UsersAction]: (request: UsersRequests[A]) => Promise<unknown> }
+// Each action answers what contracts says it does (a result, or a code its rules refuse it with).
+type Handlers = { [A in UsersAction]: (request: UsersRequests[A]) => Promise<UsersResults[A] | UsersRefusals[A]> }
 
 const handlers = (store: Store): Handlers => ({
   resolve: ({ id }) => store.resolve(id),
@@ -39,11 +49,12 @@ const REFUSALS = new Set([
   'role_in_use',
 ])
 
-export const answer = async (store: Store, action: UsersAction, data: unknown, changed: () => void) => {
+export const answer = async <A extends UsersAction>(store: Store, action: A, data: unknown, changed: () => void) => {
   const request = parseUsersRequest(action, data)
   if (!request) return { ok: false, error: 'invalid_request' }
   try {
-    const result = await (handlers(store)[action] as (request: unknown) => Promise<unknown>)(request)
+    const handle: Handlers[A] = handlers(store)[action]
+    const result = await handle(request)
     if (typeof result === 'string' && REFUSALS.has(result)) return { ok: false, error: result }
     if (!['resolve', 'lookup', 'list', 'get', 'roles'].includes(action)) changed()
     return { ok: true, result }
@@ -55,7 +66,7 @@ export const answer = async (store: Store, action: UsersAction, data: unknown, c
 
 export const serveUsers = (bus: Pick<Bus, 'subscribe'>, store: Store, changed: () => void) =>
   bus.subscribe(subjects.usersRequests, ({ subject, data, respond }) => {
-    const action = subject.slice('rpc.users.'.length) as UsersAction
-    if (!USERS_ACTIONS.includes(action)) return respond({ ok: false, error: 'invalid_request' })
+    const action = subject.slice('rpc.users.'.length)
+    if (!isOneOf(USERS_ACTIONS, action)) return respond({ ok: false, error: 'invalid_request' })
     void answer(store, action, data, changed).then(respond)
   })

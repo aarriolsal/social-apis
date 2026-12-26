@@ -7,6 +7,7 @@
 // go. /api/media?url= serves the copy of an address, which the web asks for when the network's
 // link stopped working.
 
+import { entriesOf } from '@social-apis/core'
 import { createHash } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -63,7 +64,7 @@ export const readMediaSettings = (saved: unknown, networks: string[]): MediaSett
   if (typeof value.videos === 'boolean') settings.videos = value.videos
   if (Array.isArray(value.networks))
     settings.networks = value.networks.filter((id): id is string => typeof id === 'string' && networks.includes(id))
-  for (const [name, [min, max]] of Object.entries(MEDIA_LIMITS) as [keyof typeof MEDIA_LIMITS, readonly [number, number]][]) {
+  for (const [name, [min, max]] of entriesOf(MEDIA_LIMITS)) {
     const number = value[name]
     if (typeof number === 'number' && Number.isFinite(number)) settings[name] = Math.min(max, Math.max(min, Math.round(number)))
   }
@@ -187,7 +188,7 @@ export const createMediaArchive = ({
     const writer = Bun.file(path).writer()
     let bytes = 0
     try {
-      for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
+      for await (const chunk of response.body ?? []) {
         bytes += chunk.byteLength
         if (bytes > maxBytes) break
         await writer.write(chunk)

@@ -23,6 +23,7 @@ export const openUsersDatabase = async (url = usersConfig().databaseUrl, passwor
   const lock = await client.reserve()
   try {
     await lock`SELECT pg_advisory_lock(${MIGRATION_LOCK})`
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a reserved connection is a client of its own; Drizzle's types only name the pool
     await migrate(drizzle({ client: lock as unknown as SQL, schema }), { migrationsFolder: MIGRATIONS })
     await lock`SELECT pg_advisory_unlock(${MIGRATION_LOCK})`
   } finally {

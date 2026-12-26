@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import { Link, useParams } from 'react-router'
 import type { ProfileHistory } from '@social-apis/db/apiTypes'
 import { Avatar, VerifiedBadge } from '../components/Avatar'
@@ -66,7 +65,7 @@ export const ArchiveProfilePage = () => {
   const info = networkById(network)
 
   return (
-    <div className="archive" style={{ '--network': info?.color } as CSSProperties}>
+    <div className="archive" style={{ '--network': info?.color }}>
       <p className="muted">
         <Link to="/archivo">{t('archiveProfile.back')}</Link>
       </p>

@@ -4,12 +4,13 @@
 // A network without an address runs inside this process, so with none set this is the
 // whole app in one process (development, the host instance).
 
+import { keysOf } from '@social-apis/core'
 import { existsSync, readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import type { Server } from 'bun'
 import { Hono } from 'hono'
 import { serveStatic } from 'hono/bun'
-import { accountRoutesFor, ACCOUNT_NETWORKS, adoptAccounts, isAccountNetwork, type AccountNetwork } from '@social-apis/accounts'
+import { accountRoutesFor, ACCOUNT_NETWORKS, adoptAccounts, isAccountNetwork } from '@social-apis/accounts'
 import type { AccountStatus } from '@social-apis/accounts/apiTypes'
 import { createServer, forward, requestUser, runAsUser } from '@social-apis/core/server'
 import { NETWORK_APIS } from '@social-apis/networks'
@@ -101,13 +102,20 @@ const toAppService = async (name: string, request: Request) => {
 const local = NETWORK_APIS.filter((api) => !serviceUrl(api.id))
 const remote = NETWORK_APIS.filter((api) => serviceUrl(api.id))
 // A network's account is handled by that network's service (only it reads its session).
-const accountNetworks = Object.keys(ACCOUNT_NETWORKS) as AccountNetwork[]
+const accountNetworks = keysOf(ACCOUNT_NETWORKS)
 const localAccounts = accountNetworks.filter((network) => !serviceUrl(network))
 const remoteAccounts = accountNetworks.filter((network) => serviceUrl(network))
 
 // ---------------------------------------------------------------- accounts
 
 type AccountsList = { accounts: AccountStatus[] }
+// What a service answers for its accounts (each one's fields are its own service's to give).
+const isAccountsList = (value: unknown): value is AccountsList =>
+  typeof value === 'object' && value !== null && 'accounts' in value && Array.isArray(value.accounts)
+const accountsOf = async (answer: Response) => {
+  const data: unknown = await answer.json()
+  return isAccountsList(data) ? data : null
+}
 
 const localAccountRoutes = accountRoutesFor(localAccounts)
 const accounts = new Hono()
@@ -115,10 +123,10 @@ const accounts = new Hono()
 // Every account, from this process and from each service, in the order of the networks.
 accounts.get('/', async (context) => {
   const lists = await Promise.all([
-    localAccounts.length ? Promise.resolve(localAccountRoutes.request('/')).then((answer) => answer.json() as Promise<AccountsList>) : null,
+    localAccounts.length ? Promise.resolve(localAccountRoutes.request('/')).then(accountsOf) : null,
     ...remoteAccounts.map((network) =>
       toServiceAt(network, (base) => new Request(`${base}/api/accounts`))
-        .then((answer) => (answer.ok ? (answer.json() as Promise<AccountsList>) : null))
+        .then((answer) => (answer.ok ? accountsOf(answer) : null))
         .catch(() => null),
     ),
   ])

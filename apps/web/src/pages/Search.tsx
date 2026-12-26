@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Navigate } from 'react-router'
 import { NetworkMark } from '../components/NetworkMark'
 import { Tabs } from '../components/Tabs'
@@ -19,7 +19,7 @@ const SEARCH_VIEWS: Tab<SearchView>[] = [
 
 // What was searched, big and in italics, and where.
 const SearchHeader = ({ query, where, color, children }: { query: string; where: string; color?: string; children?: ReactNode }) => (
-  <header className="search-header" style={color ? ({ '--network': color } as CSSProperties) : undefined}>
+  <header className="search-header" style={color ? { '--network': color } : undefined}>
     <div className="search-hero">
       <div className="search-hero-text">
         <p className="search-hero-eyebrow">{t('search.eyebrow')}</p>
@@ -43,7 +43,7 @@ const NetworkFilter = ({ current, onSelect }: { current: Network | undefined; on
         role="tab"
         aria-selected={current === network}
         className={current === network ? 'filter-pill active' : 'filter-pill'}
-        style={network ? ({ '--network': network.color } as CSSProperties) : undefined}
+        style={network ? { '--network': network.color } : undefined}
         onClick={() => onSelect(network?.id ?? null)}
       >
         {network ? (

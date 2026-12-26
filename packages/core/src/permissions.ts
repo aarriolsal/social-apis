@@ -58,12 +58,19 @@ export const isPermission = (value: unknown, networks: readonly string[]): value
   typeof value === 'string' &&
   (FIXED.has(value) || value === ALL_NETWORKS_PERMISSION || networks.some((network) => value === networkPermission(network)))
 
+// A name of the catalog or of a network's permission (whichever networks exist): what a role
+// stored may say. Anything else is no permission at all.
+const isPermissionName = (value: string): value is Permission => FIXED.has(value) || value.startsWith('network.')
+
+// The permissions a role names, as permissions (what it couldn't be is left out).
+export const asPermissions = (names: readonly string[]): Permission[] => names.filter(isPermissionName)
+
 // The permissions with those they imply, without repeats, in the catalog's order.
 export const withImplied = (permissions: readonly string[]): Permission[] => {
   const all = new Set<string>(permissions)
   for (const id of permissions) for (const implied of FIXED.get(id)?.implies ?? []) all.add(implied)
   const order = (id: string) => (id.startsWith('network.') ? -1 : PERMISSIONS.findIndex((permission) => permission.id === id))
-  return [...all].sort((a, b) => order(a) - order(b) || a.localeCompare(b)) as Permission[]
+  return [...all].filter(isPermissionName).sort((a, b) => order(a) - order(b) || a.localeCompare(b))
 }
 
 // Every permission there is (what the administrator role has).

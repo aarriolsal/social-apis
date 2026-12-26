@@ -1,4 +1,4 @@
-import type { XCommunityPosts, XPostBody, XPostPage, XPostReplies, XProfileTab, XUserPosts } from '@social-apis/x/apiTypes'
+import type { XCommunityPosts, XPost, XPostBody, XPostPage, XPostReplies, XProfileTab, XUserPosts } from '@social-apis/x/apiTypes'
 import { ApiError, apiGet } from '../../lib/api'
 import { xApi } from './api'
 import { postMedia, sharedBroadcast } from './broadcast'
@@ -48,7 +48,10 @@ const conversationAbove = (id: string) => async (signal: AbortSignal) => {
   return [...parent.parents.map((item) => xEntry(item)), xEntry(parent)]
 }
 
-export const xEntry = (post: XPostBody, fallback?: { label: string; image?: string | null }): FeedEntry => ({
+export const xEntry = (
+  post: XPostBody & Partial<Pick<XPost, 'quoted' | 'reposted_by'>>,
+  fallback?: { label: string; image?: string | null },
+): FeedEntry => ({
   id: post.id,
   network: 'x',
   path: `/x/status/${post.id}`,
@@ -57,7 +60,7 @@ export const xEntry = (post: XPostBody, fallback?: { label: string; image?: stri
   created_at: post.created_at,
   media: postMedia(post),
   cover: null,
-  repostedBy: 'reposted_by' in post ? (post.reposted_by as string | null) : null,
+  repostedBy: post.reposted_by ?? null,
   likes: post.likes,
   replies: post.replies,
   views: post.views,
@@ -79,7 +82,7 @@ export const xEntry = (post: XPostBody, fallback?: { label: string; image?: stri
     : post.link && !post.media.length && !sharedBroadcast(post)
       ? { url: post.link.url, title: post.link.title, domain: post.link.domain, image: post.link.image_url }
       : null,
-  quoted: 'quoted' in post && post.quoted ? xEntry(post.quoted as XPostBody) : null,
+  quoted: post.quoted ? xEntry(post.quoted) : null,
   replyTo: post.reply_to
     ? {
         id: post.reply_to.id,

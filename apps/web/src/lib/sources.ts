@@ -19,6 +19,11 @@ export type Source<T> =
   | { unavailable: string }
   | null
 
+// What reads a path's answer, as the list of sources keeps it: each `read` says the type its
+// path answers (our own API), and only ever gets that path's answer.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the reason is above: the answer is the one of the path the reader came with
+const atPath = <D, R>(read: (data: D) => R) => read as (data: unknown) => R
+
 // Builds a source with the answer's type checked against `read`.
 export const source = <D, T>(
   path: string,
@@ -26,9 +31,9 @@ export const source = <D, T>(
   options: { note?: string; emptyOn404?: T; next?: (data: D) => string | null } = {},
 ): Source<T> => ({
   path,
-  read: read as (data: unknown) => T,
+  read: atPath(read),
   ...options,
-  next: options.next as ((data: unknown) => string | null) | undefined,
+  next: options.next && atPath(options.next),
 })
 
 // A page answered also says the path of the next one (`next`), when its source pages.

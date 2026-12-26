@@ -42,6 +42,9 @@ export const redact = (value: unknown, depth = 0): unknown => {
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, SECRET_FIELD.test(key) ? HIDDEN : redact(item, depth + 1)]))
 }
 
+const redactFields = (fields: Fields): Fields =>
+  Object.fromEntries(Object.entries(fields).map(([key, item]) => [key, SECRET_FIELD.test(key) ? HIDDEN : redact(item, 1)]))
+
 // LOG_LEVEL, or `debug` with DEBUG=1; nothing while testing (bun test), unless asked.
 const levelFromEnv = (): Threshold => {
   const asked = process.env.LOG_LEVEL
@@ -93,7 +96,7 @@ export const createLogger = (service: string | (() => string), options: LogOptio
       service: typeof service === 'string' ? service : service(),
       msg: message,
       ...(requestId ? { request_id: requestId } : {}),
-      ...(redact({ ...base, ...rest }) as Fields),
+      ...redactFields({ ...base, ...rest }),
       ...('error' in fields ? { error: errorFields(error, level) } : {}),
     }
     sink(level, format === 'json' ? JSON.stringify(entry) : text(entry))

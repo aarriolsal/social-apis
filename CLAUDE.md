@@ -100,8 +100,8 @@ Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado:
   `networks/<red>/pages.ts` (`defineProfile`, `definePost`, con huecos para lo propio). Lo que
   una red tenga de más en sus posts va a `FeedEntry`/`FeedPost`, para que lo tengan todas.
 - La web solo pide a la API desde `lib/` (`apiGet`, `apiSend`, `useApi`… de `lib/api.ts`; el lint
-  no deja usar `fetch` fuera). Lo que una red responde se lee con `rawJson` de core, el único
-  cast permitido para eso.
+  no deja usar `fetch` fuera). Lo que responde nuestra propia API se lee con `ownAnswer` de
+  `lib/api.ts`; un texto cuya clave solo se sabe al ejecutar, con `textOf` de `lib/i18n.ts`.
 - Dependencias de la web: `app → pages → networks → components, lib`. `components/` y `lib/`
   no conocen las redes (salvo `components/library`, vía `networks/registry.ts`, que no importa
   ninguna red). Una red no importa
@@ -137,7 +137,15 @@ Si `bun` no está en el PATH: `npx -y bun …`. Antes de dar algo por terminado:
   (`no-restricted-imports`). Configuración solo en el `src/config.ts` de cada app o librería
   (`readConfig`; nunca `process.env` suelto), logs solo con `log` de `@social-apis/runtime` (nunca
   `console` en un servicio), errores como texto con `errorMessage`, y cuerpos de petición con
-  `readBody`/`readJson` comprobando cada campo (nunca `as` sobre lo que llega de fuera). Ojo con
+  `readBody`/`readJson` comprobando cada campo (nunca `as` sobre lo que llega de fuera). Sin casts
+  (`as`, `!`): se comprueba de verdad (`isOneOf`, `keysOf`, `entriesOf` y `required` de
+  `@social-apis/core`, `instanceof`, guardas de tipo). Las únicas excepciones llevan su
+  `oxlint-disable-next-line … -- motivo` y viven en un solo sitio: lo que responde una red
+  (`rawData`/`rawJson`/`rawJsonOrNull` de core: `map.ts` no se fía de nada), las filas de una
+  consulta SQL a mano (`rowsAs` de `packages/db`), la respuesta de la propia API en la web
+  (`ownAnswer`, y `source` de `lib/sources.ts`), la caché (`createCache`) y la conexión con que
+  se migra cada base. Lo que contesta cada acción del bus va tipado en
+  `packages/contracts` (`LoginResults`, `UsersResults`…) y se comprueba al llegar. Ojo con
   lo que el lint corrige solo: una conversión o comparación que «sobra» según los tipos puede
   proteger de lo que de verdad llega de una red o de la base.
 - **Tests**: siempre en una carpeta `tests/` al lado de `src/`, con su misma estructura, y un

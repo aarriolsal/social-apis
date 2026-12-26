@@ -1,4 +1,4 @@
-import { required } from '@social-apis/core'
+import { keysOf, required } from '@social-apis/core'
 import type { ThreadsProfileSummary } from '@social-apis/threads/apiTypes'
 import { INSTAGRAM_BASE_URL } from './consts'
 import type {
@@ -19,8 +19,12 @@ const nodes = <T>(connection: Connection<T> | null | undefined) => (connection?.
 const nextCursor = (connection: Connection<unknown> | null | undefined) =>
   connection?.page_info?.has_next_page ? (connection.page_info.end_cursor ?? null) : null
 
-// Drops null and undefined fields, so merging does not erase known values.
-const known = <T extends object>(value: T) => Object.fromEntries(Object.entries(value).filter(([, field]) => field != null)) as Partial<T>
+// `base` with the fields `extra` knows (not null or undefined): merging doesn't erase known values.
+const fill = <T extends object>(base: T, extra: T): T => {
+  const merged = { ...base }
+  for (const key of keysOf(extra)) if (extra[key] != null) merged[key] = extra[key]
+  return merged
+}
 
 const largest = (candidates: ImageCandidate[] = []) =>
   candidates.reduce<ImageCandidate | null>((best, item) => (!best || (item.width ?? 0) > (best.width ?? 0) ? item : best), null)
@@ -212,12 +216,15 @@ export type PopularData = {
 // comments and dates).
 const mergeReels = ({ page, pages, chaining }: PopularData) => {
   const byCode = new Map<string, IgMedia>()
-  const add = (media: IgMedia) => byCode.set(media.code, { ...byCode.get(media.code), ...known(media) } as IgMedia)
+  const add = (media: IgMedia) => {
+    const existing = byCode.get(media.code)
+    byCode.set(media.code, existing ? fill(existing, media) : media)
+  }
   for (const connection of [page.xig_logged_out_popular_search_media_info, ...pages]) nodes(connection).forEach(add)
   for (const media of chaining.flatMap((connection) => nodes(connection))) {
     // The chain repeats grid reels with more fields: keep the grid's but fill the gaps.
     const existing = byCode.get(media.code)
-    byCode.set(media.code, existing ? ({ ...known(media), ...known(existing) } as IgMedia) : media)
+    byCode.set(media.code, existing ? fill(media, existing) : media)
   }
   return [...byCode.values()]
 }

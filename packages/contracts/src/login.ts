@@ -5,6 +5,7 @@
 // only ever has an opaque session token in an HttpOnly cookie; the auth service keeps its
 // SHA-256. Version 1.
 
+import { isOneOf } from '@social-apis/core'
 import { isCount, isDate, isObject, isText, type Json } from './validate'
 import { isUserId } from './auth'
 
@@ -200,21 +201,22 @@ export type LoginReply<T> = { ok: true; result: T } | { ok: false; error: LoginE
 export const parseLoginReply = (value: unknown): LoginReply<unknown> | null => {
   if (!isObject(value)) return null
   if (value.ok === true && 'result' in value) return { ok: true, result: value.result }
-  if (value.ok === false && LOGIN_ERRORS.includes(value.error as LoginError))
+  if (value.ok === false && isOneOf(LOGIN_ERRORS, value.error))
     return {
       ok: false,
-      error: value.error as LoginError,
+      error: value.error,
       ...(isCount(value.retry_after) ? { retry_after: value.retry_after } : {}),
     }
   return null
 }
 
+const isAmr = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => item === 'pwd' || item === 'otp')
+
 export const isSessionInfo = (value: unknown): value is SessionInfo =>
   isObject(value) &&
   isText(value.id, 64) &&
   isUserId(value.user_id) &&
-  Array.isArray(value.amr) &&
-  value.amr.every((item) => item === 'pwd' || item === 'otp') &&
+  isAmr(value.amr) &&
   typeof value.needs_totp === 'boolean' &&
   isDate(value.created_at) &&
   isDate(value.expires_at) &&
@@ -225,3 +227,96 @@ export const isNewSession = (value: unknown): value is NewSession =>
 
 export const isLoginResult = (value: unknown): value is LoginResult =>
   isObject(value) && ((value.kind === 'session' && isNewSession(value.session)) || (value.kind === 'totp' && isToken(value.pending)))
+
+// What each action answers: the auth service's results, as the gateway reads them.
+export type TotpSetup = { uri: string; secret: string }
+export type ResetLink = { token: string; expires_at: string }
+export type Pairing = { code: string; expires_at: string }
+export type PairedExtension = { token: string; user_id: string; username: string }
+export type ExtensionOwner = { id: string; user_id: string }
+
+export type LoginResults = {
+  status: AuthStatus
+  login: LoginResult
+  'login-totp': NewSession
+  session: SessionInfo | null
+  logout: boolean
+  password: boolean
+  'totp-begin': TotpSetup
+  'totp-confirm': { recovery_codes: string[] }
+  'totp-remove': boolean
+  'reset-create': ResetLink
+  'reset-check': { username: string } | null
+  'reset-use': boolean
+  'users-status': Record<string, CredentialStatus>
+  'totp-disable': boolean
+  confirm: boolean
+  'sessions-list': SessionSummary[]
+  'sessions-revoke': boolean
+  'sessions-revoke-user': boolean
+  'pair-create': Pairing
+  'pair-use': PairedExtension
+  extension: ExtensionOwner | null
+  'extensions-list': ExtensionSummary[]
+  'extension-revoke': boolean
+}
+
+type Check<T> = (value: unknown) => value is T
+const isTrue = (value: unknown): value is true => value === true
+const orNull =
+  <T>(check: Check<T>) =>
+  (value: unknown): value is T | null =>
+    value === null || check(value)
+const listOf =
+  <T>(check: Check<T>) =>
+  (value: unknown): value is T[] =>
+    Array.isArray(value) && value.every(check)
+
+const isSessionSummary = (value: unknown): value is SessionSummary =>
+  isObject(value) &&
+  isText(value.id, 64) &&
+  isAmr(value.amr) &&
+  isIp(value.ip) &&
+  isAgent(value.agent) &&
+  isDate(value.created_at) &&
+  isDate(value.last_used_at) &&
+  isDate(value.expires_at) &&
+  typeof value.current === 'boolean'
+
+const isExtensionSummary = (value: unknown): value is ExtensionSummary =>
+  isObject(value) && isText(value.id, 64) && isAgent(value.agent) && isDate(value.created_at) && isDate(value.last_used_at)
+
+const isCredentialStatus = (value: unknown): value is CredentialStatus =>
+  isObject(value) && typeof value.password === 'boolean' && typeof value.totp === 'boolean'
+
+const RESULT_CHECKS: { [A in LoginAction]: Check<LoginResults[A]> } = {
+  status: (value): value is AuthStatus => isObject(value) && typeof value.setup_needed === 'boolean',
+  login: isLoginResult,
+  'login-totp': isNewSession,
+  session: orNull(isSessionInfo),
+  logout: isTrue,
+  password: isTrue,
+  'totp-begin': (value): value is TotpSetup => isObject(value) && isText(value.uri, 500) && isText(value.secret, 100),
+  'totp-confirm': (value): value is { recovery_codes: string[] } =>
+    isObject(value) && Array.isArray(value.recovery_codes) && value.recovery_codes.every(isRecovery),
+  'totp-remove': isTrue,
+  'reset-create': (value): value is ResetLink => isObject(value) && isToken(value.token) && isDate(value.expires_at),
+  'reset-check': orNull((value): value is { username: string } => isObject(value) && isUsernameText(value.username)),
+  'reset-use': isTrue,
+  'users-status': (value): value is Record<string, CredentialStatus> =>
+    isObject(value) && Object.entries(value).every(([id, status]) => isUserId(id) && isCredentialStatus(status)),
+  'totp-disable': isTrue,
+  confirm: isTrue,
+  'sessions-list': listOf(isSessionSummary),
+  'sessions-revoke': isTrue,
+  'sessions-revoke-user': isTrue,
+  'pair-create': (value): value is Pairing => isObject(value) && isPairingCode(value.code) && isDate(value.expires_at),
+  'pair-use': (value): value is PairedExtension =>
+    isObject(value) && isExtensionToken(value.token) && isUserId(value.user_id) && isUsernameText(value.username),
+  extension: orNull((value): value is ExtensionOwner => isObject(value) && isText(value.id, 64) && isUserId(value.user_id)),
+  'extensions-list': listOf(isExtensionSummary),
+  'extension-revoke': isTrue,
+}
+
+// Whether a reply's result is what that action answers.
+export const isLoginResultOf = <A extends LoginAction>(action: A, value: unknown): value is LoginResults[A] => RESULT_CHECKS[action](value)

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatDay, formatLongDay, formatTick, formatValue, type ChartTable, type Series } from '../../lib/charts'
 import { t } from '../../lib/i18n'
@@ -17,7 +17,7 @@ const TooltipBox = ({ title, rows }: { title: string; rows: { key: string; name:
     <p className="chart-tooltip-title">{title}</p>
     {rows.map((row) => (
       <p key={row.key} className="chart-tooltip-row">
-        <span className="chart-key-line" style={{ '--key': row.color } as CSSProperties} />
+        <span className="chart-key-line" style={{ '--key': row.color }} />
         <strong>{formatValue(row.value)}</strong>
         <span>{row.name}</span>
       </p>
@@ -67,7 +67,7 @@ export const ChartCard = ({
         <ul className="chart-legend">
           {legend.map((item) => (
             <li key={item.key}>
-              <span className="chart-swatch" style={{ '--key': item.color } as CSSProperties} />
+              <span className="chart-swatch" style={{ '--key': item.color }} />
               {item.name}
             </li>
           ))}
@@ -220,7 +220,7 @@ export const BarList = ({
         <li key={row.key} title={row.title ?? formatValue(row.value)}>
           <span className="bar-list-label">{row.label}</span>
           <span className="bar-list-track">
-            <span className="bar-list-bar" style={{ '--share': row.value / top, '--key': row.color ?? color } as CSSProperties} />
+            <span className="bar-list-bar" style={{ '--share': row.value / top, '--key': row.color ?? color }} />
             <span className="bar-list-value">{formatTick(row.value)}</span>
           </span>
         </li>
@@ -244,7 +244,7 @@ export const HeatGrid = ({
 }) => {
   const top = Math.max(1, ...rows.flatMap((_, row) => columns.map((__, column) => value(row, column))))
   return (
-    <div className="heat-grid" style={{ '--columns': columns.length } as CSSProperties}>
+    <div className="heat-grid" style={{ '--columns': columns.length }}>
       <span />
       {columns.map((column, index) => (
         <span key={column} className="heat-grid-column">
@@ -263,7 +263,7 @@ export const HeatGrid = ({
                 tabIndex={0}
                 title={describe(rowIndex, columnIndex, cell)}
                 aria-label={describe(rowIndex, columnIndex, cell)}
-                style={{ '--share': `${Math.round((cell / top) * 100)}%` } as CSSProperties}
+                style={{ '--share': `${Math.round((cell / top) * 100)}%` }}
               />
             )
           })}

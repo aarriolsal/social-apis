@@ -64,3 +64,11 @@ export const setLanguage = (next: LanguageChoice) => {
 
 // For code outside components (definitions, formatters); components use useTranslation().
 export const t = i18n.t.bind(i18n)
+
+// A text whose key is only known at run time (a permission's, a service's, an audit action's):
+// `t` only takes the catalog's keys, checked when compiling. Gives `defaultValue` (the key
+// itself unless said) if neither the language shown nor Spanish has it.
+export const textOf = (key: string, { defaultValue = key }: { defaultValue?: string } = {}): string => {
+  const found: unknown = i18n.getResource(i18n.language, 'translation', key) ?? i18n.getResource('es', 'translation', key)
+  return typeof found === 'string' ? found : defaultValue
+}

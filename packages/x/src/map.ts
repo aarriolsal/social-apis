@@ -1,4 +1,4 @@
-import { required } from '@social-apis/core'
+import { rawData, required } from '@social-apis/core'
 import { X_BASE_URL } from './consts'
 import { placeNames } from './places'
 import type {
@@ -221,8 +221,10 @@ type ItemContent = { tweet_results?: { result?: XTweetResult | null } }
 
 // Ads come as tweets too (in replies, timelines…), marked with their promotion: left out.
 const tweetOfItem = (content: unknown) => {
-  const itemContent = (content as { itemContent?: ItemContent } | undefined)?.itemContent
-  const promoted = itemContent as { promotedMetadata?: unknown; promoted_metadata?: unknown } | undefined
+  const itemContent = rawData<{ itemContent?: ItemContent & { promotedMetadata?: unknown; promoted_metadata?: unknown } } | undefined>(
+    content,
+  )?.itemContent
+  const promoted = itemContent
   if (promoted?.promotedMetadata || promoted?.promoted_metadata) return null
   const tweet = unwrapTweet(itemContent?.tweet_results?.result)
   return tweet ? mapTweet(tweet) : null
@@ -246,7 +248,7 @@ export const timelineTweets = (timeline: XTimeline | null | undefined) => {
     if (instruction.__typename === 'TimelinePinEntry' && instruction.entry) pinned = tweetOfItem(instruction.entry.content)
     for (const entry of instruction.entries ?? []) {
       if (NOT_OURS.test(entry.entry_id ?? '')) continue
-      const items = (entry.content as { items?: { item?: unknown }[] }).items
+      const items = rawData<{ items?: { item?: unknown }[] }>(entry.content).items
       // Modules (conversations, a media grid) hold several tweets.
       for (const content of items ? items.map((item) => item.item) : [entry.content]) add(content)
     }
@@ -363,9 +365,9 @@ export const timelineUsers = (timeline: XTimeline | null | undefined) => {
   for (const instruction of instructionsOf(timeline)) {
     for (const entry of instruction.entries ?? []) {
       if (NOT_OURS.test(entry.entry_id ?? '')) continue
-      const items = (entry.content as { items?: { item?: unknown }[] }).items
+      const items = rawData<{ items?: { item?: unknown }[] }>(entry.content).items
       for (const content of items ? items.map((item) => item.item) : [entry.content]) {
-        const user = (content as { itemContent?: { user_results?: { result?: XUserResult | null } } } | undefined)?.itemContent
+        const user = rawData<{ itemContent?: { user_results?: { result?: XUserResult | null } } } | undefined>(content)?.itemContent
           ?.user_results?.result
         if (user && mapUserRef(user) && !users.some((known) => known.id === user.rest_id)) users.push(mapUserSummary(user))
       }
@@ -394,7 +396,7 @@ type TypeaheadItem = { __typename?: string; query?: string; user_results?: { res
 // The suggestions of x.com's search box: searches to make, and profiles.
 export const mapSearchSuggestions = ({ query, data }: { query: string; data: unknown }) => {
   const items =
-    (data as { viewer?: { search_search_by_raw_query?: { global_search_typeahead?: { items?: TypeaheadItem[] } } } }).viewer
+    rawData<{ viewer?: { search_search_by_raw_query?: { global_search_typeahead?: { items?: TypeaheadItem[] } } } }>(data).viewer
       ?.search_search_by_raw_query?.global_search_typeahead?.items ?? []
   return {
     query,

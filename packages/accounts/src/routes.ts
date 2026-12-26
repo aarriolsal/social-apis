@@ -1,3 +1,4 @@
+import { keysOf } from '@social-apis/core'
 import { Hono } from 'hono'
 import { accountsStatus, checkAccount, disconnectAccount, importSession } from './accounts'
 import { ACCOUNT_NETWORKS, type AccountNetwork } from './networks'
@@ -46,4 +47,4 @@ export const accountRoutesFor = (networks: AccountNetwork[]) => {
 }
 
 // Every network's accounts (when one process serves them all).
-export const accountRoutes = accountRoutesFor(Object.keys(ACCOUNT_NETWORKS) as AccountNetwork[])
+export const accountRoutes = accountRoutesFor(keysOf(ACCOUNT_NETWORKS))

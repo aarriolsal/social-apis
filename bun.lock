@@ -43,6 +43,7 @@
       "version": "1.0.0",
       "dependencies": {
         "@social-apis/contracts": "workspace:*",
+        "@social-apis/core": "workspace:*",
         "@social-apis/runtime": "workspace:*",
         "@social-apis/service-kit": "workspace:*",
         "drizzle-orm": "^0.45.0",
@@ -147,6 +148,9 @@
     "packages/contracts": {
       "name": "@social-apis/contracts",
       "version": "1.0.0",
+      "dependencies": {
+        "@social-apis/core": "workspace:*",
+      },
       "devDependencies": {
         "bun-types": "latest",
         "typescript": "~7.1.2",

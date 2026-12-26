@@ -3,6 +3,7 @@
 // user's (/api/me/settings), so they follow them to every browser: what the server has
 // wins when the page loads, and every change goes to both.
 
+import { keysOf } from '@social-apis/core'
 import { useSyncExternalStore } from 'react'
 import { languageChoice, setLanguage, type LanguageChoice } from './i18n'
 import { loadMe } from './me'
@@ -114,7 +115,7 @@ const sync = async () => {
     return
   }
   const change = Object.fromEntries(
-    (Object.keys(current) as (keyof Preferences)[])
+    keysOf(current)
       .filter((key) => saved[key] !== undefined && saved[key] !== current[key])
       .map((key) => [key, saved[key]]),
   ) as Partial<Preferences>

@@ -5,7 +5,8 @@
 // evt.users.<what>.v1, kept by JetStream (stream EVENTS) so a service that was stopped catches
 // up when it comes back. Version 1.
 
-import { isDate, isObject, isText, type Json } from './validate'
+import { isOneOf } from '@social-apis/core'
+import { isCount, isDate, isObject, isText, type Json } from './validate'
 import { isUserId } from './auth'
 
 export const USERS_VERSION = 1
@@ -90,7 +91,7 @@ export type UsersRequests = {
 export type UsersReply<T> = { ok: true; result: T } | { ok: false; error: string }
 
 const isName = (value: unknown) => isText(value, 80)
-const isDescription = (value: unknown) => typeof value === 'string' && value.length <= 300
+const isDescription = (value: unknown): value is string => typeof value === 'string' && value.length <= 300
 const isPermissionList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.length <= 200 && value.every((item) => typeof item === 'string' && PERMISSION.test(item))
 const isUsername = (value: unknown): value is string => typeof value === 'string' && USERNAME.test(value)
@@ -139,7 +140,7 @@ const parseRoleChange = (value: unknown): RoleChange | null => {
   }
   if (value.description !== undefined) {
     if (!isDescription(value.description)) return null
-    change.description = value.description as string
+    change.description = value.description
   }
   if (value.permissions !== undefined) {
     if (!isPermissionList(value.permissions)) return null
@@ -176,7 +177,7 @@ const parsers: { [A in UsersAction]: (value: Json) => UsersRequests[A] | null } 
       ? {
           id: value.id,
           name: value.name,
-          ...(value.description === undefined ? {} : { description: value.description as string }),
+          ...(value.description === undefined ? {} : { description: value.description }),
           permissions: value.permissions,
         }
       : null,
@@ -205,7 +206,7 @@ export const isUser = (value: unknown): value is User =>
   isObject(value.settings)
 
 export const isResolvedUser = (value: unknown): value is ResolvedUser =>
-  isUser(value) && isText((value as Json).role_name, 80) && isPermissionList((value as Json).permissions)
+  isObject(value) && isText(value.role_name, 80) && isPermissionList(value.permissions) && isUser(value)
 
 export const isRoleInfo = (value: unknown): value is RoleInfo =>
   isObject(value) &&
@@ -217,6 +218,87 @@ export const isRoleInfo = (value: unknown): value is RoleInfo =>
   typeof value.locked === 'boolean' &&
   isDate(value.created_at) &&
   isDate(value.updated_at)
+
+// What each action answers, and the codes its rules may refuse it with (as its result).
+export type RoleWithUsers = RoleInfo & { users: number }
+
+export type UsersResults = {
+  resolve: ResolvedUser | null
+  lookup: User | null
+  list: User[]
+  get: User | null
+  create: User
+  update: User
+  delete: true
+  settings: Record<string, unknown> | null
+  'reset-settings': true
+  roles: RoleWithUsers[]
+  'role-create': RoleInfo
+  'role-update': RoleInfo
+  'role-delete': true
+}
+
+export type UsersRefusals = {
+  resolve: never
+  lookup: never
+  list: never
+  get: never
+  create: UserError
+  update: UserError
+  delete: UserError
+  settings: never
+  'reset-settings': never
+  roles: never
+  'role-create': RoleError
+  'role-update': RoleError
+  'role-delete': RoleError
+}
+
+type Check<T> = (value: unknown) => value is T
+const isTrue = (value: unknown): value is true => value === true
+const orNull =
+  <T>(check: Check<T>) =>
+  (value: unknown): value is T | null =>
+    value === null || check(value)
+const isRoleWithUsers = (value: unknown): value is RoleWithUsers => isObject(value) && isCount(value.users) && isRoleInfo(value)
+
+const RESULT_CHECKS: { [A in UsersAction]: Check<UsersResults[A]> } = {
+  resolve: orNull(isResolvedUser),
+  lookup: orNull(isUser),
+  list: (value): value is User[] => Array.isArray(value) && value.every(isUser),
+  get: orNull(isUser),
+  create: isUser,
+  update: isUser,
+  delete: isTrue,
+  settings: orNull(isObject),
+  'reset-settings': isTrue,
+  roles: (value): value is RoleWithUsers[] => Array.isArray(value) && value.every(isRoleWithUsers),
+  'role-create': isRoleInfo,
+  'role-update': isRoleInfo,
+  'role-delete': isTrue,
+}
+
+const REFUSALS: { [A in UsersAction]: readonly UsersRefusals[A][] } = {
+  resolve: [],
+  lookup: [],
+  list: [],
+  get: [],
+  create: USER_ERRORS,
+  update: USER_ERRORS,
+  delete: USER_ERRORS,
+  settings: [],
+  'reset-settings': [],
+  roles: [],
+  'role-create': ROLE_ERRORS,
+  'role-update': ROLE_ERRORS,
+  'role-delete': ROLE_ERRORS,
+}
+
+// Whether a reply's result is what that action answers.
+export const isUsersResultOf = <A extends UsersAction>(action: A, value: unknown): value is UsersResults[A] => RESULT_CHECKS[action](value)
+// Whether a refusal is one that action's rules give (the routes answer it), not a failure.
+export const isUsersRefusalOf = <A extends UsersAction>(action: A, value: unknown): value is UsersRefusals[A] =>
+  isOneOf<UsersRefusals[A]>(REFUSALS[action], value)
 
 export const parseUsersReply = (value: unknown): UsersReply<unknown> | null => {
   if (!isObject(value)) return null
@@ -253,8 +335,8 @@ export const userEvent = (kind: UserEventKind, id: string, at = new Date()): Use
 })
 
 export const parseUserEvent = (value: unknown): UserEvent | null => {
-  if (!isObject(value) || value.v !== USERS_VERSION || !USER_EVENTS.includes(value.kind as UserEventKind) || !isDate(value.at)) return null
-  const kind = value.kind as UserEventKind
-  const goodId = kind === 'role-changed' ? isRoleId(value.id) : isUserId(value.id)
-  return goodId ? { v: USERS_VERSION, kind, id: value.id as string, at: value.at } : null
+  if (!isObject(value) || value.v !== USERS_VERSION || !isOneOf(USER_EVENTS, value.kind) || !isDate(value.at)) return null
+  const { kind, id } = value
+  const goodId = kind === 'role-changed' ? isRoleId(id) : isUserId(id)
+  return goodId && typeof id === 'string' ? { v: USERS_VERSION, kind, id, at: value.at } : null
 }

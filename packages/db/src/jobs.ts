@@ -2,7 +2,7 @@
 // worker (apps/api/src/worker.ts) takes the due ones; two workers never take the same one.
 
 import { sql } from 'drizzle-orm'
-import type { Database } from './client'
+import { rowsAs, type Database } from './client'
 
 export type TargetSource = 'follow' | 'seed' | 'discovered' | 'schedule'
 export type TargetState = 'active' | 'pending' | 'rejected' | 'paused'
@@ -35,6 +35,13 @@ type TargetRow = Omit<Target, 'next_run' | 'last_run' | 'last_ok' | 'size'> & {
   last_ok: Date | null
   size: string | number | null
 }
+
+// The first row a query gave as a target (null if none), and all of them.
+const firstTarget = (rows: Iterable<Record<string, unknown>>) => {
+  const [row] = rowsAs<TargetRow>(rows)
+  return row ? toTarget(row) : null
+}
+const targetsOf = (rows: Iterable<Record<string, unknown>>) => rowsAs<TargetRow>(rows).map((row) => toTarget(row))
 
 const toTarget = (row: TargetRow): Target => ({
   ...row,
@@ -94,7 +101,7 @@ export const addTarget = async (
       state = excluded.state, next_run = now(), fails = 0
       WHERE excluded.source = 'seed' AND crawl_targets.source <> 'follow'
     RETURNING *`)
-  return rows[0] ? toTarget(rows[0] as TargetRow) : null
+  return firstTarget(rows)
 }
 
 export const removeTarget = (db: Database, target: { network: string; kind: string; key: string }) =>
@@ -117,7 +124,7 @@ export const claimDue = async (db: Database, limit: number, networks: string[]) 
       ORDER BY next_run LIMIT ${limit} FOR UPDATE SKIP LOCKED
     )
     RETURNING *`)
-  return [...rows].map((row) => toTarget(row as TargetRow))
+  return targetsOf(rows)
 }
 
 // Notes how a job went and when it's due again.
@@ -165,7 +172,7 @@ export const listTargets = async (db: Database, { network, sources }: { network?
       }
     ORDER BY state = 'rejected', size DESC NULLS LAST, key
     LIMIT 2000`)
-  return [...rows].map((row) => toTarget(row as TargetRow))
+  return targetsOf(rows)
 }
 
 // How the jobs are going: by network, source and state; and the latest errors.
@@ -178,8 +185,15 @@ export const jobStats = async (db: Database) => {
       SELECT network, kind, key, last_error, fails, last_run FROM crawl_targets WHERE last_error IS NOT NULL ORDER BY last_run DESC LIMIT 10`),
   ])
   return {
-    groups: [...groups].map((row) => ({ ...row, last_ok: (row.last_ok as Date | null)?.toISOString() ?? null })),
-    errors: [...errors].map((row) => ({ ...row, last_run: (row.last_run as Date).toISOString() })),
+    groups: rowsAs<{ network: string; source: string; state: string; targets: number; due: number; last_ok: Date | null }>(groups).map(
+      (row) => ({ ...row, last_ok: row.last_ok?.toISOString() ?? null }),
+    ),
+    errors: rowsAs<{ network: string; kind: string; key: string; last_error: string; fails: number; last_run: Date }>(errors).map(
+      (row) => ({
+        ...row,
+        last_run: row.last_run.toISOString(),
+      }),
+    ),
   }
 }
 
@@ -238,12 +252,14 @@ export const addSchedule = async (
     ON CONFLICT (network, kind, lower(key)) WHERE source = 'schedule' DO UPDATE SET
       name = excluded.name, interval_minutes = excluded.interval_minutes, state = 'active', next_run = now()
     RETURNING *`)
-  return toTarget(rows[0] as TargetRow)
+  const target = firstTarget(rows)
+  if (!target) throw new Error('Saving the schedule gave back no row')
+  return target
 }
 
 export const getTarget = async (db: Database, id: number) => {
   const rows = await db.execute<TargetRow>(sql`SELECT * FROM crawl_targets WHERE id = ${id}`)
-  return rows[0] ? toTarget(rows[0] as TargetRow) : null
+  return firstTarget(rows)
 }
 
 // Pauses or resumes one, changes how often it runs or its name.
@@ -262,7 +278,7 @@ export const updateTarget = async (
       next_run = CASE WHEN ${state}::text = 'active' AND state = 'paused' THEN now() ELSE next_run END
     WHERE id = ${id}
     RETURNING *`)
-  return rows[0] ? toTarget(rows[0] as TargetRow) : null
+  return firstTarget(rows)
 }
 
 // Due at the next round (a few seconds).
@@ -270,7 +286,7 @@ export const runTargetNow = async (db: Database, id: number) => {
   const rows = await db.execute<TargetRow>(sql`
     UPDATE crawl_targets SET next_run = now(), fails = 0, state = CASE WHEN state = 'paused' THEN 'active' ELSE state END
     WHERE id = ${id} RETURNING *`)
-  return rows[0] ? toTarget(rows[0] as TargetRow) : null
+  return firstTarget(rows)
 }
 
 export const removeTargetById = (db: Database, id: number) => db.execute(sql`DELETE FROM crawl_targets WHERE id = ${id}`)
@@ -337,8 +353,7 @@ export const listRuns = async (
   ])
   return {
     total: total[0].total,
-    runs: [...rows].map((found): Run => {
-      const row = found as unknown as RunRow
+    runs: rowsAs<RunRow>(rows).map((row): Run => {
       return {
         ...row,
         id: Number(row.id),
@@ -376,7 +391,7 @@ export const collectionStats = async (db: Database) => {
     today: today[0],
     deleted_today: Number(deleted[0]?.posts ?? 0),
     followed_today: [...followed].map((row) => ({ network: String(row.network), posts: Number(row.posts) })),
-    next: [...next].map((row) => toTarget(row as TargetRow)),
+    next: targetsOf(next),
   }
 }
 
@@ -384,7 +399,7 @@ export const collectionStats = async (db: Database) => {
 
 export const readSettings = async (db: Database) => {
   const rows = await db.execute<{ key: string; value: unknown }>(sql`SELECT key, value FROM job_settings`)
-  return Object.fromEntries([...rows].map((row) => [row.key, row.value])) as Record<string, unknown>
+  return Object.fromEntries(rowsAs<{ key: string; value: unknown }>(rows).map((row) => [row.key, row.value]))
 }
 
 export const saveSettings = async (db: Database, values: Record<string, unknown>) => {
@@ -428,7 +443,7 @@ export const goneCandidates = async (db: Database, networks: string[], limit: nu
     id: Number(row.id),
     network: String(row.network),
     externalId: String(row.external_id),
-    url: row.url as string | null,
+    url: row.url == null ? null : String(row.url),
   }))
 }
 

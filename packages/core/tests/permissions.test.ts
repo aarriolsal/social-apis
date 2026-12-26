@@ -1,5 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { allows, allPermissions, isPermission, opensAdministration, PERMISSIONS, ROLE_ID, withImplied } from '../src/permissions'
+import {
+  allows,
+  allPermissions,
+  asPermissions,
+  isPermission,
+  opensAdministration,
+  PERMISSIONS,
+  ROLE_ID,
+  withImplied,
+} from '../src/permissions'
 
 const NETWORKS = ['threads', 'x']
 
@@ -18,6 +27,14 @@ describe('permissions', () => {
     expect(isPermission('network.myspace', NETWORKS)).toBe(false)
     expect(isPermission('admin.everything', NETWORKS)).toBe(false)
     expect(isPermission(3, NETWORKS)).toBe(false)
+  })
+
+  test('asPermissions keeps what a role may name and leaves out the rest', () => {
+    expect(asPermissions(['stats.view', 'network.x', 'network.nueva', 'nothing', 'admin'])).toEqual([
+      'stats.view',
+      'network.x',
+      'network.nueva',
+    ])
   })
 
   test('withImplied adds what each implies, once, networks first', () => {

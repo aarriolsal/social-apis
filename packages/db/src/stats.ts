@@ -2,7 +2,7 @@
 // followed profiles grow and how the background jobs go, over a period (and a network).
 
 import { sql, type SQL } from 'drizzle-orm'
-import type { Database } from './client'
+import { rowsAs, type Database } from './client'
 import type { Stats } from './apiTypes'
 import { postFilter } from './contentSearch'
 
@@ -117,12 +117,18 @@ export const statsOverview = async (db: Database, userId: string, query: StatsQu
       query: String(topic.q),
       days: [...topics[index]].map((row) => ({ day: String(row.day), posts: int(row.posts) })),
     })),
-    followers: [...followers].map((row) => ({
+    followers: rowsAs<{
+      network: string
+      username: string
+      name: string | null
+      avatar_url: string | null
+      points: { day: string; followers: number | string }[]
+    }>(followers).map((row) => ({
       network: String(row.network),
       username: String(row.username),
-      name: (row.name as string | null) ?? null,
-      avatar_url: (row.avatar_url as string | null) ?? null,
-      points: (row.points as { day: string; followers: number | string }[]).map((point) => ({
+      name: row.name ?? null,
+      avatar_url: row.avatar_url ?? null,
+      points: row.points.map((point) => ({
         day: point.day,
         followers: int(point.followers),
       })),
@@ -131,7 +137,7 @@ export const statsOverview = async (db: Database, userId: string, query: StatsQu
       network: String(row.network),
       id: String(row.id),
       path: String(row.path),
-      author: (row.author as string | null) ?? null,
+      author: row.author == null ? null : String(row.author),
       text: String(row.text ?? ''),
       gained: int(row.gained),
       views: int(row.views),

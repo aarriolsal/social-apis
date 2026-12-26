@@ -54,7 +54,7 @@
     "import/no-unassigned-import": [
       "error",
       {
-        "allow": ["**/*.css", "i18next", "./lib/i18n"]
+        "allow": ["**/*.css", "i18next", "react", "./lib/i18n"]
       }
     ],
     "import/no-named-as-default-member": "off",
@@ -283,7 +283,6 @@
     },
     {
       "files": [
-        "apps/api/src/authRoutes.ts",
         "apps/api/src/jobs.ts",
         "apps/api/src/mediaArchive.ts",
         "apps/web/src/components/VideoPlayer.tsx",
@@ -350,89 +349,6 @@
       ],
       "rules": {
         "max-lines-per-function": "off"
-      }
-    },
-    {
-      "files": [
-        "apps/api/src/access.ts",
-        "apps/api/src/auth.ts",
-        "apps/api/src/authRoutes.ts",
-        "apps/api/src/index.ts",
-        "apps/api/src/jobs.ts",
-        "apps/api/src/login.ts",
-        "apps/api/src/mediaArchive.ts",
-        "apps/api/src/users.ts",
-        "apps/api/src/worker.ts",
-        "apps/auth/src/db.ts",
-        "apps/auth/src/serveLogin.ts",
-        "apps/auth/src/users.ts",
-        "apps/users/src/db.ts",
-        "apps/users/src/serve.ts",
-        "apps/web/src/app/Layout.tsx",
-        "apps/web/src/components/Lightbox.tsx",
-        "apps/web/src/components/PlayerControls.tsx",
-        "apps/web/src/components/PostLayout.tsx",
-        "apps/web/src/components/ReauthDialog.tsx",
-        "apps/web/src/components/VideoPlayer.tsx",
-        "apps/web/src/components/charts/Charts.tsx",
-        "apps/web/src/components/library/FeedPost.tsx",
-        "apps/web/src/lib/api.ts",
-        "apps/web/src/lib/config.ts",
-        "apps/web/src/lib/library.ts",
-        "apps/web/src/lib/me.ts",
-        "apps/web/src/lib/openOnClick.ts",
-        "apps/web/src/lib/preferences.ts",
-        "apps/web/src/lib/roles.ts",
-        "apps/web/src/lib/session.ts",
-        "apps/web/src/lib/sources.ts",
-        "apps/web/src/networks/tiktok/Discover.tsx",
-        "apps/web/src/networks/tiktok/Stories.tsx",
-        "apps/web/src/networks/x/feed.ts",
-        "apps/web/src/networks/x/pages.ts",
-        "apps/web/src/pages/AdminAudit.tsx",
-        "apps/web/src/pages/AdminNetworks.tsx",
-        "apps/web/src/pages/AdminOverview.tsx",
-        "apps/web/src/pages/Archive.tsx",
-        "apps/web/src/pages/ArchiveProfile.tsx",
-        "apps/web/src/pages/CollectSettings.tsx",
-        "apps/web/src/pages/Explorer.tsx",
-        "apps/web/src/pages/Home.tsx",
-        "apps/web/src/pages/Search.tsx",
-        "apps/web/src/pages/SearchResults.tsx",
-        "apps/web/src/pages/SignIn.tsx",
-        "packages/accounts/src/accounts.ts",
-        "packages/accounts/src/cookies.ts",
-        "packages/accounts/src/networks.ts",
-        "packages/accounts/src/routes.ts",
-        "packages/contracts/src/heartbeat.ts",
-        "packages/contracts/src/login.ts",
-        "packages/contracts/src/users.ts",
-        "packages/contracts/src/watchdog.ts",
-        "packages/core/src/permissions.ts",
-        "packages/core/src/server/api.ts",
-        "packages/core/src/server/cache.ts",
-        "packages/db/src/client.ts",
-        "packages/db/src/content.ts",
-        "packages/db/src/jobs.ts",
-        "packages/db/src/library.ts",
-        "packages/db/src/stats.ts",
-        "packages/instagram/src/fetch.ts",
-        "packages/instagram/src/map.ts",
-        "packages/runtime/src/log.ts",
-        "packages/storage/src/index.ts",
-        "packages/telegram/src/api.ts",
-        "packages/telegram/src/map.ts",
-        "packages/threads/src/client.ts",
-        "packages/threads/src/map.ts",
-        "packages/tiktok/src/client.ts",
-        "packages/tiktok/src/fetch.ts",
-        "packages/x/src/client.ts",
-        "packages/x/src/map.ts",
-        "scripts/lint-baseline.ts",
-        "scripts/new-network.ts"
-      ],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
       }
     }
   ]

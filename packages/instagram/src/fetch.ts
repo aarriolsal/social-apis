@@ -1,3 +1,4 @@
+import { rawData } from '@social-apis/core/server'
 import { idToShortcode, shortcodeToId } from '@social-apis/core'
 import { QUERIES } from './consts'
 import { graphql, GRAPHQL_QUERIES, type GraphqlQuery } from './graphql'
@@ -19,7 +20,7 @@ import type {
 export const USERNAME_PATTERN = /^[A-Za-z0-9._]{1,30}$/
 export const CODE_PATTERN = /^[A-Za-z0-9_-]{5,}$/
 
-const dataOf = <T>(results: PageResults, query: string) => (results[query]?.data ?? null) as T | null
+const dataOf = <T>(results: PageResults, query: string) => rawData<T | null>(results[query]?.data ?? null)
 
 // A page's embedded query result, or the same query asked to /api/graphql when the
 // page came without it. Only GraphQL's answer decides that something does not exist:

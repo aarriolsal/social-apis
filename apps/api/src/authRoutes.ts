@@ -7,16 +7,7 @@
 import { Hono, type Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import QRCode from 'qrcode'
-import {
-  isLoginResult,
-  isNewSession,
-  type AuthStatus,
-  type CredentialStatus,
-  type ExtensionSummary,
-  type LoginResult,
-  type NewSession,
-  type SessionSummary,
-} from '@social-apis/contracts'
+import { type NewSession } from '@social-apis/contracts'
 import { recordAudit } from '@social-apis/db'
 import { currentUser, forgetSession, PENDING_COOKIE, requestSession, SESSION_COOKIE, Unauthenticated, unauthenticated } from './auth'
 import { currentDatabase } from './library'
@@ -52,10 +43,10 @@ const refused = (context: Context, refusal: Refusal) => {
 }
 
 // Where the request came from (to limit attempts and list sessions), as Bun's server says.
-const clientIp = (context: Context) => {
-  const server = context.env as { requestIP?: (request: Request) => { address: string } | null } | undefined
-  return server?.requestIP?.(context.req.raw)?.address ?? ''
-}
+type BunServer = { requestIP: (request: Request) => { address: string } | null }
+const isBunServer = (value: unknown): value is BunServer =>
+  typeof value === 'object' && value !== null && 'requestIP' in value && typeof value.requestIP === 'function'
+const clientIp = (context: Context) => (isBunServer(context.env) ? (context.env.requestIP(context.req.raw)?.address ?? '') : '')
 const clientAgent = (context: Context) => (context.req.header('user-agent') ?? '').slice(0, 300)
 
 // Secure works on http://localhost; anywhere else the app needs HTTPS (a proxy in front).
@@ -65,9 +56,6 @@ const startSession = (context: Context, session: NewSession) => {
   setCookie(context, SESSION_COOKIE, session.token, cookieOptions(new Date(session.expires_at)))
   deleteCookie(context, PENDING_COOKIE, { path: '/', secure: true })
 }
-
-const isObjectValue = (value: unknown) => typeof value === 'object' && value !== null
-const isList = (value: unknown) => Array.isArray(value)
 
 const body = readBody
 
@@ -91,15 +79,10 @@ export const authRoutes = new Hono()
 // password yet (the page says how to make the first one).
 authRoutes.get('/session', async (context) => {
   if (!loginAvailable()) return context.json({ login: false, signed_in: true, needs_totp: false, setup_needed: false, totp: false })
-  const [status, session] = await Promise.all([
-    askLogin<AuthStatus>('status', {}, (value) => typeof value === 'object' && value !== null),
-    requestSession(context),
-  ])
+  const [status, session] = await Promise.all([askLogin('status', {}), requestSession(context)])
   if (isRefusal(status)) return refused(context, status)
   // Whether they have a second factor (the profile offers to set it up or turn it off).
-  const credentials = session
-    ? await askLogin<Record<string, CredentialStatus>>('users-status', { ids: [session.user_id] }, isObjectValue)
-    : null
+  const credentials = session ? await askLogin('users-status', { ids: [session.user_id] }) : null
   const totp = session && credentials && !isRefusal(credentials) ? (credentials[session.user_id]?.totp ?? false) : false
   return context.json({
     login: true,
@@ -113,11 +96,7 @@ authRoutes.get('/session', async (context) => {
 authRoutes.post('/login', async (context) => {
   const { username, password } = await body(context)
   if (typeof username !== 'string' || typeof password !== 'string') return context.json({ error: 'invalid_request' }, 400)
-  const result = await askLogin<LoginResult>(
-    'login',
-    { username, password, ip: clientIp(context), agent: clientAgent(context) },
-    isLoginResult,
-  )
+  const result = await askLogin('login', { username, password, ip: clientIp(context), agent: clientAgent(context) })
   if (isRefusal(result)) {
     await audit({ user: nobody(username), action: 'auth.login', details: { refused: result.refused }, ok: false })
     return refused(context, result)
@@ -136,17 +115,13 @@ authRoutes.post('/login/totp', async (context) => {
   const pending = getCookie(context, PENDING_COOKIE)
   if (!pending) return context.json({ error: 'expired' }, 401)
   const { code, recovery } = await body(context)
-  const session = await askLogin<NewSession>(
-    'login-totp',
-    {
-      pending,
-      ...(typeof code === 'string' ? { code } : {}),
-      ...(typeof recovery === 'string' ? { recovery } : {}),
-      ip: clientIp(context),
-      agent: clientAgent(context),
-    },
-    isNewSession,
-  )
+  const session = await askLogin('login-totp', {
+    pending,
+    ...(typeof code === 'string' ? { code } : {}),
+    ...(typeof recovery === 'string' ? { recovery } : {}),
+    ip: clientIp(context),
+    agent: clientAgent(context),
+  })
   if (isRefusal(session)) {
     if (session.refused === 'expired') deleteCookie(context, PENDING_COOKIE, { path: '/', secure: true })
     await audit({ user: nobody('(second step)'), action: 'auth.login.totp', details: { refused: session.refused }, ok: false })
@@ -168,7 +143,7 @@ authRoutes.post('/logout', async (context) => {
   deleteCookie(context, SESSION_COOKIE, { path: '/', secure: true })
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return context.json({ ok: true })
   const user = await currentUser(null, context).catch(() => null)
-  await askLogin('logout', { token }, () => true)
+  await askLogin('logout', { token })
   forgetSession(token)
   if (user) await audit({ user, action: 'auth.logout', ok: true })
   return context.json({ ok: true })
@@ -197,7 +172,7 @@ authRoutes.post(
   signedIn(async (context, { token, user }) => {
     const { current, next } = await body(context)
     if (typeof current !== 'string' || typeof next !== 'string') return context.json({ error: 'invalid_request' }, 400)
-    const result = await askLogin('password', { token, current, next }, (value) => value === true)
+    const result = await askLogin('password', { token, current, next })
     await audit({
       user,
       action: 'auth.password',
@@ -212,11 +187,7 @@ authRoutes.post(
 authRoutes.post(
   '/totp/begin',
   signedIn(async (context, { token }) => {
-    const result = await askLogin<{ uri: string; secret: string }>(
-      'totp-begin',
-      { token },
-      (value) => typeof value === 'object' && value !== null && 'uri' in value,
-    )
+    const result = await askLogin('totp-begin', { token })
     if (isRefusal(result)) return refused(context, result)
     const qr = await QRCode.toString(result.uri, { type: 'svg', errorCorrectionLevel: 'M', margin: 2 })
     context.header('cache-control', 'no-store')
@@ -230,11 +201,7 @@ authRoutes.post(
   signedIn(async (context, { token, user }) => {
     const { code } = await body(context)
     if (typeof code !== 'string') return context.json({ error: 'invalid_request' }, 400)
-    const result = await askLogin<{ recovery_codes: string[] }>(
-      'totp-confirm',
-      { token, code },
-      (value) => typeof value === 'object' && value !== null && 'recovery_codes' in value,
-    )
+    const result = await askLogin('totp-confirm', { token, code })
     await audit({
       user,
       action: 'auth.totp.enable',
@@ -252,11 +219,7 @@ authRoutes.post(
 authRoutes.post('/reset/check', async (context) => {
   const { token } = await body(context)
   if (typeof token !== 'string') return context.json({ error: 'invalid_request' }, 400)
-  const result = await askLogin<{ username: string } | null>(
-    'reset-check',
-    { token },
-    (value) => value === null || typeof value === 'object',
-  )
+  const result = await askLogin('reset-check', { token })
   if (isRefusal(result)) return refused(context, result)
   return result ? context.json(result) : context.json({ error: 'invalid_token' }, 400)
 })
@@ -264,8 +227,8 @@ authRoutes.post('/reset/check', async (context) => {
 authRoutes.post('/reset', async (context) => {
   const { token, password } = await body(context)
   if (typeof token !== 'string' || typeof password !== 'string') return context.json({ error: 'invalid_request' }, 400)
-  const who = await askLogin<{ username: string } | null>('reset-check', { token }, (value) => value === null || typeof value === 'object')
-  const result = await askLogin('reset-use', { token, password }, (value) => value === true)
+  const who = await askLogin('reset-check', { token })
+  const result = await askLogin('reset-use', { token, password })
   const username = who && !isRefusal(who) ? who.username : '?'
   await audit({
     user: nobody(username),
@@ -283,7 +246,7 @@ authRoutes.post(
   signedIn(async (context, { token, user }) => {
     const { password, code } = await body(context)
     if (typeof password !== 'string' || typeof code !== 'string') return context.json({ error: 'invalid_request' }, 400)
-    const result = await askLogin('totp-disable', { token, password, code }, (value) => value === true)
+    const result = await askLogin('totp-disable', { token, password, code })
     await audit({
       user,
       action: 'auth.totp.disable',
@@ -303,7 +266,7 @@ authRoutes.post(
     const { password, code } = await body(context)
     if (typeof password !== 'string' || (code !== undefined && typeof code !== 'string'))
       return context.json({ error: 'invalid_request' }, 400)
-    const result = await askLogin('confirm', { token, password, ...(code ? { code } : {}) }, (value) => value === true)
+    const result = await askLogin('confirm', { token, password, ...(code ? { code } : {}) })
     await audit({
       user,
       action: 'auth.confirm',
@@ -320,14 +283,14 @@ authRoutes.post(
 authRoutes.get(
   '/sessions',
   signedIn(async (context, { token }) => {
-    const result = await askLogin<SessionSummary[]>('sessions-list', { token }, isList)
+    const result = await askLogin('sessions-list', { token })
     return isRefusal(result) ? refused(context, result) : context.json({ sessions: result })
   }),
 )
 authRoutes.delete(
   '/sessions/:id',
   signedIn(async (context, { token, user }) => {
-    const result = await askLogin('sessions-revoke', { token, id: context.req.param('id') }, (value) => value === true)
+    const result = await askLogin('sessions-revoke', { token, id: context.req.param('id') })
     if (!isRefusal(result)) await audit({ user, action: 'auth.session.end', ok: true })
     return isRefusal(result) ? refused(context, result) : context.json({ ok: true })
   }),
@@ -335,7 +298,7 @@ authRoutes.delete(
 authRoutes.post(
   '/sessions/end-others',
   signedIn(async (context, { token, user }) => {
-    const result = await askLogin('sessions-revoke', { token, others: true }, (value) => value === true)
+    const result = await askLogin('sessions-revoke', { token, others: true })
     if (!isRefusal(result)) await audit({ user, action: 'auth.session.end_others', ok: true })
     return isRefusal(result) ? refused(context, result) : context.json({ ok: true })
   }),
@@ -345,11 +308,7 @@ authRoutes.post(
 authRoutes.post(
   '/pair',
   signedIn(async (context, { token, user }) => {
-    const result = await askLogin<{ code: string; expires_at: string }>(
-      'pair-create',
-      { token },
-      (value) => isObjectValue(value) && 'code' in value,
-    )
+    const result = await askLogin('pair-create', { token })
     if (isRefusal(result)) return refused(context, result)
     await audit({ user, action: 'auth.extension.pair_code', ok: true })
     context.header('cache-control', 'no-store')
@@ -359,14 +318,14 @@ authRoutes.post(
 authRoutes.get(
   '/extensions',
   signedIn(async (context, { token }) => {
-    const result = await askLogin<ExtensionSummary[]>('extensions-list', { token }, isList)
+    const result = await askLogin('extensions-list', { token })
     return isRefusal(result) ? refused(context, result) : context.json({ extensions: result })
   }),
 )
 authRoutes.delete(
   '/extensions/:id',
   signedIn(async (context, { token, user }) => {
-    const result = await askLogin('extension-revoke', { token, id: context.req.param('id') }, (value) => value === true)
+    const result = await askLogin('extension-revoke', { token, id: context.req.param('id') })
     if (!isRefusal(result)) await audit({ user, action: 'auth.extension.revoke', ok: true })
     return isRefusal(result) ? refused(context, result) : context.json({ ok: true })
   }),
@@ -376,11 +335,7 @@ authRoutes.delete(
 authRoutes.post('/pair/use', async (context) => {
   const { code } = await body(context)
   if (typeof code !== 'string') return context.json({ error: 'invalid_request' }, 400)
-  const result = await askLogin<{ token: string; user_id: string; username: string }>(
-    'pair-use',
-    { code, ip: clientIp(context), agent: clientAgent(context) },
-    (value) => isObjectValue(value) && 'token' in value,
-  )
+  const result = await askLogin('pair-use', { code, ip: clientIp(context), agent: clientAgent(context) })
   if (isRefusal(result)) {
     await audit({ user: nobody('(extension)'), action: 'auth.extension.pair', details: { refused: result.refused }, ok: false })
     return refused(context, result)

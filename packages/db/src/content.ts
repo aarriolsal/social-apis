@@ -4,7 +4,7 @@
 
 import { sql } from 'drizzle-orm'
 import type { ContentSource, PostRecord, ProfileRecord } from '@social-apis/core/server'
-import type { Database } from './client'
+import { rowsAs, type Database, type Executor } from './client'
 import { count, date } from './contentValues'
 import { extractHashtags, extractLinks, extractMentions, normalizeTag } from './contentText'
 
@@ -15,7 +15,7 @@ const MAX_TEXT = 20_000
 // Figures are noted at most this often per profile or post.
 const SNAPSHOT_EVERY = '1 hour'
 
-const upsertProfile = async (db: Database, profile: ProfileRecord) => {
+const upsertProfile = async (db: Executor, profile: ProfileRecord) => {
   const rows = await db.execute<{ id: number }>(sql`
     INSERT INTO profiles (network, username, external_id, name, bio, avatar_url, url, verified, followers, following, posts_count)
     VALUES (${profile.network}, ${profile.username}, ${profile.externalId ?? null}, ${profile.name ?? null}, ${profile.bio ?? null},
@@ -45,7 +45,7 @@ const upsertProfile = async (db: Database, profile: ProfileRecord) => {
 }
 
 // The author's row, created with what the post says about them when it's new.
-const authorId = async (db: Database, post: PostRecord) => {
+const authorId = async (db: Executor, post: PostRecord) => {
   if (!post.author?.username) return null
   const rows = await db.execute<{ id: number }>(sql`
     INSERT INTO profiles (network, username, name, avatar_url, verified)
@@ -58,7 +58,7 @@ const authorId = async (db: Database, post: PostRecord) => {
   return rows[0].id
 }
 
-const upsertPost = async (db: Database, post: PostRecord, source?: ContentSource) => {
+const upsertPost = async (db: Executor, post: PostRecord, source?: ContentSource) => {
   const text = post.text.slice(0, MAX_TEXT)
   const media = JSON.stringify(
     (post.media ?? []).map((item) => ({
@@ -92,8 +92,7 @@ const upsertPost = async (db: Database, post: PostRecord, source?: ContentSource
       missing_at = NULL,
       deleted_at = NULL
     RETURNING id, text`)
-  const { id } = rows[0]
-  const kept = (rows[0] as unknown as { text: string }).text
+  const [{ id, text: kept }] = rowsAs<{ id: number; text: string }>(rows)
 
   // What the text contains, from scratch (it may have grown or been edited).
   await db.execute(sql`DELETE FROM post_hashtags WHERE post_id = ${id}`)
@@ -134,9 +133,8 @@ export const storeContent = async (
   db: Database,
   { profiles = [], posts = [], source }: { profiles?: ProfileRecord[]; posts?: PostRecord[]; source?: ContentSource },
 ) => {
-  for (const profile of profiles) if (profile.username) await db.transaction((tx) => upsertProfile(tx as unknown as Database, profile))
-  for (const post of posts)
-    if (post.externalId && post.path) await db.transaction((tx) => upsertPost(tx as unknown as Database, post, source))
+  for (const profile of profiles) if (profile.username) await db.transaction((tx) => upsertProfile(tx, profile))
+  for (const post of posts) if (post.externalId && post.path) await db.transaction((tx) => upsertPost(tx, post, source))
 }
 
 // ---------------------------------------------------------------- retention

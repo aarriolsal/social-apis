@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useUpdateParams } from '../lib/useUpdateParams'
 import type { ContentSearch, ContentStats, ProfileSearch, StoredPost, StoredProfile, TopHashtags } from '@social-apis/db/apiTypes'
@@ -319,7 +319,7 @@ const HashtagCloud = ({ params, update }: { params: URLSearchParams; update: Upd
                 className={on ? 'active' : undefined}
                 aria-pressed={on}
                 onClick={() => toggle(tag.tag)}
-                style={{ '--weight': weight.toFixed(2) } as CSSProperties}
+                style={{ '--weight': weight.toFixed(2) }}
               >
                 #{tag.tag}
                 {tag.posts > 0 && <small>{formatCount(tag.posts)}</small>}
@@ -338,7 +338,7 @@ export const ProfileChip = ({ profile }: { profile: StoredProfile }) => {
     <Link
       to={`/archivo/${profile.network}/${encodeURIComponent(profile.username)}`}
       className="archive-profile"
-      style={{ '--network': network?.color } as CSSProperties}
+      style={{ '--network': network?.color }}
     >
       <Avatar src={profile.avatar_url} name={profile.username} size={44} />
       <span className="archive-profile-text">

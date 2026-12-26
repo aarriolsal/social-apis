@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { Avatar, VerifiedBadge } from '../components/Avatar'
 import { FeedTimeline } from '../components/library/ForYou'
@@ -138,7 +137,7 @@ export const SearchResults = ({ networks, query, view }: { networks: Network[]; 
   const single = networks.length === 1
   const found: FeedEntry[] = interleave(paged.lists)
   const posts = view === 'latest' ? byDate(found) : view === 'media' ? found.filter(hasMedia) : found
-  const style = single ? ({ '--network': networks[0].color } as CSSProperties) : undefined
+  const style = single ? { '--network': networks[0].color } : undefined
   const profileNotes = (
     <Notes
       items={networks.map((network, index) => ({ network, state: profiles.states[index] }))}

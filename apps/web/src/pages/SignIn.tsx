@@ -1,3 +1,4 @@
+import { ApiError } from '../lib/api'
 import { useState, type FormEvent } from 'react'
 import { authError, signIn, signInWithCode, signOut, type SessionState } from '../lib/session'
 import { t } from '../lib/i18n'
@@ -53,7 +54,7 @@ const SecondStep = ({ onBack }: { onBack: () => void }) => {
       enter()
     } catch (failure) {
       setError(authError(failure))
-      if ((failure as { code?: string }).code === 'expired') onBack()
+      if (failure instanceof ApiError && failure.code === 'expired') onBack()
     } finally {
       setBusy(false)
     }

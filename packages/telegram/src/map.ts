@@ -13,11 +13,13 @@ const dom = (html: string) => parse(html, { blockTextElements: { script: false, 
 
 const text = (element: HTMLElement | null | undefined) => element?.textContent.replace(/\s+/g, ' ').trim() || null
 
+const SCALES: Record<string, number> = { K: 1e3, M: 1e6, B: 1e9 }
+
 // '9 642 222', '9.64M', '4.25K', '1,234' → a number (rounded for K/M/B).
 export const parseCount = (value: string | null | undefined): number | null => {
   const match = value?.replace(/[\s\u00a0,]/g, '').match(/^([\d.]+)([KMB])?$/i)
   if (!match) return null
-  const scale = { K: 1e3, M: 1e6, B: 1e9 }[match[2]?.toUpperCase() as 'K' | 'M' | 'B'] ?? 1
+  const scale = SCALES[match[2]?.toUpperCase() ?? ''] ?? 1
   return Math.round(Number(match[1]) * scale)
 }
 

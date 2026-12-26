@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAccounts } from '../lib/accounts'
 import { formatCount } from '../lib/format'
@@ -116,7 +116,7 @@ export const Layout = () => {
   const search = current ? networkSearch(current) : globalSearchSource()
 
   return (
-    <div className={collapsed ? 'app collapsed' : 'app'} style={current ? ({ '--network': current.color } as CSSProperties) : undefined}>
+    <div className={collapsed ? 'app collapsed' : 'app'} style={current ? { '--network': current.color } : undefined}>
       <aside className={menuOpen ? 'sidebar open' : 'sidebar'} aria-label={t('layout.menu')}>
         <div className="sidebar-head">
           <Link to="/" className="brand" title="Social APIs">
@@ -142,7 +142,7 @@ export const Layout = () => {
               to={network.path}
               className="nav-item nav-network"
               title={network.name}
-              style={{ '--network': network.color } as CSSProperties}
+              style={{ '--network': network.color }}
             >
               <NetworkMark network={network} />
               <span>{network.name}</span>

@@ -36,7 +36,7 @@ const ControlsMenu = ({ controls }: { controls: PlayerControl[] }) => {
     if (!open) return
     items()[0]?.focus()
     const onDown = (event: PointerEvent) => {
-      const target = event.target as Node
+      const target = event.target instanceof Node ? event.target : null
       if (!menu.current?.contains(target) && !trigger.current?.contains(target)) setOpen(false)
     }
     document.addEventListener('pointerdown', onDown)
@@ -47,7 +47,7 @@ const ControlsMenu = ({ controls }: { controls: PlayerControl[] }) => {
     // The player's own keys (space, arrows) don't act while in the menu.
     event.stopPropagation()
     const list = items()
-    const at = list.indexOf(document.activeElement as HTMLElement)
+    const at = list.findIndex((item) => item === document.activeElement)
     const moves: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: list.length - 1 }
     if (event.key in moves) {
       event.preventDefault()

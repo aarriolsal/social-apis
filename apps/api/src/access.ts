@@ -7,7 +7,15 @@
 // when it doesn't apply. The first rule that applies decides.
 
 import type { Context, Next } from 'hono'
-import { ADMIN_ROLE, ALL_NETWORKS_PERMISSION, allows, networkPermission, PERMISSIONS, type Permission } from '@social-apis/core'
+import {
+  ADMIN_ROLE,
+  ALL_NETWORKS_PERMISSION,
+  allows,
+  isPermission,
+  networkPermission,
+  type Permission,
+  PERMISSIONS,
+} from '@social-apis/core'
 import type { Database } from '@social-apis/db'
 import { currentUser } from './auth'
 import { usersAvailable } from './users'
@@ -99,9 +107,11 @@ export const RULES: Rule[] = [
   // signed in if none.
   {
     name: 'app services',
-    allow: (request) => {
+    allow: (request, networks) => {
       const found = appServices()?.find(segments(request)[0] ?? '')
-      return found?.permission ? [found.permission as Permission] : undefined
+      if (!found?.permission) return undefined
+      // A permission the catalog doesn't know: nobody holds it, so nobody passes.
+      return isPermission(found.permission, networks) ? [found.permission] : []
     },
   },
 ]

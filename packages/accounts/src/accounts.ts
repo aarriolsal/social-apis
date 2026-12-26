@@ -9,6 +9,7 @@
 // (`requestUser`, @social-apis/core). Without a user (no database to know them), the files are
 // right in DATA_DIR. Sessions are never logged, returned by the API or stored in the database.
 
+import { keysOf } from '@social-apis/core'
 import { chmodSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AccountError, isUserId, requestUser } from '@social-apis/core/server'
@@ -67,10 +68,16 @@ const updateMeta = (network: AccountNetwork, change: Partial<AccountMeta>) => {
 
 const sessionFile = (network: AccountNetwork, user?: string | null) => join(userDir(user), `session-${network}.json`)
 
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+// A session as it's kept: each cookie's name with its value.
+const isCookieJar = (value: unknown): value is Record<string, string> =>
+  isRecord(value) && Object.values(value).every((cookie) => typeof cookie === 'string')
+
 const readSession = (network: AccountNetwork): Record<string, string> | null => {
   try {
-    const cookies = JSON.parse(readFileSync(sessionFile(network), 'utf8')) as unknown
-    return cookies && typeof cookies === 'object' ? (cookies as Record<string, string>) : null
+    const cookies: unknown = JSON.parse(readFileSync(sessionFile(network), 'utf8'))
+    return isCookieJar(cookies) ? cookies : null
   } catch {
     return null
   }
@@ -190,7 +197,7 @@ export const disconnectAccount = (network: AccountNetwork) => {
 export const isConnected = (network: AccountNetwork) => readOne(network)?.status === 'ok' && existsSync(sessionFile(network))
 
 // The accounts of `networks` (all by default).
-export const accountsStatus = (networks = Object.keys(ACCOUNT_NETWORKS) as AccountNetwork[]): AccountStatus[] =>
+export const accountsStatus = (networks = keysOf(ACCOUNT_NETWORKS)): AccountStatus[] =>
   networks.map((network) => {
     const meta = existsSync(sessionFile(network)) ? readOne(network) : null
     return {
@@ -216,12 +223,14 @@ export const adoptAccounts = (user: string) => {
   if (!isUserId(user)) return
   const legacy = (() => {
     try {
-      return JSON.parse(readFileSync(legacyFile(), 'utf8')) as Record<string, AccountMeta | null>
+      const kept: unknown = JSON.parse(readFileSync(legacyFile(), 'utf8'))
+      // Each network's details are only copied to their own file, as they were.
+      return isRecord(kept) ? kept : {}
     } catch {
       return {}
     }
   })()
-  for (const network of Object.keys(ACCOUNT_NETWORKS) as AccountNetwork[]) {
+  for (const network of keysOf(ACCOUNT_NETWORKS)) {
     const session = sessionFile(network, null)
     if (!existsSync(session) || existsSync(sessionFile(network, user))) continue
     renameSync(session, sessionFile(network, user))

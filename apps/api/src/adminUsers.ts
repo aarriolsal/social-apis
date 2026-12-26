@@ -2,7 +2,7 @@
 // (reset links, sessions, second factor) and deleting them with what they leave.
 
 import { ROLE_ID } from '@social-apis/core'
-import { USERNAME, type CredentialStatus, type UserChange } from '@social-apis/contracts'
+import { USERNAME, type UserChange } from '@social-apis/contracts'
 import { listLibrary, userTotals, recordAudit } from '@social-apis/db'
 import { forgetUserAccounts } from '@social-apis/accounts'
 import { mayChangeUser } from './access'
@@ -59,11 +59,7 @@ const connectedNetworks = (list: unknown): string[] =>
 
 const credentialsOf = async (ids: string[]) => {
   if (!loginAvailable()) return null
-  const found = await askLogin<Record<string, CredentialStatus>>(
-    'users-status',
-    { ids },
-    (value) => typeof value === 'object' && value !== null,
-  ).catch(() => null)
+  const found = await askLogin('users-status', { ids }).catch(() => null)
   return found && !isRefusal(found) ? found : null
 }
 
@@ -77,11 +73,9 @@ const signInRoutes = (routes: Hono<AdminEnv>) => {
     if (!mayChangeUser(context.get('user'), user)) return refuse(context)
     if (user.disabled_at) return context.json({ error: 'user_disabled', message: 'Enable them first' }, 409)
     const link = await audited(context, { action: 'user.reset_link', target: user.username }, () =>
-      askLogin<{ token: string; expires_at: string }>(
-        'reset-create',
-        { user_id: user.id, by: context.get('user').id },
-        (value) => typeof value === 'object' && value !== null && 'token' in value,
-      ).then((result) => (isRefusal(result) ? result.refused : result)),
+      askLogin('reset-create', { user_id: user.id, by: context.get('user').id }).then((result) =>
+        isRefusal(result) ? result.refused : result,
+      ),
     )
     if (typeof link === 'string') return context.json({ error: link }, 400)
     context.header('cache-control', 'no-store')
@@ -95,9 +89,7 @@ const signInRoutes = (routes: Hono<AdminEnv>) => {
     if (!user) return context.json({ error: 'Not Found' }, 404)
     if (!mayChangeUser(context.get('user'), user)) return refuse(context)
     await audited(context, { action: 'user.end_sessions', target: user.username }, () =>
-      askLogin('sessions-revoke-user', { user_id: user.id }, (value) => value === true).then((result) =>
-        isRefusal(result) ? result.refused : result,
-      ),
+      askLogin('sessions-revoke-user', { user_id: user.id }).then((result) => (isRefusal(result) ? result.refused : result)),
     )
     return context.json({ ok: true })
   })
@@ -109,9 +101,7 @@ const signInRoutes = (routes: Hono<AdminEnv>) => {
     if (!user) return context.json({ error: 'Not Found' }, 404)
     if (!mayChangeUser(context.get('user'), user)) return refuse(context)
     await audited(context, { action: 'user.totp_remove', target: user.username }, () =>
-      askLogin('totp-remove', { user_id: user.id }, (value) => value === true).then((result) =>
-        isRefusal(result) ? result.refused : result,
-      ),
+      askLogin('totp-remove', { user_id: user.id }).then((result) => (isRefusal(result) ? result.refused : result)),
     )
     return context.json({ ok: true })
   })

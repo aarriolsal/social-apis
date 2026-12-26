@@ -23,6 +23,8 @@ const write = (path: string, text: string) => {
   mkdirSync(dirname(at(path)), { recursive: true })
   writeFileSync(at(path), text)
 }
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
 const fail = (message: string): never => {
   console.error(`✗ ${message}`)
   process.exit(1)
@@ -124,9 +126,11 @@ const edit = (path: string, change: (text: string) => string) => {
 }
 const addDependency = (path: string, field: string) =>
   edit(path, (text) => {
-    const json = JSON.parse(text) as Record<string, Record<string, string>>
+    const json: unknown = JSON.parse(text)
+    if (!isRecord(json)) return fail(`${path} is not a package.json`)
+    const listed = isRecord(json[field]) ? json[field] : {}
     json[field] = Object.fromEntries(
-      Object.entries({ ...json[field], [`@social-apis/${id}`]: 'workspace:*' }).sort(([a], [b]) => a.localeCompare(b)),
+      Object.entries({ ...listed, [`@social-apis/${id}`]: 'workspace:*' }).sort(([a], [b]) => a.localeCompare(b)),
     )
     return `${JSON.stringify(json, null, 2)}\n`
   })
@@ -166,7 +170,8 @@ if (account) {
     ),
   )
   edit('apps/extension/manifest.json', (text) => {
-    const manifest = JSON.parse(text) as { host_permissions: string[] }
+    const manifest: unknown = JSON.parse(text)
+    if (!isRecord(manifest) || !Array.isArray(manifest.host_permissions)) return fail('The extension manifest has no host_permissions')
     manifest.host_permissions.push(`*://*.${account}/*`)
     return `${JSON.stringify(manifest, null, 2)}\n`
   })

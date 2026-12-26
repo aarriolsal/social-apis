@@ -3,6 +3,7 @@
 // `defineApi` builds both the Hono router and the catalog the web's API explorer reads
 // (GET /api/<network>), so they can't drift apart.
 
+import { isOneOf } from '../index'
 import { Hono, type Context } from 'hono'
 import type { ApiCatalog, ApiEndpoint } from '../index'
 import { record, type ContentRecords } from './records'
@@ -63,7 +64,7 @@ export const param = {
     example: fallback,
     parse: (raw) => {
       const value = raw?.trim() || fallback
-      return values.includes(value as V) ? { value: value as V } : { error: `use ${values.join(', ')}` }
+      return isOneOf(values, value) ? { value } : { error: `use ${values.join(', ')}` }
     },
   }),
   // ?name= a whole number between min and max, `fallback` when absent.
@@ -234,6 +235,10 @@ export type NetworkApi = {
 }
 
 // The router and catalog of a network's endpoints. GET / of the router is the catalog.
+// The values of a route's :params, as Hono gives them (its types don't know a path built at run time).
+const isPathValues = (value: unknown): value is Record<string, string> =>
+  typeof value === 'object' && value !== null && Object.values(value).every((item) => typeof item === 'string')
+
 export const defineApi = ({
   id,
   endpoints,
@@ -264,7 +269,8 @@ export const defineApi = ({
     catalog.endpoints.push(describe(definition))
 
     routes.get(definition.path, async (context) => {
-      const pathValues = context.req.param() as Record<string, string | undefined>
+      const params: unknown = context.req.param()
+      const pathValues: Record<string, string | undefined> = isPathValues(params) ? params : {}
       const values: Record<string, unknown> = {}
       for (const [name, item] of Object.entries(definition.params ?? {})) {
         const parsed = item.parse(item.in === 'path' ? pathValues[name] : context.req.query(name))

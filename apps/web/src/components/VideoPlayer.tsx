@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Icon } from './Icons'
 import { PlayerControls, type PlayerControl } from './PlayerControls'
 import { downloadHref, downloadName } from '../lib/download'
@@ -423,7 +423,7 @@ export const VideoPlayer = ({
                     onChange={(event) => seek(Number(event.target.value))}
                     aria-label={t('player.position')}
                     aria-valuetext={t('player.positionText', { current: time(current), duration: time(duration) })}
-                    style={{ '--progress': `${duration ? (current / duration) * 100 : 0}%` } as CSSProperties}
+                    style={{ '--progress': `${duration ? (current / duration) * 100 : 0}%` }}
                   />
                   {/* Where a click would take it. */}
                   {hover && (

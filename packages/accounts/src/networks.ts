@@ -1,5 +1,7 @@
 // What a check of the session says: still logged in (and as whom, if the network says it),
 // logged out, or no answer (the network failed: nothing is concluded).
+
+import { rawData } from '@social-apis/core'
 export type SessionCheck = { ok: true; username: string | null } | { ok: false } | null
 
 export type AccountNetworkConfig = {
@@ -56,7 +58,7 @@ export const ACCOUNT_NETWORKS = {
       if (!response) return null
       if (response.status === 401 || response.status === 403) return { ok: false }
       if (!response.ok) return null
-      const body = (await response.json().catch(() => null)) as { users?: { user_id?: string; screen_name?: string }[] } | null
+      const body = rawData<{ users?: { user_id?: string; screen_name?: string }[] } | null>(await response.json().catch(() => null))
       const id = decodeURIComponent(cookies.twid ?? '').replace(/^u=/, '')
       const user = body?.users?.find((one) => one.user_id === id) ?? body?.users?.[0]
       return { ok: true, username: user?.screen_name ?? null }
@@ -74,7 +76,7 @@ export const ACCOUNT_NETWORKS = {
       if (!response) return null
       if (response.status >= 300 && response.status < 500) return { ok: false }
       if (!response.ok) return null
-      const body = (await response.json().catch(() => null)) as { user?: { username?: string } } | null
+      const body = rawData<{ user?: { username?: string } } | null>(await response.json().catch(() => null))
       return body?.user ? { ok: true, username: body.user.username ?? null } : { ok: false }
     },
   },
@@ -102,7 +104,7 @@ export const ACCOUNT_NETWORKS = {
     check: async (cookies) => {
       const response = await ask('https://www.tiktok.com/passport/web/account/info/?aid=1459', cookies)
       if (!response?.ok) return null
-      const body = (await response.json().catch(() => null)) as { data?: { username?: string; user_id_str?: string } } | null
+      const body = rawData<{ data?: { username?: string; user_id_str?: string } } | null>(await response.json().catch(() => null))
       if (!body) return null
       return body.data?.user_id_str ? { ok: true, username: body.data.username ?? null } : { ok: false }
     },

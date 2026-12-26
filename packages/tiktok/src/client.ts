@@ -4,7 +4,7 @@
 // TikTok sets on the first visit, nothing else.
 
 import { sessionHeader, updateSession } from '@social-apis/accounts'
-import { createCache, NetworkError, renewable, requestUser, type NetworkErrorCode } from '@social-apis/core/server'
+import { createCache, NetworkError, type NetworkErrorCode, rawData, renewable, requestUser } from '@social-apis/core/server'
 import { REQUEST_TIMEOUT_MS, RESPONSE_CACHE_SIZE, RESPONSE_TTL_MS, TIKTOK_URL, USER_AGENT, VISITOR_TTL_MS, WEB_PARAMS } from './consts'
 
 // TikTok's errors. rate_limited: it answers empty to this server for a while.
@@ -76,7 +76,7 @@ const loadPage = async (path: string, renew: boolean): Promise<PageScope | null>
     if (!renew) return loadPage(path, true)
     throw new TikTokApiError(`${path}: no page data`, 'rate_limited')
   }
-  const data = JSON.parse(match[1]) as { __DEFAULT_SCOPE__?: PageScope }
+  const data = rawData<{ __DEFAULT_SCOPE__?: PageScope }>(JSON.parse(match[1]))
   return data.__DEFAULT_SCOPE__ ?? null
 }
 

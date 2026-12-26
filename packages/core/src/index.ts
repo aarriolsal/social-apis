@@ -59,3 +59,21 @@ export const required = <T>(value: T | null | undefined, what: string): T => {
   if (value == null) throw new Error(`Missing in the network's answer: ${what}`)
   return value
 }
+
+// Whether a value is one of a fixed list (a state, a kind, an action…): the check that lets it
+// be used as that type, instead of asserting it.
+export const isOneOf = <T extends string | number>(list: readonly T[], value: unknown): value is T => list.some((item) => item === value)
+
+// The keys of an object written in the code, typed as its keys (Object.keys only says string).
+export const keysOf = <O extends object>(object: O) => Object.keys(object).filter((key): key is Extract<keyof O, string> => key in object)
+
+// Its entries, likewise: each key with the type of its own value.
+export const entriesOf = <O extends object>(object: O) => keysOf(object).map((key) => [key, object[key]] as const)
+
+// What a network answers, as the shape its types.ts describes. That shape is what the network
+// sends today, not a promise kept: every map.ts reads each field as optional and checks what it
+// uses. This is the one cast that stands for all of them (rawJson in core/server reads an answer
+// with it), so no client or mapping writes its own.
+export const rawData = <T>(data: unknown): T =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the reason is above: map.ts trusts nothing of it
+  data as T

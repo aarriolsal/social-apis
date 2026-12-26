@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { ConfirmDialog } from '../components/Dialog'
 import { Icon } from '../components/Icons'
 import { NetworkMark } from '../components/NetworkMark'
@@ -29,10 +29,7 @@ const NetworkCard = ({ network, onChange }: { network: AdminNetwork; onChange: (
   const setEndpoint = (path: string, enabled: boolean) => void send(adminApi.endpoints(network.id), { path, enabled })
 
   return (
-    <section
-      className={network.enabled ? 'admin-network' : 'admin-network off'}
-      style={{ '--network': definition?.color } as CSSProperties}
-    >
+    <section className={network.enabled ? 'admin-network' : 'admin-network off'} style={{ '--network': definition?.color }}>
       <header className="admin-network-head">
         <span className="admin-network-name">
           {definition && <NetworkMark network={definition} size={24} />}

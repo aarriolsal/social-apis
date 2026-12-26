@@ -3,6 +3,7 @@
 // videos, and the JSON endpoints that do without them (a profile's videos, comments,
 // explore, lives and, with the account, search).
 
+import { rawData } from '@social-apis/core/server'
 import { getJson, media, page } from './client'
 import { TIKTOK_URL, WEBCAST_URL } from './consts'
 import type {
@@ -22,7 +23,7 @@ export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{1,40}$/
 export const VIDEO_ID_PATTERN = /^\d{8,25}$/
 
 const scopeEntry = <T extends { statusCode?: number }>(scope: Record<string, unknown> | null, key: string) => {
-  const entry = scope?.[key] as T | undefined
+  const entry = scope?.[key] === undefined ? undefined : rawData<T>(scope[key])
   // statusCode 10221/10202/…: the user or video does not exist (or is not public).
   return entry && !entry.statusCode ? entry : null
 }

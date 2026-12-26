@@ -1,3 +1,4 @@
+import { ApiError } from '../lib/api'
 import { useEffect, useState, type FormEvent } from 'react'
 import { onReauthRequest } from '../lib/reauth'
 import { authError, confirmIdentity } from '../lib/session'
@@ -32,7 +33,7 @@ export const ReauthDialog = () => {
       finish(true)
     } catch (failure) {
       // Without a code when they have a second factor: now they're asked for it.
-      const reason = (failure as { code?: string }).code
+      const reason = failure instanceof ApiError ? failure.code : null
       if (reason === 'invalid_code' && !code) setNeedsCode(true)
       else setError(reason === 'invalid_credentials' ? t('auth.wrongPassword') : authError(failure))
     } finally {

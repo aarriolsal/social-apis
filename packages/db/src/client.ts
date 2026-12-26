@@ -13,7 +13,12 @@ export type Database = ReturnType<typeof drizzle<typeof schema>>
 
 // Bun's driver types the rows of a raw `db.execute` as `Record<string, any>`, whatever the
 // query selects: this names, once, the shape the query gives.
-export const rowsAs = <Row>(rows: Iterable<Record<string, unknown>>) => [...rows] as Row[]
+export const rowsAs = <Row>(rows: Iterable<Record<string, unknown>>) =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the reason is above: the query, not the driver, says what a row is
+  [...rows] as Row[]
+
+// The database or a transaction in it: what runs a query (a transaction's type is Drizzle's own).
+export type Executor = Database | Parameters<Parameters<Database['transaction']>[0]>[0]
 
 const MIGRATIONS = resolve(import.meta.dir, '../drizzle')
 // Any fixed number: the lock that keeps two instances from migrating at the same time.
@@ -35,6 +40,7 @@ export const openDatabase = async (url = databaseConfig().url) => {
   const lock = await client.reserve()
   try {
     await lock`SELECT pg_advisory_lock(${MIGRATION_LOCK})`
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a reserved connection is a client of its own; Drizzle's types only name the pool
     await migrate(drizzle({ client: lock as unknown as SQL, schema }), { migrationsFolder: MIGRATIONS })
     await lock`SELECT pg_advisory_unlock(${MIGRATION_LOCK})`
   } finally {

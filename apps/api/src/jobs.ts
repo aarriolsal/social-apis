@@ -25,7 +25,7 @@ import { audited } from './adminCommon'
 import { requirePermission } from './auth'
 import { currentDatabase } from './library'
 import { currentSettings, MIN_PACE_MS, RUNS_KEPT_DAYS, SETTING_LIMITS } from './worker'
-import { readBody } from '@social-apis/core/server'
+import { isBody, readBody } from '@social-apis/core/server'
 
 const unavailable = (context: Context) =>
   context.json({ error: 'database_unavailable', message: 'No database (or not answering yet)' }, 503)
@@ -143,10 +143,11 @@ export const jobRoutes = (apis: NetworkApi[]) => {
     const body = await readBody(context)
     const collector = collectors.find((item) => item.network === body?.network && item.kind === body?.kind)
     if (!collector) return context.json({ error: 'Unknown collector' }, 400)
-    const given = (body?.values && typeof body.values === 'object' ? body.values : {}) as Record<string, unknown>
+    const given = isBody(body?.values) ? body.values : {}
     const values: Record<string, string> = {}
     for (const param of collector.params) {
-      const raw = typeof given[param.name] === 'string' ? (given[param.name] as string).trim() : (param.default ?? '')
+      const value = given[param.name]
+      const raw = typeof value === 'string' ? value.trim() : (param.default ?? '')
       if (param.options && !param.options.some((option) => option.value === raw))
         return context.json({ error: `Invalid ${param.name}` }, 400)
       if (!param.options && (!raw || raw.length > 100)) return context.json({ error: `Invalid ${param.name}` }, 400)

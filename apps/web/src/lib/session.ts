@@ -1,7 +1,7 @@
 // The sign-in (/api/auth/…): whether there's a login, whether someone is signed in, and the
 // steps. The session itself is an HttpOnly cookie: this code never sees it.
 
-import { ApiError, apiSend } from './api'
+import { ApiError, apiSend, ownAnswer } from './api'
 import { t } from './i18n'
 
 export type SessionState = { login: boolean; signed_in: boolean; needs_totp: boolean; setup_needed: boolean; totp: boolean }
@@ -14,7 +14,7 @@ let known: SessionState = OPEN
 // requests say what's wrong.
 export const loadSession = (): Promise<SessionState> =>
   fetch('/api/auth/session')
-    .then((response) => (response.ok ? (response.json() as Promise<SessionState>) : OPEN))
+    .then((response) => (response.ok ? response.json().then((data) => ownAnswer<SessionState>(data)) : OPEN))
     .catch(() => OPEN)
     .then((state) => (known = state))
 

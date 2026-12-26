@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import type { AccountStatus } from '@social-apis/accounts/apiTypes'
 import { Icon } from '../components/Icons'
@@ -17,7 +16,7 @@ import { listNames, NETWORKS, UPCOMING, type Network, type UpcomingNetwork } fro
 import { t } from '../lib/i18n'
 
 const NetworkCard = ({ network, account }: { network: Network; account: AccountStatus | undefined }) => (
-  <Link to={network.path} className="network-card" style={{ '--network': network.color } as CSSProperties}>
+  <Link to={network.path} className="network-card" style={{ '--network': network.color }}>
     <span className="network-card-head">
       <NetworkMark network={network} size={34} />
       <span className="network-card-name">
@@ -39,7 +38,7 @@ const NetworkCard = ({ network, account }: { network: Network; account: AccountS
 
 // A network on its way: what it will offer, not a link yet.
 const UpcomingCard = ({ network }: { network: UpcomingNetwork }) => (
-  <div className="network-card upcoming" style={{ '--network': network.color } as CSSProperties} aria-disabled="true">
+  <div className="network-card upcoming" style={{ '--network': network.color }} aria-disabled="true">
     <span className="network-card-head">
       <NetworkMark network={network} size={34} />
       <span className="network-card-name">

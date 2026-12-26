@@ -1,6 +1,7 @@
 // Who is using the app and whether there is a database (/api/me): asked once, shared by
 // the library, the preferences, the menu and the profile.
 
+import { ownAnswer } from './api'
 // A role's id: 'admin', 'user' or one made in the administration.
 export type Role = string
 
@@ -25,5 +26,5 @@ let pending: Promise<Me> | null = null
 
 export const loadMe = (): Promise<Me> =>
   (pending ??= fetch('/api/me')
-    .then((response) => (response.ok ? (response.json() as Promise<Me>) : NONE))
+    .then((response) => (response.ok ? response.json().then((data) => ownAnswer<Me>(data)) : NONE))
     .catch(() => NONE))

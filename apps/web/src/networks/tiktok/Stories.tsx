@@ -56,7 +56,7 @@ export const StoryViewer = ({ stories, start = 0, onClose }: { stories: Story[];
   }, [paused, index])
 
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     closeButton.current?.focus()

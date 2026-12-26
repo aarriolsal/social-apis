@@ -1,3 +1,5 @@
+import { ownAnswer } from './api'
+import { isOneOf } from '@social-apis/core'
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { loadMe } from './me'
 import { preferences } from './preferences'
@@ -28,7 +30,8 @@ export const ALL_NETWORKS = 'all'
 
 export type NetworkLibraryItem = LibraryItem & { network: string }
 
-type Collection = 'favorites' | 'history'
+const COLLECTIONS = ['favorites', 'history'] as const
+type Collection = (typeof COLLECTIONS)[number]
 
 const HISTORY_LIMIT = 300
 const CHANGE_EVENT = 'social-apis:library'
@@ -100,7 +103,8 @@ const readAllStored = () => {
   const found: Record<Collection, NetworkLibraryItem[]> = { favorites: [], history: [] }
   for (let index = 0; index < localStorage.length; index++) {
     const match = localStorage.key(index)?.match(STORED)
-    if (match) found[match[2] as Collection].push(...readStored(match[0]).map((item) => ({ ...item, network: match[1] })))
+    if (match && isOneOf(COLLECTIONS, match[2]))
+      found[match[2]].push(...readStored(match[0]).map((item) => ({ ...item, network: match[1] })))
   }
   return found
 }
@@ -134,7 +138,7 @@ const send = (method: 'PUT' | 'POST' | 'DELETE', path: string, body?: unknown) =
 const fetchLibrary = async () => {
   const response = await fetch('/api/library')
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  return (await response.json()) as ServerLibrary
+  return ownAnswer<ServerLibrary>(await response.json())
 }
 
 // What this browser stored before the database, sent once per user (kept here as a copy).

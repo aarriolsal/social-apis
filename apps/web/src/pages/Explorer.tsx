@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { ApiCatalog, ApiEndpoint } from '@social-apis/core'
 import { Icon } from '../components/Icons'
 import { JsonView } from '../components/JsonView'
@@ -201,7 +201,7 @@ const EndpointConsole = ({ entry }: { entry: Entry }) => {
 
   if (!network) return null
   return (
-    <div className="explorer-main" style={{ '--network': network.color } as CSSProperties}>
+    <div className="explorer-main" style={{ '--network': network.color }}>
       <header className="explorer-head">
         <p className="explorer-crumbs">
           <NetworkMark network={network} size={16} /> {network.name} <Icon name="chevron" size={12} /> {endpoint.group}
@@ -336,7 +336,7 @@ export const ExplorerPage = () => {
               role="tab"
               aria-selected={!words && network.id === networkId}
               className={!words && network.id === networkId ? 'explorer-network active' : 'explorer-network'}
-              style={{ '--network': network.color } as CSSProperties}
+              style={{ '--network': network.color }}
               onClick={() => {
                 setFilter('')
                 update({ network: network.id, endpoint: null })
@@ -373,7 +373,7 @@ export const ExplorerPage = () => {
                         type="button"
                         className={selected && entryId(selected) === entryId(entry) ? 'explorer-item active' : 'explorer-item'}
                         aria-current={selected && entryId(selected) === entryId(entry) ? 'true' : undefined}
-                        style={{ '--network': networkById(entry.network)?.color } as CSSProperties}
+                        style={{ '--network': networkById(entry.network)?.color }}
                         onClick={() => update({ network: entry.network, endpoint: entryId(entry) })}
                       >
                         <strong>

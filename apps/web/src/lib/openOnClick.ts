@@ -12,7 +12,7 @@ export const useOpenOnClick = (path: string | null) => {
   const location = useLocation()
   const open = (event: MouseEvent<HTMLElement>) => {
     if (!path || location.pathname === path) return
-    if ((event.target as HTMLElement).closest(INTERACTIVE)) return
+    if (event.target instanceof Element && event.target.closest(INTERACTIVE)) return
     if (window.getSelection()?.toString()) return
     if (event.ctrlKey || event.metaKey || event.button === 1) window.open(path, '_blank', 'noopener')
     else if (event.button === 0) void navigate(path)

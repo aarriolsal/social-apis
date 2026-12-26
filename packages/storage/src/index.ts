@@ -27,7 +27,7 @@ export class StorageError extends Error {}
 // with the useful part in their code (ConnectionRefused, AccessDenied…).
 export const storageFailure = (what: string, error: unknown) => {
   if (error instanceof StorageError) return error
-  const code = (error as { code?: unknown })?.code
+  const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined
   const detail = errorMessage(error)
   return new StorageError(`Storage: ${what} failed${typeof code === 'string' && code ? ` (${code})` : ''}: ${detail}`)
 }

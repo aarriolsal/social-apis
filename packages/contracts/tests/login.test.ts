@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { busAccess } from '../src/access'
-import { isNewSession, parseLoginReply, parseLoginRequest } from '../src/login'
+import { isLoginResultOf, isNewSession, parseLoginReply, parseLoginRequest } from '../src/login'
 import { subjects } from '../src/subjects'
 
 const TOKEN = 'a'.repeat(43)
@@ -79,5 +79,47 @@ describe('login requests', () => {
     expect(busAccess('gateway').subscribe).toContain(subjects.sessionsRevoked)
     expect(busAccess('auth').publish).toEqual(expect.arrayContaining(['rpc.users.lookup', 'rpc.users.resolve']))
     expect(busAccess('auth').publish).not.toContain(subjects.usersRequests)
+  })
+})
+
+describe('what each action answers', () => {
+  const TOKEN = 'a'.repeat(43)
+  const USER = '00000000-0000-4000-8000-000000000002'
+  const NOW = '2026-12-26T10:00:00.000Z'
+
+  test('a yes, a list, an object or nothing, as that action gives it', () => {
+    expect(isLoginResultOf('logout', true)).toBe(true)
+    expect(isLoginResultOf('logout', false)).toBe(false)
+    expect(isLoginResultOf('status', { setup_needed: false })).toBe(true)
+    expect(isLoginResultOf('status', {})).toBe(false)
+    expect(isLoginResultOf('session', null)).toBe(true)
+    expect(isLoginResultOf('reset-check', { username: 'ana' })).toBe(true)
+    expect(isLoginResultOf('reset-check', { username: '' })).toBe(false)
+    expect(isLoginResultOf('reset-create', { token: TOKEN, expires_at: NOW })).toBe(true)
+    expect(isLoginResultOf('pair-create', { code: 'ABCD-EFGH', expires_at: NOW })).toBe(true)
+    expect(isLoginResultOf('pair-create', { code: 'nope', expires_at: NOW })).toBe(false)
+  })
+
+  test('lists are checked item by item; the secrets of the second factor have their shapes', () => {
+    const session = {
+      id: '1',
+      amr: ['pwd'],
+      ip: '192.0.2.1',
+      agent: 'test',
+      created_at: NOW,
+      last_used_at: NOW,
+      expires_at: NOW,
+      current: true,
+    }
+    expect(isLoginResultOf('sessions-list', [session])).toBe(true)
+    expect(isLoginResultOf('sessions-list', [session, { ...session, amr: ['magic'] }])).toBe(false)
+    expect(isLoginResultOf('sessions-list', 'all')).toBe(false)
+    expect(isLoginResultOf('users-status', { [USER]: { password: true, totp: false } })).toBe(true)
+    expect(isLoginResultOf('users-status', { someone: { password: true, totp: false } })).toBe(false)
+    expect(isLoginResultOf('totp-begin', { uri: 'otpauth://totp/x', secret: 'ABC' })).toBe(true)
+    expect(isLoginResultOf('totp-confirm', { recovery_codes: ['abcde-fghij'] })).toBe(true)
+    expect(isLoginResultOf('totp-confirm', { recovery_codes: ['x'] })).toBe(false)
+    expect(isLoginResultOf('pair-use', { token: `ext_${TOKEN}`, user_id: USER, username: 'ana' })).toBe(true)
+    expect(isLoginResultOf('extension', { id: '1', user_id: USER })).toBe(true)
   })
 })

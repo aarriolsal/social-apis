@@ -1,7 +1,7 @@
 // Telegram's endpoints (mounted under /api/telegram): what anyone can see without an
 // account, from t.me's public pages. Also the catalog of GET /api/telegram.
 
-import { defineApi, endpoint, param } from '@social-apis/core/server'
+import { defineApi, endpoint, param, rawData } from '@social-apis/core/server'
 import { POST_ID_PATTERN, USERNAME_PATTERN } from './consts'
 import { fetchChannelPosts, fetchChannelSearch, fetchComments, fetchPost, fetchProfile, fetchUser } from './fetch'
 import { mapCard, mapChannelInfo, mapChannelPosts, mapChannelSearch, mapComments, mapPostPage, mapProfile } from './map'
@@ -43,7 +43,7 @@ export const telegramApi = defineApi({
     parse: usernameOf,
     // Only public channels with a web preview and enough subscribers.
     accept: (card, minSize) => {
-      const data = card as { type?: string; has_preview?: boolean; subscribers?: number | null }
+      const data = rawData<{ type?: string; has_preview?: boolean; subscribers?: number | null }>(card)
       const size = data.subscribers ?? null
       const reason =
         data.type !== 'channel'
@@ -68,7 +68,7 @@ export const telegramApi = defineApi({
   backfill: {
     profile: {
       path: (key, before) => `/channels/${encodeURIComponent(key)}/posts${before ? `?before=${before}` : ''}`,
-      next: (answer) => (answer as { next_before?: number | null }).next_before ?? null,
+      next: (answer) => rawData<{ next_before?: number | null }>(answer).next_before ?? null,
       pages: 10,
     },
   },

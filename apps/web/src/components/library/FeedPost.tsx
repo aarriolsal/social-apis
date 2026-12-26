@@ -1,5 +1,5 @@
 import { isPhoneShaped } from '../../lib/media'
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { FeedDetail, FeedEntry, GalleryItem } from '../../lib/feed'
 import { formatCount, formatDate, formatFullCount, formatRelative } from '../../lib/format'
@@ -94,7 +94,7 @@ export const FeedPost = ({
     <article
       className={`feed-post ${highlight ? 'highlight' : ''} ${opens.className}`}
       // Its network's colour, for the light tint that tells networks apart in a mixed list.
-      style={network ? ({ '--post-network': network.color } as CSSProperties) : undefined}
+      style={network ? { '--post-network': network.color } : undefined}
       onClick={opens.onClick}
       onAuxClick={opens.onAuxClick}
     >

@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { t } from '../lib/i18n'
 
 // The least either card keeps when the separator moves, and how far an arrow key moves it.
@@ -50,7 +50,7 @@ const IntroAndComments = ({ intro, comments }: { intro: ReactNode; comments: Rea
     <div
       ref={box}
       className="post-layout-split"
-      style={height ? ({ '--intro-height': `${height}px` } as CSSProperties) : undefined}
+      style={height ? { '--intro-height': `${height}px` } : undefined}
       data-sized={height ? '' : undefined}
     >
       <section className="post-layout-intro" aria-label={t('postLayout.description')}>

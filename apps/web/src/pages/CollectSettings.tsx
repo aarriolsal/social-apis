@@ -1,3 +1,4 @@
+import { keysOf } from '@social-apis/core'
 import { useState, type FormEvent } from 'react'
 import { Async } from '../components/States'
 import { apiSend, invalidate, useApi } from '../lib/api'
@@ -32,7 +33,7 @@ const SettingsForm = ({ answer, onSaved }: { answer: SettingsAnswer; onSaved: ()
     setDraft({ ...draft, ...change })
     setState('idle')
   }
-  const changed = (Object.keys(draft) as (keyof Editable)[]).some((key) => draft[key] !== answer.settings[key])
+  const changed = keysOf(draft).some((key) => draft[key] !== answer.settings[key])
   const [minPace, maxPace] = answer.limits.paceMs
 
   const submit = async (event: FormEvent) => {

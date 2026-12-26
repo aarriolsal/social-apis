@@ -9,9 +9,9 @@
 
 import type { Context, MiddlewareHandler } from 'hono'
 import { getCookie } from 'hono/cookie'
-import { allows, opensAdministration, type Permission } from '@social-apis/core'
+import { allows, asPermissions, opensAdministration, type Permission } from '@social-apis/core'
 import { readBody, ServiceUnavailableError } from '@social-apis/core/server'
-import { isSessionInfo, USERS_SERVICE, type ResolvedUser, type SessionInfo } from '@social-apis/contracts'
+import { USERS_SERVICE, type ResolvedUser, type SessionInfo } from '@social-apis/contracts'
 import type { Database } from '@social-apis/db'
 import { askLogin, isRefusal, loginAvailable } from './login'
 import { resolveUser, usersAvailable } from './users'
@@ -60,9 +60,9 @@ const userById = async (id: string | null) => {
 const sessionOf = async (token: string) => {
   const kept = sessions.get(token)
   if (kept && Date.now() - kept.at < KEEP_SESSION_MS) return kept.session
-  let session: Awaited<ReturnType<typeof askLogin<SessionInfo | null>>>
+  let session: Awaited<ReturnType<typeof askLogin<'session'>>>
   try {
-    session = await askLogin<SessionInfo | null>('session', { token }, (value) => value === null || isSessionInfo(value))
+    session = await askLogin('session', { token })
   } catch (error) {
     // The auth service not answering: what it said last still serves a while (while it's down
     // no session can be ended either; the ones it ended before were forgotten at once).
@@ -74,7 +74,8 @@ const sessionOf = async (token: string) => {
     return null
   }
   // Never many: the oldest go first.
-  if (sessions.size > 10_000) sessions.delete(sessions.keys().next().value as string)
+  const oldest = sessions.size > 10_000 ? sessions.keys().next() : null
+  if (oldest && !oldest.done) sessions.delete(oldest.value)
   sessions.set(token, { session, at: Date.now() })
   return session
 }
@@ -99,11 +100,7 @@ const extensionUser = async (context: Context) => {
   const kept = extensions.get(token)
   let owner = kept && Date.now() - kept.at < KEEP_SESSION_MS ? kept.owner : undefined
   if (owner === undefined) {
-    const found = await askLogin<{ id: string; user_id: string } | null>(
-      'extension',
-      { token },
-      (value) => value === null || typeof value === 'object',
-    )
+    const found = await askLogin('extension', { token })
     owner = isRefusal(found) ? null : found
     if (extensions.size > 1000) extensions.clear()
     extensions.set(token, { owner, at: Date.now() })
@@ -115,19 +112,19 @@ export const currentUser = async (_db: Database | null, context: Context): Promi
   if (!loginAvailable() || internal.has(context.req.raw)) {
     const user = await userById(null)
     if (!user) throw new ServiceUnavailableError(USERS_SERVICE, 'The users service has no default user')
-    return { ...user, permissions: user.permissions as Permission[], session: null }
+    return { ...user, permissions: asPermissions(user.permissions), session: null }
   }
   const paired = await extensionUser(context)
   if (paired) {
     const user = await userById(paired.user_id)
     if (!user || user.disabled_at) throw new Unauthenticated()
-    return { ...user, permissions: user.permissions as Permission[], session: null }
+    return { ...user, permissions: asPermissions(user.permissions), session: null }
   }
   const session = await requestSession(context)
   if (!session) throw new Unauthenticated()
   const user = await userById(session.user_id)
   if (!user || user.disabled_at) throw new Unauthenticated()
-  return { ...user, permissions: session.needs_totp ? [] : (user.permissions as Permission[]), session }
+  return { ...user, permissions: session.needs_totp ? [] : asPermissions(user.permissions), session }
 }
 
 // Whose the request is, for what runs below (their accounts, the token to the networks'

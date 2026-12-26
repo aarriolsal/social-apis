@@ -25,16 +25,14 @@ const sameSiteOf = (value: unknown): PastedCookie['sameSite'] => {
   return text === 'strict' ? 'Strict' : text === 'lax' ? 'Lax' : text === 'none' || text === 'no_restriction' ? 'None' : undefined
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
 const fromJson = (data: unknown, site: string): PastedCookie[] | null => {
-  const list = Array.isArray(data)
-    ? data
-    : data && typeof data === 'object' && Array.isArray((data as { cookies?: unknown }).cookies)
-      ? (data as { cookies: unknown[] }).cookies
-      : null
+  const list = Array.isArray(data) ? data : isRecord(data) && Array.isArray(data.cookies) ? data.cookies : null
   if (!list) return null
   return list.flatMap((item) => {
-    if (!item || typeof item !== 'object') return []
-    const cookie = item as Record<string, unknown>
+    if (!isRecord(item)) return []
+    const cookie = item
     if (typeof cookie.name !== 'string' || typeof cookie.value !== 'string') return []
     const expires = Number(cookie.expirationDate ?? cookie.expires ?? cookie.expiry)
     return [

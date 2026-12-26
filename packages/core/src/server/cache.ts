@@ -13,6 +13,7 @@ export const createCache = ({ ttlMs, size = 500 }: { ttlMs: number; size?: numbe
   return {
     get<T>(key: string, load: () => Promise<T>, { keep }: { keep?: (value: T) => boolean } = {}): Promise<T> {
       const hit = entries.get(key)
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a key holds what its own caller's load gave: the same T
       if (hit && Date.now() - hit.at < ttlMs) return hit.value as Promise<T>
       const value = load()
       entries.delete(key)

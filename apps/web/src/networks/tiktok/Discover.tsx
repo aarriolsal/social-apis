@@ -113,7 +113,8 @@ export const TikTokDiscover = ({ hint = true }: { hint?: boolean }) => {
     if (!root) return
     const observer = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) if (entry.isIntersecting) setCurrent(Number((entry.target as HTMLElement).dataset.index))
+        for (const entry of entries)
+          if (entry.isIntersecting && entry.target instanceof HTMLElement) setCurrent(Number(entry.target.dataset.index))
       },
       { root, threshold: 0.6 },
     )
@@ -142,7 +143,7 @@ export const TikTokDiscover = ({ hint = true }: { hint?: boolean }) => {
       return true
     }
     const onWheel = (event: WheelEvent) => {
-      if ((event.target as HTMLElement).closest('.post-layout-scroll')) return
+      if (event.target instanceof Element && event.target.closest('.post-layout-scroll')) return
       if (Math.abs(event.deltaY) < 4) return
       const step = event.deltaY > 0 ? 1 : -1
       if (step < 0 && root.scrollTop <= 0) return

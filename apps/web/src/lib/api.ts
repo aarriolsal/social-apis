@@ -20,6 +20,11 @@ export class ApiError extends Error {
 // Responses are kept for the session so switching tabs or going back is instant.
 const cache = new Map<string, unknown>()
 
+// The app's own API answers what its routes say (same repo, same types): the web reads it as
+// that type, as it would a function's result. A network's answer goes through rawJson instead.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the reason is above: the server that answers is ours
+export const ownAnswer = <T>(value: unknown) => value as T
+
 const KNOWN_CODES = [
   'account_required',
   'session_expired',
@@ -66,14 +71,14 @@ const parse = async <T>(response: Response): Promise<T> => {
     error.retryAfter = typeof body?.retry_after === 'number' ? body.retry_after : null
     throw error
   }
-  return body as T
+  return ownAnswer<T>(body)
 }
 
 // Requests on their way, so parts of a page asking for the same path share one.
 const pending = new Map<string, { promise: Promise<unknown>; users: number; controller: AbortController }>()
 
 export const apiGet = async <T>(path: string, signal?: AbortSignal): Promise<T> => {
-  if (cache.has(path)) return cache.get(path) as T
+  if (cache.has(path)) return ownAnswer<T>(cache.get(path))
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
   let request = pending.get(path)
   if (!request) {
@@ -99,7 +104,7 @@ export const apiGet = async <T>(path: string, signal?: AbortSignal): Promise<T> 
     if (pending.get(path) === shared) pending.delete(path)
     shared.controller.abort()
   })
-  return (await shared.promise) as T
+  return ownAnswer<T>(await shared.promise)
 }
 
 // Asked again each time, never from the cache: what changes while one looks (the accounts).
