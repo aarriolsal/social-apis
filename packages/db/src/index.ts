@@ -2,6 +2,10 @@
 // content that passed through the APIs with its search.
 export { databaseConfigured, openDatabase, type Database } from './client'
 export * from './content'
+export * from './contentFollows'
+export * from './contentProfiles'
+export * from './contentSearch'
+export * from './contentText'
 export type * from './apiTypes'
 export * from './jobs'
 export * from './library'

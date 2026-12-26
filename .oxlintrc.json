@@ -286,7 +286,6 @@
         "apps/api/src/authRoutes.ts",
         "apps/api/src/jobs.ts",
         "apps/api/src/mediaArchive.ts",
-        "apps/auth/src/login.ts",
         "apps/web/src/components/VideoPlayer.tsx",
         "apps/web/src/pages/AdminDatabase.tsx",
         "apps/web/src/pages/AdminUser.tsx",
@@ -295,7 +294,6 @@
         "apps/web/src/pages/NetworkPost.tsx",
         "apps/web/src/pages/ProfileSecurity.tsx",
         "apps/web/src/pages/Stats.tsx",
-        "packages/db/src/content.ts",
         "packages/db/src/jobs.ts",
         "packages/telegram/src/map.ts",
         "packages/threads/src/queries.ts",
@@ -355,7 +353,7 @@
       }
     },
     {
-      "files": ["apps/auth/src/login.ts", "packages/core/src/server/errors.ts", "packages/instagram/src/fetch.ts"],
+      "files": ["packages/core/src/server/errors.ts", "packages/instagram/src/fetch.ts"],
       "rules": {
         "max-params": "off"
       }

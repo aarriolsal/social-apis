@@ -4,7 +4,7 @@
 import { sql, type SQL } from 'drizzle-orm'
 import type { Database } from './client'
 import type { Stats } from './apiTypes'
-import { postFilter } from './content'
+import { postFilter } from './contentSearch'
 
 export type StatsQuery = {
   // The last `days` days, today included.

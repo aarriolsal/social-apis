@@ -156,7 +156,8 @@ navegador ──GET /api/x/users/NASA──▶ pasarela (apps/api) ──▶ ser
 ```
 
 - **Iniciar sesión** (servicio `auth`, `apps/auth/src/login.ts`, con su propia base
-  `social_apis_auth`). Sin sesión, la API solo responde `/api/health` y `/api/auth/…`, y la web
+  `social_apis_auth`; el segundo factor en `loginSecondFactor.ts`, los enlaces en `loginResets.ts`,
+  las sesiones en `loginSessions.ts`, la extensión en `loginPairing.ts` y lo común en `loginCore.ts`). Sin sesión, la API solo responde `/api/health` y `/api/auth/…`, y la web
   solo enseña la página de entrada (`SignInApp`, que se carga antes que la app).
   - **El navegador solo tiene una cookie** `__Host-session`, `HttpOnly`, `Secure` y
     `SameSite=Strict`, con un valor aleatorio de 256 bits. `auth` guarda solo su SHA-256. La

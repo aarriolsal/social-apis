@@ -3,7 +3,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { sql } from 'drizzle-orm'
 import { openDatabase, type Database } from '../src/client'
-import { followedPosts, storeContent } from '../src/content'
+import { storeContent } from '../src/content'
+import { followedPosts } from '../src/contentFollows'
 import {
   addSchedule,
   addTarget,

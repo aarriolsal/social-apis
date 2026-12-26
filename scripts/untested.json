@@ -19,7 +19,6 @@
   "apps/auth/src/index.ts",
   "apps/auth/src/reset.ts",
   "apps/auth/src/schema.ts",
-  "apps/auth/src/serveLogin.ts",
   "apps/auth/src/users.ts",
   "apps/backup/src/index.ts",
   "apps/users/src/db.ts",
